@@ -7,7 +7,7 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
-from tools.container_sources import Collector, alpine_sources, nginx_acme_crate_sources, validate_official_nginx_packages, verify_nginx_index
+from tools.release.container_sources import Collector, alpine_sources, nginx_acme_crate_sources, validate_official_nginx_packages, verify_nginx_index
 
 
 class OfficialNginxSourceTests(unittest.TestCase):
@@ -16,7 +16,7 @@ class OfficialNginxSourceTests(unittest.TestCase):
             collector = Collector(Path(temporary))
             result = subprocess.CompletedProcess([], 0, 'OK: 71 distinct packages available\n',
                                                   'WARNING: opening APKINDEX.tar.gz: UNTRUSTED signature\n')
-            with patch('tools.container_sources.subprocess.run', return_value=result):
+            with patch('tools.release.container_sources.subprocess.run', return_value=result):
                 with self.assertRaisesRegex(RuntimeError, '(?s)signature verification failed.*UNTRUSTED'):
                     verify_nginx_index(collector, 'image')
 
@@ -63,8 +63,8 @@ class OfficialNginxSourceTests(unittest.TestCase):
     def test_other_apk_packages_without_a_commit_fail_with_the_specific_object(self):
         installed = b'P: unknown-package\nV: 2.0-r3\no: unknown-origin\nm: Unknown maintainer\n\n'
         with tempfile.TemporaryDirectory() as temporary:
-            with patch('tools.container_sources.docker', return_value=installed), \
-                    patch('tools.container_sources.busybox_provenance', return_value=({}, {})):
+            with patch('tools.release.container_sources.docker', return_value=installed), \
+                    patch('tools.release.container_sources.busybox_provenance', return_value=({}, {})):
                 with self.assertRaisesRegex(RuntimeError, 'unknown-package=2.0-r3.*unknown-origin.*Unknown maintainer'):
                     alpine_sources(Collector(Path(temporary)), 'image', 'frontend')
 

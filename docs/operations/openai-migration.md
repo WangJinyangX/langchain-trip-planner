@@ -69,7 +69,7 @@ python backend/scripts/openai_check.py --live --roles text,vision,embedding `
 使用已完成 MFA 和邮箱验证（公开模式）的管理员 API Bearer token 设置 `TRIP_ADMIN_TOKEN`。先预览，再执行：
 
 ```powershell
-python -m pip install httpx==0.28.1
+python -m pip install -c backend/requirements-lock.txt httpx
 python backend/scripts/rag_migrate.py --base-url http://127.0.0.1:8380
 python backend/scripts/rag_migrate.py --base-url http://127.0.0.1:8380 --execute
 ```

@@ -31,7 +31,7 @@ def timestamp(value):
 
 def exercise(image, receiver_image, cleanup_owned_resources=False):
     identity = 'trip-monitor-smoke-' + uuid.uuid4().hex[:12]
-    repo = Path(__file__).resolve().parents[1]
+    repo = Path(__file__).resolve().parents[2]
     expected_version = json.loads((repo / 'deploy/images/monitoring-source.lock.json').read_text(encoding='utf-8'))['version']
     root = repo / '.cache' / identity
     root.mkdir(parents=True)

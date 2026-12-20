@@ -11,7 +11,7 @@ from http.client import IncompleteRead
 import io
 import json
 import lzma
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 import re
 import shutil
 import subprocess
@@ -70,15 +70,16 @@ NGINX_RELEASES = {
 NGINX_PACKAGES = {'nginx', 'nginx-module-acme', 'nginx-module-geoip',
                   'nginx-module-image-filter', 'nginx-module-njs', 'nginx-module-xslt'}
 
+ROOT = Path(__file__).resolve().parents[2]
 PROJECT_SOURCE_PATHS = (
     '.gitattributes', 'AGENTS.md', 'LICENSE', 'THIRD_PARTY_NOTICES.md', 'docs/licenses', 'backend/security/native-backports',
     'backend/security/glibc-hardening', 'backend/security/cpython-backports', 'backend/security/sqlite-backport',
     'backend/security/pam-backport', 'backend/security/dash-backport', 'backend/security/openssl-backport',
     'deploy/images/busybox-backport', 'deploy/images/openssl-backport', 'tools/sync_busybox_inputs.py',
     'backend/Dockerfile', 'business-backend/Dockerfile', 'frontend/Dockerfile',
-    'tools/container_sources.py', 'tools/container_license_supplements.py',
-    'tools/container_release.py', 'tools/container-wheel-sources.json',
-    'tools/container-java-dependencies.json',
+    'tools/release/container_sources.py', 'tools/release/container_license_supplements.py',
+    'tools/release/container_release.py', 'tools/release/container-wheel-sources.json',
+    'tools/release/container-java-dependencies.json',
 )
 
 
@@ -292,7 +293,7 @@ def verify_busybox_recipe(original, modified, patch, version):
 def busybox_provenance(collector, image, service, packages):
     names = {'busybox', 'busybox-binsh', 'ssl_client'}
     installed = {p['P']: p for p in packages if p['P'] in names}
-    root = Path(__file__).resolve().parents[1]
+    root = ROOT
     canonical = root / 'deploy/images/busybox-backport'
     lock = dict(line.split('=', 1) for line in (canonical / 'source.lock').read_text().splitlines())
     if set(installed) != names or any(p['V'] != lock['PACKAGE_VERSION'] + '-r0' or p['o'] != 'busybox' for p in installed.values()):
@@ -314,7 +315,7 @@ def busybox_provenance(collector, image, service, packages):
 
 
 def alpine_openssl_provenance(collector, image, service, packages):
-    canonical = Path(__file__).resolve().parents[1] / 'deploy/images/openssl-backport'
+    canonical = ROOT / 'deploy/images/openssl-backport'
     lock = dict(line.split('=', 1) for line in (canonical / 'source.lock').read_text().splitlines())
     names = {'libcrypto3', 'libssl3', 'openssl'}
     installed = {row['P']: row for row in packages if row['P'] in names}
@@ -536,7 +537,7 @@ def alpine_sources(collector, image, service):
     for origin, commit in sorted(origins):
         files = alpine_recipe_sources(collector, origin, commit,
                                       lock['APKBUILD_SHA256'] if origin == 'busybox' else None,
-                                      Path(__file__).resolve().parents[1] / 'deploy/images/busybox-backport/aports-busybox.tar.gz'
+                                      ROOT / 'deploy/images/busybox-backport/aports-busybox.tar.gz'
                                       if origin == 'busybox' else None)
         if origin == 'busybox':
             verify_busybox_recipe(files['APKBUILD'].decode(), provenance['APKBUILD'].decode(),
@@ -636,7 +637,7 @@ def historical_alpine_sources(collector, archive_path, images):
     """Read APK identities from every actual base layer, including later whiteouts."""
     result = image_layer_databases(collector, archive_path, images, 'lib/apk/db/installed', 'apk-installed')
     origins = set()
-    source_root = Path(__file__).resolve().parents[1] / 'deploy/images'
+    source_root = ROOT / 'deploy/images'
     busybox_lock = dict(line.split('=', 1) for line in (source_root / 'busybox-backport/source.lock').read_text().splitlines())
     openssl_lock = dict(line.split('=', 1) for line in (source_root / 'openssl-backport/source.lock').read_text().splitlines())
     for service, row in result.items():
@@ -674,7 +675,7 @@ def historical_alpine_sources(collector, archive_path, images):
         vendored = origin == 'busybox' and commit == busybox_lock['APKBUILD_COMMIT']
         alpine_recipe_sources(collector, origin, commit,
                               busybox_lock['APKBUILD_SHA256'] if vendored else None,
-                              Path(__file__).resolve().parents[1] / 'deploy/images/busybox-backport/aports-busybox.tar.gz'
+                              ROOT / 'deploy/images/busybox-backport/aports-busybox.tar.gz'
                               if vendored else None)
     # Newly discovered lower-layer components retain their own notices alongside
     # the complete source archives; source-package labels do not replace them.
@@ -687,8 +688,8 @@ def historical_alpine_sources(collector, archive_path, images):
 
 
 def java_sources(collector, image):
-    root = Path(__file__).resolve().parents[1]
-    inventory = json.loads((root / 'tools/container-java-dependencies.json').read_bytes())
+    root = ROOT
+    inventory = json.loads((root / 'tools/release/container-java-dependencies.json').read_bytes())
     if hashlib.sha256((root / 'business-backend/pom.xml').read_bytes().replace(b'\r\n', b'\n')).hexdigest() != inventory['pom_sha256_lf']:
         raise RuntimeError('Java dependency inventory requires fresh matching CI')
     coordinates_by_filename = {row['filename']: row for row in inventory['components']}
@@ -842,7 +843,7 @@ print(json.dumps(packages))
     env = dict(e.split('=', 1) for e in info['Config']['Env'])
     version = env['PYTHON_VERSION']
     collector.fetch(f'https://www.python.org/ftp/python/{version}/Python-{version}.tar.xz', f'runtimes/Python-{version}.tar.xz', env['PYTHON_SHA256'])
-    root = Path(__file__).resolve().parents[1]
+    root = ROOT
     canonical = root / 'backend/security/cpython-backports'
     path = '/usr/local/share/tripplanner/cpython-backports/'
     provenance = {}
@@ -890,8 +891,8 @@ def archive_notices(collector, archive_path, component):
 
 
 def wheel_library_sources(collector, image, packages):
-    root = Path(__file__).resolve().parents[1]
-    recipe = json.loads((root / 'tools/container-wheel-sources.json').read_bytes())
+    root = ROOT
+    recipe = json.loads((root / 'tools/release/container-wheel-sources.json').read_bytes())
     ortools = next(p for p in packages if p['name'].lower() == 'ortools')
     if ortools['version'] != recipe['ortools_version'] or ortools['source_release']['commit'] != recipe['upstream_source']:
         raise RuntimeError('OR-Tools wheel source recipe does not match the installed version')
@@ -980,16 +981,112 @@ def npm_sources(collector, root):
     return result
 
 
-def copy_project_sources(collector, root):
+def private_source_path(name):
+    # Use the same private-path boundary on Linux and case-insensitive checkouts.
+    # Canonical tag names and contents are still compared without normalization.
+    path = PurePosixPath(name.casefold())
+    if any(part in {'.git', '.local', '.env', 'node_modules'} or part.startswith('.codex-') or
+           (part.startswith('.env.') and part != '.env.example') for part in path.parts):
+        return True
+    if path.parts[:2] == ('backend', 'data'):
+        # This shared directory also holds runtime databases, WALs, backups and locks.
+        return path.parent != PurePosixPath('backend/data/knowledge') or path.suffix != '.md'
+    return path.as_posix().startswith((
+        '.cache/', 'backups/', 'security-reports/', 'deploy/runtime/', 'deploy/runtime-production/',
+        'backend/logs/', 'backend/evals/results/', 'backend/evals/rag_report.json',
+        'frontend/test-results/', 'frontend/playwright-report/',
+    ))
+
+
+def project_inputs(root):
+    entries = subprocess.check_output(
+        ['git', 'ls-files', '-z', '--stage', '--', *PROJECT_SOURCE_PATHS], cwd=root)
+    files = set()
+    for entry in entries.decode('utf-8').split('\0'):
+        if not entry:
+            continue
+        metadata, name = entry.split('\t', 1)
+        mode, _, stage = metadata.split()
+        if mode not in ('100644', '100755') or stage != '0' or private_source_path(name):
+            raise RuntimeError('Invalid project rebuild input')
+        files.add(name)
     for relative in PROJECT_SOURCE_PATHS:
+        if relative not in files and not any(path.startswith(relative + '/') for path in files):
+            raise RuntimeError('Missing tracked rebuild input: ' + relative)
+    return files
+
+
+def copy_project_sources(collector, root):
+    # Bundles are built from a release checkout. Never copy an entire local directory.
+    root = root.resolve()
+    for relative in sorted(project_inputs(root)):
         source = root / relative
         target = collector.root / 'project' / relative
+        if source.resolve(strict=True) != source or not source.is_file():
+            raise RuntimeError('Expected regular project source: ' + relative)
         target.parent.mkdir(parents=True, exist_ok=True)
-        if source.is_dir():
-            shutil.copytree(source, target, dirs_exist_ok=True,
-                            ignore=shutil.ignore_patterns('__pycache__', '*.pyc', '*.pyo'))
-        else:
-            shutil.copyfile(source, target)
+        shutil.copyfile(source, target)
+
+
+def rebuild_materials(folder):
+    folder = folder.resolve()
+    expected = project_inputs(ROOT)
+    files = set()
+    for name in ('licenses', 'project', 'runtime-provenance'):
+        parent = folder / name
+        for path in (parent, *parent.rglob('*')):
+            rel = path.relative_to(folder).as_posix()
+            if path.resolve() != path or private_source_path(rel):
+                raise RuntimeError('Private/runtime path or link in rebuild materials')
+            if not path.is_file():
+                continue
+            if name == 'project':
+                source = path.relative_to(parent).as_posix()
+                if source not in expected:
+                    raise RuntimeError('Unlisted project rebuild input')
+                expected.remove(source)
+            files.add(path)
+    if expected:
+        raise RuntimeError('Incomplete project rebuild inputs')
+    return files
+
+
+def write_source_bundle(folder, bundle, inputs):
+    folder = folder.resolve()
+    files = rebuild_materials(folder)
+    for name in [*inputs, 'manifest.json']:
+        path = folder / name
+        if (not path.is_relative_to(folder) or path.resolve() != path or not path.is_file()
+                or path.relative_to(folder).as_posix() != name or private_source_path(name)):
+            raise RuntimeError('Invalid source bundle member')
+        files.add(path)
+    sums = ''.join(f'{checksum(path)}  {path.relative_to(folder).as_posix()}\n' for path in sorted(files))
+    checksums = folder / 'SHA256SUMS'
+    if checksums.resolve() != checksums:
+        raise RuntimeError('Invalid checksum destination')
+    checksums.write_text(sums, encoding='utf-8')
+    files.add(checksums)
+    with zipfile.ZipFile(bundle, 'x', compression=zipfile.ZIP_STORED) as archive:
+        for path in sorted(files):
+            archive.write(path, path.relative_to(folder).as_posix())
+    with zipfile.ZipFile(bundle) as archive:
+        if archive.testzip():
+            raise RuntimeError('Corrupt source bundle member')
+
+
+def verify_project_bytes(bundled, committed, relative):
+    """Return whether matching public text needed CRLF normalization."""
+    if bundled == committed:
+        return False
+    message = 'Bundled project source differs from the canonical Tag: ' + relative
+    if b'\0' in bundled or b'\0' in committed:
+        raise RuntimeError(message)
+    try:
+        if bundled.decode('utf-8').replace('\r\n', '\n') == committed.decode('utf-8').replace('\r\n', '\n'):
+            return True
+    except UnicodeDecodeError:
+        raise RuntimeError(message) from None
+    raise RuntimeError(message)
 
 
 def sha256_entries(content, label):
@@ -1082,7 +1179,7 @@ def main():
     if args.version and not re.fullmatch(r'v\d+\.\d+\.\d+', args.version):
         parser.error('version must be vX.Y.Z')
     args.output.mkdir(parents=True, exist_ok=True)
-    root = Path(__file__).resolve().parents[1]
+    root = ROOT
     collector = Collector(args.output.resolve())
     images = {k: json.loads(run('docker', 'image', 'inspect', getattr(args, k)))[0] for k in ('agent', 'backend', 'frontend')}
     metadata = {'images': {k: {'id': v['Id'], 'layers': v['RootFS']['Layers'], 'labels': v['Config']['Labels']} for k, v in images.items()}}
@@ -1114,19 +1211,8 @@ def main():
     metadata['downloads'] = dict(sorted(collector.downloads.items()))
     (collector.root / 'manifest.json').write_text(json.dumps(metadata, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
     if args.version:
-        files = {collector.root / p for p in collector.downloads}
-        files.update(p for folder in ('licenses', 'project', 'runtime-provenance') for p in (collector.root / folder).rglob('*') if p.is_file())
-        files.add(collector.root / 'manifest.json')
-        sums = ''.join(f'{checksum(p)}  {p.relative_to(collector.root).as_posix()}\n' for p in sorted(files))
-        (collector.root / 'SHA256SUMS').write_text(sums, encoding='utf-8')
-        files.add(collector.root / 'SHA256SUMS')
         bundle = collector.root.parent / f'container-sources-{args.version}.zip'
-        with zipfile.ZipFile(bundle, 'x', compression=zipfile.ZIP_STORED) as archive:
-            for path in sorted(files):
-                archive.write(path, path.relative_to(collector.root).as_posix())
-        with zipfile.ZipFile(bundle) as archive:
-            if archive.testzip():
-                raise RuntimeError('Corrupt source bundle member')
+        write_source_bundle(collector.root, bundle, collector.downloads)
     print(json.dumps({'source_downloads': len(collector.downloads), 'manifest': str(collector.root / 'manifest.json')}))
 
 

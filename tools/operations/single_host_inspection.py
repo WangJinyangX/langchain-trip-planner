@@ -36,7 +36,7 @@ def main(argv=None):
     parser.add_argument('--project', help='Optional exact Docker Compose project for read-only inventory')
     parser.add_argument('--output', type=Path)
     args = parser.parse_args(argv)
-    capacities = inspect_paths(args.path or [Path(__file__).resolve().parents[1]], args.min_free_ratio)
+    capacities = inspect_paths(args.path or [Path(__file__).resolve().parents[2]], args.min_free_ratio)
     report = {'checked_at': datetime.now(timezone.utc).isoformat(), 'mode': 'read_only_single_host',
               'capacity_within_warning': all(not item['below_warning'] for item in capacities),
               'warning_free_ratio': args.min_free_ratio, 'host_filesystems': capacities,

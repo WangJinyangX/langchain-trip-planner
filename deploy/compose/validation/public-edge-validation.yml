@@ -1,6 +1,6 @@
 # Isolated edge/notification acceptance. No daily/public-e2e volumes or credentials.
 include:
-  - path: ./docker-compose.migration.yml
+  - path: ./migration.yml
 services:
   postgres:
     ports: !reset []
@@ -36,7 +36,7 @@ services:
   edge:
     image: ${PUBLIC_EDGE_CADDY_IMAGE:-trip-planner-caddy:2.11.9-security1}
     build:
-      context: ./deploy/images
+      context: ../../images
       dockerfile: caddy.Dockerfile
       args:
         VCS_REF: ${BUILD_REVISION:-unknown}
@@ -45,8 +45,8 @@ services:
       ACME_EMAIL: edge-validation@example.test
     ports: ['127.0.0.1:18082:80', '127.0.0.1:18443:443']
     volumes:
-      - ./deploy/Caddyfile:/repo/deploy/Caddyfile:ro
-      - ./deploy/validation/Caddyfile.edge:/etc/caddy/Caddyfile:ro
+      - ../../edge/Caddyfile:/repo/deploy/Caddyfile:ro
+      - ../../validation/Caddyfile.edge:/etc/caddy/Caddyfile:ro
       - edge_certificates:/data
       - edge_caddy_config:/config
     networks: [edge, notifications]
@@ -58,30 +58,32 @@ services:
       MP_SMTP_TLS_CERT: /tls/mailpit.crt
       MP_SMTP_TLS_KEY: /tls/mailpit.key
     volumes:
-      - ./.cache/public-edge-validation/tls:/tls:ro
+      - ../../../.cache/public-edge-validation/tls:/tls:ro
   webhook:
     image: ${PUBLIC_VALIDATION_AGENT_IMAGE:-trip-public-validation-agent:20261107}
     entrypoint: [python, /app/scripts/edge_notification_fixture.py]
     environment: {APP_ENV: validation, VALIDATION_ALLOW_FIXTURES: 'yes'}
-    volumes: [./backend/scripts:/app/scripts:ro]
+    volumes: [../../../backend/scripts:/app/scripts:ro]
     networks: [notifications]
   alert-receiver:
     image: ${PUBLIC_VALIDATION_AGENT_IMAGE:-trip-public-validation-agent:20261107}
     entrypoint: [python, /app/scripts/operational_alert_receiver.py]
     environment: {ALERT_INBOX: /app/runtime/alerts.jsonl}
     volumes:
-      - ./backend/scripts:/app/scripts:ro
+      - ../../../backend/scripts:/app/scripts:ro
       - edge_alert_inbox:/app/runtime
     networks: [notifications]
   alertmanager:
     image: ${PUBLIC_EDGE_ALERTMANAGER_IMAGE:-trip-planner-alertmanager:0.35.1-security2}
     build:
-      context: ./deploy/images
+      context: ../../images
       dockerfile: alertmanager.Dockerfile
+      args:
+        VCS_REF: ${BUILD_REVISION:-unknown}
     environment: {SSL_CERT_FILE: /tls/combined-ca.pem}
     volumes:
-      - ./.cache/public-edge-validation/alertmanager.yml:/etc/alertmanager/alertmanager.yml:ro
-      - ./.cache/public-edge-validation/tls:/tls:ro
+      - ../../../.cache/public-edge-validation/alertmanager.yml:/etc/alertmanager/alertmanager.yml:ro
+      - ../../../.cache/public-edge-validation/tls:/tls:ro
       - edge_alertmanager:/alertmanager
     networks: [default, notifications]
     depends_on: [edge, mailpit, alert-receiver]
@@ -93,12 +95,14 @@ services:
   prometheus:
     image: ${PUBLIC_EDGE_PROMETHEUS_IMAGE:-trip-planner-prometheus:3.16.0-security1}
     build:
-      context: ./deploy/images
+      context: ../../images
       dockerfile: prometheus.Dockerfile
+      args:
+        VCS_REF: ${BUILD_REVISION:-unknown}
     command: [--config.file=/etc/prometheus/prometheus.yml, --storage.tsdb.path=/prometheus, --storage.tsdb.retention.time=1d]
     volumes:
-      - ./deploy/validation/prometheus.edge.yml:/etc/prometheus/prometheus.yml:ro
-      - ./deploy/validation/alerts.edge.yml:/etc/prometheus/edge-alerts.yml:ro
+      - ../../validation/prometheus.edge.yml:/etc/prometheus/prometheus.yml:ro
+      - ../../validation/alerts.edge.yml:/etc/prometheus/edge-alerts.yml:ro
       - edge_prometheus:/prometheus
     networks: [default, notifications]
     depends_on: [alertmanager, webhook]

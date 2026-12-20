@@ -37,7 +37,7 @@ Key 单独配置，不需要写进 URL；客户端会在连接时添加。URL �
 离线回归从项目根目录运行：
 
 ```powershell
-docker compose -p trip-validation -f docker-compose.validation.yml run --rm tests
+docker compose -p trip-validation -f deploy/compose/validation/validation.yml run --rm tests
 ```
 
 `backend/scripts/check_amap_mcp.py` 是另行授权的真实探针。它直接读取 `backend/.env` 的 `AMAP_API_KEY` 或进程中的同名变量，不执行部署映射。请单独提供 MCP Key，并准备私有目录 `E:\trip-private\acceptance`。从仓库根目录执行以下命令。

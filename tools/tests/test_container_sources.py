@@ -8,13 +8,72 @@ import tarfile
 import tempfile
 from threading import Thread
 import unittest
+import zipfile
 from unittest.mock import patch
 from urllib.request import urlopen
 
-from tools.container_sources import Collector, PROJECT_SOURCE_PATHS, alpine_recipe_sources, busybox_provenance, copy_project_sources, glibc_hardening_provenance, paragraphs, verify_busybox_recipe
+from tools.release.container_sources import Collector, PROJECT_SOURCE_PATHS, alpine_recipe_sources, busybox_provenance, copy_project_sources, rebuild_materials, write_source_bundle, glibc_hardening_provenance, paragraphs, verify_busybox_recipe
 
 
 class SourceCollectionTests(unittest.TestCase):
+    def test_release_materials_include_collector_recipes_and_license_commands(self):
+        root = Path(__file__).resolve().parents[2]
+        materials = {
+            'tools/release/container_sources.py', 'tools/release/container_license_supplements.py',
+            'tools/release/container_release.py', 'tools/release/container-wheel-sources.json',
+            'tools/release/container-java-dependencies.json',
+        }
+        self.assertTrue(materials.issubset(PROJECT_SOURCE_PATHS))
+        with tempfile.TemporaryDirectory() as temporary:
+            collector = Collector(Path(temporary))
+            with patch('tools.release.container_sources.PROJECT_SOURCE_PATHS', sorted(materials)):
+                copy_project_sources(collector, root)
+            for name in materials:
+                self.assertEqual((collector.root / 'project' / name).read_bytes(), (root / name).read_bytes())
+
+    def test_complete_bundle_checks_downloaded_and_generated_paths(self):
+        root = Path(__file__).resolve().parents[2]
+        with tempfile.TemporaryDirectory() as temporary, patch(
+                'tools.release.container_sources.PROJECT_SOURCE_PATHS', ('LICENSE',)):
+            folder = Path(temporary).resolve()
+            copy_project_sources(Collector(folder), root)
+            (folder / 'manifest.json').write_bytes(b'{}')
+            bundle = folder / 'sources.zip'
+            for name in ['python/.env', 'crates/.local/private', 'archives/.git/config']:
+                (folder / name).parent.mkdir(parents=True)
+                (folder / name).write_bytes(b'synthetic')
+                with self.subTest(name=name), self.assertRaisesRegex(RuntimeError, 'Invalid source bundle member'):
+                    write_source_bundle(folder, bundle, [name])
+                self.assertFalse(bundle.exists())
+            (folder / 'python/library.whl').write_bytes(b'package')
+            write_source_bundle(folder, bundle, ['python/library.whl'])
+            with zipfile.ZipFile(bundle) as archive:
+                self.assertEqual(set(archive.namelist()), {
+                    'SHA256SUMS', 'manifest.json', 'python/library.whl', 'project/LICENSE'})
+
+    def test_packaging_rechecks_the_materials_after_license_collection(self):
+        root = Path(__file__).resolve().parents[2]
+        with tempfile.TemporaryDirectory() as temporary, patch(
+                'tools.release.container_sources.PROJECT_SOURCE_PATHS', ('LICENSE',)):
+            folder = Path(temporary).resolve()
+            copy_project_sources(Collector(folder), root)
+            notice = folder / 'licenses/NOTICE'
+            notice.parent.mkdir(exist_ok=True)
+            notice.write_text('license')
+            project_license = folder / 'project/LICENSE'
+            self.assertEqual(rebuild_materials(folder), {project_license, notice})
+            project_license.rename(folder / 'omitted')
+            with self.assertRaisesRegex(RuntimeError, 'Incomplete'):
+                rebuild_materials(folder)
+            (folder / 'omitted').rename(project_license)
+            extra = folder / 'project/other.txt'
+            extra.write_text('other')
+            with self.assertRaisesRegex(RuntimeError, 'Unlisted'):
+                rebuild_materials(folder)
+            extra.rename(folder / 'licenses/.env')
+            with self.assertRaisesRegex(RuntimeError, 'Private/runtime'):
+                rebuild_materials(folder)
+
     def test_busybox_runtime_cannot_supply_an_archive_different_from_the_canonical_input(self):
         canonical = Path(__file__).resolve().parents[2] / 'deploy/images/busybox-backport'
         lock = dict(line.split('=', 1) for line in (canonical / 'source.lock').read_text().splitlines())
@@ -32,7 +91,7 @@ class SourceCollectionTests(unittest.TestCase):
 
         with tempfile.TemporaryDirectory() as temporary:
             collector = Collector(Path(temporary))
-            with patch('tools.container_sources.docker', side_effect=image_content):
+            with patch('tools.release.container_sources.docker', side_effect=image_content):
                 with self.assertRaisesRegex(RuntimeError, 'source provenance differs.*aports-busybox'):
                     busybox_provenance(collector, 'immutable-image', 'fixture', packages)
             self.assertFalse((collector.root / 'runtime-provenance').exists())
@@ -55,7 +114,7 @@ class SourceCollectionTests(unittest.TestCase):
                 return urlopen(request, **kwargs)
 
             collector = Collector(root / 'bundle')
-            with patch('tools.container_sources.urlopen', side_effect=local_only):
+            with patch('tools.release.container_sources.urlopen', side_effect=local_only):
                 files = alpine_recipe_sources(collector, 'busybox', 'a' * 40,
                                               hashlib.sha256(source.read_bytes()).hexdigest(), source)
             self.assertEqual(files['APKBUILD'], recipe)
@@ -112,7 +171,7 @@ class SourceCollectionTests(unittest.TestCase):
             root = Path(temporary)
             proof, transport = self.glibc_fixture(root)
             collector = Collector(root / 'bundle')
-            with patch('tools.container_sources.docker', side_effect=transport) as command:
+            with patch('tools.release.container_sources.docker', side_effect=transport) as command:
                 record = glibc_hardening_provenance(collector, 'immutable-image', root)
             self.assertEqual(record['status'], 'verified_provenance')
             self.assertFalse(record['runtime_checks_executed_by_collector'])
@@ -128,7 +187,7 @@ class SourceCollectionTests(unittest.TestCase):
     def test_glibc_trip3_does_not_claim_or_require_new_proof(self):
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
-            with patch('tools.container_sources.docker', return_value=b'2.41-12+deb13u4+trip3') as command:
+            with patch('tools.release.container_sources.docker', return_value=b'2.41-12+deb13u4+trip3') as command:
                 record = glibc_hardening_provenance(Collector(root / 'bundle'), 'old-image', root)
             self.assertFalse(record['required'])
             self.assertEqual(record['status'], 'not_required_for_this_package_revision')
@@ -147,7 +206,7 @@ class SourceCollectionTests(unittest.TestCase):
                     return transport(image, *args)
 
                 collector = Collector(root / 'bundle')
-                with patch('tools.container_sources.docker', side_effect=fail_at):
+                with patch('tools.release.container_sources.docker', side_effect=fail_at):
                     with self.assertRaises(subprocess.CalledProcessError):
                         glibc_hardening_provenance(collector, 'immutable-image', root)
                 self.assertFalse((collector.root / 'runtime-provenance').exists())
@@ -176,7 +235,7 @@ class SourceCollectionTests(unittest.TestCase):
                     proof['SHA256SUMS'] = ('\n'.join(replacement_digest + '  summary.json' if line.endswith('  summary.json') else line
                                                        for line in lines) + '\n').encode()
                     message = 'glibc proof summary differs'
-                with patch('tools.container_sources.docker', side_effect=transport):
+                with patch('tools.release.container_sources.docker', side_effect=transport):
                     with self.assertRaisesRegex(RuntimeError, message):
                         glibc_hardening_provenance(Collector(root / 'bundle'), 'immutable-image', root)
 
@@ -192,14 +251,21 @@ class SourceCollectionTests(unittest.TestCase):
                      'tests/later-added-regression.c': b'future real regression input\n'}
             for name, content in files.items():
                 (source / name).write_bytes(content)
+            subprocess.run(['git', 'init', '--quiet'], cwd=root / 'repo', check=True)
+            subprocess.run(['git', 'add', '--', relative], cwd=root / 'repo', check=True)
+            (source / 'untracked.txt').write_text('local notes')
+            (source / '.local').mkdir()
+            (source / '.local/notes.md').write_text('private notes')
             (source / '__pycache__').mkdir()
             (source / '__pycache__/build.cpython-313.pyc').write_bytes(b'generated bytecode')
             (source / 'tests/regression.pyc').write_bytes(b'generated bytecode')
             collector = Collector(root / 'bundle')
-            with patch('tools.container_sources.PROJECT_SOURCE_PATHS', (relative,)):
+            with patch('tools.release.container_sources.PROJECT_SOURCE_PATHS', (relative,)):
                 copy_project_sources(collector, root / 'repo')
             for name, content in files.items():
                 self.assertEqual((collector.root / 'project' / relative / name).read_bytes(), content)
+            self.assertFalse((collector.root / 'project' / relative / 'untracked.txt').exists())
+            self.assertFalse((collector.root / 'project' / relative / '.local').exists())
             self.assertFalse((collector.root / 'project' / relative / '__pycache__').exists())
             self.assertFalse((collector.root / 'project' / relative / 'tests/regression.pyc').exists())
 

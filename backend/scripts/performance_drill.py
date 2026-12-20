@@ -215,7 +215,7 @@ def slow_task_scenario(client: httpx.Client, total: int = 24) -> dict:
 
 
 def compose(command: list[str], check: bool = True) -> subprocess.CompletedProcess:
-    base = ["docker", "compose", "-p", "trip-validation", "-f", "docker-compose.validation.yml"]
+    base = ["docker", "compose", "-p", "trip-validation", "-f", "deploy/compose/validation/validation.yml"]
     return subprocess.run(base + command, check=check, capture_output=True, text=True,
                           encoding="utf-8", errors="replace")
 

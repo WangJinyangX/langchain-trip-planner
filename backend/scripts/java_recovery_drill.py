@@ -14,7 +14,7 @@ from urllib.request import urlopen
 from uuid import uuid4
 
 ROOT=Path(__file__).resolve().parents[2]
-COMPOSE=["docker","compose","-p","trip-validation","-f",str(ROOT/"docker-compose.validation.yml")]
+COMPOSE=["docker","compose","-p","trip-validation","-f",str(ROOT/"deploy/compose/validation/validation.yml")]
 
 
 def compose_command(*args, data=None):

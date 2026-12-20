@@ -1,6 +1,5 @@
 """Lower OCI layers retain distributable bytes after runtime removal/upgrade."""
 import hashlib
-import importlib.util
 import io
 import json
 import lzma
@@ -10,9 +9,7 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
-spec = importlib.util.spec_from_file_location('historical_container_sources', Path(__file__).resolve().parents[1] / 'container_sources.py')
-sources = importlib.util.module_from_spec(spec)
-spec.loader.exec_module(sources)
+from tools.release import container_sources as sources
 
 
 def tar_bytes(files):

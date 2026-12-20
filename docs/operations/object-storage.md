@@ -44,7 +44,7 @@ AWS S3 使用该区域的正确 Region，`S3_ENDPOINT` 留空且通常 `S3_PATH_
 ## 已有数据切换
 
 1. 保留原本地目录挂载和 `.dataset-id`，先停写并准备成套备份；备份任务的当前状态与维护入口见[迁移手册](java-migration.md#备份和恢复)。
-2. 为新 S3 前缀配置同一个 `DATASET_ID`。在维护窗口使用新镜像运行 `backend storage enroll`，必须带实际部署同一套 Compose 参数。公开环境示例为 `docker compose --env-file deploy/runtime-production/public.env -f docker-compose.production.yml -f docker-compose.public.yml run --rm --no-deps backend storage enroll`；云库项目继续加入 `-f docker-compose.cloud-db.yml`。仅默认四服务安装才直接使用 `docker compose run --rm --no-deps backend storage enroll`。命令不启动 Spring 或数据库，只登记空前缀；非空、未登记或其他数据集的前缀会拒绝。
+2. 为新 S3 前缀配置同一个 `DATASET_ID`。在维护窗口使用新镜像运行 `backend storage enroll`，必须带实际部署同一套 Compose 参数。公开环境示例为 `docker compose --env-file deploy/runtime-production/public.env -f deploy/compose/production.yml -f deploy/compose/public.yml run --rm --no-deps backend storage enroll`；云库项目继续加入 `-f deploy/compose/cloud-db.yml`。仅默认四服务安装才直接使用 `docker compose run --rm --no-deps backend storage enroll`。命令不启动 Spring 或数据库，只登记空前缀；非空、未登记或其他数据集的前缀会拒绝。
 3. 按正常升级方式启动服务。Flyway 之前会检查数据库、本地旧卷及 S3 标记，错误身份不会推进迁移。
 4. 管理员读取 `GET /api/knowledge/admin/storage/migration?limit=25` 查看候选；使用已有登录、MFA 和 CSRF 凭证调用 `POST /api/knowledge/admin/storage/migration/{document_id}`，逐份复制并校验后更新引用。重复调用从已有目标继续核对。
 5. 删除或修改与迁移冲突时，保留源文件和副本并返回 409。旧文件不自动删除；业务删除和账号注销会连同迁移保留副本一并清理。
@@ -82,7 +82,7 @@ java -jar app.jar storage restore --directory /snapshot/data --mapping-output /r
 上述 Java 命令用于已经具有 `app.jar` 的应用容器。Docker 主机可直接复用同一后端镜像／环境导出，无需主机安装 Java；先按实际 Compose 参数停止 backend／agent，再执行：
 
 ```powershell
-python -m pip install python-dotenv==1.2.3
+python -m pip install -c backend/requirements-lock.txt python-dotenv
 python backend/scripts/storage_objects.py export --project trip-production --output E:\trip-private\object-snapshot-new
 ```
 

@@ -1,7 +1,6 @@
 """Public consumer checks use canonical bytes and immutable image content."""
 import copy
 import hashlib
-import importlib.util
 import io
 import json
 import os
@@ -14,11 +13,9 @@ import unittest
 import zipfile
 
 
-TOOLS = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(TOOLS))
-spec = importlib.util.spec_from_file_location('public_container_consumer', TOOLS / 'public_container_consumer.py')
-consumer = importlib.util.module_from_spec(spec)
-spec.loader.exec_module(consumer)
+from tools.release import public_container_consumer as consumer
+
+ROOT = Path(__file__).resolve().parents[2]
 
 
 def archive_bytes(files):
@@ -27,6 +24,20 @@ def archive_bytes(files):
         for name, content in files.items():
             archive.writestr(name, content)
     return output.getvalue()
+
+
+PRIVATE_PATHS = (
+    '.local/maintenance.md', 'nested/.LOCAL/state', '.codex-private/state', 'backend/.env', '.env',
+    'backend/.env.docker', 'frontend/.env', 'frontend/.ENV.local', 'deploy/runtime/config',
+    'deploy/runtime-production/business.env', 'Deploy/RUNTIME-Production/agent.env',
+    'backend/data/chroma/index', 'backend/data/knowledge_uploads/file', 'backend/data/agent-runtime/state',
+    'backend/data/trip_planner.db-wal', 'backend/data/index-commands.sqlite3-shm',
+    'backend/data/acceptance-budget.sqlite3', 'Backend/Data/Backups/snapshot', 'backend/data/service.lock',
+    'backend/data/agent-instance.lock', 'backend/data/knowledge/local.sqlite3', 'backend/logs/application.log',
+    'backend/evals/results/local.json', 'backend/evals/rag_report.json', 'backups/data', '.cache/output',
+    'security-reports/report.json', 'frontend/node_modules/pkg', 'frontend/playwright-report/index.html',
+    'frontend/test-results/trace.zip',
+)
 
 
 class PublicConsumerTests(unittest.TestCase):
@@ -41,18 +52,42 @@ class PublicConsumerTests(unittest.TestCase):
         files = {'LICENSE': b'license\n', 'THIRD_PARTY_NOTICES.md': b'notices\n', 'README.md': b'LF\n'}
         files['AGENTS.md'] = b'public guide'
         files['backend/.env.example'] = b'example'
+        files['backend/data/knowledge/beijing.md'] = b'public knowledge'
         hosted = lambda entries: archive_bytes({'repository-tag/' + name: value for name, value in entries.items()})
         result = consumer.compare_tag_archive(hosted(files), archive_bytes(files))
         self.assertTrue(result['all_file_contents_match_commit'])
         with self.assertRaisesRegex(RuntimeError, 'canonical'):
             consumer.compare_tag_archive(hosted({**files, 'README.md': b'CRLF\r\n'}), archive_bytes(files))
-        for path in ('.local/maintenance.md', '.codex-private/state', 'backend/.env', '.env',
-                     'backend/.env.docker', 'frontend/.env', 'deploy/runtime/config',
-                     'backend/data/chroma/index', 'backend/data/knowledge_uploads/file',
-                     'backend/data/agent-runtime/state', 'backups/data', 'frontend/node_modules/pkg'):
+        for path in PRIVATE_PATHS:
             with self.subTest(path=path), self.assertRaisesRegex(RuntimeError, 'Private/runtime'):
                 private = {**files, path: b'synthetic'}
                 consumer.compare_tag_archive(hosted(private), archive_bytes(private))
+
+    def test_project_zip_excludes_private_files_even_when_tag_and_checksums_match(self):
+        images = {service: {'id': service, 'layers': [service]} for service in consumer.SERVICES}
+        candidate = {'images': {service: {'base_id': service, 'base_layers': [service]} for service in images}}
+
+        def verify(tag, extra=None):
+            files = {'project/' + name: data for name, data in tag.items()}
+            files.update(extra or {})
+            files['manifest.json'] = json.dumps({'images': images, 'downloads': {}}).encode()
+            files['SHA256SUMS'] = ''.join(
+                hashlib.sha256(data).hexdigest() + '  ' + name + '\n' for name, data in files.items()
+            ).encode()
+            return consumer.verify_source_bundle(io.BytesIO(archive_bytes(files)), candidate, archive_bytes(tag))
+
+        public = {'backend/data/knowledge/beijing.md': b'public knowledge', 'backend/.env.example': b'example'}
+        self.assertTrue(verify(public)['project_files_match_tag'])  # Historical tag without a guide.
+        public['AGENTS.md'] = b'public guide'
+        self.assertTrue(verify(public)['project_files_match_tag'])
+        for name in PRIVATE_PATHS:
+            with self.subTest(name=name), self.assertRaisesRegex(RuntimeError, 'Private/runtime'):
+                verify({**public, name: b'synthetic'})
+        for name in ('licenses/.local/notes.md', 'runtime-provenance/.env', 'python/pkg/.git/config'):
+            with self.subTest(name=name), self.assertRaisesRegex(RuntimeError, 'Private/runtime'):
+                verify(public, {name: b'synthetic'})
+        with self.assertRaisesRegex(RuntimeError, 'Noncanonical project source prefix'):
+            verify(public, {'Project/README.md': b'synthetic'})
 
     def test_source_bundle_inner_hashes_and_base_binding(self):
         images = {service: {'id': service, 'layers': [service + '-layer']} for service in consumer.SERVICES}
@@ -131,7 +166,7 @@ class PublicConsumerTests(unittest.TestCase):
                             consumer.verify_source_bundle(path, candidate, archive_bytes({'source.txt': committed}))
 
     def test_consumer_workflow_has_only_read_permissions_and_no_token(self):
-        workflow = (TOOLS.parent / '.github/workflows/publish-containers.yml').read_text(encoding='utf-8')
+        workflow = (ROOT / '.github/workflows/publish-containers.yml').read_text(encoding='utf-8')
         job = workflow.split('\n  consumer:\n', 1)[1]
         self.assertIn('needs: publish', job)
         self.assertIn('contents: read', job)
@@ -143,7 +178,7 @@ class PublicConsumerTests(unittest.TestCase):
         self.assertIn('--source "$GITHUB_SHA"', job)
 
     def test_standalone_consumer_uses_exact_verifier_and_immutable_tag_source(self):
-        workflow = (TOOLS.parent / '.github/workflows/consume-published-containers.yml').read_text(encoding='utf-8')
+        workflow = (ROOT / '.github/workflows/consume-published-containers.yml').read_text(encoding='utf-8')
         self.assertIn('workflow_dispatch:', workflow)
         self.assertIn('ref: ${{ github.sha }}', workflow)
         self.assertIn('fetch-depth: 0', workflow)

@@ -1,0 +1,111 @@
+"""Resolve deployment inputs without starting services or loading private env files."""
+import json
+import os
+from pathlib import Path
+import subprocess
+import unittest
+
+
+ROOT = Path(__file__).resolve().parents[2]
+COMPOSE = ROOT / 'deploy/compose'
+
+
+def resolve(*files, profiles=()):
+    env = {k: v for k, v in os.environ.items() if not k.startswith(('COMPOSE_', 'TRIP_', 'PUBLIC_'))}
+    env.update(COMPOSE_DISABLE_ENV_FILE='1', BUILD_REVISION='a' * 40, PUBLIC_HOSTNAME='trip.example.invalid',
+               ACME_EMAIL='ops@example.invalid', TRIP_POSTGRES_CA_DIR=str(ROOT / 'cert-fixture'))
+    cmd = ['docker', 'compose', '-p', 'trip-layout-test']
+    for profile in profiles:
+        cmd.extend(['--profile', profile])
+    for file in files:
+        cmd.extend(['-f', str(COMPOSE / file)])
+    cmd.extend(['config', '--no-env-resolution', '--format', 'json'])
+    return json.loads(subprocess.check_output(cmd, cwd=ROOT, env=env))['services']
+
+
+class ComposeLayout(unittest.TestCase):
+    def check_builds(self, services):
+        contexts = {
+            'postgres': 'deploy/images', 'agent': 'backend', 'backend': 'business-backend',
+            'frontend': 'frontend', 'edge': 'deploy/images', 'amap-fixture': 'backend',
+            'prometheus': 'deploy/images', 'alertmanager': 'deploy/images',
+        }
+        for name, relative in contexts.items():
+            if name in services:
+                build = services[name]['build']
+                if name in ('prometheus', 'alertmanager'):
+                    self.assertEqual(build['args']['VCS_REF'], 'a' * 40, name)
+                self.assertEqual(Path(build['context']), ROOT / relative, name)
+                self.assertTrue((ROOT / relative / build.get('dockerfile', 'Dockerfile')).is_file(), name)
+
+    def check_mounts(self, services, name, mounts):
+        binds = {v['target']: v for v in services[name]['volumes'] if v['type'] == 'bind'}
+        self.assertEqual(set(binds), set(mounts), name)
+        for target, relative in mounts.items():
+            self.assertEqual(Path(binds[target]['source']), ROOT / relative, target)
+            self.assertTrue(binds[target]['read_only'], target)
+
+    def test_public_monitoring_and_cloud_database(self):
+        files = ('production.yml', 'public.yml')
+        services = resolve(*files, profiles=('monitoring',))
+        self.assertEqual(set(services), {'postgres', 'backend', 'agent', 'frontend', 'edge',
+                                         'prometheus', 'alertmanager', 'alert-receiver'})
+        self.check_builds(services)
+        receiver = services['alert-receiver']
+        self.assertEqual(Path(receiver['build']['context']), ROOT / 'backend')
+        self.assertEqual(receiver['build']['args']['VCS_REF'], 'a' * 40)
+        self.assertEqual(receiver['entrypoint'], ['python', 'scripts/operational_alert_receiver.py'])
+        self.assertEqual(receiver['volumes'][0]['target'], '/app/runtime')
+        self.check_mounts(services, 'edge', {'/etc/caddy/Caddyfile': 'deploy/edge/Caddyfile'})
+        self.check_mounts(services, 'prometheus', {
+            '/etc/prometheus/prometheus.yml': 'deploy/monitoring/prometheus.yml',
+            '/etc/prometheus/alerts.yml': 'deploy/monitoring/alerts.yml',
+        })
+        self.check_mounts(services, 'alertmanager', {
+            '/etc/alertmanager/alertmanager.yml': 'deploy/monitoring/alertmanager.yml',
+        })
+        cloud = resolve(*files, 'cloud-db.yml')
+        self.assertNotIn('postgres', cloud)
+        self.assertNotIn('postgres', cloud['backend'].get('depends_on', {}))
+        self.check_mounts(cloud, 'backend', {'/run/certs/postgres': 'cert-fixture'})
+
+    def test_isolated_validation_includes_tests_and_contracts(self):
+        services = resolve('validation/validation.yml', profiles=('test',))
+        self.assertEqual(set(services), {'postgres', 'agent', 'backend', 'frontend', 'amap-fixture',
+                                         'notification-receiver', 'tests', 'prometheus', 'alertmanager'})
+        self.check_builds(services)
+        self.check_mounts(services, 'tests', {'/app/tests': 'backend/tests', '/contracts': 'contracts'})
+        self.check_mounts(services, 'notification-receiver', {'/app/scripts': 'backend/scripts'})
+        self.check_mounts(services, 'prometheus', {
+            '/etc/prometheus/prometheus.yml': 'deploy/monitoring/prometheus.validation.yml',
+            '/etc/prometheus/alerts.yml': 'deploy/monitoring/alerts.yml',
+        })
+        self.check_mounts(services, 'alertmanager', {
+            '/etc/alertmanager/alertmanager.yml': 'deploy/monitoring/alertmanager.validation.yml',
+        })
+
+    def test_public_fixtures_and_edge_import(self):
+        fixtures = resolve('validation/public-validation.yml')
+        self.assertEqual(set(fixtures), {'postgres', 'mailpit', 's3mock'})
+        self.check_builds(fixtures)
+        e2e = resolve('validation/public-e2e.yml')
+        self.assertEqual(set(e2e), {'postgres', 'agent', 'backend', 'frontend', 'amap-fixture', 'mailpit'})
+        self.check_builds(e2e)
+        edge = resolve('validation/public-edge-validation.yml')
+        self.assertEqual(set(edge), set(e2e) | {'edge', 'alert-receiver', 'webhook', 'prometheus', 'alertmanager'})
+        self.check_builds(edge)
+        self.check_mounts(edge, 'edge', {
+            '/repo/deploy/Caddyfile': 'deploy/edge/Caddyfile',
+            '/etc/caddy/Caddyfile': 'deploy/validation/Caddyfile.edge',
+        })
+        self.check_mounts(edge, 'mailpit', {'/tls': '.cache/public-edge-validation/tls'})
+        self.check_mounts(edge, 'alertmanager', {
+            '/etc/alertmanager/alertmanager.yml': '.cache/public-edge-validation/alertmanager.yml',
+            '/tls': '.cache/public-edge-validation/tls',
+        })
+        self.check_mounts(edge, 'prometheus', {
+            '/etc/prometheus/prometheus.yml': 'deploy/validation/prometheus.edge.yml',
+            '/etc/prometheus/edge-alerts.yml': 'deploy/validation/alerts.edge.yml',
+        })
+        for name in ('webhook', 'alert-receiver'):
+            self.check_mounts(edge, name, {'/app/scripts': 'backend/scripts'})

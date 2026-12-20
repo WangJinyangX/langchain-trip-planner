@@ -12,7 +12,12 @@ from urllib.parse import urlsplit
 from urllib.request import Request, urlopen
 import zipfile
 
-from container_release import CONFIG_FIELDS
+if __package__:
+    from .container_release import CONFIG_FIELDS
+    from .container_sources import private_source_path, verify_project_bytes
+else:
+    from container_release import CONFIG_FIELDS
+    from container_sources import private_source_path, verify_project_bytes
 
 REPOSITORY = 'WangJinyangX/langchain-trip-planner'
 SERVICES = ('agent', 'backend', 'frontend')
@@ -54,6 +59,7 @@ def verify_source_bundle(path, manifest, project_archive):
     with zipfile.ZipFile(path) as archive, zipfile.ZipFile(io.BytesIO(project_archive)) as tag:
         names = archive.namelist()
         require(len(names) == len(set(names)), 'Duplicate source ZIP member')
+        require(not any(private_source_path(name) for name in names), 'Private/runtime path in source ZIP')
         require(archive.testzip() is None, 'Source ZIP CRC failed')
         sums = checksum_entries(archive.read('SHA256SUMS'))
         require(set(names) == set(sums) | {'SHA256SUMS'}, 'Source ZIP and inner checksum members differ')
@@ -67,7 +73,8 @@ def verify_source_bundle(path, manifest, project_archive):
                     'Source material describes a different application base: ' + service)
         for name, row in source['downloads'].items():
             require(sums.get(name) == row['sha256'], 'Source download record differs from bundled bytes: ' + name)
-        project = [name for name in names if name.startswith('project/')]
+        project = [name for name in names if PurePosixPath(name.casefold()).parts[:1] == ('project',)]
+        require(all(name.startswith('project/') for name in project), 'Noncanonical project source prefix')
         require(bool(project), 'Source bundle contains no project rebuild materials')
         tag_names = set(tag.namelist())
         if 'AGENTS.md' in tag_names:
@@ -79,28 +86,12 @@ def verify_source_bundle(path, manifest, project_archive):
             require(not private_source_path(relative), 'Private/runtime path in project source')
             require(relative in tag_names, message)
             bundled, committed = archive.read(name), tag.read(relative)
-            if bundled != committed:
-                # Windows source collection can retain CRLF; inner hashes still bind raw bytes.
-                require(b'\0' not in bundled and b'\0' not in committed, message)
-                try:
-                    bundled.decode('utf-8')
-                    committed.decode('utf-8')
-                except UnicodeDecodeError:
-                    raise RuntimeError(message) from None
-                require(bundled.replace(b'\r\n', b'\n') == committed.replace(b'\r\n', b'\n'), message)
+            if verify_project_bytes(bundled, committed, relative):
                 normalized.append(relative)
         return {'members': len(names), 'source_downloads': len(source['downloads']),
                 'all_inner_hashes_verified': True, 'zip_crc_passed': True, 'project_files_match_tag': True,
                 'project_comparison': 'exact_bytes_or_utf8_non_nul_crlf_to_lf',
                 'project_crlf_normalized_files': normalized}
-
-
-def private_source_path(name):
-    return (name.startswith(('.git/', '.codex-', 'backups/', 'deploy/runtime/',
-                             'backend/data/chroma/', 'backend/data/knowledge_uploads/', 'backend/data/agent-runtime/'))
-            or any(part in {'.local', '.env', 'node_modules'} or
-                   (part.startswith('.env.') and part != '.env.example')
-                   for part in PurePosixPath(name).parts))
 
 
 def compare_tag_archive(raw, local):

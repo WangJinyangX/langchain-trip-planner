@@ -13,13 +13,15 @@ import re
 import shutil
 import subprocess
 import tarfile
-from urllib.error import HTTPError
 from urllib.request import Request, urlopen
 
-from container_sources import checksum
+if __package__:
+    from .container_sources import checksum, rebuild_materials, verify_project_bytes
+else:
+    from container_sources import checksum, rebuild_materials, verify_project_bytes
 
 REPOSITORY = 'WangJinyangX/langchain-trip-planner'
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[2]
 SERVICES = ('agent', 'backend', 'frontend')
 IMAGE_PREFIX = f'ghcr.io/{REPOSITORY.lower()}-'
 CONFIG_FIELDS = ('User', 'WorkingDir', 'Entrypoint', 'Cmd', 'Env', 'Labels', 'ExposedPorts', 'Volumes', 'Healthcheck', 'StopSignal', 'Shell')
@@ -57,7 +59,7 @@ def verify_release_version(root, version, notes):
             if set(versions) != {version}:
                 raise RuntimeError(f'{name}: {command} must specify {version} (found {versions})')
 
-    compose = ['docker', 'compose', '-f', 'docker-compose.yml', '-f', 'docker-compose.images.yml',
+    compose = ['docker', 'compose', '-f', 'docker-compose.yml', '-f', 'deploy/compose/images.yml',
                'config', '--no-env-resolution', '--format', 'json']
     env = {**os.environ, 'COMPOSE_DISABLE_ENV_FILE': '1', 'AMAP_WEB_JS_KEY': '', 'TRIP_VERSION': version}
     env.pop('COMPOSE_ENV_FILES', None)
@@ -80,12 +82,12 @@ def seal(args):
         raise RuntimeError('Seal requires a clean committed source')
     verify_release_version(root, args.version, args.notes.read_text(encoding='utf-8-sig'))
     sources = json.loads((args.sources / 'manifest.json').read_bytes())
-    for path in (args.sources / 'project').rglob('*'):
-        if path.is_file():
-            relative = path.relative_to(args.sources / 'project').as_posix()
+    project = args.sources.resolve() / 'project'
+    for path in rebuild_materials(args.sources):
+        if path.is_relative_to(project):
+            relative = path.relative_to(project).as_posix()
             committed = subprocess.check_output(['git', 'show', 'HEAD:' + relative], cwd=root)
-            if path.read_bytes().replace(b'\r\n', b'\n') != committed.replace(b'\r\n', b'\n'):
-                raise RuntimeError('Source material differs from the release commit: ' + relative)
+            verify_project_bytes(path.read_bytes(), committed, relative)
     args.output.mkdir(parents=True, exist_ok=False)
     source = subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=root, text=True).strip()
     manifest = {'version': args.version, 'source': source, 'platform': 'linux/amd64', 'images': {}}
@@ -141,6 +143,23 @@ def seal(args):
     print(json.dumps({'source': source, 'version': args.version, 'images': tags, 'archive_bytes': archive.stat().st_size}))
 
 
+def verify_registry_destinations(version):
+    # Check every destination before pushing the first image.
+    for service in SERVICES:
+        name = 'langchain-trip-planner-' + service
+        page = 1
+        while True:
+            # All three packages already exist. An unreadable inventory cannot prove a tag is free.
+            versions = api(f'users/WangJinyangX/packages/container/{name}/versions?per_page=100&page={page}')
+            if page == 1 and not versions:
+                raise RuntimeError('Empty package inventory: ' + name)
+            if any(version in v['metadata']['container']['tags'] for v in versions):
+                raise RuntimeError('A published version already exists: ' + name)
+            if len(versions) < 100:
+                break
+            page += 1
+
+
 def promote(args):
     if os.getenv('CI') != 'true' or os.getenv('GITHUB_REPOSITORY') != REPOSITORY or not os.getenv('GH_TOKEN'):
         raise RuntimeError('Promotion requires this repository Actions workflow')
@@ -180,22 +199,7 @@ def promote(args):
             raise RuntimeError('Release asset checksum mismatch: ' + name)
     if sums[manifest['archive']['name']] != manifest['archive']['sha256']:
         raise RuntimeError('Candidate archive mismatch')
-    # Check every destination before pushing the first image.
-    for service in SERVICES:
-        name = 'langchain-trip-planner-' + service
-        page = 1
-        while True:
-            try:
-                versions = api(f'users/WangJinyangX/packages/container/{name}/versions?per_page=100&page={page}')
-            except HTTPError as error:
-                if error.code == 404 and page == 1:
-                    break
-                raise
-            if any(args.version in v['metadata']['container']['tags'] for v in versions):
-                raise RuntimeError('A published version already exists: ' + name)
-            if len(versions) < 100:
-                break
-            page += 1
+    verify_registry_destinations(args.version)
     subprocess.run(['docker', 'load', '-i', str(args.directory / manifest['archive']['name'])], check=True)
     for service, image in manifest['images'].items():
         expected = f'{IMAGE_PREFIX}{service}:{args.version}'

@@ -27,8 +27,8 @@ SMTP_FROM=travel@example.com
 公开环境重建示例（云库部署继续带相同 cloud-db overlay）：
 
 ```powershell
-docker compose --env-file deploy/runtime-production/public.env -f docker-compose.production.yml -f docker-compose.public.yml up -d --no-deps --force-recreate --wait backend
-docker compose --env-file deploy/runtime-production/public.env -f docker-compose.production.yml -f docker-compose.public.yml restart frontend
+docker compose --env-file deploy/runtime-production/public.env -f deploy/compose/production.yml -f deploy/compose/public.yml up -d --no-deps --force-recreate --wait backend
+docker compose --env-file deploy/runtime-production/public.env -f deploy/compose/production.yml -f deploy/compose/public.yml restart frontend
 Invoke-RestMethod 'https://travel.example.com/api/auth/options'
 ```
 

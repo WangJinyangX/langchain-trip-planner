@@ -1,4 +1,4 @@
-# NEW public installation overlay; combine with docker-compose.production.yml.
+# NEW public installation overlay; combine with deploy/compose/production.yml.
 services:
   backend:
     environment:
@@ -16,7 +16,7 @@ services:
   edge:
     image: ${PUBLIC_CADDY_IMAGE:-trip-planner-caddy:2.11.9-security1}
     build:
-      context: ./deploy/images
+      context: ../images
       dockerfile: caddy.Dockerfile
       args:
         VCS_REF: ${BUILD_REVISION:-unknown}
@@ -25,7 +25,7 @@ services:
       ACME_EMAIL: ${ACME_EMAIL:?Set ACME_EMAIL}
     ports: ['80:80', '443:443', '443:443/udp']
     volumes:
-      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - ../edge/Caddyfile:/etc/caddy/Caddyfile:ro
       - public_certificates:/data
       - public_caddy_config:/config
     networks: [edge]

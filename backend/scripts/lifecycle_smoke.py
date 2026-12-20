@@ -8,7 +8,7 @@ import httpx
 
 
 def run(output=Path("docs/evidence/lifecycle-offline.json")):
-    compose = ["docker", "compose", "-p", "trip-validation", "-f", "docker-compose.validation.yml"]
+    compose = ["docker", "compose", "-p", "trip-validation", "-f", "deploy/compose/validation/validation.yml"]
     with httpx.Client(base_url="http://127.0.0.1:18080", timeout=30) as client:
         assert client.get("/api/validation/fixture").json()["offline_fixture"] is True
         account = client.post("/api/auth/register", json={"username": "restart_"+uuid4().hex[:8], "password": "restart123"})

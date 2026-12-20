@@ -89,6 +89,18 @@ class AcceptanceTests(unittest.TestCase):
                 git('checkout', '-q', '--detach', anchor)
                 (root / 'docker-compose.validation.yml').write_text('changed constraints\n')
                 with self.assertRaises(RuntimeError): risk.validate_sources(approval, root, anchor)
+                git('checkout', '-q', '--', 'docker-compose.validation.yml')
+                # Relocating the same bytes cannot extend a frozen approval to another layout.
+                for old, new in [('docker-compose.production.yml', 'deploy/compose/production.yml'),
+                                 ('docker-compose.validation.yml', 'deploy/compose/validation/validation.yml')]:
+                    (root / new).parent.mkdir(parents=True, exist_ok=True)
+                    (root / old).rename(root / new)
+                git('add', '-A')
+                git('commit', '-qm', 'relocate recipes')
+                self.assertEqual(risk.collect_source_bindings(root, anchor)['source_bindings'],
+                                 approval['source_bindings'])
+                with self.assertRaisesRegex(RuntimeError, 'Approved Compose recipes missing'):
+                    risk.validate_sources(approval, root, anchor)
 
     def test_stale_wrong_image_constraints_or_probe_runtime_receipt_cannot_authorize(self):
         with tempfile.TemporaryDirectory() as tmp:

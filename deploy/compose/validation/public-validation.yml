@@ -4,7 +4,7 @@ services:
   postgres:
     image: trip-planner-postgres:17.12-security1
     build:
-      context: ./deploy/images
+      context: ../../images
       dockerfile: postgres.Dockerfile
       args:
         VCS_REF: ${BUILD_REVISION:-unknown}

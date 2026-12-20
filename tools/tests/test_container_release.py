@@ -6,18 +6,42 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from unittest.mock import patch
+from urllib.error import HTTPError
 
+from tools.release.container_release import verify_registry_destinations, verify_release_version
 
-TOOLS = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(TOOLS))
-from container_release import verify_release_version
+ROOT = Path(__file__).resolve().parents[2]
 
 
 class ContainerPublicationGuards(unittest.TestCase):
     def command(self, version, directory, **environment):
         env = {**os.environ, 'CI': '', 'GITHUB_REPOSITORY': '', 'GH_TOKEN': '', **environment}
-        return subprocess.run([sys.executable, 'tools/container_release.py', '--version', version,
+        return subprocess.run([sys.executable, 'tools/release/container_release.py', '--version', version,
                                'promote', '--directory', str(directory)], env=env, capture_output=True, text=True)
+
+    def test_unreadable_existing_package_does_not_authorize_a_push(self):
+        with patch('tools.release.container_release.api', side_effect=HTTPError('https://example.invalid', 404, 'missing', {}, None)):
+            with self.assertRaises(HTTPError):
+                verify_registry_destinations('v2.3.4')
+
+    def test_existing_registry_requires_a_nonempty_first_page_for_each_package(self):
+        other = {'metadata': {'container': {'tags': ['v1.0.0']}}}
+        with patch('tools.release.container_release.api', side_effect=[[other], [], [other]]):
+            with self.assertRaisesRegex(RuntimeError, 'Empty package'):
+                verify_registry_destinations('v2.3.4')
+        with patch('tools.release.container_release.api', side_effect=[[other] * 100, [], [other], [other]]) as api:
+            verify_registry_destinations('v2.3.4')
+            self.assertEqual(api.call_count, 4)
+
+    def test_existing_tag_in_last_destination_on_later_page_blocks_publication(self):
+        other = {'metadata': {'container': {'tags': ['v1.0.0']}}}
+        occupied = {'metadata': {'container': {'tags': ['v2.3.4']}}}
+        pages = [[other], [other], [other] * 100, [occupied]]
+        with patch('tools.release.container_release.api', side_effect=pages) as api:
+            with self.assertRaisesRegex(RuntimeError, 'already exists'):
+                verify_registry_destinations('v2.3.4')
+        self.assertIn('frontend/versions?per_page=100&page=2', api.call_args.args[0])
 
     def test_local_execution_cannot_publish(self):
         with tempfile.TemporaryDirectory() as directory:
@@ -57,8 +81,9 @@ class ReleaseVersionChecks(unittest.TestCase):
         self.addCleanup(directory.cleanup)
         self.root = Path(directory.name)
         (self.root / 'README.md').write_text(self.readme, encoding='utf-8')
-        for name in ('docker-compose.yml', 'docker-compose.images.yml'):
-            shutil.copyfile(TOOLS.parent / name, self.root / name)
+        for name in ('docker-compose.yml', 'deploy/compose/images.yml'):
+            (self.root / name).parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(ROOT / name, self.root / name)
 
     def test_resolves_all_three_images_with_matching_docs_and_crlf_release_notes(self):
         verify_release_version(self.root, self.version, self.notes.replace('\n', '\r\n'))
@@ -66,7 +91,7 @@ class ReleaseVersionChecks(unittest.TestCase):
     def test_browser_map_key_is_runtime_only_in_both_compose_routes(self):
         env = {**os.environ, 'COMPOSE_DISABLE_ENV_FILE': '1', 'TRIP_VERSION': self.version}
         env.pop('COMPOSE_ENV_FILES', None)
-        for overlay in ([], ['-f', 'docker-compose.images.yml']):
+        for overlay in ([], ['-f', 'deploy/compose/images.yml']):
             for key in ('', 'public-js-fixture'):
                 with self.subTest(overlay=overlay, key=key):
                     config = subprocess.check_output(
@@ -95,7 +120,7 @@ class ReleaseVersionChecks(unittest.TestCase):
             verify_release_version(self.root, self.version, self.notes)
 
     def test_rejects_one_application_image_with_previous_version(self):
-        path = self.root / 'docker-compose.images.yml'
+        path = self.root / 'deploy/compose/images.yml'
         config = path.read_text(encoding='utf-8')
         agent = 'ghcr.io/wangjinyangx/langchain-trip-planner-agent:'
         config = config.replace(agent + '${TRIP_VERSION:?Set TRIP_VERSION to the matching release tag}',
@@ -105,7 +130,7 @@ class ReleaseVersionChecks(unittest.TestCase):
             verify_release_version(self.root, self.version, self.notes)
 
     def test_rejects_implicit_fallback_to_previous_images(self):
-        path = self.root / 'docker-compose.images.yml'
+        path = self.root / 'deploy/compose/images.yml'
         config = path.read_text(encoding='utf-8').replace(
             '${TRIP_VERSION:?Set TRIP_VERSION to the matching release tag}', '${TRIP_VERSION:-v2.3.3}')
         path.write_text(config, encoding='utf-8')

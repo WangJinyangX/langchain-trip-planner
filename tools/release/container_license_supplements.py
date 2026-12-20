@@ -4,11 +4,11 @@ Extract missing wheel notices from verified source releases. Also preserve
 crate notices/sources conservatively from the native wheels' source Cargo.lock
 sets, including build/dev entries; this is not an exact binary linkage claim.
 """
-import argparse,hashlib,json,re,shutil,sys,tarfile,tomllib,zipfile
+import argparse,hashlib,json,re,shutil,sys,tarfile,tomllib
 from concurrent.futures import ThreadPoolExecutor,as_completed
 from pathlib import Path
-root=Path.cwd();sys.path.insert(0,str(root/'tools'))
-from container_sources import Collector,checksum
+sys.path.insert(0, str(Path.cwd() / 'tools/release'))
+from container_sources import Collector,checksum,write_source_bundle
 parser=argparse.ArgumentParser();parser.add_argument('--sources',type=Path,required=True);parser.add_argument('--bundle',type=Path,required=True);args=parser.parse_args()
 folder=args.sources.resolve();metadata=json.loads((folder/'manifest.json').read_bytes());collector=Collector(folder);collector.downloads=metadata['downloads']
 records=[];generated={};crates={};git_sources={}
@@ -127,10 +127,5 @@ if Path(__file__).resolve()!=(folder/'licenses/SUPPLEMENT-EXTRACTION.py').resolv
     shutil.copyfile(Path(__file__),folder/'licenses/SUPPLEMENT-EXTRACTION.py')
 metadata['downloads']=dict(sorted(collector.downloads.items()));metadata['review_supplements']=supplements
 (folder/'manifest.json').write_text(json.dumps(metadata,ensure_ascii=False,indent=2)+'\n',encoding='utf-8')
-files={folder/p for p in collector.downloads};files.update(folder/p for p in generated)
-files.update(p for name in ('licenses','project','runtime-provenance')for p in (folder/name).rglob('*')if p.is_file());files.add(folder/'manifest.json')
-(folder/'SHA256SUMS').write_text(''.join(f'{checksum(p)}  {p.relative_to(folder).as_posix()}\n'for p in sorted(files)),encoding='utf-8');files.add(folder/'SHA256SUMS')
-with zipfile.ZipFile(args.bundle,'x',compression=zipfile.ZIP_STORED)as archive:
-    for path in sorted(files):archive.write(path,path.relative_to(folder).as_posix())
-with zipfile.ZipFile(args.bundle)as archive:assert archive.testzip()is None
+write_source_bundle(folder, args.bundle, [*collector.downloads, *generated])
 print(json.dumps({'passed':True,'supplemented_wheels':len(records),'crate_sources_and_notices':len(crate_records),'source_downloads':len(collector.downloads),'bundle_bytes':args.bundle.stat().st_size}),flush=True)
