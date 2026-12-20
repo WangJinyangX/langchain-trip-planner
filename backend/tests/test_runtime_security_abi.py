@@ -19,7 +19,7 @@ def test_exact_native_library_revisions_keep_zlib_and_acl_abi_compatible():
     revisions = subprocess.check_output(
         ['dpkg-query', '-W', '-f=${Package}\t${Version}\n', 'libacl1', 'zlib1g', 'libsqlite3-0'], text=True)
     assert dict(line.split('\t') for line in revisions.splitlines()) == {
-        'libsqlite3-0': '3.54.1-2+trip1', 'libacl1': '2.4.0-1', 'zlib1g': '1:1.3.dfsg+really1.3.2-4'}
+        'libsqlite3-0': '3.54.1-2+trip2', 'libacl1': '2.4.0-1', 'zlib1g': '1:1.3.dfsg+really1.3.2-4'}
     library = ctypes.CDLL('libz.so.1')
     library.zlibVersion.restype = ctypes.c_char_p
     assert library.zlibVersion().decode() == zlib.ZLIB_RUNTIME_VERSION == '1.3.2'
@@ -62,6 +62,11 @@ def test_python_sqlite_loads_fixed_library_and_queries_fts5_prefix():
         db.execute("CREATE VIRTUAL TABLE places USING fts5(name, detail=none)")
         db.executemany("INSERT INTO places(rowid, name) VALUES (?, ?)", [(-1, 'museum'), (1, 'music')])
         assert db.execute("SELECT rowid FROM places WHERE places MATCH 'mus*' ORDER BY rowid").fetchall() == [(-1,), (1,)]
+        db.execute("CREATE VIRTUAL TABLE guides USING fts5(body)")
+        db.execute("INSERT INTO guides(body) VALUES ('visit city museum')")
+        assert db.execute(
+            "SELECT highlight(guides, 0, '[', ']') FROM guides WHERE guides MATCH 'NEAR(city museum)'"
+        ).fetchall() == [('visit [city] [museum]',)]
     finally:
         db.close()
 

@@ -7,6 +7,7 @@ sha256sum -c patches.sha256
 tar -xJf /tmp/Python-3.13.18.tar.xz -C /tmp
 cd /tmp/Python-3.13.18
 patch --fuzz=0 -p1 < /patches/CVE-2026-103995.patch
+patch --fuzz=0 -p1 < /patches/CVE-2026-147483.patch
 patch --fuzz=0 -p1 < /patches/CVE-2026-116566.patch
 patch --fuzz=0 -p1 < /patches/CVE-2025-15367.patch
 patch --fuzz=0 -p1 < /patches/CVE-2026-124249.patch

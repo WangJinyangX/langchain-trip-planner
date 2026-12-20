@@ -7,9 +7,9 @@
     "deploy/images/alert-receiver.Dockerfile.dockerignore": "d028e11e9df300c026001c51ab88348e006de25de829ec15adb6d5697b073500",
     "deploy/images/tests/receiver_security_check.py": "d2f6d11a8a969c83eb89c9ededd486d384be10562bd9c2d14e2b9bf0ae2dee2c",
     "backend/scripts/operational_alert_receiver.py": "823d6f65f52de27737cd1f8e8331dd4b7c3924575970fec2f03ce0c4446accfd",
-    "backend/security/cpython-backports/build.sh": "53bcbf656531ea32b57566b4b200b6003edf87e6208b6b93964c261aaf5bd13e",
-    "backend/security/cpython-backports/patches.sha256": "86cdede5745750b8936b65f231a7bb90269291ed02dca971576c05efd12818ea",
-    "backend/security/cpython-backports/README.md": "a1a3837f23b917bc33924f20dc7bf34b70eb0725e00e4a59bf6e8ed33adb990d",
+    "backend/security/cpython-backports/build.sh": "34b69b6a6158d8f9d7d3d5807571a32d1f57bea7e2aada25a072b7cbb9fceb58",
+    "backend/security/cpython-backports/patches.sha256": "08bc124d182d540572846b6e06e746ece85a97bb86ed585d7eb13f21750fb6a6",
+    "backend/security/cpython-backports/README.md": "5514df1a38654bab787e09500ab8c55c1d1dac5a5673c22147064f28fb7403e8",
     "docs/evidence/runtime-support-security-20261110/receiver-review.md": "a23bbb2c384b9bb1c7f2937d2ae2749f5cabc51311086839c2e48c76084f73d6",
     "docs/evidence/runtime-support-security-20261110/receiver-artifacts.json": "fc456380d90afb39dd46ea6927cbf6bf6f89fa0ff6d5e19715d48fc2c29491a3",
     "backend/security/cpython-backports/CVE-2025-15367.patch": "91b3e851cf4e6cf85d1abab8bd384ab79069346a341e3441d8cd89e411fd967a",
@@ -68,7 +68,9 @@
     "docs/evidence/security-v0.2.2/receiver-xz-delta.json": "9745fc1ce7aba4c3a73e05f83d2bdfdbed5d707862b5aa1882172e3102828be8",
     "docs/evidence/security-v0.2.3/receiver-apk-delta.json": "b429fc5737a98c30fbf29efef2fb17256bf2bbd1fc58ca9fb370dfe1940435ee",
     "docs/evidence/security-v0.2.4/receiver-apk-312-review.json": "6968f5a47984e764abd967fb9c7ba672fa386b3345e7cb28177b58e276e1e225",
-    "docs/evidence/security-20261218/runtime-review.md": "cafb19c72a756d35e80f07bd69a4c0b72325ef8b3861efe19d287bd9b06daad1"
+    "docs/evidence/security-20261218/runtime-review.md": "cafb19c72a756d35e80f07bd69a4c0b72325ef8b3861efe19d287bd9b06daad1",
+    "backend/security/cpython-backports/CVE-2026-147483.patch": "96938a47f6222dcfcd9e0777fd78e64e9299209557c219d83693c4eeaba29247",
+    "docs/evidence/security-20261220/runtime-review.md": "c0062c7223a8226cfb6737a79b0b0880591711539740a07286f0db5e8ced0820"
   },
   "assessments": [
     {
@@ -1175,13 +1177,13 @@
         "alpine-baselayout-data": "3.7.2-r1",
         "alpine-keys": "2.6-r0",
         "alpine-release": "3.24.4-r0",
-        "apk-tools": "3.0.12-r0",
+        "apk-tools": "3.0.13-r0",
         "busybox": "1.37.0_p20261218-r0",
         "busybox-binsh": "1.37.0_p20261218-r0",
         "ca-certificates": "20261020-r0",
         "ca-certificates-bundle": "20261020-r0",
         "gdbm": "1.26-r0",
-        "libapk": "3.0.12-r0",
+        "libapk": "3.0.13-r0",
         "libbz2": "1.0.8-r6",
         "libcrypto3": "3.5.10_p20261202-r0",
         "libffi": "3.8.3-r0",
@@ -1224,7 +1226,7 @@
         "/usr/local/bin/python3.13": "c5d7edc40ae7e9b8142b97856c6ea56f8ab7f97677cf9f90d68dda0dba266f68",
         "/usr/local/lib/libpython3.13.so.1.0": "2c8630c720c4380b99901be7627a52851b4a11dbb0501776f5c7bd79031582aa",
         "/usr/local/lib/python3.13/lib-dynload/_socket.cpython-313-x86_64-linux-musl.so": "2066633676bbb194b937aff5e1aae6924936b5ba726113bb589940b8101ef111",
-        "/usr/local/lib/python3.13/http/client.py": "423465d4992ffe34fe6db0ec3560cd15372319b6628af3ee544483a3348dc1c7",
+        "/usr/local/lib/python3.13/http/client.py": "5cc6aec537807c7ef7182b4db996105cef59c81773227fc547d3003f85fe35b9",
         "/usr/local/lib/python3.13/poplib.py": "a6ffff188814b56d95b043c31d9e0dfee51ac6d6e92afe74ab070cb6136b076f",
         "/app/receiver.py": "823d6f65f52de27737cd1f8e8331dd4b7c3924575970fec2f03ce0c4446accfd",
         "/lib/libc.musl-x86_64.so.1": "095b047c631447e4fa50401fa7ffce01f678587040d65ba18c574981dc630de5",
@@ -1234,8 +1236,8 @@
         "/usr/local/lib/python3.13/http/cookiejar.py": "d88db01f53951c92be73570dc4005907349ec5da4a34f4beeaf808ed87dc5909",
         "/usr/local/lib/python3.13/http/cookies.py": "f2ffe419457e1f1d985f169dce6f58e45b603abc2d38799f37414c88d0eb3c01",
         "/usr/local/lib/python3.13/ssl.py": "1567ffa264e5f43e73c45ce1d7fddf4e77e3fdb09e4ebaff6e669404544abbb9",
-        "/sbin/apk": "1490f99d43cb0589755d90fdc45d02094542b264448a14c2502f4e627ef17300",
-        "/usr/lib/libapk.so.3.0.0": "27fa374852c8fb3cab1a3fb73352095faeaeb54ed1c2703a8da7f0164660a5c4"
+        "/sbin/apk": "ba789bd3e935245c6b09bbf948f53a0a114c50b5283f82cd99224807e02726bb",
+        "/usr/lib/libapk.so.3.0.0": "4b4091f98ecc9f288a914652dcba143b16f838bd249ce824538a4846a9f698da"
       },
       "review_record": "docs/evidence/security-20261121/README.md",
       "requires_apk_architectures": {
@@ -1272,14 +1274,16 @@
         "supporting": "/usr/local/lib/libpython3.13.so.1.0"
       },
       "ids": [
-        "CVE-2026-103995"
+        "CVE-2026-103995",
+        "CVE-2026-147483"
       ],
-      "reason": "Actual installed http/client.py contains the complete upstream grammar fix plus whitespace correction, built from pinned CPython3.13.18 source. Version remains unchanged; no execution-path exemption.",
+      "reason": "The installed 3.13.18 HTTP client carries the upstream grammar, whitespace and duplicate length fixes. The build applies the 3.14 patch after the existing grammar correction and runs the upstream regression tests.",
       "references": [
         "https://github.com/python/cpython/commit/2eb2af805c156ca52b316bb4ced5e0ab3971d0ae",
-        "https://github.com/python/cpython/commit/9f52b443c002cccfb54bda0706a9276b6b4a109d"
+        "https://github.com/python/cpython/commit/9f52b443c002cccfb54bda0706a9276b6b4a109d",
+        "https://github.com/python/cpython/commit/03cc8bb1ea4d62d069124cebba437e2c7145021c"
       ],
-      "artifact_delta_review": "docs/evidence/security-v0.2.4/receiver-apk-312-review.json"
+      "artifact_delta_review": "docs/evidence/security-20261220/runtime-review.md"
     },
     {
       "distribution": "alpine",
@@ -1293,13 +1297,13 @@
         "alpine-baselayout-data": "3.7.2-r1",
         "alpine-keys": "2.6-r0",
         "alpine-release": "3.24.4-r0",
-        "apk-tools": "3.0.12-r0",
+        "apk-tools": "3.0.13-r0",
         "busybox": "1.37.0_p20261218-r0",
         "busybox-binsh": "1.37.0_p20261218-r0",
         "ca-certificates": "20261020-r0",
         "ca-certificates-bundle": "20261020-r0",
         "gdbm": "1.26-r0",
-        "libapk": "3.0.12-r0",
+        "libapk": "3.0.13-r0",
         "libbz2": "1.0.8-r6",
         "libcrypto3": "3.5.10_p20261202-r0",
         "libffi": "3.8.3-r0",
@@ -1342,7 +1346,7 @@
         "/usr/local/bin/python3.13": "c5d7edc40ae7e9b8142b97856c6ea56f8ab7f97677cf9f90d68dda0dba266f68",
         "/usr/local/lib/libpython3.13.so.1.0": "2c8630c720c4380b99901be7627a52851b4a11dbb0501776f5c7bd79031582aa",
         "/usr/local/lib/python3.13/lib-dynload/_socket.cpython-313-x86_64-linux-musl.so": "2066633676bbb194b937aff5e1aae6924936b5ba726113bb589940b8101ef111",
-        "/usr/local/lib/python3.13/http/client.py": "423465d4992ffe34fe6db0ec3560cd15372319b6628af3ee544483a3348dc1c7",
+        "/usr/local/lib/python3.13/http/client.py": "5cc6aec537807c7ef7182b4db996105cef59c81773227fc547d3003f85fe35b9",
         "/usr/local/lib/python3.13/poplib.py": "a6ffff188814b56d95b043c31d9e0dfee51ac6d6e92afe74ab070cb6136b076f",
         "/app/receiver.py": "823d6f65f52de27737cd1f8e8331dd4b7c3924575970fec2f03ce0c4446accfd",
         "/lib/libc.musl-x86_64.so.1": "095b047c631447e4fa50401fa7ffce01f678587040d65ba18c574981dc630de5",
@@ -1352,8 +1356,8 @@
         "/usr/local/lib/python3.13/http/cookiejar.py": "d88db01f53951c92be73570dc4005907349ec5da4a34f4beeaf808ed87dc5909",
         "/usr/local/lib/python3.13/http/cookies.py": "f2ffe419457e1f1d985f169dce6f58e45b603abc2d38799f37414c88d0eb3c01",
         "/usr/local/lib/python3.13/ssl.py": "1567ffa264e5f43e73c45ce1d7fddf4e77e3fdb09e4ebaff6e669404544abbb9",
-        "/sbin/apk": "1490f99d43cb0589755d90fdc45d02094542b264448a14c2502f4e627ef17300",
-        "/usr/lib/libapk.so.3.0.0": "27fa374852c8fb3cab1a3fb73352095faeaeb54ed1c2703a8da7f0164660a5c4"
+        "/sbin/apk": "ba789bd3e935245c6b09bbf948f53a0a114c50b5283f82cd99224807e02726bb",
+        "/usr/lib/libapk.so.3.0.0": "4b4091f98ecc9f288a914652dcba143b16f838bd249ce824538a4846a9f698da"
       },
       "review_record": "docs/evidence/security-20261121/README.md",
       "requires_apk_architectures": {
@@ -1396,7 +1400,7 @@
       "references": [
         "https://github.com/python/cpython/commit/131a3a66c5f400b588f9fd2732a5ed4e89623ee3"
       ],
-      "artifact_delta_review": "docs/evidence/security-v0.2.4/receiver-apk-312-review.json"
+      "artifact_delta_review": "docs/evidence/security-20261220/runtime-review.md"
     },
     {
       "distribution": "alpine",
@@ -1410,13 +1414,13 @@
         "alpine-baselayout-data": "3.7.2-r1",
         "alpine-keys": "2.6-r0",
         "alpine-release": "3.24.4-r0",
-        "apk-tools": "3.0.12-r0",
+        "apk-tools": "3.0.13-r0",
         "busybox": "1.37.0_p20261218-r0",
         "busybox-binsh": "1.37.0_p20261218-r0",
         "ca-certificates": "20261020-r0",
         "ca-certificates-bundle": "20261020-r0",
         "gdbm": "1.26-r0",
-        "libapk": "3.0.12-r0",
+        "libapk": "3.0.13-r0",
         "libbz2": "1.0.8-r6",
         "libcrypto3": "3.5.10_p20261202-r0",
         "libffi": "3.8.3-r0",
@@ -1459,7 +1463,7 @@
         "/usr/local/bin/python3.13": "c5d7edc40ae7e9b8142b97856c6ea56f8ab7f97677cf9f90d68dda0dba266f68",
         "/usr/local/lib/libpython3.13.so.1.0": "2c8630c720c4380b99901be7627a52851b4a11dbb0501776f5c7bd79031582aa",
         "/usr/local/lib/python3.13/lib-dynload/_socket.cpython-313-x86_64-linux-musl.so": "2066633676bbb194b937aff5e1aae6924936b5ba726113bb589940b8101ef111",
-        "/usr/local/lib/python3.13/http/client.py": "423465d4992ffe34fe6db0ec3560cd15372319b6628af3ee544483a3348dc1c7",
+        "/usr/local/lib/python3.13/http/client.py": "5cc6aec537807c7ef7182b4db996105cef59c81773227fc547d3003f85fe35b9",
         "/usr/local/lib/python3.13/poplib.py": "a6ffff188814b56d95b043c31d9e0dfee51ac6d6e92afe74ab070cb6136b076f",
         "/app/receiver.py": "823d6f65f52de27737cd1f8e8331dd4b7c3924575970fec2f03ce0c4446accfd",
         "/lib/libc.musl-x86_64.so.1": "095b047c631447e4fa50401fa7ffce01f678587040d65ba18c574981dc630de5",
@@ -1469,8 +1473,8 @@
         "/usr/local/lib/python3.13/http/cookiejar.py": "d88db01f53951c92be73570dc4005907349ec5da4a34f4beeaf808ed87dc5909",
         "/usr/local/lib/python3.13/http/cookies.py": "f2ffe419457e1f1d985f169dce6f58e45b603abc2d38799f37414c88d0eb3c01",
         "/usr/local/lib/python3.13/ssl.py": "1567ffa264e5f43e73c45ce1d7fddf4e77e3fdb09e4ebaff6e669404544abbb9",
-        "/sbin/apk": "1490f99d43cb0589755d90fdc45d02094542b264448a14c2502f4e627ef17300",
-        "/usr/lib/libapk.so.3.0.0": "27fa374852c8fb3cab1a3fb73352095faeaeb54ed1c2703a8da7f0164660a5c4"
+        "/sbin/apk": "ba789bd3e935245c6b09bbf948f53a0a114c50b5283f82cd99224807e02726bb",
+        "/usr/lib/libapk.so.3.0.0": "4b4091f98ecc9f288a914652dcba143b16f838bd249ce824538a4846a9f698da"
       },
       "review_record": "docs/evidence/security-20261121/README.md",
       "requires_apk_architectures": {
@@ -1513,7 +1517,7 @@
       "references": [
         "https://github.com/python/cpython/commit/b234a2b67539f787e191d2ef19a7cbdce32874e7"
       ],
-      "artifact_delta_review": "docs/evidence/security-v0.2.4/receiver-apk-312-review.json"
+      "artifact_delta_review": "docs/evidence/security-20261220/runtime-review.md"
     },
     {
       "distribution": "alpine",
@@ -1527,13 +1531,13 @@
         "alpine-baselayout-data": "3.7.2-r1",
         "alpine-keys": "2.6-r0",
         "alpine-release": "3.24.4-r0",
-        "apk-tools": "3.0.12-r0",
+        "apk-tools": "3.0.13-r0",
         "busybox": "1.37.0_p20261218-r0",
         "busybox-binsh": "1.37.0_p20261218-r0",
         "ca-certificates": "20261020-r0",
         "ca-certificates-bundle": "20261020-r0",
         "gdbm": "1.26-r0",
-        "libapk": "3.0.12-r0",
+        "libapk": "3.0.13-r0",
         "libbz2": "1.0.8-r6",
         "libcrypto3": "3.5.10_p20261202-r0",
         "libffi": "3.8.3-r0",
@@ -1576,7 +1580,7 @@
         "/usr/local/bin/python3.13": "c5d7edc40ae7e9b8142b97856c6ea56f8ab7f97677cf9f90d68dda0dba266f68",
         "/usr/local/lib/libpython3.13.so.1.0": "2c8630c720c4380b99901be7627a52851b4a11dbb0501776f5c7bd79031582aa",
         "/usr/local/lib/python3.13/lib-dynload/_socket.cpython-313-x86_64-linux-musl.so": "2066633676bbb194b937aff5e1aae6924936b5ba726113bb589940b8101ef111",
-        "/usr/local/lib/python3.13/http/client.py": "423465d4992ffe34fe6db0ec3560cd15372319b6628af3ee544483a3348dc1c7",
+        "/usr/local/lib/python3.13/http/client.py": "5cc6aec537807c7ef7182b4db996105cef59c81773227fc547d3003f85fe35b9",
         "/usr/local/lib/python3.13/poplib.py": "a6ffff188814b56d95b043c31d9e0dfee51ac6d6e92afe74ab070cb6136b076f",
         "/app/receiver.py": "823d6f65f52de27737cd1f8e8331dd4b7c3924575970fec2f03ce0c4446accfd",
         "/lib/libc.musl-x86_64.so.1": "095b047c631447e4fa50401fa7ffce01f678587040d65ba18c574981dc630de5",
@@ -1587,13 +1591,13 @@
         "/usr/local/lib/python3.13/http/cookies.py": "f2ffe419457e1f1d985f169dce6f58e45b603abc2d38799f37414c88d0eb3c01",
         "/usr/local/lib/python3.13/ssl.py": "1567ffa264e5f43e73c45ce1d7fddf4e77e3fdb09e4ebaff6e669404544abbb9",
         "/usr/local/lib/python3.13/imaplib.py": "b88fed864f221c0d2fb571bfaa35c550e81f6b83cda4b31335dd8919c9c143e0",
-        "/usr/local/share/tripplanner/cpython-backports/installed-files.sha256": "57d9edcdbff4999d7d304756672b2d85e943b7504656dc24b6d16c0289c199d2",
+        "/usr/local/share/tripplanner/cpython-backports/installed-files.sha256": "dbd0d8f172ae6a75cb71a6b4d27ab5f0c95c6ecc574c4e9e6d7564aef3fab6d2",
         "/usr/local/lib/python3.13/gzip.py": "ac5b777fff2f2e20d0443d17ce2e3459705fe867dbeb12471616be2063585080",
         "/usr/local/lib/python3.13/runpy.py": "d6427ee5e18638122f7f0409a38b27867034b5fe1768b35c03ab53c79b275ba6",
         "/usr/local/lib/python3.13/tarfile.py": "04ee18c9b881408f8b105acdf0c8a86a94f5186f25ef2a886ddf0154750c7d34",
         "/usr/local/lib/python3.13/zipfile/__init__.py": "80b0ec4c7b17b895d15eea638c133f505ac33a6cfd28685e805665ffd4880631",
-        "/sbin/apk": "1490f99d43cb0589755d90fdc45d02094542b264448a14c2502f4e627ef17300",
-        "/usr/lib/libapk.so.3.0.0": "27fa374852c8fb3cab1a3fb73352095faeaeb54ed1c2703a8da7f0164660a5c4"
+        "/sbin/apk": "ba789bd3e935245c6b09bbf948f53a0a114c50b5283f82cd99224807e02726bb",
+        "/usr/lib/libapk.so.3.0.0": "4b4091f98ecc9f288a914652dcba143b16f838bd249ce824538a4846a9f698da"
       },
       "review_record": "backend/security/cpython-backports/README.md",
       "requires_apk_architectures": {
@@ -1646,7 +1650,7 @@
         "https://github.com/python/cpython/commit/8aa5d657e4d3f1a4cca5ff6c976e2e868e0a9056",
         "https://github.com/python/cpython/pull/161357"
       ],
-      "artifact_delta_review": "docs/evidence/security-v0.2.4/receiver-apk-312-review.json"
+      "artifact_delta_review": "docs/evidence/security-20261220/runtime-review.md"
     }
   ],
   "pip_lock_path_review_20261213": {
@@ -1677,5 +1681,6 @@
     "change": "The bound Dockerfiles differ only in OCI source labels. The shared BusyBox input uses Alpine r34 plus the existing wget patch. The downstream build still replaces only BusyBox, its shell alias and ssl_client. The OpenSSL build, CPython build recipe and ELF digest checks stay fixed. Fresh scans must still match the exact runtime and package evidence.",
     "new_exemptions": 0
   },
-  "native_input_review_20261218": "docs/evidence/security-20261218/runtime-review.md"
+  "native_input_review_20261218": "docs/evidence/security-20261218/runtime-review.md",
+  "native_input_review_20261220": "docs/evidence/security-20261220/runtime-review.md"
 }

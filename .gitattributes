@@ -149,3 +149,4 @@ docs/evidence/security-v0.2.2/codeql-trip-recovery-review.json -text
 docs/evidence/security-v0.3.0/*.json -text
 docs/evidence/security-20261217/codeql-owner-review.json -text
 docs/evidence/security-20261218/codeql-runtime-review.json -text
+docs/evidence/security-20261220/codeql-runtime-review.json -text
