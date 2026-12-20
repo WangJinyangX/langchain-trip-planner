@@ -998,6 +998,16 @@ def private_source_path(name):
     ))
 
 
+def required_project_files(names):
+    required = set()
+    for relative in PROJECT_SOURCE_PATHS:
+        entries = {name for name in names if name == relative or name.startswith(relative + '/')}
+        if not entries:
+            raise RuntimeError('Missing tracked rebuild input: ' + relative)
+        required.update(entries)
+    return required
+
+
 def project_inputs(root):
     entries = subprocess.check_output(
         ['git', 'ls-files', '-z', '--stage', '--', *PROJECT_SOURCE_PATHS], cwd=root)
@@ -1010,10 +1020,7 @@ def project_inputs(root):
         if mode not in ('100644', '100755') or stage != '0' or private_source_path(name):
             raise RuntimeError('Invalid project rebuild input')
         files.add(name)
-    for relative in PROJECT_SOURCE_PATHS:
-        if relative not in files and not any(path.startswith(relative + '/') for path in files):
-            raise RuntimeError('Missing tracked rebuild input: ' + relative)
-    return files
+    return required_project_files(files)
 
 
 def copy_project_sources(collector, root):
@@ -1038,8 +1045,10 @@ def rebuild_materials(folder):
             rel = path.relative_to(folder).as_posix()
             if path.resolve() != path or private_source_path(rel):
                 raise RuntimeError('Private/runtime path or link in rebuild materials')
-            if not path.is_file():
+            if path.is_dir() or (path == parent and not path.exists()):
                 continue
+            if not path.is_file() or path == parent:
+                raise RuntimeError('Expected ordinary rebuild material')
             if name == 'project':
                 source = path.relative_to(parent).as_posix()
                 if source not in expected:
@@ -1049,6 +1058,56 @@ def rebuild_materials(folder):
     if expected:
         raise RuntimeError('Incomplete project rebuild inputs')
     return files
+
+
+def material_inventory(folder):
+    folder = folder.resolve()
+    return {path.relative_to(folder).as_posix(): checksum(path)
+            for path in sorted(rebuild_materials(folder)) if not path.is_relative_to(folder / 'project')}
+
+
+def verify_material_inventory(source, hashes):
+    materials = source['materials']
+    if not all(name.startswith(('licenses/', 'runtime-provenance/')) for name in materials):
+        raise RuntimeError('Unexpected generated material path')
+    expected = {name: row['sha256'] for name, row in source['downloads'].items()}
+    supplements = source['review_supplements']
+    for name, row in supplements['native_rust_source_locks'].items():
+        if hashes.get(name) != row['sha256'] or expected.get(row['source_archive']) != row['source_sha256']:
+            raise RuntimeError('Source lock differs from the reviewed archive')
+        expected[name] = row['sha256']
+    for crate in supplements.get('crate_sources_and_notices', []):
+        path = f"wheel-rust/crates/{crate['name']}-{crate['version']}.crate"
+        if expected.get(path) != crate['checksum']:
+            raise RuntimeError('Missing or inconsistent locked crate')
+    for repo in supplements.get('git_sources', []):
+        path = f"wheel-rust/git/{repo['repository'].replace('/', '-')}-{repo['commit']}.tar.gz"
+        if expected.get(path) != repo['archive_sha256']:
+            raise RuntimeError('Missing or inconsistent Git source')
+    required = {'licenses/REVIEW-SUPPLEMENTS.json', 'licenses/SUPPLEMENT-EXTRACTION.py'}
+    required.update(row['material'] for row in supplements['missing_wheel_notices'])
+    if not required <= materials.keys() or not all(
+            any(name.startswith(f'runtime-provenance/{service}/') for name in materials)
+            for service in ('backend', 'frontend', 'agent')):
+        raise RuntimeError('Missing notices or runtime provenance')
+    if any(hashes.get(name) != digest for name, digest in materials.items()) or (
+            hashes.keys() != expected.keys() | materials.keys()
+            or any(hashes.get(name) != digest for name, digest in expected.items())):
+        raise RuntimeError('Source bundle inventory differs from the collection')
+
+
+def verify_collected_materials(folder, source, *, final):
+    folder = folder.resolve()
+    if material_inventory(folder) != source['materials']:
+        raise RuntimeError('License or provenance materials changed since collection')
+    if final:
+        hashes = dict(source['materials'])
+        for name in [*source['downloads'], *source['review_supplements']['native_rust_source_locks']]:
+            path = folder / name
+            if not path.is_relative_to(folder) or path.resolve() != path or not path.is_file() or private_source_path(name):
+                raise RuntimeError('Invalid collected material path')
+            hashes[name] = checksum(path)
+        verify_material_inventory(source, hashes)
 
 
 def write_source_bundle(folder, bundle, inputs):
@@ -1180,6 +1239,8 @@ def main():
         parser.error('version must be vX.Y.Z')
     args.output.mkdir(parents=True, exist_ok=True)
     root = ROOT
+    if any(args.output.iterdir()):
+        raise RuntimeError('Source collection requires an empty directory')
     collector = Collector(args.output.resolve())
     images = {k: json.loads(run('docker', 'image', 'inspect', getattr(args, k)))[0] for k in ('agent', 'backend', 'frontend')}
     metadata = {'images': {k: {'id': v['Id'], 'layers': v['RootFS']['Layers'], 'labels': v['Config']['Labels']} for k, v in images.items()}}
@@ -1208,6 +1269,7 @@ def main():
     metadata['historical_alpine'] = historical_alpine_sources(collector, args.image_archive,
                                                             {key: images[key] for key in ('backend', 'frontend')})
     copy_project_sources(collector, root)
+    metadata['materials'] = material_inventory(collector.root)
     metadata['downloads'] = dict(sorted(collector.downloads.items()))
     (collector.root / 'manifest.json').write_text(json.dumps(metadata, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
     if args.version:

@@ -12,7 +12,7 @@ import zipfile
 from unittest.mock import patch
 from urllib.request import urlopen
 
-from tools.release.container_sources import Collector, PROJECT_SOURCE_PATHS, alpine_recipe_sources, busybox_provenance, copy_project_sources, rebuild_materials, write_source_bundle, glibc_hardening_provenance, paragraphs, verify_busybox_recipe
+from tools.release.container_sources import Collector, PROJECT_SOURCE_PATHS, alpine_recipe_sources, busybox_provenance, copy_project_sources, rebuild_materials, material_inventory, verify_collected_materials, write_source_bundle, glibc_hardening_provenance, paragraphs, verify_busybox_recipe
 
 
 class SourceCollectionTests(unittest.TestCase):
@@ -50,6 +50,26 @@ class SourceCollectionTests(unittest.TestCase):
             with zipfile.ZipFile(bundle) as archive:
                 self.assertEqual(set(archive.namelist()), {
                     'SHA256SUMS', 'manifest.json', 'python/library.whl', 'project/LICENSE'})
+
+    def test_unlisted_license_and_changed_provenance_block_supplementation(self):
+        with tempfile.TemporaryDirectory() as temporary, patch(
+                'tools.release.container_sources.PROJECT_SOURCE_PATHS', ('LICENSE',)):
+            folder = Path(temporary).resolve()
+            copy_project_sources(Collector(folder), Path(__file__).resolve().parents[2])
+            provenance = folder / 'runtime-provenance/agent/record'
+            provenance.parent.mkdir(parents=True)
+            provenance.write_bytes(b'reviewed')
+            source = {'materials': material_inventory(folder)}
+            verify_collected_materials(folder, source, final=False)
+            provenance.write_bytes(b'changed')
+            with self.assertRaisesRegex(RuntimeError, 'changed since collection'):
+                verify_collected_materials(folder, source, final=False)
+            provenance.write_bytes(b'reviewed')
+            notice = folder / 'licenses/notes'
+            notice.parent.mkdir()
+            notice.write_bytes(b'local')
+            with self.assertRaisesRegex(RuntimeError, 'changed since collection'):
+                verify_collected_materials(folder, source, final=False)
 
     def test_packaging_rechecks_the_materials_after_license_collection(self):
         root = Path(__file__).resolve().parents[2]

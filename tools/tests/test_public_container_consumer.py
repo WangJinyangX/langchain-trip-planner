@@ -165,6 +165,73 @@ class PublicConsumerTests(unittest.TestCase):
                         with self.assertRaisesRegex(RuntimeError, 'canonical Tag'):
                             consumer.verify_source_bundle(path, candidate, archive_bytes({'source.txt': committed}))
 
+    def test_complete_distribution_requires_exact_project_and_generated_inventory(self):
+        from unittest.mock import patch
+        images = {service: {'id': service, 'layers': [service]} for service in consumer.SERVICES}
+        manifest = {'images': {s: {'base_id': s, 'base_layers': [s]} for s in images}}
+        tag = {'tools/release/container_sources.py': b'script', 'AGENTS.md': b'guide',
+               'LICENSE': b'license', 'docs/licenses/notice': b'notice', 'README.md': b'docs'}
+        files = {'project/' + k: v for k, v in tag.items() if k != 'README.md'}
+        files['python/pkg.tar.gz'] = b'sdist'
+        downloads = {'python/pkg.tar.gz': {'sha256': hashlib.sha256(b'sdist').hexdigest()}}
+        locks = {'wheel-rust/pkg.lock': {'sha256': hashlib.sha256(b'lock').hexdigest(),
+                                        'source_archive': 'python/pkg.tar.gz',
+                                        'source_sha256': downloads['python/pkg.tar.gz']['sha256']}}
+        supplements = {'native_rust_source_locks': locks, 'missing_wheel_notices': [{'material': 'licenses/wheel'}]}
+        materials = {'licenses/REVIEW-SUPPLEMENTS.json': json.dumps(supplements).encode(),
+                     'licenses/SUPPLEMENT-EXTRACTION.py': b'code', 'licenses/wheel': b'notice',
+                     **{'runtime-provenance/' + s + '/record': b'proof' for s in images}}
+        inventory = {k: hashlib.sha256(v).hexdigest() for k, v in materials.items()}
+        files.update(materials)
+        files['wheel-rust/pkg.lock'] = b'lock'
+        files['manifest.json'] = json.dumps({'images': images,
+                                             'review_supplements': supplements, 'materials': inventory, 'downloads': downloads}).encode()
+
+        def verify(values):
+            checks = ''.join(hashlib.sha256(v).hexdigest() + '  ' + k + '\n' for k, v in values.items())
+            raw = archive_bytes({**values, 'SHA256SUMS': checks.encode()})
+            return consumer.verify_source_bundle(io.BytesIO(raw), manifest, archive_bytes(tag))
+
+        with patch('tools.release.container_sources.PROJECT_SOURCE_PATHS',
+                   ('tools/release/container_sources.py', 'AGENTS.md', 'LICENSE', 'docs/licenses')):
+            self.assertTrue(verify(files)['project_files_match_tag'])
+            for name in ('project/LICENSE', 'project/docs/licenses/notice', 'wheel-rust/pkg.lock', *materials):
+                with self.subTest(missing=name), self.assertRaises(RuntimeError):
+                    verify({k: v for k, v in files.items() if k != name})
+            for name in ('project/README.md', 'licenses/unlisted', 'notes', 'wheel-rust/pkg.lock', 'licenses/wheel'):
+                with self.subTest(extra_or_changed=name), self.assertRaises(RuntimeError):
+                    verify({**files, name: b'wrong'})
+
+            for key, value in [('source_sha256', '0' * 64), ('source_archive', 'python/other.tar.gz')]:
+                manifest_data = json.loads(files['manifest.json'])
+                rows = manifest_data['review_supplements']
+                rows['native_rust_source_locks']['wheel-rust/pkg.lock'][key] = value
+                changed = json.dumps(rows).encode()
+                manifest_data['materials']['licenses/REVIEW-SUPPLEMENTS.json'] = hashlib.sha256(changed).hexdigest()
+                with self.subTest(key=key), self.assertRaisesRegex(RuntimeError, 'Source lock'):
+                    verify({**files, 'manifest.json': json.dumps(manifest_data).encode(),
+                            'licenses/REVIEW-SUPPLEMENTS.json': changed})
+
+    def test_historical_manifest_name_never_selects_the_pull_destination(self):
+        for service in consumer.SERVICES:
+            current = 'ghcr.io/wangjinyangx/langchain-trip-planner-' + service
+            old = 'ghcr.io/w205614/langchain-trip-planner-' + service
+            self.assertEqual(current + ':v0.3.1', consumer.pull_tag(service, 'v0.3.1', old + ':v0.3.1'))
+            self.assertEqual(current + ':v1.2.3', consumer.pull_tag(service, 'v1.2.3', current + ':v1.2.3'))
+            for tag in (old + ':v1.2.3', current + ':v1.2.4', 'another.example/test:v1.2.3'):
+                with self.subTest(tag=tag), self.assertRaises(RuntimeError):
+                    consumer.pull_tag(service, 'v1.2.3', tag)
+
+    def test_matching_bytes_do_not_admit_zip_links_or_devices(self):
+        files = {'LICENSE': b'license', 'THIRD_PARTY_NOTICES.md': b'notice'}
+        for mode in (0o120777, 0o020644, 0o010600):
+            entry = zipfile.ZipInfo('repo/LICENSE')
+            entry.create_system = 3
+            entry.external_attr = mode << 16
+            hosted = archive_bytes({entry: b'license', 'repo/THIRD_PARTY_NOTICES.md': b'notice'})
+            with self.subTest(mode=mode), self.assertRaisesRegex(RuntimeError, 'file type'):
+                consumer.compare_tag_archive(hosted, archive_bytes(files))
+
     def test_consumer_workflow_has_only_read_permissions_and_no_token(self):
         workflow = (ROOT / '.github/workflows/publish-containers.yml').read_text(encoding='utf-8')
         job = workflow.split('\n  consumer:\n', 1)[1]

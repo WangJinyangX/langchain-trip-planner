@@ -6,18 +6,20 @@ import json
 import os
 from pathlib import Path, PurePosixPath
 import re
+import stat
 import subprocess
+import tarfile
 from urllib.error import HTTPError, URLError
 from urllib.parse import urlsplit
 from urllib.request import Request, urlopen
 import zipfile
 
 if __package__:
-    from .container_release import CONFIG_FIELDS
-    from .container_sources import private_source_path, verify_project_bytes
+    from .container_release import CONFIG_FIELDS, registry_image_checks, release_assets, source_access_text
+    from .container_sources import private_source_path, required_project_files, verify_material_inventory, verify_project_bytes
 else:
-    from container_release import CONFIG_FIELDS
-    from container_sources import private_source_path, verify_project_bytes
+    from container_release import CONFIG_FIELDS, registry_image_checks, release_assets, source_access_text
+    from container_sources import private_source_path, required_project_files, verify_material_inventory, verify_project_bytes
 
 REPOSITORY = 'WangJinyangX/langchain-trip-planner'
 SERVICES = ('agent', 'backend', 'frontend')
@@ -50,13 +52,27 @@ def checksum_entries(content):
         name = match[2]
         path = PurePosixPath(name)
         require(not path.is_absolute() and '..' not in path.parts and '\\' not in name
-                and name not in result, 'Unsafe/duplicate checksum path: ' + name)
+                and path.parts and path.as_posix() == name and name not in result, 'Unsafe/duplicate checksum path: ' + name)
         result[name] = match[1]
     return result
 
 
+def check_zip_types(archive, *, directories):
+    for item in archive.infolist():
+        directory = item.is_dir()
+        kind = stat.S_IFMT(item.external_attr >> 16)
+        require((not directory or directories) and kind in (0, stat.S_IFDIR if directory else stat.S_IFREG)
+                and not (item.external_attr & 0x10 and not directory), 'Unexpected ZIP file type')
+
+
+def public_api(path):
+    with request('https://api.github.com/' + path) as response:
+        return json.load(response)
+
+
 def verify_source_bundle(path, manifest, project_archive):
     with zipfile.ZipFile(path) as archive, zipfile.ZipFile(io.BytesIO(project_archive)) as tag:
+        check_zip_types(archive, directories=False)
         names = archive.namelist()
         require(len(names) == len(set(names)), 'Duplicate source ZIP member')
         require(not any(private_source_path(name) for name in names), 'Private/runtime path in source ZIP')
@@ -76,7 +92,16 @@ def verify_source_bundle(path, manifest, project_archive):
         project = [name for name in names if PurePosixPath(name.casefold()).parts[:1] == ('project',)]
         require(all(name.startswith('project/') for name in project), 'Noncanonical project source prefix')
         require(bool(project), 'Source bundle contains no project rebuild materials')
-        tag_names = set(tag.namelist())
+        tag_names = {item.filename for item in tag.infolist() if not item.is_dir()}
+        # Older releases predate the generated material inventory and public guide.
+        if 'tools/release/container_sources.py' in tag_names:
+            expected = {'project/' + name for name in required_project_files(tag_names)}
+            require(set(project) == expected, 'Different project rebuild inventory')
+            other = {name: digest for name, digest in sums.items()
+                     if name != 'manifest.json' and name not in expected}
+            verify_material_inventory(source, other)
+            require(json.loads(archive.read('licenses/REVIEW-SUPPLEMENTS.json')) == source['review_supplements'],
+                    'Review supplement differs from manifest')
         if 'AGENTS.md' in tag_names:
             require('project/AGENTS.md' in project, 'Missing public developer guide')
         normalized = []
@@ -96,6 +121,7 @@ def verify_source_bundle(path, manifest, project_archive):
 
 def compare_tag_archive(raw, local):
     with zipfile.ZipFile(io.BytesIO(raw)) as archive:
+        check_zip_types(archive, directories=True)
         names = archive.namelist()
         require(len(names) == len(set(names)), 'Duplicate hosted source archive member')
         require(archive.testzip() is None, 'Hosted source archive CRC failed')
@@ -114,14 +140,48 @@ def compare_tag_archive(raw, local):
             'comparison_uses_canonical_git_line_endings': True}
 
 
-def registry_image_checks(actual, registry, expected, source, platform):
-    require(registry['config']['digest'] == expected['config_digest'], 'Registry configuration digest differs from candidate')
-    require(actual['RootFS']['Layers'] == expected['layers'], 'Pulled ordered layers differ from candidate')
-    require({key: actual['Config'].get(key) or None for key in CONFIG_FIELDS} == expected['configuration'],
-            'Pulled operational configuration differs from candidate')
-    require(actual['Os'] + '/' + actual['Architecture'] == platform, 'Pulled image platform differs')
-    require(actual['Config']['Labels']['org.opencontainers.image.revision'] == source, 'Pulled image source differs')
-    # Docker/containerd inspect.Id need not equal the OCI archive config digest.
+def image_licenses(command, image):
+    container = subprocess.check_output([*command, 'create', '--network', 'none', image], text=True).strip()
+    try:
+        files = {}
+        with subprocess.Popen([*command, 'cp', container + ':/licenses/.', '-'], stdout=subprocess.PIPE) as copy:
+            with tarfile.open(fileobj=copy.stdout, mode='r|') as archive:
+                for member in archive:
+                    name = member.name.removeprefix('./')
+                    if member.isdir():
+                        continue
+                    require(member.isfile() and name not in files, 'Unexpected image license entry')
+                    files[name] = hashlib.file_digest(archive.extractfile(member), 'sha256').hexdigest()
+            copy.stdout.read()
+            require(copy.wait() == 0, 'Could not read image license materials')
+        return files
+    finally:
+        subprocess.run([*command, 'rm', '--volumes', container], check=True, stdout=subprocess.DEVNULL)
+
+
+def license_inventory(bundle, version):
+    with zipfile.ZipFile(bundle) as archive:
+        hashes = checksum_entries(archive.read('SHA256SUMS'))
+    expected = {name.removeprefix('licenses/'): digest for name, digest in hashes.items()
+                if name.startswith('licenses/')}
+    for name, digest in hashes.items():
+        if name.startswith('project/docs/licenses/'):
+            expected['project/' + name.removeprefix('project/docs/licenses/')] = digest
+    for name in ('LICENSE', 'THIRD_PARTY_NOTICES.md'):
+        expected[name] = hashes['project/' + name]
+    access = source_access_text(version)
+    if version == 'v0.3.1':
+        # The historical wrapper predates the repository transfer.
+        access = access.replace('github.com/WangJinyangX/', 'github.com/W205614/')
+    expected['SOURCE-ACCESS.txt'] = hashlib.sha256(access.encode()).hexdigest()
+    return expected
+
+
+def pull_tag(service, version, sealed_tag):
+    current = f'ghcr.io/{REPOSITORY.lower()}-{service}:{version}'
+    archived = current.replace('/wangjinyangx/', '/w205614/') if version == 'v0.3.1' else current
+    require(sealed_tag == archived, 'Unexpected application registry target')
+    return current
 
 
 def consume(args):
@@ -136,7 +196,9 @@ def consume(args):
             release = json.load(response)
         require(not release['draft'] and not release['prerelease'] and release['target_commitish'] == args.source,
                 'Expected a public stable Release bound to this source')
-        assets = release['assets']
+        require(release['tag_name'] == args.version, 'Release tag mismatch')
+        assets = release_assets(release['id'], get=public_api)
+        require(all(a['state'] == 'uploaded' for a in assets), 'Incomplete Release assets')
         require(len(assets) == 4 and {asset['name'] for asset in assets} == expected_names, 'Release must contain exactly four intended assets')
         hashes = {}
         for asset in assets:
@@ -172,12 +234,12 @@ def consume(args):
         config.mkdir()
         (config / 'config.json').write_text('{"auths":{}}\n', encoding='ascii')
         prefix = ['docker', '--config', str(config.resolve())]
+        licenses = license_inventory(args.downloads / f'container-sources-{args.version}.zip', args.version)
         images = {}
         for service in SERVICES:
             expected = manifest['images'][service]
-            repository = f'ghcr.io/wangjinyangx/langchain-trip-planner-{service}'
-            tag = repository + ':' + args.version
-            require(expected['tag'] == tag, 'Unexpected application registry target')
+            tag = pull_tag(service, args.version, expected['tag'])
+            repository = tag.rsplit(':', 1)[0]
             subprocess.run(prefix + ['pull', tag], check=True)
             actual = json.loads(subprocess.check_output(prefix + ['image', 'inspect', tag]))[0]
             references = [value for value in actual['RepoDigests'] if value.startswith(repository + '@sha256:')]
@@ -185,6 +247,13 @@ def consume(args):
             reference = references[0]
             registry = json.loads(subprocess.check_output(prefix + ['buildx', 'imagetools', 'inspect', reference, '--raw']))
             registry_image_checks(actual, registry, expected, args.source, manifest['platform'])
+            notices = image_licenses(prefix, reference)
+            # The v0.3.1 Java base already contained five older notices below /licenses.
+            if args.version == 'v0.3.1' and service == 'backend':
+                require(licenses.items() <= notices.items() and len(notices) == len(licenses) + 5,
+                        'Historical image license inventory differs')
+            else:
+                require(notices == licenses, 'Image license files differ from the bundle')
             if service == 'agent':
                 command = ['python', '-c', "from pathlib import Path;print(Path('/licenses/SOURCE-ACCESS.txt').read_text());import app.agent_api.main;print('Agent import OK')"]
             elif service == 'backend':
@@ -195,7 +264,7 @@ def consume(args):
                                      '--entrypoint', command[0], reference, *command[1:]], check=True)
             images[service] = {'reference': reference, 'image_id': actual['Id'], 'anonymous_pull': True,
                                'layers_and_configuration_match': True, 'registry_config_digest_verified': True,
-                               'runtime_command_passed': True}
+                               'runtime_command_passed': True, 'verified_license_files': len(licenses)}
         evidence.update(passed=True, assets=hashes, images=images, anonymous_release_assets_downloaded=True,
                         all_outer_and_inner_hashes_verified=True, no_account_credentials_used=True,
                         asset_http_authorization_header=False, docker_config_empty=True)
