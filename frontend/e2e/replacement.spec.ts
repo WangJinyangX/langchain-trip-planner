@@ -14,6 +14,8 @@ const plan = {
     }]
   }))
 }
+const previousInput = { locks: [], completed_activity_ids: [] }
+const planWithPreviousInput = { ...plan, planning_input: previousInput }
 const candidate = { id: 'P3', name: '次日候选景点', address: '北京市东城区', type: '景点', photos: [],
   location: { longitude: 116.42, latitude: 39.91 }, opening_hours: '09:00-17:00' }
 
@@ -49,7 +51,10 @@ async function openReplacement(page: Page, baseURL: string, state: 'open' | 'loc
         return route.fulfill({ json: { data: { id: 42, version: 3, role: 'owner', travel_days: 2, city: plan.city, plan,
           quality: { poi_verification: [{ day_index: 1, status: 'not_found', poi_id: 'P2', activity_id: 'activity-2' }] } } } })
       case '/api/history/42':
-        return route.fulfill({ json: { success: true, data: { plan, version: 3, quality: {} } } })
+        return route.fulfill({ json: { success: true, data: {
+          plan: state === 'stale' || state === 'unavailable' ? planWithPreviousInput : plan,
+          version: 3, quality: {}
+        } } })
       case '/api/trips/42/planning-input':
         if (state === 'unavailable') return route.fulfill({ status: 503, json: { message: 'unavailable' } })
         return route.fulfill({ json: { data: { planning_input: planning, planning_revision: 4, trip_version: state === 'stale' ? 4 : 3 } } })
@@ -78,12 +83,13 @@ async function openReplacement(page: Page, baseURL: string, state: 'open' | 'loc
   return writes
 }
 
-async function expectSavedPlanUnchanged(page: Page, writes: string[]) {
+async function expectSavedPlanUnchanged(page: Page, writes: string[], expected = plan) {
   expect(await page.evaluate(() => ({
+    id: sessionStorage.getItem('tripPlanId'),
     plan: JSON.parse(sessionStorage.getItem('tripPlan')!),
     version: sessionStorage.getItem('tripPlanVersion'),
     unsaved: sessionStorage.getItem('tripUnsaved')
-  }))).toEqual({ plan, version: '3', unsaved: null })
+  }))).toEqual({ id: '42', plan: expected, version: '3', unsaved: null })
   expect(writes).toEqual([])
 }
 
@@ -122,6 +128,8 @@ for (const state of ['locked', 'completed'] as const) {
     await expect(page.getByText(/该安排已锁定或已完成/)).toBeVisible()
     await expect(page.getByPlaceholder('输入景点名称')).toBeHidden()
     await expect(page.getByRole('button', { name: /编辑行程/ })).toBeVisible()
+    await expect(page.locator('.attraction-card').filter({ hasText: '次日原景点' })).toBeVisible()
+    expect(await page.evaluate(() => JSON.parse(sessionStorage.getItem('tripPlan')!).days)).toEqual(plan.days)
     expect(writes).toEqual([])
   })
 
@@ -143,7 +151,7 @@ for (const state of ['stale', 'unavailable'] as const) {
     await expect(page.getByText('无法确认当前行程的锁定或完成状态，请重新打开行程后再替换')).toBeVisible()
     await expect(page.getByPlaceholder('输入景点名称')).toBeHidden()
     await expect(page.getByRole('button', { name: /编辑行程/ })).toBeVisible()
-    await expectSavedPlanUnchanged(page, writes)
+    await expectSavedPlanUnchanged(page, writes, planWithPreviousInput)
   })
 }
 
@@ -151,5 +159,13 @@ test('a failed place check opens the target day from the owner workspace', async
   const writes = await openReplacement(page, baseURL!, 'open', 'workspace')
   await expect(page.getByPlaceholder('输入景点名称')).toBeVisible()
   await expect(page.locator('.attraction-card').filter({ hasText: '次日原景点' })).toBeVisible()
+  await expectSavedPlanUnchanged(page, writes)
+})
+
+test('workspace replacement honors saved locks even when the plan has no embedded input', async ({ page, baseURL }) => {
+  const writes = await openReplacement(page, baseURL!, 'locked', 'workspace')
+  await expect(page.getByText(/该安排已锁定或已完成/)).toBeVisible()
+  await expect(page.getByPlaceholder('输入景点名称')).toBeHidden()
+  await expect(page.getByRole('button', { name: /编辑行程/ })).toBeVisible()
   await expectSavedPlanUnchanged(page, writes)
 })
