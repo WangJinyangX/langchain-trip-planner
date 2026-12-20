@@ -28,7 +28,7 @@
           </div>
           <a-alert class="context-alert" type="info" show-icon message="地图信息仅供参考。具体日期的开放、预约及天气请以官方信息为准；核验不会自动更改行程。" />
           <FactCompletionEditor v-if="trip.role === 'owner' && planningInput" v-model="planningInput" :plan="trip.plan" :quality="trip.quality" :busy="busy" :focus="factFocus"
-            @save="savePlanning" @recheck="completeAndRecheck" @retry="retryPlaceVerification" @replace="openReplacement" />
+            @save="savePlanning" @recheck="completeAndRecheck" @retry="retryPlaceVerification" @replace="openPlan" />
           <a-alert v-if="factTaskId" type="success" :message="`局部重验任务已创建：${factTaskId}，请到我的行程查看方案并确认。`" />
           <section class="check-controls" aria-label="核验操作">
             <div class="day-field">
@@ -37,7 +37,7 @@
             </div>
             <div class="check-actions">
               <a-button v-if="trip.role === 'owner'" type="primary" :loading="busy" @click="runCheck">核验当天信息</a-button>
-              <a-button @click="openPlan">{{ trip.role === 'owner' ? '打开行程并按日改排' : '查看完整行程' }}</a-button>
+              <a-button @click="openPlan()">{{ trip.role === 'owner' ? '打开行程并按日改排' : '查看完整行程' }}</a-button>
               <a-button @click="loadCheck">刷新结果</a-button>
             </div>
           </section>
@@ -325,10 +325,6 @@ async function retryPlaceVerification() {
   try { await reverifyTrip(id, trip.value.version); await load(); message.success('本次核验状态已更新，原景点仍保留') }
   catch (e) { explain(e) } finally { busy.value = false }
 }
-function openReplacement(poiId: string) {
-  openPlan()
-  void router.replace({ path: '/result', query: { from: 'history', replace_poi: poiId } })
-}
 async function runCheck() { busy.value = true; try { await tripOperations.check(id, trip.value.version, checkDay.value); await loadCheck(); message.success('核验结果已保存') } catch (e) { explain(e) } finally { busy.value = false } }
 async function acknowledge(riskId: number) { try { await tripOperations.acknowledge(id, riskId, trip.value.version); await loadCheck() } catch (e) { explain(e) } }
 async function addCommitment() {
@@ -417,7 +413,7 @@ function resetOrder() {
   savedOrder.value = orderSnapshot.value
   orderVersion.value = trip.value?.version || 0
 }
-function openPlan() {
+function openPlan(replacePoi?: string) {
   if (trip.value.role !== 'owner') {
     router.push(`/trips/${id}/plan`)
     return
@@ -427,7 +423,7 @@ function openPlan() {
   sessionStorage.setItem('tripPlanVersion', String(trip.value.version))
   sessionStorage.setItem('tripQuality', JSON.stringify(trip.value.quality || {}))
   sessionStorage.removeItem('tripUnsaved')
-  router.push({ path: '/result', query: { from: 'history', day: checkDay.value } })
+  router.push({ path: '/result', query: { from: 'history', day: checkDay.value, replace_poi: replacePoi } })
 }
 function move(index: number, direction: number) { const next = [...orderItems.value]; [next[index], next[index + direction]] = [next[index + direction], next[index]]; orderItems.value = next }
 async function saveOrder() {

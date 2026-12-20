@@ -40,6 +40,13 @@ test('a friend proposes a backup place and the owner approves it', async ({ page
   const link = page.getByRole('textbox', { name: '已创建的分享链接' })
   await expect(link).toBeVisible()
   const url = await link.inputValue()
+  const share = page.getByRole('dialog', { name: '分享链接' })
+  await share.getByRole('button', { name: 'Close', exact: true }).click()
+  await expect(share).toBeHidden()
+  await page.getByRole('button', { name: '🔗 分享', exact: true }).click()
+  await expect(share).toBeVisible()
+  await expect(link).toHaveCount(0)
+  await expect(share.getByRole('checkbox', { name: '允许登录的朋友提交建议' })).not.toBeChecked()
 
   const friendPage = await browser.newPage()
   try {
