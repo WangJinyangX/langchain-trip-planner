@@ -39,14 +39,20 @@ class PublicConsumerTests(unittest.TestCase):
 
     def test_hosted_source_uses_canonical_bytes_and_excludes_private_paths(self):
         files = {'LICENSE': b'license\n', 'THIRD_PARTY_NOTICES.md': b'notices\n', 'README.md': b'LF\n'}
+        files['AGENTS.md'] = b'public guide'
+        files['backend/.env.example'] = b'example'
         hosted = lambda entries: archive_bytes({'repository-tag/' + name: value for name, value in entries.items()})
         result = consumer.compare_tag_archive(hosted(files), archive_bytes(files))
         self.assertTrue(result['all_file_contents_match_commit'])
         with self.assertRaisesRegex(RuntimeError, 'canonical'):
             consumer.compare_tag_archive(hosted({**files, 'README.md': b'CRLF\r\n'}), archive_bytes(files))
-        private = {**files, 'backend/.env': b'synthetic'}
-        with self.assertRaisesRegex(RuntimeError, 'Private/runtime'):
-            consumer.compare_tag_archive(hosted(private), archive_bytes(private))
+        for path in ('.local/maintenance.md', '.codex-private/state', 'backend/.env', '.env',
+                     'backend/.env.docker', 'frontend/.env', 'deploy/runtime/config',
+                     'backend/data/chroma/index', 'backend/data/knowledge_uploads/file',
+                     'backend/data/agent-runtime/state', 'backups/data', 'frontend/node_modules/pkg'):
+            with self.subTest(path=path), self.assertRaisesRegex(RuntimeError, 'Private/runtime'):
+                private = {**files, path: b'synthetic'}
+                consumer.compare_tag_archive(hosted(private), archive_bytes(private))
 
     def test_source_bundle_inner_hashes_and_base_binding(self):
         images = {service: {'id': service, 'layers': [service + '-layer']} for service in consumer.SERVICES}
@@ -62,6 +68,8 @@ class PublicConsumerTests(unittest.TestCase):
             self.assertTrue(consumer.verify_source_bundle(path, candidate, project)['zip_crc_passed'])
             with self.assertRaisesRegex(RuntimeError, 'canonical Tag'):
                 consumer.verify_source_bundle(path, candidate, archive_bytes({'source.txt': b'different Tag source'}))
+            with self.assertRaisesRegex(RuntimeError, 'Missing public developer guide'):
+                consumer.verify_source_bundle(path, candidate, archive_bytes({'AGENTS.md': b'guide'}))
             wrong = copy.deepcopy(candidate)
             wrong['images']['agent']['base_id'] = 'wrong'
             with self.assertRaisesRegex(RuntimeError, 'different application base'):

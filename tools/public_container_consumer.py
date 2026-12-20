@@ -70,10 +70,13 @@ def verify_source_bundle(path, manifest, project_archive):
         project = [name for name in names if name.startswith('project/')]
         require(bool(project), 'Source bundle contains no project rebuild materials')
         tag_names = set(tag.namelist())
+        if 'AGENTS.md' in tag_names:
+            require('project/AGENTS.md' in project, 'Missing public developer guide')
         normalized = []
         for name in project:
             relative = name.removeprefix('project/')
             message = 'Bundled project source differs from the canonical Tag: ' + relative
+            require(not private_source_path(relative), 'Private/runtime path in project source')
             require(relative in tag_names, message)
             bundled, committed = archive.read(name), tag.read(relative)
             if bundled != committed:
@@ -95,8 +98,9 @@ def verify_source_bundle(path, manifest, project_archive):
 def private_source_path(name):
     return (name.startswith(('.git/', '.codex-', 'backups/', 'deploy/runtime/',
                              'backend/data/chroma/', 'backend/data/knowledge_uploads/', 'backend/data/agent-runtime/'))
-            or name in ('AGENTS.md', 'backend/.env', 'frontend/.env', '.env')
-            or 'node_modules' in PurePosixPath(name).parts)
+            or any(part in {'.local', '.env', 'node_modules'} or
+                   (part.startswith('.env.') and part != '.env.example')
+                   for part in PurePosixPath(name).parts))
 
 
 def compare_tag_archive(raw, local):
