@@ -22,7 +22,7 @@ literal in both format and `%b` paths. Source and Debian patches confirm that
 the affected later implementation was not introduced. This is not a source
 fix for that CVE and does not add Unicode support or change reservations.
 
-The final image must run `backend/tests/test_dash_security_backport.py` with
+The final image must run `backend/tests/runtime/test_dash_security_backport.py` with
 `TRIP_RUNTIME_DASH_CHECK=1`, validating the installed package, binary hash,
 build provenance and actual behavior. Keep `/bin/sh` pointing to dash.
 Keep the full upstream and Debian source, this recipe, source checksums,

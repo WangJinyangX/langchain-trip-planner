@@ -71,7 +71,7 @@
 | 脚本 | 何时使用、检查或产出什么 |
 |---|---|
 | [time_window_benchmark.py](../../backend/scripts/time_window_benchmark.py) | 用合成排程输入比较时间窗口求解结果 |
-| [improvement_benchmark.py](../../backend/scripts/improvement_benchmark.py) | 在固定开发集或留出集上比较排程；文件字节受保护 |
+| [improvement_benchmark.py](../../backend/scripts/improvement_benchmark.py) | 历史排程对照，文件字节受保护。仅在对应冻结版本中复现。该脚本只加载拆分前的三个文件，无法覆盖新版 scheduling 子模块和事实时钟。当前回归运行时间窗、约束及 Agent 评测，见[排程说明](../architecture/planning.md) |
 | [prepare_blind_review.py](../../backend/scripts/prepare_blind_review.py) | 从离线样本制作待人工评分的评审表 |
 | [optimization_status.py](../../backend/scripts/optimization_status.py) | 更新指定批次的范围和验收状态账本 |
 

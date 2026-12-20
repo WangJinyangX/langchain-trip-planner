@@ -194,8 +194,8 @@ jobs:
         run: |
           docker compose -p trip-validation -f docker-compose.validation.yml run --rm tests \
             python -m pytest -q -p no:cacheprovider --basetemp=/tmp/pytest \
-            tests/test_agent_layout.py tests/test_agent_import_boundary.py tests/test_internal_contracts.py \
-            tests/test_agent_internal.py tests/test_deployment_config.py tests/test_protocol_v2_schema.py
+            tests/contracts/test_agent_layout.py tests/contracts/test_agent_import_boundary.py tests/contracts/test_internal_contracts.py \
+            tests/api/test_agent_internal.py tests/operations/test_deployment_config.py tests/contracts/test_protocol_v2_schema.py
 
       - name: Nginx contracts and business scenarios
         run: |

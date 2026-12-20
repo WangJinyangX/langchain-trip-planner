@@ -156,7 +156,7 @@ CodeQL、依赖、密钥与镜像检查按精确提交运行，保留原始告�
 - 每日普通景点候选维持4个的预算；已确认预约、必去及改排中的锁定／已完成景点优先保留，不再被普通候选截断。模型输入与校验白名单使用同一候选集。保留活动继续参与时间求解，冲突或未知会明确报告。
 - 行前核验按日期、景点和已确认跨城交通列出缺失、声明过期、未确认、冲突、闭馆及无可用预约等事项，可直接定位补录。补录保存为用户声明，再执行局部重验，结合核验结果检查可行性。营业、住宿及其余补充事实均可检查来源、有效期并移除待保存项。
 - 结果页的提案加载、确认、放弃及错误状态集中到 `useAssistantProposal`，提案响应与差异使用显式 TypeScript 类型。服务端仍负责权限、版本、事实依赖和范围保护。
-- 已审的两份 Python 夹具、六份浏览器夹具及时间窗口前提已迁入正式测试源码，CI 与本地执行相同入口，不再改写测试检出目录或生成另一套浏览器副本。HTTP 场景仍只允许两种已审失效原因码的表示差异，双方必须明确过期、未核实，其余字段、类型及数组顺序严格相等；[回归测试](../../backend/tests/test_scenario_projection.py)继续覆盖额外差异的拒绝。
+- 已审的两份 Python 夹具、六份浏览器夹具及时间窗口前提已迁入正式测试源码，CI 与本地执行相同入口，不再改写测试检出目录或生成另一套浏览器副本。HTTP 场景仍只允许两种已审失效原因码的表示差异，双方必须明确过期、未核实，其余字段、类型及数组顺序严格相等；[回归测试](../../backend/tests/planning/test_scenario_projection.py)继续覆盖额外差异的拒绝。
 
 [迁移记录与单机验证](https://github.com/WangJinyangX/langchain-trip-planner/blob/81963dd5bdb3aeb37aa6d59d2ec4d9d7e7f9fc46/docs/evidence/single-host-20261031/README.md)保留测试迁移前后指纹、实际结果与限制。[旧适配工具](https://github.com/WangJinyangX/langchain-trip-planner/tree/81963dd5bdb3aeb37aa6d59d2ec4d9d7e7f9fc46/docs/evidence/single-host-20261031/retired-ci-adapters)仅作历史审计，不是当前运行入口。历史留出结果为16/17，人工评审待完成；后续开发回归单独记录。
 

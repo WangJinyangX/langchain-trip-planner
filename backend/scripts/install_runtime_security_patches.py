@@ -41,6 +41,12 @@ def validate_simulation(text, expected):
         raise RuntimeError('APT simulation did not match the locked upgrade count with no new or removed packages')
 
 
+def validate_base(lock, before):
+    for name, version in lock['requires_base_versions'].items():
+        if before.get(name) != version:
+            raise RuntimeError('Base package changed; re-evaluate the patch instead of forcing a downgrade: ' + name)
+
+
 def apply(lock_path):
     if os.name != 'posix' or os.geteuid() != 0 or os.environ.get('TRIP_SECURITY_IMAGE_BUILD') != '1':
         raise RuntimeError('Only the explicitly selected root Docker build step may apply these updates')
@@ -51,9 +57,7 @@ def apply(lock_path):
     if 'ID=debian' not in release or 'VERSION_ID="13"' not in release or run('dpkg', '--print-architecture').strip() != 'amd64':
         raise RuntimeError('Runtime package lock applies only to the reviewed Debian 13 amd64 ABI')
     before = installed()
-    for name, version in lock['requires_base_versions'].items():
-        if before.get(name) != version:
-            raise RuntimeError('Base package changed; re-evaluate the patch instead of forcing a downgrade: ' + name)
+    validate_base(lock, before)
     packages = lock['packages']
     with tempfile.TemporaryDirectory(prefix='trip-security-libraries-') as folder:
         chown(folder, user='_apt')
