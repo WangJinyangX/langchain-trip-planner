@@ -4,8 +4,8 @@
 1. backend/data/knowledge/*.md — 预设城市旅游知识库 (启动时自动索引, 可手动重建)
 2. 历史行程记录 (TripRecord)   — 每次生成行程后增量入库
 
-嵌入模型: OpenAI 兼容接口 (默认复用 LLM 的中转 base_url/api_key)
-         当前: text-embedding-3-large (3072 维, 走 api.openai-proxy.org 中转)
+嵌入模型: OpenAI 兼容接口 (默认复用 LLM 的 base_url/api_key，可通过 EMBEDDING_BASE_URL 和 EMBEDDING_API_KEY 覆盖)
+         默认: text-embedding-3-large (3072 维)
 向量库:   ChromaDB (持久化到 backend/data/chroma)
 
 降级策略: 未配置可用的嵌入 key/base_url 或初始化失败时, RAG 整体禁用,

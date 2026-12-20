@@ -208,6 +208,7 @@ def replay_providers(replay, *, live_model, model):
     from ..config import settings
     from ..services import durable_execution, llm_service, rag_service, research_answer, research_evidence
     from ..services import route_facts, time_planner, travel_facts
+    from ..services.scheduling import constraints
 
     class FrozenDateTime(datetime):
         @classmethod
@@ -235,7 +236,7 @@ def replay_providers(replay, *, live_model, model):
 
     with ExitStack() as stack:
         stack.enter_context(patch.dict("os.environ", {"INTERNAL_SERVICE_KEY": SERVICE_KEY}))
-        for module in (durable_execution, research_evidence, route_facts, time_planner, travel_facts):
+        for module in (durable_execution, research_evidence, route_facts, time_planner, constraints, travel_facts):
             stack.enter_context(patch.object(module, "datetime", FrozenDateTime))
         stack.enter_context(patch.object(durable_execution, "_call", replay.journal_request))
         stack.enter_context(patch.object(trip_planner_agent, "get_amap_service", lambda: replay))

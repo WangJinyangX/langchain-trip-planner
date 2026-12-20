@@ -30,3 +30,20 @@ def test_adoption_requires_repeatable_gain_and_complete_cost_data():
     incomplete = comparison(rows, summarize_usage)
     assert incomplete["recommendation"] == "keep_baseline"
     assert not incomplete["adoption_checks"]["comparable_cost"]
+
+
+def test_replay_uses_dataset_clock_for_fact_validity():
+    from datetime import datetime, timedelta, timezone
+
+    from app.evals.agent_replay import Replay, replay_providers
+    from app.services.time_planner import fact_current
+
+    dataset, _ = load_dataset()
+    replay = Replay(dataset, dataset["cases"][0])
+    replay.clock = datetime(2000, 1, 1, tzinfo=timezone.utc)
+    fact = {"source": "fixture", "confirmed": True, "observed_at": replay.clock.isoformat(),
+            "expires_at": (replay.clock + timedelta(minutes=1)).isoformat()}
+    with replay_providers(replay, live_model=False, model="fixture"):
+        assert fact_current(fact)
+        replay.clock += timedelta(minutes=1)
+        assert not fact_current(fact)
