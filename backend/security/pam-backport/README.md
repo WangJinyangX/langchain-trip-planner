@@ -17,7 +17,7 @@ The build keeps Debian's feature flags and runs its upstream tests. It exports
 configuration package is not relabeled as fixed code.
 
 The prototype/runtime acceptance must run
-`backend/tests/test_pam_security_backport.py` with `TRIP_RUNTIME_PAM_CHECK=1`.
+`backend/tests/runtime/test_pam_security_backport.py` with `TRIP_RUNTIME_PAM_CHECK=1`.
 That test uses real Berkeley DB files, `pam_start_confdir` and the actual
 `pam_userdb.so`; it exercises normal, case-insensitive, key-only and encrypted
 authentication, including wrong prefixes, lengths and unknown users. A build

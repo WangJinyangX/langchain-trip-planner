@@ -204,7 +204,7 @@ def replay_providers(replay, *, live_model, model):
     """The production HTTP handlers and planner run; only I/O boundaries are fixtures."""
     from contextlib import ExitStack
     from ..agent_api import research
-    from ..agents import trip_planner_agent
+    from ..agents import day_generation, trip_planner_agent
     from ..config import settings
     from ..services import durable_execution, llm_service, rag_service, research_answer, research_evidence
     from ..services import route_facts, time_planner, travel_facts
@@ -250,6 +250,7 @@ def replay_providers(replay, *, live_model, model):
         stack.enter_context(patch.object(settings, "live_eval_enabled", False))
         stack.enter_context(patch.object(llm_service, "_llm_instance", None))
         if not live_model:
+            stack.enter_context(patch.object(day_generation, "get_llm", lambda **kwargs: RunnableLambda(replay.invoke_model)))
             stack.enter_context(patch.object(trip_planner_agent, "get_llm", lambda **kwargs: RunnableLambda(replay.invoke_model)))
             stack.enter_context(patch.object(research_answer, "get_llm", lambda **kwargs: RunnableLambda(replay.invoke_model)))
         yield

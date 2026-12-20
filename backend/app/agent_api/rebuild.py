@@ -7,7 +7,9 @@ from uuid import uuid4
 from langchain_core.documents import Document
 from langchain_chroma import Chroma
 from ..models.schemas import TripRequest, TripPlan
-from ..services.rag_service import get_rag_service, CHROMA_DIR, _KNOWLEDGE_COLLECTION, _HISTORY_COLLECTION, _EMBED_BATCH_SIZE
+from ..services.rag_service import get_rag_service, CHROMA_DIR
+from ..services.retrieval.indexing import _KNOWLEDGE_COLLECTION, _HISTORY_COLLECTION
+from ..services.retrieval.embeddings import _EMBED_BATCH_SIZE
 from ..services.knowledge_chunks import sections
 from ..services.rag_runtime import index_lock
 from .business_client import post

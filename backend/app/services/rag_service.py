@@ -14,43 +14,29 @@
           旧集合(如 bge-m3 的 1024 维)需重建, 否则入库会报维度冲突
           (Collection expecting embedding with dimension of X, got Y)。
 """
-
 import logging
 import json
-import math
-from collections import Counter
-from functools import wraps
 import os
 import re
 from pathlib import Path
 from typing import List, Optional
-
 from langchain_core.documents import Document
-from langchain_core.embeddings import Embeddings as LangChainEmbeddings
 from langchain_text_splitters import RecursiveCharacterTextSplitter
-
 from ..config import get_settings
 from ..core.rag_metrics import observe_rag_operation
-from ..models.schemas import TripPlan, TripRequest
-from .coordination import rag_lock
-from .rag_runtime import operation, budget, index_lock, EVENTS
+from ..models.schemas import TripRequest
+from .rag_runtime import EVENTS
 from .knowledge_chunks import sections, complete_excerpt, entity_excerpt
 from .chroma_boundary import embedded_settings
-
-
-def serialized(method):
-    @wraps(method)
-    def wrapped(*args, **kwargs):
-        with operation():
-            return method(*args, **kwargs)
-    return wrapped
+from .agent_paths import DATA_DIR
+from .retrieval.embeddings import _OpenAICompatEmbeddings
+from .retrieval.hybrid_search import HybridSearch
+from .retrieval.indexing import (
+    IndexWriter, serialized, _GAODE_SOURCE_PREFIX, _KNOWLEDGE_COLLECTION, _HISTORY_COLLECTION,
+)
 
 logger = logging.getLogger(__name__)
 
-# 嵌入单次调用批量上限 (text-embedding-3-large 一次最多 2048 条, 这里保守分批)
-_EMBED_BATCH_SIZE = 16
-_QUERY_EMBED_TIMEOUT_SECONDS = 5.0
-_INDEX_EMBED_TIMEOUT_SECONDS = 8.0
 
 # 知识库文件名(英文) → 城市中文名 (与前端请求的城市保持一致, 用于检索过滤)
 _CITY_NAME_MAP = {
@@ -60,89 +46,11 @@ _CITY_NAME_MAP = {
     "guangzhou": "广州",
 }
 
-# 高德动态入库的知识文档 source 标记前缀。source = f"{_GAODE_SOURCE_PREFIX}{城市}"
-# 用于幂等判断: 同一城市的高德自动数据只写入一次, 避免每次查询重复入库膨胀向量库。
-_GAODE_SOURCE_PREFIX = "gaode:"
-
-# 高德动态入库: 单城市最多写入的景点知识块数(控制向量库膨胀与检索噪音)
-_GAODE_CITY_MAX_CHUNKS = 12
-
-
-class _OpenAICompatEmbeddings(LangChainEmbeddings):
-    """OpenAI 官方 Embedding 适配器。
-
-    使用独立的官方 Embedding 端点与模型，可复用后端项目密钥；
-    请求通过带总超时的 HTTP 适配器发送。
-    实现 LangChain Embeddings 接口 (embed_documents/embed_query), 供 ChromaDB 使用。
-    """
-
-    def __init__(self, api_key: str, base_url: str, model: str = "text-embedding-3-large", dimensions: int = 3072):
-        self.api_key = api_key
-        self.base_url = base_url.rstrip("/")
-        self.model = model
-        self.dimensions = dimensions
-        from .embedding_identity import embedding_identity
-        from types import SimpleNamespace
-        self.identity = embedding_identity(SimpleNamespace(embedding_base_url=base_url, llm_base_url="",
-            embedding_model=model, embedding_dimensions=dimensions))
-
-    def embed_documents(self, texts: List[str]) -> List[List[float]]:
-        # 部分中转接口单次限制 10 条, 超出分批 (OpenAI 官方单次上限 2048 条)
-        cleaned = [t.replace("\n", " ") for t in texts]
-        results: List[List[float]] = []
-        for i in range(0, len(cleaned), _EMBED_BATCH_SIZE):
-            results.extend(self._embed_bounded(
-                cleaned[i:i + _EMBED_BATCH_SIZE], _INDEX_EMBED_TIMEOUT_SECONDS
-            ))
-        return results
-
-    def embed_query(self, text: str) -> List[float]:
-        return self._embed_bounded(
-            [text.replace("\n", " ")], _QUERY_EMBED_TIMEOUT_SECONDS
-        )[0]
-
-    def _embed_bounded(self, texts, timeout_seconds: float):
-        """Total timeout, including a provider that keeps sending tiny chunks.
-
-        The portal also supports callers inside an ASGI startup event loop. Closing
-        the async client cancels transport I/O rather than leaving detached work.
-        """
-        import asyncio
-        import httpx
-        from anyio.from_thread import start_blocking_portal
-        from .call_budget import async_hooks
-        seconds = budget(timeout_seconds)
-        async def request():
-            async with asyncio.timeout(seconds), httpx.AsyncClient(timeout=seconds, follow_redirects=False,
-                    event_hooks=async_hooks("embedding")) as client:
-                response = await client.post(self.base_url + "/embeddings",
-                    headers={"Authorization": "Bearer " + self.api_key},
-                    json={"model": self.model, "input": texts, "encoding_format": "float", "dimensions": self.dimensions})
-                response.raise_for_status()
-                data = sorted(response.json()["data"], key=lambda row: row["index"])
-                if [row["index"] for row in data] != list(range(len(texts))):
-                    raise ValueError("Embedding response does not match inputs")
-                vectors = [row["embedding"] for row in data]
-                if any(len(vector) != self.dimensions for vector in vectors):
-                    raise ValueError("Embedding response dimension disagrees with configured index space")
-                return vectors
-        try:
-            with start_blocking_portal() as portal:
-                return portal.call(request)
-        except TimeoutError:
-            EVENTS.labels("timeout").inc()
-            raise
-
-# backend/data/knowledge 与 backend/data/chroma
-from .agent_paths import DATA_DIR
 KNOWLEDGE_DIR = Path(__file__).resolve().parents[2] / "data" / "knowledge"
 CHROMA_DIR = Path(get_settings().chroma_dir).resolve() if get_settings().chroma_dir else DATA_DIR / "chroma"
 
-_KNOWLEDGE_COLLECTION = "trip_knowledge"
-_HISTORY_COLLECTION = "trip_history"
 
-
-class RagService:
+class RagService(IndexWriter, HybridSearch):
     """RAG 检索服务 (单例)"""
 
     def __init__(self):
@@ -158,21 +66,6 @@ class RagService:
             separators=["\n## ", "\n### ", "\n- ", "\n", "。", "；", " "],
         )
         self._init()
-
-    def _write_documents(self, attribute, documents, ids=None, replace_where=None):
-        from uuid import uuid4
-        store = getattr(self, attribute)
-        vectors = self._embedding.embed_documents([d.page_content for d in documents])
-        with index_lock():
-            if getattr(self, attribute) is not store:
-                raise RuntimeError("Index generation changed; retry publication")
-            self._mutation_version = getattr(self, "_mutation_version", 0) + 1
-            if replace_where:
-                store.delete(where=replace_where)
-            store._collection.upsert(ids=ids or [uuid4().hex for _ in documents], embeddings=vectors,
-                documents=[d.page_content for d in documents], metadatas=[d.metadata for d in documents])
-
-    # ============ 初始化 ============
 
     def _init(self) -> None:
         """初始化嵌入模型与向量库 (失败则降级禁用)"""
@@ -369,294 +262,6 @@ class RagService:
             logger.exception("Index rebuild failed; active generation retained")
             return {"success": False, "message": "索引重建失败，原索引保留，请查看服务日志", "chunks": 0}
 
-    # ============ 历史行程入库 ============
-
-    @serialized
-    def add_history_plan(
-        self, record_id: int, user_id: int, request: TripRequest, trip_plan: TripPlan, record_version: int = 1
-    ) -> bool:
-        """把一份行程计划写入私有历史向量库（检索时必须按 user_id 过滤）。"""
-        if not self.enabled:
-            return False
-        try:
-            self._refresh_store("_history_store", _HISTORY_COLLECTION)
-            text = self._plan_to_text(request, trip_plan)
-            self._write_documents("_history_store",
-                [
-                    Document(
-                        page_content=text,
-                        metadata={"record_id": record_id, "user_id": user_id, "city": request.city, "record_version": record_version},
-                    )
-                ],
-                ids=[f"history-{user_id}-{record_id}"],
-            )
-            logger.info(
-                "history_index_succeeded record_id=%s user_id=%s record_version=%s",
-                record_id,
-                user_id,
-                record_version,
-            )
-            return True
-        except Exception as e:
-            logger.warning(
-                "history_index_failed record_id=%s user_id=%s record_version=%s "
-                "error_type=%s error=%r",
-                record_id,
-                user_id,
-                record_version,
-                type(e).__name__,
-                e,
-            )
-            return False
-
-    @staticmethod
-    def _plan_to_text(request: TripRequest, trip_plan: TripPlan) -> str:
-        """把行程计划转为可检索的摘要文本"""
-        lines = [
-            f"{request.city} {request.travel_days}天旅行计划",
-            f"日期: {request.start_date} 至 {request.end_date}",
-            f"交通: {request.transportation}, 住宿: {request.accommodation}",
-            f"偏好: {','.join(request.preferences) if request.preferences else '无'}",
-        ]
-        for day in trip_plan.days:
-            attractions = "、".join(a.name for a in day.attractions)
-            lines.append(f"第{day.day_index + 1}天: {attractions}")
-        if trip_plan.budget:
-            lines.append(f"总预算: {trip_plan.budget.total}元")
-        return "\n".join(lines)
-
-    # ============ 检索 ============
-
-    @serialized
-    def delete_history_plan(self, record_id: int, user_id: int) -> bool:
-        """删除历史记录时同步移除其私有向量，遵守数据删除语义。"""
-        if not self.enabled:
-            return False
-        try:
-            self._refresh_store("_history_store", _HISTORY_COLLECTION)
-            with index_lock():
-                self._mutation_version = getattr(self, "_mutation_version", 0) + 1
-                self._history_store.delete(ids=[f"history-{user_id}-{record_id}"])
-            logger.info(
-                "history_index_deleted record_id=%s user_id=%s",
-                record_id,
-                user_id,
-            )
-            return True
-        except Exception as exc:
-            logger.warning(
-                "history_index_delete_failed record_id=%s user_id=%s error_type=%s error=%r",
-                record_id,
-                user_id,
-                type(exc).__name__,
-                exc,
-            )
-            return False
-
-    @serialized
-    def replace_public_knowledge_document(
-        self,
-        document_id: int,
-        city: str,
-        title: str,
-        page_texts: List[str],
-        source_tier: str = "community",
-        document_version: int = 1,
-    ) -> bool:
-        """以来源文档为单位替换公共图文知识，保留页码与可追溯元数据。"""
-        if not self.enabled:
-            return False
-        try:
-            self._refresh_store("_knowledge_store", _KNOWLEDGE_COLLECTION)
-            documents: List[Document] = []
-            ids: List[str] = []
-            for page, text in enumerate(page_texts, start=1):
-                for index, section in enumerate(sections(text)):
-                    chunk = section["text"]
-                    chunk_id = f"submission:{document_id}:{page}:{index}"
-                    documents.append(Document(
-                        page_content=chunk,
-                        metadata={
-                            "city": city,
-                            "source": title,
-                            "source_type": "multimodal",
-                            "source_tier": source_tier,
-                            "data_classification": "demonstration" if any(marker in "\n".join(page_texts) for marker in ("演示数据", "示例数据", "合成数据", "离线样例")) else "live_or_curated",
-                            "document_id": document_id,
-                            "document_version": document_version,
-                            "page": page,
-                            "chunk_id": chunk_id,
-                            "heading_path": section["heading_path"],
-                            "entity_name": section["entity_name"],
-                        },
-                    ))
-                    ids.append(chunk_id)
-            if documents:
-                with observe_rag_operation("multimodal_knowledge_embedding"):
-                    self._write_documents("_knowledge_store", documents, ids=ids, replace_where={"document_id": document_id})
-            return True
-        except Exception as exc:
-            logger.warning("公共图文知识写入失败: document_id=%s, error=%s", document_id, exc)
-            return False
-
-    @serialized
-    def delete_public_knowledge_document(self, document_id: int) -> bool:
-        if not self.enabled:
-            return False
-        try:
-            self._refresh_store("_knowledge_store", _KNOWLEDGE_COLLECTION)
-            with index_lock():
-                self._mutation_version = getattr(self, "_mutation_version", 0) + 1
-                self._knowledge_store.delete(where={"document_id": document_id})
-            return True
-        except Exception as exc:
-            logger.warning("公共图文知识删除失败: document_id=%s, error=%s", document_id, exc)
-            return False
-
-    @staticmethod
-    def _lexical_terms(text: str) -> List[str]:
-        """为中文本地知识生成轻量检索词，不引入额外分词服务。"""
-        normalized = (text or "").lower()
-        terms = re.findall(r"[a-z0-9]+", normalized)
-        for run in re.findall(r"[\u4e00-\u9fff]+", normalized):
-            terms.extend(run)
-            terms.extend(run[index:index + 2] for index in range(max(0, len(run) - 1)))
-        return [term for term in terms if term]
-
-    def _lexical_public_search(self, query: str, city: str, k: int) -> List[Document]:
-        """对指定城市已入库文档做 BM25 风格的本地关键词召回。"""
-        # Writes increment mutation_version; generation swaps replace the store.
-        # Cache tokenization/statistics only. Callers must still revalidate each
-        # result's publication/version visibility through Java on every request.
-        version = (id(self._knowledge_store), getattr(self, "_mutation_version", 0))
-        if getattr(self, "_lexical_cache_version", None) != version:
-            self._lexical_cache_version, self._lexical_cache = version, {}
-        if city not in self._lexical_cache:
-            with observe_rag_operation("knowledge_lexical_search"):
-                stored = self._knowledge_store.get(where={"city": city}, include=["documents", "metadatas"])
-            if not isinstance(stored, dict):
-                return []
-            contents, metadatas = stored.get("documents") or [], stored.get("metadatas") or []
-            rows = [(content, metadatas[index] if index < len(metadatas) and metadatas[index] else {}) for index,content in enumerate(contents) if content]
-            tokenized = [self._lexical_terms(content) for content,_ in rows]
-            document_frequency = Counter(term for terms in tokenized for term in set(terms))
-            average_length = sum(len(terms) for terms in tokenized) / max(1,len(tokenized))
-            self._lexical_cache[city] = (rows, tokenized, document_frequency, average_length)
-        rows, tokenized, document_frequency, average_length = self._lexical_cache[city]
-        query_terms = self._lexical_terms(f"{city} {query}")
-        if not rows or not query_terms:
-            return []
-
-        scored = []
-        for row_index, terms in enumerate(tokenized):
-            frequencies = Counter(terms)
-            length_norm = 1.0 - 0.75 + 0.75 * len(terms) / max(1.0, average_length)
-            score = 0.0
-            for term in query_terms:
-                frequency = frequencies.get(term, 0)
-                if not frequency:
-                    continue
-                inverse_frequency = math.log(
-                    1.0 + (len(rows) - document_frequency[term] + 0.5)
-                    / (document_frequency[term] + 0.5)
-                )
-                score += inverse_frequency * (frequency * 2.5) / (frequency + 1.5 * length_norm)
-            if score > 0:
-                content, metadata = rows[row_index]
-                scored.append((score, Document(page_content=content, metadata=metadata)))
-        scored.sort(key=lambda item: item[0], reverse=True)
-        return [document for _, document in scored[:k]]
-
-    @staticmethod
-    def _rrf_documents(*rankings: List[Document], limit: int) -> List[Document]:
-        """用 Reciprocal Rank Fusion 合并向量与关键词排序并稳定去重。"""
-        scores = Counter()
-        documents = {}
-        for ranking_index, ranking in enumerate(rankings):
-            # 词面命中略高于单路向量首位，避免两路平票时丢失专名或营业规则。
-            weight = 1.2 if ranking_index == 1 else 1.0
-            for rank, document in enumerate(ranking, start=1):
-                metadata = document.metadata or {}
-                identity = (
-                    metadata.get("chunk_id"), metadata.get("document_id"),
-                    metadata.get("source"), metadata.get("page"), document.page_content,
-                )
-                scores[identity] += weight / (60 + rank)
-                documents.setdefault(identity, document)
-        ordered = sorted(scores, key=lambda identity: scores[identity], reverse=True)
-        return [documents[identity] for identity in ordered[:limit]]
-
-    def _hybrid_public_search(
-        self, query: str, city: str, k: int, query_embedding: Optional[List[float]] = None
-    ) -> List[Document]:
-        vector_documents: List[Document] = []
-        lexical_documents = self._lexical_public_search(query, city, max(k * 2, k))
-        if query_embedding is not None:
-            with observe_rag_operation("knowledge_vector_search"):
-                vector_documents = self._knowledge_store.similarity_search_by_vector(
-                    query_embedding, k=max(k * 2, k), filter={"city": city}
-                )
-        return self._rrf_documents(vector_documents, lexical_documents, limit=k)
-
-    @serialized
-    def retrieve(
-        self, query: str, city: Optional[str] = None, k: int = 3, user_id: Optional[int] = None
-    ) -> List[str]:
-        """检索城市知识及当前用户的历史；缺少用户身份时绝不检索历史。"""
-        if not self.enabled:
-            return []
-        results: List[str] = []
-        try:
-            self._refresh_store("_knowledge_store", _KNOWLEDGE_COLLECTION)
-            self._refresh_store("_history_store", _HISTORY_COLLECTION)
-            # 没有已索引资料时，空结果是正常状态；无需调用远程嵌入或报告故障。
-            has_city_docs = bool(city and self._knowledge_store.get(
-                where={"city": city}, limit=1, include=[]
-            )["ids"])
-            has_history_docs = bool(user_id is not None and self._history_store.get(
-                where={"user_id": user_id}, limit=1, include=[]
-            )["ids"])
-            if not has_city_docs and not has_history_docs:
-                return []
-            # 城市知识与个人历史使用同一查询文本；只做一次远程嵌入，再在本地 Chroma
-            # 对两个集合检索，避免一次规划产生两次相同的 embedding HTTP 请求。
-            query_embedding = None
-            try:
-                with observe_rag_operation("query_embedding"):
-                    query_embedding = self._embedding.embed_query(query)
-            except Exception as exc:
-                logger.warning("查询向量生成失败，降级到关键词检索: %s", type(exc).__name__)
-                from .execution import note_rag_degradation
-                note_rag_degradation("embedding_fallback")
-            # 1. 城市知识库 (限定城市, 相关性最高)
-            if city:
-                docs = self._hybrid_public_search(query, city, k, query_embedding)
-                for doc in self._visible_documents(docs):
-                    source = doc.metadata.get("source", "未知来源")
-                    page = doc.metadata.get("page")
-                    source_label = f"{source} 第{page}页" if page else source
-                    tier = doc.metadata.get("source_tier")
-                    if tier:
-                        source_label = f"{source_label} / 来源等级:{tier}"
-                    results.append(f"[知识库-{doc.metadata.get('city')} / {source_label}] {doc.page_content}")
-            # 2. 历史行程（仅限当前用户；旧版无 user_id 的向量不会被命中）
-            if user_id is not None and query_embedding is not None:
-                with observe_rag_operation("history_vector_search"):
-                    docs = self._history_store.similarity_search_by_vector(
-                        query_embedding, k=2, filter={"user_id": user_id}
-                    )
-                results.extend(f"[我的历史行程] {doc.page_content}" for doc in self._visible_documents(docs, user_id))
-        except Exception as e:
-            logger.warning(f"⚠️  RAG 检索失败: {e}")
-            from .execution import note_rag_degradation
-            note_rag_degradation()
-        return results
-
-    @staticmethod
-    def _visible_documents(documents, user_id=None):
-        from ..agent_api.business_client import visible
-        return visible(documents, user_id)
-
     @staticmethod
     def _source_tier_for_document(metadata: dict) -> str:
         """给没有显式等级的内置/动态知识一个准确的来源标记。"""
@@ -758,74 +363,6 @@ class RagService:
         )
         visible_chunks = [c for c in visible_chunks if c]
         return header + "\n" + "\n\n".join(f"- {c}" for c in visible_chunks) if visible_chunks else ""
-
-    @serialized
-    def ensure_city_index(self, city: str, *, pois=None) -> bool:
-        """确保任意城市在知识库中有可检索数据 (幂等)。
-
-        规划入口提供已取得的可信候选，按 POI 身份更新参考资料；独立研究入口
-        无候选时才搜索城市景点。参考资料不自动成为已确认的营业或预约事实。
-
-        Returns:
-            True 表示该城市知识已可用; False 表示写入失败或无需写入
-        """
-        if not self.enabled or not city:
-            return False
-        supplied = pois is not None
-        try:
-            self._refresh_store("_knowledge_store", _KNOWLEDGE_COLLECTION)
-            # 幂等: 该城市是否已有高德自动数据(或手写md数据)
-            existing = self._knowledge_store.get(where={"source": f"{_GAODE_SOURCE_PREFIX}{city}"})
-            if not supplied and existing and existing.get("ids"):
-                return True
-
-            from ..services.amap_service import get_amap_service
-
-            if not supplied:
-                amap = get_amap_service()
-                with observe_rag_operation("city_index_build"):
-                    pois = amap.search_poi(f"{city}必去景点", city)
-                if not pois:
-                    with observe_rag_operation("city_index_build"):
-                        pois = amap.search_poi(city, city)
-            else:
-                pois = list({poi.id: poi for poi in pois}.values())
-            if not pois:
-                # 高德没搜到(输入可能是乡镇/国外等), 不强写, 退回现有检索
-                return False
-
-            # 过滤明显非景点的 POI (餐饮/住宿/购物等), 避免把餐馆当景点写进知识库
-            _NON_ATTRACTION_TYPES = ("餐饮", "中餐厅", "餐厅", "酒店", "宾馆", "住宿", "购物", "超市", "银行", "KTV", "酒吧", "足疗", "洗浴")
-            pois = [p for p in pois if not any(t in (p.type or "") for t in _NON_ATTRACTION_TYPES)]
-            if not pois:
-                return False
-
-            # 生成该城市知识文本: 每个景点一段结构化信息(名称/地址/坐标/标签)
-            chunks = []
-            for poi in pois[:_GAODE_CITY_MAX_CHUNKS]:
-                line = (
-                    f"### {poi.name}\n"
-                    f"- 地址: {poi.address or '不详'}\n"
-                    f"- 坐标: {poi.location.longitude},{poi.location.latitude}\n"
-                    f"- 类别: {poi.type or '景点'}\n"
-                    f"- 高德参考开放时间: {poi.opening_hours or '未提供'}（出行日期和临时调整仍需核实）"
-                )
-                chunks.append(Document(
-                    page_content=line,
-                    metadata={"city": city, "source": f"{_GAODE_SOURCE_PREFIX}{city}", "entity_name": poi.name, "poi_id": poi.id},
-                ))
-
-            if chunks:
-                with observe_rag_operation("city_index_embedding"):
-                    identities = [f"gaode:{city}:poi:{poi.id}" for poi in pois[:_GAODE_CITY_MAX_CHUNKS]] if supplied else [f"gaode:{city}:{i}" for i in range(len(chunks))]
-                    self._write_documents("_knowledge_store", chunks, ids=identities)
-                logger.info(f"📍 任意城市增强: 已为「{city}」自动写入 {len(chunks)} 个景点知识块")
-            return True
-        except Exception as e:
-            logger.warning(f"⚠️  任意城市增强失败(不影响主流程): {e}")
-            from .execution import note_rag_degradation
-            note_rag_degradation()
-            return False
 
     @serialized
     def get_knowledge_attractions(self, city: str, max_names: int = 5, *, ensure_city: bool = True) -> List[str]:

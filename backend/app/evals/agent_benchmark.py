@@ -376,7 +376,7 @@ def main(argv=None):
             parser.error("Paid mode requires an absolute ledger and rate card, and an official OpenAI project key")
     source = {path.name: digest(path.read_bytes().replace(b"\r\n", b"\n")) for path in
               (Path(__file__), Path(__file__).with_name("agent_replay.py"))}
-    from ..agents.trip_planner_agent import DAY_PLANNER_SYSTEM_PROMPT
+    from ..agents.prompts import DAY_PLANNER_SYSTEM_PROMPT
     from ..services.durable_execution import compatibility
 
     identity = {"dataset": dataset["version"], "dataset_sha256": dataset_hash, "runner_sha256": source,
