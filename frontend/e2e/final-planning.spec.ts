@@ -168,17 +168,25 @@ test('owner timeline state action sends concurrency guards and scope keeps one a
   await page.getByTestId('revision-scope').locator('.ant-select-selector').first().click()
   await page.getByText('选定活动', { exact: true }).click()
   await expect(page.getByTestId('revision-scope').getByRole('combobox').nth(1)).toBeVisible()
+  await page.getByPlaceholder('例如：下雨，改为室内博物馆并减少步行').fill('替换为室内景点')
+  let scopeSubmitted = false
+  let conversations = 0
+  await page.route('**/api/assistant/conversations', route => {
+    conversations++
+    return route.fulfill({ json: { id: 'conversation-1' } })
+  })
+  await page.getByRole('button', { name: '生成差异提案' }).click()
+  await expect(page.locator('.ant-message').getByText('至少选择一个允许调整的活动。')).toBeVisible()
+  expect(conversations).toBe(0)
   await page.getByTestId('revision-scope').locator('.ant-select-selector').nth(1).click()
   await page.getByTestId('revision-scope').getByRole('combobox').nth(1).press('ArrowDown')
   await page.getByTestId('revision-scope').getByRole('combobox').nth(1).press('Enter')
-  await page.getByPlaceholder('例如：下雨，改为室内博物馆并减少步行').fill('替换为室内景点')
-  let scopeSubmitted = false
-  await page.route('**/api/assistant/conversations', route => route.fulfill({ json: { id: 'conversation-1' } }))
   await page.route('**/api/assistant/conversations/conversation-1/messages', route => { expect(route.request().postDataJSON()).toMatchObject({ mode: 'revise', record_id: 42, planning_revision: 5, revision_scope: { day_indices: [0], activity_ids: ['activity-1'] } }); scopeSubmitted = true; return route.fulfill({ status: 202, json: { task_id: 'revision-1' } }) })
   await page.route('**/api/trip/tasks/revision-1', route => route.fulfill({ json: { data: { status: 'succeeded', result: { success: true, id: 43, version: 1, data: plan, quality: {} } } } }))
   await expect(page.getByText('范围外、已完成和锁定的安排会保留。', { exact: false })).toBeVisible()
   await page.getByRole('button', { name: '生成差异提案' }).click()
   await expect.poll(() => scopeSubmitted).toBe(true)
+  expect(conversations).toBe(1)
 })
 
 test('a focused draft keeps its original version and cannot be replaced by AI after conflict', async ({ page }) => {

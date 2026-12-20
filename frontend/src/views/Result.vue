@@ -18,7 +18,7 @@
         <a-button v-if="editMode" @click="cancelEdit" type="default">
           ❌ 取消编辑
         </a-button>
-        <a-button v-if="!readOnlyPlan && !editMode && !unsaved && historyRecordId && !quality.assistant_proposal_status" @click="openShares">🔗 分享</a-button>
+        <a-button v-if="!readOnlyPlan && !editMode && !unsaved && historyRecordId && !quality.assistant_proposal_status" @click="shareDialog?.openShares()">🔗 分享</a-button>
         <a-button v-if="!editMode && historyRecordId && !quality.assistant_proposal_status" @click="$router.push(`/trips/${historyRecordId}/operations`)">📋 行程执行</a-button>
 
         <!-- 导出按钮 -->
@@ -43,27 +43,7 @@
       </a-space>
     </div>
 
-    <a-modal v-model:open="shareOpen" title="分享链接" :footer="null" :closable="!shareBusy" :mask-closable="!shareBusy" :keyboard="!shareBusy">
-      <p>有链接的人七天内可以查看行程日期、景点和时间轴。预约详情、费用、联系方式等私有字段不会随快照公开。填写在行程标题中的文字会公开。</p>
-      <p>链接可以转发。撤销会阻止再次打开链接，已保存的独立副本仍可保留。</p>
-      <p v-if="localShare">当前是本机地址，其他设备无法直接打开。</p>
-      <p><a-checkbox v-model:checked="allowSuggestions" :disabled="shareBusy">允许登录的朋友提交建议</a-checkbox></p>
-      <a-space wrap>
-        <a-button type="primary" :loading="shareBusy" @click="shareTrip">创建七天分享链接</a-button>
-        <a-button v-if="shareUrl" @click="copyTripShare">复制链接</a-button>
-      </a-space>
-      <a-input v-if="shareUrl" :value="shareUrl" readonly aria-label="已创建的分享链接" />
-      <a-alert v-if="shareError" type="error" :message="shareError" show-icon />
-      <a-list :data-source="shares" :locale="{ emptyText: '暂无分享链接' }">
-        <template #renderItem="{ item }">
-          <a-list-item>
-            <span>版本 {{ item.record_version }} · {{ item.allow_suggestions ? '可提建议' : '只读' }} · {{ item.revoked_at ? '已撤销' : Date.parse(item.expires_at) <= Date.now() ? '已到期' : `有效至 ${new Date(item.expires_at).toLocaleString('zh-CN')}` }}</span>
-            <a-button v-if="!item.revoked_at && Date.parse(item.expires_at) > Date.now()" size="small" danger :disabled="shareBusy" @click="revokeShare(item.id)">撤销链接</a-button>
-          </a-list-item>
-        </template>
-      </a-list>
-      <TripSuggestionsPanel v-if="shareOpen" :trip-id="historyRecordId" :can-apply="!unsaved" @schedule-changed="refreshAccess" />
-    </a-modal>
+    <TripShareDialog ref="shareDialog" :history-record-id="historyRecordId" :unsaved="unsaved" @schedule-changed="refreshAccess" />
     <a-alert v-if="tripPlan && !planLoading && !editMode && offlineReminderTrip === historyRecordId"
       class="offline-export-reminder" type="info" show-icon message="行程已更新"
       description="如果已下载旧版离线网页，请重新导出，出行时使用新文件。">
@@ -497,8 +477,10 @@ import { useTripMap } from '@/composables/useTripMap'
 import { isAuthenticated } from '@/services/auth'
 import AttractionPicker from '@/components/trip/AttractionPicker.vue'
 import AttractionReplacementReview from '@/components/trip/AttractionReplacementReview.vue'
-import TripSuggestionsPanel from '@/components/trip/TripSuggestionsPanel.vue'
-import { Checkbox as ACheckbox } from 'ant-design-vue'
+import TripShareDialog from '@/components/trip/TripShareDialog.vue'
+import { useTripDayNavigation } from '@/composables/useTripDayNavigation'
+import { useActivityReplacement } from '@/composables/useActivityReplacement'
+import { useTripRevision } from '@/composables/useTripRevision'
 import ProposalReviewPanel from '@/components/trip/ProposalReviewPanel.vue'
 import ActivityTimeline from '@/components/trip/ActivityTimeline.vue'
 import RevisionScopeEditor from '@/components/trip/RevisionScopeEditor.vue'
@@ -506,10 +488,10 @@ import TripAttention from '@/components/trip/TripAttention.vue'
 import TripToday from '@/components/trip/TripToday.vue'
 import { useTripExport } from '@/composables/useTripExport'
 import { refreshScheduleValidity } from '@/utils/scheduleValidity'
-import { tripDate, tripZone, zonedTimestamp } from '@/utils/tripDay'
+import { tripDate, tripZone } from '@/utils/tripDay'
 import type { FactGap } from '@/utils/factChecklist'
-import type { TripPlan, POIInfo, PlanningInput, RevisionScope, TimelineItem, Attraction, DailyTripCheck, AssistantConfirmation } from '@/types'
-import { previewRevision, updateHistory, fetchHistoryDetail, createTripShare, listTripShares, revokeTripShare, tripOperations, tripPlanning, clearTripCache, type TripShare } from '@/services/api'
+import type { TripPlan, PlanningInput, TimelineItem, DailyTripCheck, AssistantConfirmation } from '@/types'
+import { updateHistory, fetchHistoryDetail, tripOperations, tripPlanning, clearTripCache } from '@/services/api'
 
 const router = useRouter()
 const route = useRoute()
@@ -550,8 +532,6 @@ async function loadDailyChecks() {
 }
 const planningRevision = ref(0)
 const activityBusy = ref(false)
-const scopeEditor = ref<InstanceType<typeof RevisionScopeEditor>>()
-const revisionScope = ref<RevisionScope>({ day_indices: [], activity_ids: [] })
 async function loadPlanningInput() {
   if (readOnlyPlan.value || !historyRecordId.value || quality.value.assistant_proposal_status || !isAuthenticated()) return
   const id = historyRecordId.value
@@ -671,52 +651,8 @@ const acceptVersion = (response: any) => {
 }
 const editMode = ref(false)
 const canRevise = computed(() => !unsaved.value && !readOnlyPlan.value && !!historyRecordId.value && !!planningInput.value && !editMode.value && !quality.value.assistant_proposal_status)
-const pickerDay = ref<number | null>(null)
-const replacementTarget = ref<{ day: number; index: number }>()
-const replacementCandidate = ref<POIInfo>()
-const replacementOriginal = computed(() => replacementTarget.value && tripPlan.value?.days[replacementTarget.value.day]?.attractions[replacementTarget.value.index])
-function protectedActivity(activity?: Attraction) {
-  const identity = activity?.activity_id
-  return !!identity && (planningInput.value?.completed_activity_ids?.includes(identity) || planningInput.value?.locks?.some(lock => lock.activity_id === identity))
-}
-function beginReplacement(poiId: string) {
-  if (!tripPlan.value || readOnlyPlan.value || quality.value.assistant_proposal_status) return
-  for (const [day, plan] of tripPlan.value.days.entries()) {
-    const index = plan.attractions.findIndex(a => a.poi_id === poiId)
-    if (index < 0) continue
-    if (protectedActivity(plan.attractions[index])) { message.warning('该安排已锁定或已完成，请保留保护项或由所有者明确解除后再替换'); return }
-    toggleEditMode(); replacementTarget.value = { day, index }; pickerDay.value = day; return
-  }
-  message.warning('原景点已变化，请重新打开当前行程')
-}
-function confirmReplacement() {
-  const target = replacementTarget.value, candidate = replacementCandidate.value
-  if (!target || !candidate || !tripPlan.value || !editMode.value) return
-  const original = tripPlan.value.days[target.day].attractions[target.index]
-  if (protectedActivity(original)) { message.warning('该安排已受到保护，未替换'); return }
-  tripPlan.value.days[target.day].attractions.splice(target.index, 1, {
-    poi_id: candidate.id, name: candidate.name, address: candidate.address, location: { ...candidate.location },
-    category: candidate.type, opening_hours: candidate.opening_hours, fact_source: 'amap', price_source: 'unknown',
-    visit_duration: original.visit_duration, description: '用户确认的替换候选，须重新核验路线、营业与预约。'
-  })
-  invalidateChecks(); replacementCandidate.value = undefined; replacementTarget.value = undefined; pickerDay.value = null
-  message.info('替换已加入编辑草稿；保存前原行程不变')
-}
-const usedPoiIds = computed(() => tripPlan.value?.days.flatMap(day => day.attractions.map(a => a.poi_id || '')) || [])
 const originalQuality = ref<any>(null)
 const editNotice = ref(false)
-const addAttraction = (poi: POIInfo) => {
-  if (!editMode.value || pickerDay.value === null || !tripPlan.value || usedPoiIds.value.includes(poi.id)) return
-  if (replacementTarget.value) { replacementCandidate.value = poi; pickerDay.value = null; return }
-  tripPlan.value.days[pickerDay.value].attractions.push({
-    poi_id: poi.id, name: poi.name, address: poi.address, location: { ...poi.location },
-    category: poi.type, opening_hours: poi.opening_hours, fact_source: 'amap', price_source: 'unknown',
-    visit_duration: 120, description: '手动添加的景点，请确认游览时间及预约要求。'
-  })
-  invalidateChecks()
-  pickerDay.value = null
-  loadAttractionPhotos()
-}
 const invalidateChecks = () => {
   editNotice.value = true
   quality.value = { data_gaps: ['user_edited_plan_not_externally_verified'] }
@@ -756,26 +692,9 @@ async function downloadOfflinePlan() {
 }
 const originalPlan = ref<TripPlan | null>(null)
 const { loadAttractionPhotos, getAttractionImage, handleImageError } = useAttractionPhotos(tripPlan)
-const activeSection = ref('overview')
-const activeDays = ref<number[]>([0])
-const showAllDays = ref(false)
-function selectTripDay(day: number) {
-  showAllDays.value = false
-  activeDays.value = [day]
-}
-function openFullTrip() {
-  showAllDays.value = true
-  activeDays.value = tripPlan.value?.days.map(day => day.day_index) || []
-  nextTick(() => document.getElementById('day-0')?.scrollIntoView({ behavior: 'smooth' }))
-}
-function locateAttention(item: { day: number; activityId?: string }) {
-  selectTripDay(item.day)
-  const panel = document.getElementById('day-' + item.day)
-  nextTick(() => {
-    const activity = item.activityId && panel?.querySelector('[data-testid="activity-' + CSS.escape(item.activityId) + '"]')
-    ;(activity || panel)?.scrollIntoView({ behavior: 'smooth', block: 'start' })
-  })
-}
+const {
+  activeSection, activeDays, showAllDays, selectTripDay, openFullTrip, locateAttention, scrollToSection,
+} = useTripDayNavigation(tripPlan)
 function openAttentionFact(item: { day: number; fact?: FactGap }) {
   if (!item.fact) return
   void router.push({ path: '/trips/' + historyRecordId.value + '/operations',
@@ -816,77 +735,23 @@ const {
     await router.push('/history')
   },
 })
-const shareOpen = ref(false)
-const shareBusy = ref(false)
-const allowSuggestions = ref(false)
-const shareError = ref('')
-const shareUrl = ref('')
-const newShareId = ref<number>()
-const shares = ref<TripShare[]>([])
-const localShare = ['localhost', '127.0.0.1', '[::1]'].includes(window.location.hostname)
-watch(shareOpen, open => { if (!open) { shareUrl.value = ''; newShareId.value = undefined } })
-async function refreshShares() {
-  try {
-    shares.value = await listTripShares(historyRecordId.value)
-  } catch {
-    shareError.value = '无法刷新分享列表，请重新打开分享窗口。'
-  }
-}
-async function openShares() {
-  shares.value = []
-  allowSuggestions.value = false
-  shareError.value = ''
-  shareOpen.value = true
-  shareBusy.value = true
-  try { await refreshShares() } finally { shareBusy.value = false }
-}
-async function shareTrip() {
-  if (shareBusy.value) return
-  shareBusy.value = true
-  shareError.value = ''
-  try {
-    const response = await createTripShare(historyRecordId.value, 7, allowSuggestions.value)
-    shareUrl.value = `${window.location.origin}/shared/${response.token}`
-    newShareId.value = response.id
-    message.success('分享链接已创建')
-  } catch (error: any) {
-    shareError.value = error.response?.data?.message || '暂时无法确认创建结果，请查看分享列表。'
-  } finally {
-    await refreshShares()
-    shareBusy.value = false
-  }
-}
-async function copyTripShare() {
-  try {
-    await navigator.clipboard.writeText(shareUrl.value)
-    message.success('已复制分享链接')
-  } catch {
-    message.warning('分享已创建，请从输入框手动复制链接。')
-  }
-}
-async function revokeShare(shareId: number) {
-  if (shareBusy.value) return
-  shareBusy.value = true
-  shareError.value = ''
-  try {
-    await revokeTripShare(historyRecordId.value, shareId)
-    if (newShareId.value === shareId) {
-      shareUrl.value = ''
-      newShareId.value = undefined
-    }
-    message.success('分享链接已撤销')
-  } catch (error: any) {
-    shareError.value = error.response?.data?.message || '暂时无法确认撤销结果，请查看分享列表。'
-  } finally {
-    await refreshShares()
-    shareBusy.value = false
-  }
-}
-const revisionOpen = ref(false)
-const revisionLoading = ref(false)
-const revisionDayIndex = ref<number | null>(null)
-const revisionInstruction = ref('')
+const shareDialog = ref<InstanceType<typeof TripShareDialog>>()
 const { initMap, focusLocation, mapUnavailable } = useTripMap(tripPlan)
+const {
+  revisionScope, revisionOpen, revisionLoading, revisionDayIndex, revisionInstruction,
+  revisionInitialScope, openRevision, openRemainingRevision, submitRevision,
+} = useTripRevision({
+  tripPlan, planningInput, canRevise, zone, historyRecordId, recordVersion, planningRevision,
+  acceptVersion, loadProposalDetails, loadAttractionPhotos, initMap,
+})
+const {
+  pickerDay, replacementTarget, replacementCandidate, replacementOriginal, usedPoiIds,
+  beginReplacement, confirmReplacement, addAttraction,
+} = useActivityReplacement({
+  tripPlan, planningInput, editMode, selectTripDay, loadAttractionPhotos, invalidateChecks,
+  canReplace: () => !readOnlyPlan.value && !quality.value.assistant_proposal_status,
+  toggleEditMode,
+})
 
 // 统计所有景点数量
 const totalAttractions = computed(() => {
@@ -979,7 +844,13 @@ onMounted(async () => {
     // 等待DOM渲染完成后初始化地图
     await nextTick()
     initMap()
-    if (typeof route.query.replace_poi === 'string') beginReplacement(route.query.replace_poi)
+    if (typeof route.query.replace_poi === 'string') {
+      if (historyRecordId.value && !planningInput.value) {
+        message.warning('无法确认当前行程的锁定或完成状态，请重新打开行程后再替换')
+      } else {
+        beginReplacement(route.query.replace_poi)
+      }
+    }
   }
   planLoading.value = false
 })
@@ -988,24 +859,8 @@ const goBack = () => {
   router.push(readOnlyPlan.value ? `/trips/${route.params.id}/operations` : route.query.from === 'history' ? '/history' : '/')
 }
 
-// 滚动到指定区域
-const scrollToSection = ({ key: selectedKey }: { key: string | number }) => {
-  const key = String(selectedKey)
-  activeSection.value = key
-  // 每日行程: 先展开对应面板再滚动定位
-  if (key.startsWith('day-')) {
-    const dayIndex = Number(key.replace('day-', ''))
-    selectTripDay(dayIndex)
-    nextTick(() => {
-      document.getElementById(key)?.scrollIntoView({ behavior: 'smooth', block: 'start' })
-    })
-    return
-  }
-  document.getElementById(key)?.scrollIntoView({ behavior: 'smooth', block: 'start' })
-}
-
 // 切换编辑模式
-const toggleEditMode = () => {
+function toggleEditMode() {
   if (readOnlyPlan.value) return
   editMode.value = true
   originalQuality.value = JSON.parse(JSON.stringify(quality.value))
@@ -1064,30 +919,6 @@ const cancelEdit = () => {
   message.info('已取消编辑')
 }
 
-const revisionInitialScope = ref<RevisionScope>()
-function openRevision(dayIndex: number, activityId?: string, window?: { start_at: string; end_at: string }) {
-  if (!canRevise.value) return
-  const day = tripPlan.value?.days[dayIndex]
-  const selected = activityId && [...(day?.attractions || []), ...(day?.meals || [])].some(item => item.activity_id === activityId)
-  revisionDayIndex.value = dayIndex
-  revisionInstruction.value = ''
-  revisionInitialScope.value = { day_indices: [dayIndex], activity_ids: selected ? [activityId] : [], ...window }
-  revisionScope.value = revisionInitialScope.value
-  revisionOpen.value = true
-}
-
-function openRemainingRevision(dayIndex: number) {
-  const day = tripPlan.value?.days[dayIndex], input = planningInput.value
-  if (!day || !input) return
-  const finish = input.day_windows.find(window => window.day_index === dayIndex)?.end || input.day_end
-  const windowEnd = zonedTimestamp(day.date + 'T' + finish, zone.value)
-  const scheduledEnd = Math.max(0, ...(day.timeline || []).map(item => Date.parse(item.end_at || '') || 0))
-  const end = windowEnd && scheduledEnd ? new Date(Math.min(scheduledEnd, Date.parse(windowEnd))).toISOString() : windowEnd
-  const start = new Date(Math.ceil(Date.now() / 60000) * 60000).toISOString()
-  if (end && Date.parse(end) > Date.parse(start)) openRevision(dayIndex, undefined, { start_at: start, end_at: end })
-  else message.info('当天的计划时间已结束，请选择需要调整的具体活动。')
-}
-
 async function openOriginalTrip() {
   const id = Number(quality.value.revision_parent?.record_id)
   const scope = proposalDetails.value?.revision_scope
@@ -1111,36 +942,6 @@ async function openOriginalTrip() {
   } catch (error) {
     revokeAccess(error)
     message.error('无法打开原行程，请从我的行程重新进入。')
-  }
-}
-
-const submitRevision = async () => {
-  if (!canRevise.value || revisionDayIndex.value === null || !tripPlan.value) return
-  const scopeError = scopeEditor.value?.validate()
-  if (scopeError) { message.warning(scopeError); return }
-  const instruction = revisionInstruction.value.trim()
-  if (instruction.length < 2) {
-    message.warning('请填写具体的改排要求')
-    return
-  }
-  revisionLoading.value = true
-  try {
-    const response = await previewRevision(historyRecordId.value, revisionDayIndex.value, instruction, recordVersion.value, revisionScope.value, planningRevision.value)
-    if (response.id) { historyRecordId.value = response.id; sessionStorage.setItem("tripPlanId", String(response.id)) }
-    if (!response.success || !response.data) throw new Error(response.message || '改排失败')
-    acceptVersion(response)
-    tripPlan.value = response.data
-    await loadProposalDetails()
-    sessionStorage.setItem('tripPlan', JSON.stringify(response.data))
-    revisionOpen.value = false
-    message.success(response.message || '改排提案已生成，请预览并确认')
-    await nextTick()
-    loadAttractionPhotos()
-    initMap()
-  } catch (error: any) {
-    message.error(error.response?.data?.detail || error.message || '改排失败')
-  } finally {
-    revisionLoading.value = false
   }
 }
 
