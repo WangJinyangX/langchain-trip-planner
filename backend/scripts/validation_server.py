@@ -18,7 +18,7 @@ from langchain_core.messages import AIMessage
 from langchain_core.runnables import RunnableLambda
 from app.models.schemas import POIInfo, Location, WeatherInfo
 from app.services import amap_service, llm_service
-from app.agents import trip_planner_agent
+from app.agents import day_generation, trip_planner_agent
 
 
 class FixtureMap:
@@ -139,7 +139,7 @@ amap_service._amap_service = fixture_map
 amap_service.get_amap_service = lambda: fixture_map
 trip_planner_agent.get_amap_service = lambda: fixture_map
 llm_service.get_llm = lambda timeout=None: RunnableLambda(response)
-trip_planner_agent.get_llm = llm_service.get_llm
+trip_planner_agent.get_llm = day_generation.get_llm = llm_service.get_llm
 
 if os.environ.get("VALIDATION_AGENT_ONLY") == "yes":
     from app.agent_api.main import app

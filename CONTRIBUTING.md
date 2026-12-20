@@ -2,6 +2,8 @@
 
 欢迎提交问题、文档修正和代码改动。功能缺陷请在 [Issues](https://github.com/WangJinyangX/langchain-trip-planner/issues) 中说明复现步骤、预期结果、实际结果和版本；安全问题使用[私密漏洞报告](SECURITY.md)。
 
+修改 Agent 前可沿[请求、排程与检索流程](docs/architecture/planning.md)定位模块和回归范围。
+
 ## 开发环境
 
 仓库使用 Java 21 和 Node.js 22；Agent 镜像及 CI 使用 Python 3.13.18，宿主开发建议使用同一 Python 3.13 系列。仅运行首次部署配置生成器时支持 Python 3.11+。Docker Compose 用于 PostgreSQL、Mailpit、S3Mock 及完整浏览器集成测试。CI 的准确版本与执行顺序见 [ci.yml](.github/workflows/ci.yml)。
@@ -75,4 +77,4 @@ try { npm run build } finally { Pop-Location }
 
 提交前运行 `git diff --check` 并核对改动清单。Pull Request 描述中列出本地结果；CI 运行后检查当前提交对应的结果。
 
-原创贡献沿用项目 [MIT License](LICENSE)。引入第三方代码、补丁或素材时注明来源、版本、修改及适用许可，并按需更新 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)。依赖锁文件通过解析器生成，保留平台条件并核对差异；PDF 解析改动还应运行 `backend/tests/test_agent_extraction.py`，验证真实 PDF 渲染、输入限制和并发访问。
+原创贡献沿用项目 [MIT License](LICENSE)。引入第三方代码、补丁或素材时注明来源、版本、修改及适用许可，并按需更新 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)。依赖锁文件通过解析器生成，保留平台条件并核对差异；PDF 解析改动还应运行 `backend/tests/api/test_agent_extraction.py`，验证真实 PDF 渲染、输入限制和并发访问。
