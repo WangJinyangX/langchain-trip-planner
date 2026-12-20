@@ -4,7 +4,7 @@
 
 ## 从请求跟到结果
 
-- `frontend/` 是 Vue 客户端。浏览器通过 Java API 读写业务数据，不直接连接 Agent。修改接口时同步契约、前端类型和调用方。
+- `frontend/` 是 Vue 客户端。浏览器通过 Java API 读写业务数据，不直接连接 Agent。改动分享、改排、替换或日期导航前查看[结果页边界](docs/architecture/result.md)。修改接口时同步契约、前端类型和调用方。
 - `business-backend/` 是 Compose 的 `backend`。Spring Boot 负责认证、资源归属、任务生命周期和 PostgreSQL 事务。表结构用新增 Flyway 迁移演进，保留既有迁移。
 - `backend/` 是 Compose 的 `agent`。从 `app/agent_api/` 进入 LangGraph，规划节点在 `app/agents/`，排程和检索在 `app/services/`。通过内部服务接口访问业务数据，禁止向 Agent 传数据库凭据。保持检索范围、嵌入身份和索引兼容。
 - 根 `docker-compose.yml` 提供四服务入口。发布、生产与[隔离验证](deploy/compose/validation/)配置见 [deploy/compose/](deploy/compose/)，从仓库根目录运行命令。已有数据先按[单机手册](docs/operations/single-host.md)备份并演练恢复，保留项目名、数据卷和挂载。不要在已有环境运行首次配置流程。
