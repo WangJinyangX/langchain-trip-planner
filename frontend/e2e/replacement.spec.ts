@@ -17,7 +17,7 @@ const plan = {
 const candidate = { id: 'P3', name: '次日候选景点', address: '北京市东城区', type: '景点', photos: [],
   location: { longitude: 116.42, latitude: 39.91 }, opening_hours: '09:00-17:00' }
 
-async function openReplacement(page: Page, baseURL: string, state: 'open' | 'locked' | 'completed' | 'stale' | 'unavailable') {
+async function openReplacement(page: Page, baseURL: string, state: 'open' | 'locked' | 'completed' | 'stale' | 'unavailable', source: 'local' | 'history' | 'workspace' = 'history') {
   const origin = new URL(baseURL).origin
   const writes: string[] = []
   const planning = {
@@ -28,12 +28,13 @@ async function openReplacement(page: Page, baseURL: string, state: 'open' | 'loc
   }
   // The first day is today, so a deep link must explicitly select the second day.
   await page.clock.setFixedTime(new Date('2026-09-14T01:00:00Z'))
-  await page.addInitScript(plan => {
+  await page.addInitScript(({ plan, source, planning }) => {
     sessionStorage.setItem('access_token', 'fixture-browser-token')
-    sessionStorage.setItem('tripPlan', JSON.stringify(plan))
-    sessionStorage.setItem('tripPlanId', '42')
+    if (source === 'workspace') return
+    sessionStorage.setItem('tripPlan', JSON.stringify(source === 'local' ? { ...plan, planning_input: planning } : plan))
+    sessionStorage.setItem('tripPlanId', source === 'local' ? '0' : '42')
     sessionStorage.setItem('tripPlanVersion', '3')
-  }, plan)
+  }, { plan, source, planning })
   await page.route('**/*', route => {
     const request = route.request()
     const url = new URL(request.url())
@@ -44,6 +45,9 @@ async function openReplacement(page: Page, baseURL: string, state: 'open' | 'loc
     }
     if (!url.pathname.startsWith('/api/')) return route.continue()
     switch (url.pathname) {
+      case '/api/trips/42/workspace':
+        return route.fulfill({ json: { data: { id: 42, version: 3, role: 'owner', travel_days: 2, city: plan.city, plan,
+          quality: { poi_verification: [{ day_index: 1, status: 'not_found', poi_id: 'P2', activity_id: 'activity-2' }] } } } })
       case '/api/history/42':
         return route.fulfill({ json: { success: true, data: { plan, version: 3, quality: {} } } })
       case '/api/trips/42/planning-input':
@@ -56,10 +60,21 @@ async function openReplacement(page: Page, baseURL: string, state: 'open' | 'loc
       case '/api/poi/photo/image':
         return route.fulfill({ contentType: 'image/svg+xml', body: '<svg xmlns="http://www.w3.org/2000/svg"/>' })
       default:
+        if (source === 'workspace' && url.pathname.startsWith('/api/trips/42/')) {
+          return route.fulfill({ json: { data: url.pathname.endsWith('/latest') ? { status: 'never_checked', risks: [] } : [], summary: {} } })
+        }
         return route.abort()
     }
   })
-  await page.goto('/result?replace_poi=P2')
+  if (source === 'workspace') {
+    await page.goto('/trips/42/operations')
+    await page.getByRole('tab', { name: '行前核验' }).click()
+    await page.getByTestId('fact-completion').getByLabel('处理日期').selectOption('1')
+    await page.getByRole('button', { name: '选择替代景点并确认' }).click()
+    await expect(page).toHaveURL(/\/result\?.*replace_poi=P2/)
+  } else {
+    await page.goto('/result?replace_poi=P2')
+  }
   return writes
 }
 
@@ -102,6 +117,14 @@ test('replace a day-two attraction by deep link, preview locally and discard the
 })
 
 for (const state of ['locked', 'completed'] as const) {
+  test('local embedded ' + state + ' activity stays protected without a history ID', async ({ page, baseURL }) => {
+    const writes = await openReplacement(page, baseURL!, state, 'local')
+    await expect(page.getByText(/该安排已锁定或已完成/)).toBeVisible()
+    await expect(page.getByPlaceholder('输入景点名称')).toBeHidden()
+    await expect(page.getByRole('button', { name: /编辑行程/ })).toBeVisible()
+    expect(writes).toEqual([])
+  })
+
   test('a ' + state + ' activity cannot be replaced by a deep link', async ({ page, baseURL }) => {
     const writes = await openReplacement(page, baseURL!, state)
     await expect(page.getByText(/该安排已锁定或已完成/)).toBeVisible()
@@ -123,3 +146,10 @@ for (const state of ['stale', 'unavailable'] as const) {
     await expectSavedPlanUnchanged(page, writes)
   })
 }
+
+test('a failed place check opens the target day from the owner workspace', async ({ page, baseURL }) => {
+  const writes = await openReplacement(page, baseURL!, 'open', 'workspace')
+  await expect(page.getByPlaceholder('输入景点名称')).toBeVisible()
+  await expect(page.locator('.attraction-card').filter({ hasText: '次日原景点' })).toBeVisible()
+  await expectSavedPlanUnchanged(page, writes)
+})

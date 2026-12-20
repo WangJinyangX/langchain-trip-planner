@@ -748,7 +748,8 @@ const {
   pickerDay, replacementTarget, replacementCandidate, replacementOriginal, usedPoiIds,
   beginReplacement, confirmReplacement, addAttraction,
 } = useActivityReplacement({
-  tripPlan, planningInput, editMode, selectTripDay, loadAttractionPhotos, invalidateChecks,
+  tripPlan, editMode, selectTripDay, loadAttractionPhotos, invalidateChecks,
+  planningInput: computed(() => historyRecordId.value ? planningInput.value : tripPlan.value?.planning_input),
   canReplace: () => !readOnlyPlan.value && !quality.value.assistant_proposal_status,
   toggleEditMode,
 })
