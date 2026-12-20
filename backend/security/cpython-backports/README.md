@@ -9,6 +9,10 @@ The build replaces `_socket`, `http.client`, `http.cookiejar`, `http.cookies`,
 * CVE-2026-103995: [2eb2af8](https://github.com/python/cpython/commit/2eb2af805c156ca52b316bb4ced5e0ab3971d0ae)
   and the optional-whitespace correction
   [9f52b44](https://github.com/python/cpython/commit/9f52b443c002cccfb54bda0706a9276b6b4a109d).
+* CVE-2026-147483: [03cc8bb](https://github.com/python/cpython/commit/03cc8bb1ea4d62d069124cebba437e2c7145021c)
+  applies after the HTTP length validation above. The upstream 3.14 patch
+  includes both tests for conflicting and redundant response lengths. Both
+  images run them in `test_httplib` and install the resulting `http.client`.
 * CVE-2026-116566: [131a3a6](https://github.com/python/cpython/commit/131a3a66c5f400b588f9fd2732a5ed4e89623ee3).
   The backport retains 3.13's existing argument parsing and adds the upstream
   length checks without changing its public signatures or generated headers.

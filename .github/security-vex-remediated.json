@@ -72,7 +72,7 @@
     "backend/app/services/time_planner.py": "df256e3eb0e9b1a44ff36f6276fcc88436738f58dce20eede002f75cd680c0c8",
     "backend/app/services/travel_facts.py": "3737af75556438efd900dac9d859f794adb58fd0b66ccea1a6f6e76ca5678b4f",
     "backend/app/services/__init__.py": "94339787272cfe40a2821c9839506698136d95861fc221d9213ff73e96963e3b",
-    "backend/Dockerfile": "2307652f676b5423f4741ba47bfdb1d6a5a2bedeb2cc143855dfaa8b07d7b61b",
+    "backend/Dockerfile": "9783b28bf04645d188cadc99708f2901cae1a9d2f8fd242dfcc4dcea1b2db82e",
     "backend/scripts/restrict_runtime_tools.py": "81a7c044062c51dafe3bf5862df253d395f54a39692c8d43387e91f340290858",
     "backend/runtime-security-packages.json": "ab5c05631208592ba2d1d61666429c17bad35417abec32c4e2705bcd607cba4d",
     "backend/requirements-lock.txt": "92bd63516942a92408965516b5a6c649b09dbd5662be34ea044b6d4030302415",
@@ -129,12 +129,12 @@
     "backend/security/native-backports/patches/util-9fcb98bf08d9119d07ba3a3c709b1a85e4a1bbcb.patch": "86dc6819c9465d829849734605cfe586404607fd7612f3f05ad5c829a33d0bb6",
     "backend/security/native-backports/patches/util-a15c00a9e545aa8b9cf6ec0f888ff6c7b3eaeedc.patch": "874e91ef452c086c94192eec0bf94b324a4e6c4b8f23bcc2e26fafe828edad91",
     "backend/security/native-backports/patches/util-ba905a1874959c70fd706aa7d49df61076864e0a.patch": "6203e5d3dc92f6113e8e37bb7f60b6f6c8ed47cb2e79d1a3b5134df964464497",
-    "backend/security/cpython-backports/build.sh": "53bcbf656531ea32b57566b4b200b6003edf87e6208b6b93964c261aaf5bd13e",
+    "backend/security/cpython-backports/build.sh": "34b69b6a6158d8f9d7d3d5807571a32d1f57bea7e2aada25a072b7cbb9fceb58",
     "backend/security/cpython-backports/CVE-2025-15367.patch": "91b3e851cf4e6cf85d1abab8bd384ab79069346a341e3441d8cd89e411fd967a",
     "backend/security/cpython-backports/CVE-2026-103995.patch": "cd937a80f6abef62507997a0cf1012450348857a245e86fc13bff27caf127476",
     "backend/security/cpython-backports/CVE-2026-116566.patch": "d8cb1998e30dc71474c5f9d3a9093e7de6af4dceffdb42ec93a52347ab8ec1f1",
-    "backend/security/cpython-backports/patches.sha256": "86cdede5745750b8936b65f231a7bb90269291ed02dca971576c05efd12818ea",
-    "backend/security/cpython-backports/README.md": "a1a3837f23b917bc33924f20dc7bf34b70eb0725e00e4a59bf6e8ed33adb990d",
+    "backend/security/cpython-backports/patches.sha256": "08bc124d182d540572846b6e06e746ece85a97bb86ed585d7eb13f21750fb6a6",
+    "backend/security/cpython-backports/README.md": "5514df1a38654bab787e09500ab8c55c1d1dac5a5673c22147064f28fb7403e8",
     "backend/security/cpython-backports/upstream-poplib-b234a2b.patch": "606aa1bd8124cb0d777744dfe1a89d1ba983638115372cc508f4ed4a154f3abf",
     "backend/security/pam-backport/build-inputs.sh": "9a95cb08e020a958c6c40f1e096ead7b4d211571dcfb8129a0661805a90da5a2",
     "backend/security/pam-backport/build.sh": "6f98770c85d0fb722505f6b6fe7af373ed10b5b68a9a4cde839e6ceaaa92457a",
@@ -212,7 +212,12 @@
     "backend/security/cpython-backports/CVE-2026-115791.patch": "2008437c586077ec7c368a499c418bd95c6955520dcfb02899665ad8f4906c58",
     "backend/security/cpython-backports/test.sh": "8f99bff33c08245787e58a9d52b2964c7fb7aee1ff87e275f732617de82af2df",
     "backend/security/native-backports/patches/gcc-125709.patch": "d10dbb37240c47ef5e6d413d622c216608bc18b233392b431e3a77bec9229a21",
-    "docs/evidence/security-v0.2.3/agent-source-review.json": "ea3853a4f3865deeca734b6fdf7e14a8b9b0027c773c02a0c7a30eee02413afa"
+    "docs/evidence/security-v0.2.3/agent-source-review.json": "ea3853a4f3865deeca734b6fdf7e14a8b9b0027c773c02a0c7a30eee02413afa",
+    "backend/security/cpython-backports/CVE-2026-147483.patch": "96938a47f6222dcfcd9e0777fd78e64e9299209557c219d83693c4eeaba29247",
+    "docs/evidence/security-20261220/runtime-review.md": "c0062c7223a8226cfb6737a79b0b0880591711539740a07286f0db5e8ced0820",
+    "backend/security/sqlite-backport/fts5-december.patch": "dcba6dd07d505d39cbbabe106b66cfc7633799dcd9dcc65e1ece5af741561fab",
+    "backend/security/sqlite-backport/README.md": "c19a3b620e84623d6784eb540aef1fadedc806f66bd2793fae65ab0a862ff106",
+    "backend/tests/test_runtime_security_abi.py": "c5897c055bedf5c751eb9172fd6ff26531948a3ed3c831d83249d482b9482ff4"
   },
   "assumptions_tests": [
     "backend/tests/test_chroma_boundary.py::test_embedded_client_overrides_remote_api_and_authorization_environment",
@@ -581,5 +586,6 @@
     "change": "Only the OCI source label changed in the bound Dockerfiles. The Debian Agent still uses the same embedded Chroma path and command. No change to the reviewed queries, application entry points or image checks.",
     "new_exemptions": 0
   },
-  "native_input_review_20261218": "The Dockerfile changes only the native library and unused Perl payload. The embedded Chroma client, API surface, Python dependencies and application execution paths are unchanged."
+  "native_input_review_20261218": "The Dockerfile changes only the native library and unused Perl payload. The embedded Chroma client, API surface, Python dependencies and application execution paths are unchanged.",
+  "native_input_review_20261220": "docs/evidence/security-20261220/runtime-review.md"
 }
