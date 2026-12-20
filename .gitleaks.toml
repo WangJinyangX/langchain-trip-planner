@@ -225,6 +225,7 @@ paths = [
   '''(^|/)docs/evidence/security-20261217/codeql-owner-review\.json$''',
   '''(^|/)docs/evidence/security-20261218/codeql-runtime-review\.json$''',
   '''(^|/)docs/evidence/security-20261220/codeql-runtime-review\.json$''',
+  '''(^|/)docs/evidence/security-v0\.3\.2/codeql-agent-review\.json$''',
 ]
 regexTarget = "secret"
 regexes = ['''^(d827e824697b03debdc6ff5571e459a04d13f3a9946dc5734e7ac1c790c36378|f0fda988393a3704b49ad25638e48aa6212bb0b053b4a0f7bf9e6add95b1c95a)$''']
