@@ -7,7 +7,7 @@ import urllib.request
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-COMPOSE = ["docker", "compose", "-p", "trip-validation", "-f", str(ROOT / "docker-compose.validation.yml")]
+COMPOSE = ["docker", "compose", "-p", "trip-validation", "-f", str(ROOT / "deploy/compose/validation/validation.yml")]
 
 
 def wait_status(status, timeout=110):

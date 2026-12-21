@@ -14,6 +14,11 @@ on:
 permissions:
   contents: read
 
+# Superseded PR commits cannot be merged. Keep an independent result for every main commit.
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   java-test:
     name: Java business PostgreSQL tests
@@ -167,7 +172,7 @@ jobs:
           LLM_MODEL_ID=test-model
           JWT_SECRET_KEY=test-jwt-secret-for-ci-only-0123456789
           EOF
-          python -m pip install python-dotenv
+          python -m pip install -c backend/requirements-lock.txt python-dotenv httpx cryptography PyYAML
           python backend/scripts/prepare_java_deployment.py
 
       - name: Validate Compose configuration
@@ -188,11 +193,11 @@ jobs:
           echo "::add-mask::$validation_mfa_key"
           echo "VALIDATION_ACCOUNT_SECURITY_ENCRYPTION_KEY=$validation_mfa_key" >> "$GITHUB_ENV"
           export VALIDATION_ACCOUNT_SECURITY_ENCRYPTION_KEY="$validation_mfa_key"
-          docker compose -p trip-validation -f docker-compose.validation.yml up -d --no-build --wait postgres backend agent frontend
+          docker compose -p trip-validation -f deploy/compose/validation/validation.yml up -d --no-build --wait postgres backend agent frontend
 
       - name: Agent image packaging and runtime contracts
         run: |
-          docker compose -p trip-validation -f docker-compose.validation.yml run --rm tests \
+          docker compose -p trip-validation -f deploy/compose/validation/validation.yml run --rm tests \
             python -m pytest -q -p no:cacheprovider --basetemp=/tmp/pytest \
             tests/contracts/test_agent_layout.py tests/contracts/test_agent_import_boundary.py tests/contracts/test_internal_contracts.py \
             tests/api/test_agent_internal.py tests/operations/test_deployment_config.py tests/contracts/test_protocol_v2_schema.py
@@ -200,15 +205,15 @@ jobs:
       - name: Nginx contracts and business scenarios
         run: |
           mkdir -p evidence
-          docker compose -p trip-validation -f docker-compose.validation.yml exec -T agent python scripts/smoke_http.py --base-url http://frontend
-          docker compose -p trip-validation -f docker-compose.validation.yml exec -T agent python scripts/business_benchmark.py --base-url http://frontend --output /tmp/business.json
-          docker compose -p trip-validation -f docker-compose.validation.yml cp agent:/tmp/business.json evidence/business.json
-          docker compose -p trip-validation -f docker-compose.validation.yml exec -T agent python scripts/assistant_proposal_acceptance.py --base-url http://frontend --output /tmp/assistant-proposal.json
-          docker compose -p trip-validation -f docker-compose.validation.yml cp agent:/tmp/assistant-proposal.json evidence/assistant-proposal.json
-          docker compose -p trip-validation -f docker-compose.validation.yml exec -T agent python scripts/final_acceptance.py --base-url http://frontend --output /tmp/final-planning-roles.json
-          docker compose -p trip-validation -f docker-compose.validation.yml cp agent:/tmp/final-planning-roles.json evidence/final-planning-roles.json
-          docker compose -p trip-validation -f docker-compose.validation.yml exec -T agent python scripts/final_scenarios.py --base-url http://frontend --output /tmp/final-scenarios.json
-          docker compose -p trip-validation -f docker-compose.validation.yml cp agent:/tmp/final-scenarios.json evidence/final-scenarios.json
+          docker compose -p trip-validation -f deploy/compose/validation/validation.yml exec -T agent python scripts/smoke_http.py --base-url http://frontend
+          docker compose -p trip-validation -f deploy/compose/validation/validation.yml exec -T agent python scripts/business_benchmark.py --base-url http://frontend --output /tmp/business.json
+          docker compose -p trip-validation -f deploy/compose/validation/validation.yml cp agent:/tmp/business.json evidence/business.json
+          docker compose -p trip-validation -f deploy/compose/validation/validation.yml exec -T agent python scripts/assistant_proposal_acceptance.py --base-url http://frontend --output /tmp/assistant-proposal.json
+          docker compose -p trip-validation -f deploy/compose/validation/validation.yml cp agent:/tmp/assistant-proposal.json evidence/assistant-proposal.json
+          docker compose -p trip-validation -f deploy/compose/validation/validation.yml exec -T agent python scripts/final_acceptance.py --base-url http://frontend --output /tmp/final-planning-roles.json
+          docker compose -p trip-validation -f deploy/compose/validation/validation.yml cp agent:/tmp/final-planning-roles.json evidence/final-planning-roles.json
+          docker compose -p trip-validation -f deploy/compose/validation/validation.yml exec -T agent python scripts/final_scenarios.py --base-url http://frontend --output /tmp/final-scenarios.json
+          docker compose -p trip-validation -f deploy/compose/validation/validation.yml cp agent:/tmp/final-scenarios.json evidence/final-scenarios.json
 
       - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # verified v6, Node 24
         with:
@@ -217,7 +222,6 @@ jobs:
       - name: Browser recovery and isolation
         working-directory: frontend
         run: |
-          python -m pip install httpx==0.28.1
           python ../backend/scripts/optimization_seed_admin.py --project trip-validation --base-url http://127.0.0.1:18080 --output ../.codex-optimization/admin-ci.json --allow-optional-admin-mfa
           npm ci
           npx playwright install --with-deps chromium
@@ -243,7 +247,7 @@ jobs:
           PUBLIC_E2E_BASE_URL: http://127.0.0.1:18881
           TEST_MAILPIT_URL: http://127.0.0.1:18026
         run: |
-          docker compose -p trip-public-ci -f docker-compose.public-e2e.yml up -d --no-build --wait --wait-timeout 120
+          docker compose -p trip-public-ci -f deploy/compose/validation/public-e2e.yml up -d --no-build --wait --wait-timeout 120
           cd frontend
           npx playwright test --config playwright.config.ts public-operations.spec.ts
 
@@ -255,7 +259,6 @@ jobs:
           PUBLIC_VALIDATION_AGENT_IMAGE: trip-validation-agent:latest
           PUBLIC_VALIDATION_FRONTEND_IMAGE: trip-validation-frontend:latest
         run: |
-          python -m pip install -c backend/requirements-lock.txt cryptography PyYAML python-dotenv
           python - <<'PY'
           import ipaddress,json,os,socket,subprocess
           candidate=ipaddress.ip_network(os.getenv('PUBLIC_EDGE_TEST_CIDR','10.253.245.0/28'))
@@ -274,12 +277,12 @@ jobs:
           python backend/scripts/public_edge_acceptance.py prepare
           # Bind-mounted 0600 credentials must be owned by the image's runtime UID.
           sudo chown 65534:65534 .cache/public-edge-validation/alertmanager.yml
-          docker compose -p trip-public-edge -f docker-compose.public-edge-validation.yml config --quiet
-            docker compose -p trip-public-edge -f docker-compose.public-edge-validation.yml build edge
-          docker compose -p trip-public-edge -f docker-compose.public-edge-validation.yml up -d --no-build --wait --wait-timeout 150 postgres backend agent amap-fixture frontend webhook edge mailpit
+          docker compose -p trip-public-edge -f deploy/compose/validation/public-edge-validation.yml config --quiet
+          docker compose -p trip-public-edge -f deploy/compose/validation/public-edge-validation.yml build edge alertmanager prometheus
+          docker compose -p trip-public-edge -f deploy/compose/validation/public-edge-validation.yml up -d --no-build --wait --wait-timeout 150 postgres backend agent amap-fixture frontend webhook edge mailpit
           python backend/scripts/public_edge_acceptance.py trust
-          docker compose -p trip-public-edge -f docker-compose.public-edge-validation.yml up -d --build --wait --wait-timeout 120 alertmanager prometheus
-          docker compose -p trip-public-edge -f docker-compose.public-edge-validation.yml exec -T prometheus /bin/promtool check config /etc/prometheus/prometheus.yml
+          docker compose -p trip-public-edge -f deploy/compose/validation/public-edge-validation.yml up -d --no-build --wait --wait-timeout 120 alertmanager prometheus
+          docker compose -p trip-public-edge -f deploy/compose/validation/public-edge-validation.yml exec -T prometheus /bin/promtool check config /etc/prometheus/prometheus.yml
           python backend/scripts/public_edge_acceptance.py https
           python backend/scripts/public_edge_acceptance.py alerts
 
@@ -290,21 +293,19 @@ jobs:
       - name: Java review and publication lifecycle
         if: ${{ !cancelled() && steps.validation_start.outcome == 'success' }}
         run: |
-          python -m pip install httpx==0.28.1
           python backend/scripts/java_knowledge_smoke.py --output evidence/knowledge.json
           python backend/scripts/java_api_contract_smoke.py --output evidence/public-api.json
 
       - name: Local notification failure and recovery
         if: ${{ !cancelled() && steps.validation_start.outcome == 'success' }}
         run: |
-          docker run --rm --entrypoint promtool -v "$PWD/deploy:/rules:ro" -w /rules prom/prometheus:v3.15.1 test rules alerts.test.yml alerts.capacity.test.yml
+          docker run --rm --entrypoint promtool -v "$PWD/deploy/monitoring:/rules:ro" -w /rules prom/prometheus:v3.15.1 test rules alerts.test.yml alerts.capacity.test.yml
           python backend/scripts/notification_smoke.py
           cp docs/evidence/notifications.json evidence/notifications.json
 
       - name: Generation interrupted by container restart
         if: ${{ !cancelled() && steps.validation_start.outcome == 'success' }}
         run: |
-          python -m pip install httpx==0.28.1
           python backend/scripts/lifecycle_smoke.py
           cp docs/evidence/lifecycle-offline.json evidence/lifecycle.json
           python backend/scripts/java_fault_smoke.py --output evidence/cross-service-faults.json
@@ -315,20 +316,20 @@ jobs:
         run: |
           mkdir -p evidence
           # Diagnostics never change the original scenario step's failed status.
-          docker compose -p trip-validation -f docker-compose.validation.yml cp agent:/tmp/final-scenarios.json evidence/final-scenarios.json || true
-          docker compose -p trip-validation -f docker-compose.validation.yml cp agent:/tmp/final-scenarios-excluded-day-diagnostic.json evidence/final-scenarios-excluded-day-diagnostic.json || true
+          docker compose -p trip-validation -f deploy/compose/validation/validation.yml cp agent:/tmp/final-scenarios.json evidence/final-scenarios.json || true
+          docker compose -p trip-validation -f deploy/compose/validation/validation.yml cp agent:/tmp/final-scenarios-excluded-day-diagnostic.json evidence/final-scenarios-excluded-day-diagnostic.json || true
           docker version
           docker compose version
-          docker compose -p trip-validation -f docker-compose.validation.yml ps -a
-          docker compose -p trip-validation -f docker-compose.validation.yml logs --no-color --tail 200 > evidence/validation-containers.log
+          docker compose -p trip-validation -f deploy/compose/validation/validation.yml ps -a
+          docker compose -p trip-validation -f deploy/compose/validation/validation.yml logs --no-color --tail 200 > evidence/validation-containers.log
 
       - name: Preserve public edge diagnostics and stop its resources
         if: always()
         run: |
-          trap 'docker compose -p trip-public-edge -f docker-compose.public-edge-validation.yml stop' EXIT
+          trap 'docker compose -p trip-public-edge -f deploy/compose/validation/public-edge-validation.yml stop' EXIT
           mkdir -p evidence
-          docker compose -p trip-public-edge -f docker-compose.public-edge-validation.yml ps -a > evidence/public-edge-containers.txt
-          docker compose -p trip-public-edge -f docker-compose.public-edge-validation.yml logs --no-color --tail 120 > evidence/public-edge-containers.log
+          docker compose -p trip-public-edge -f deploy/compose/validation/public-edge-validation.yml ps -a > evidence/public-edge-containers.txt
+          docker compose -p trip-public-edge -f deploy/compose/validation/public-edge-validation.yml logs --no-color --tail 120 > evidence/public-edge-containers.log
           for kind in https alerts; do
             if [ -f ".cache/public-edge-validation/$kind-result.json" ]; then
               cp ".cache/public-edge-validation/$kind-result.json" "evidence/public-edge-$kind.json"
@@ -346,5 +347,5 @@ jobs:
       - name: Remove validation resources
         if: always()
         run: |
-          docker compose -p trip-public-ci -f docker-compose.public-e2e.yml down --remove-orphans
-          docker compose -p trip-validation -f docker-compose.validation.yml down --remove-orphans
+          docker compose -p trip-public-ci -f deploy/compose/validation/public-e2e.yml down --remove-orphans
+          docker compose -p trip-validation -f deploy/compose/validation/validation.yml down --remove-orphans

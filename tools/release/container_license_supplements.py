@@ -4,13 +4,14 @@ Extract missing wheel notices from verified source releases. Also preserve
 crate notices/sources conservatively from the native wheels' source Cargo.lock
 sets, including build/dev entries; this is not an exact binary linkage claim.
 """
-import argparse,hashlib,json,re,shutil,sys,tarfile,tomllib,zipfile
+import argparse,hashlib,json,re,shutil,sys,tarfile,tomllib
 from concurrent.futures import ThreadPoolExecutor,as_completed
 from pathlib import Path
-root=Path.cwd();sys.path.insert(0,str(root/'tools'))
-from container_sources import Collector,checksum
+sys.path.insert(0, str(Path.cwd() / 'tools/release'))
+from container_sources import Collector,checksum,material_inventory,verify_collected_materials,write_source_bundle
 parser=argparse.ArgumentParser();parser.add_argument('--sources',type=Path,required=True);parser.add_argument('--bundle',type=Path,required=True);args=parser.parse_args()
 folder=args.sources.resolve();metadata=json.loads((folder/'manifest.json').read_bytes());collector=Collector(folder);collector.downloads=metadata['downloads']
+verify_collected_materials(folder, metadata, final=False)
 records=[];generated={};crates={};git_sources={}
 for name,version,repository,commit,blob in (
     ('langchain-text-splitters','1.1.2','langchain-ai/langchain','58c4e5bbdd9d18d7fe7ec83b5a05477d06fe2a8e','3957738673765912ca83a0048f833e095d61e087'),
@@ -26,7 +27,12 @@ with tarfile.open(tokenizers)as archive:
     raw=archive.extractfile('tokenizers-0.23.1/tokenizers/LICENSE').read()
     destination=folder/'licenses/python/tokenizers-0.23.1/UPSTREAM-LICENSE.txt';destination.write_bytes(raw)
 records.append({'package':'tokenizers','version':'0.23.1','source_archive':'python/tokenizers-0.23.1.tar.gz','source_sha256':expected,'member':'tokenizers-0.23.1/tokenizers/LICENSE','material':'licenses/python/tokenizers-0.23.1/UPSTREAM-LICENSE.txt'})
-for source in sorted((folder/'python').glob('*.tar.gz')):
+for name in sorted(metadata['downloads']):
+    if not re.fullmatch(r'python/[^/]+[.]tar[.]gz', name):
+        continue
+    source = folder / name
+    if source.resolve() != source or checksum(source) != metadata['downloads'][name]['sha256']:
+        raise RuntimeError('Unexpected source archive for Rust lock extraction')
     # NumPy/zstandard source distributions contain unrelated Cargo fixtures;
     # only the installed native Rust wheel sources belong to this review.
     if source.name.split('-')[0]not in {'bcrypt','chromadb','cryptography','hf_xet','jiter','meteorjson','orjson','ormsgpack','pydantic_core','rpds_py','tokenizers','uuid_utils','watchfiles'}:continue
@@ -126,11 +132,8 @@ supplements={'missing_wheel_notices':records,'native_rust_source_locks':generate
 if Path(__file__).resolve()!=(folder/'licenses/SUPPLEMENT-EXTRACTION.py').resolve():
     shutil.copyfile(Path(__file__),folder/'licenses/SUPPLEMENT-EXTRACTION.py')
 metadata['downloads']=dict(sorted(collector.downloads.items()));metadata['review_supplements']=supplements
+metadata['materials'] = material_inventory(folder)
+verify_collected_materials(folder, metadata, final=True)
 (folder/'manifest.json').write_text(json.dumps(metadata,ensure_ascii=False,indent=2)+'\n',encoding='utf-8')
-files={folder/p for p in collector.downloads};files.update(folder/p for p in generated)
-files.update(p for name in ('licenses','project','runtime-provenance')for p in (folder/name).rglob('*')if p.is_file());files.add(folder/'manifest.json')
-(folder/'SHA256SUMS').write_text(''.join(f'{checksum(p)}  {p.relative_to(folder).as_posix()}\n'for p in sorted(files)),encoding='utf-8');files.add(folder/'SHA256SUMS')
-with zipfile.ZipFile(args.bundle,'x',compression=zipfile.ZIP_STORED)as archive:
-    for path in sorted(files):archive.write(path,path.relative_to(folder).as_posix())
-with zipfile.ZipFile(args.bundle)as archive:assert archive.testzip()is None
+write_source_bundle(folder, args.bundle, [*collector.downloads, *generated])
 print(json.dumps({'passed':True,'supplemented_wheels':len(records),'crate_sources_and_notices':len(crate_records),'source_downloads':len(collector.downloads),'bundle_bytes':args.bundle.stat().st_size}),flush=True)

@@ -3,7 +3,7 @@ services:
   postgres:
     image: trip-planner-postgres:17.12-security1
     build:
-      context: ./deploy/images
+      context: ../../images
       dockerfile: postgres.Dockerfile
       args:
         VCS_REF: ${BUILD_REVISION:-unknown}
@@ -21,7 +21,7 @@ services:
     ports: ["127.0.0.1:15432:5432"]
   backend:
     build:
-      context: ./business-backend
+      context: ../../../business-backend
       args:
         VCS_REF: ${BUILD_REVISION:-unknown}
     environment:
@@ -58,7 +58,7 @@ services:
       - migration_uploads:/data/uploads
   agent:
     build:
-      context: ./backend
+      context: ../../../backend
       args:
         VCS_REF: ${BUILD_REVISION:-unknown}
     command: [python, scripts/validation_server.py]
@@ -87,7 +87,7 @@ services:
       retries: 20
   amap-fixture:
     build:
-      context: ./backend
+      context: ../../../backend
       args:
         VCS_REF: ${BUILD_REVISION:-unknown}
     command: [python, scripts/validation_server.py]
@@ -108,7 +108,7 @@ services:
     environment:
       AMAP_WEB_JS_KEY: ${VALIDATION_AMAP_WEB_JS_KEY:-}
     build:
-      context: ./frontend
+      context: ../../../frontend
       args:
         VCS_REF: ${BUILD_REVISION:-unknown}
     ports: ["127.0.0.1:18080:80"]

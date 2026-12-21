@@ -46,7 +46,7 @@ HTTPServer(('0.0.0.0',9000),Handler).serve_forever()
 
 
 def exercise(frontend_image, python_image, output, packaged_config=False):
-    root = Path(__file__).resolve().parents[1]
+    root = Path(__file__).resolve().parents[2]
     identity = "trip-nginx-dns-" + uuid.uuid4().hex[:10]
     existing = docker("network", "ls", "-q").split()
     networks = json.loads(docker("network", "inspect", *existing)) if existing else []

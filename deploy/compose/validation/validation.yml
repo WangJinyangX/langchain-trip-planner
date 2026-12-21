@@ -1,27 +1,31 @@
 # Dedicated project (-p trip-validation); no daily credentials or host data mounts.
 include:
-  - path: ./docker-compose.migration.yml
+  - path: ./migration.yml
 services:
   notification-receiver:
     image: trip-validation-agent
     entrypoint: [python, scripts/notification_receiver.py]
     ports: ["127.0.0.1:19088:9088"]
-    volumes: ["./backend/scripts:/app/scripts:ro"]
+    volumes: ["../../../backend/scripts:/app/scripts:ro"]
   alertmanager:
     image: trip-planner-alertmanager:0.35.1-security2
     build:
-      context: ./deploy/images
+      context: ../../images
       dockerfile: alertmanager.Dockerfile
-    volumes: ["./deploy/alertmanager.validation.yml:/etc/alertmanager/alertmanager.yml:ro"]
+      args:
+        VCS_REF: ${BUILD_REVISION:-unknown}
+    volumes: ["../../monitoring/alertmanager.validation.yml:/etc/alertmanager/alertmanager.yml:ro"]
     ports: ["127.0.0.1:19093:9093"]
   prometheus:
     image: trip-planner-prometheus:3.16.0-security1
     build:
-      context: ./deploy/images
+      context: ../../images
       dockerfile: prometheus.Dockerfile
+      args:
+        VCS_REF: ${BUILD_REVISION:-unknown}
     volumes:
-      - ./deploy/prometheus.validation.yml:/etc/prometheus/prometheus.yml:ro
-      - ./deploy/alerts.yml:/etc/prometheus/alerts.yml:ro
+      - ../../monitoring/prometheus.validation.yml:/etc/prometheus/prometheus.yml:ro
+      - ../../monitoring/alerts.yml:/etc/prometheus/alerts.yml:ro
     ports: ["127.0.0.1:19090:9090"]
   tests:
     image: trip-validation-agent
@@ -32,6 +36,6 @@ services:
       LLM_BASE_URL: http://127.0.0.1:1
       RAG_ENABLED: "false"
     volumes:
-      - ./backend/tests:/app/tests:ro
-      - ./contracts:/contracts:ro
+      - ../../../backend/tests:/app/tests:ro
+      - ../../../contracts:/contracts:ro
     command: [python, -m, pytest, -q, -p, "no:cacheprovider", "--basetemp=/tmp/pytest", "--tb=short"]

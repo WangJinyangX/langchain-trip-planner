@@ -37,7 +37,7 @@ foreach ($service in 'agent','backend','frontend') {
 
 ## 许可、来源和替换
 
-项目原创代码采用 MIT。每个应用镜像附带 `/licenses/`：项目许可、第三方通知、Python 包安装时提供的许可材料、Java JAR 内的 LICENSE/NOTICE，以及前端生产依赖的原始通知。原有系统版权文件及 Python 安装目录中的许可不删除。镜像标签中的 `org.opencontainers.image.revision` 记录发布来源，`io.tripplanner.application.revision` 记录被推广的应用层原来源；业务源码未变的组件可以复用已验收层，不能把复用解释成重新编译。
+项目原创代码采用 MIT。每个应用镜像附带 `/licenses/`：项目许可、第三方通知、Python 包安装时提供的许可材料、Java JAR 内的 LICENSE/NOTICE，以及前端生产依赖的原始通知。原有系统版权文件及 Python 安装目录中的许可不删除。镜像标签中的 `org.opencontainers.image.revision` 记录发布来源，`io.tripplanner.application.revision` 记录被推广的应用层原来源；历史发布有复用已验收层的情况。当前封装要求三份输入镜像均标明本次发布提交。构建命令通过 `--build-arg VCS_REF=<实际源码SHA>` 传入来源。
 
 每个版本的 Release 同时提供 `container-sources-vX.Y.Z.zip`、`container-manifest.json` 和 `SHA256SUMS`。源码包按实际镜像盘点，包含 Debian/Ubuntu 源包、Alpine 精确构建提交的 APKBUILD 与校验后的源文件、Python 及 Java 运行时来源、Python 源码及不可变官方来源链接、Maven 源码 JAR、锁定的 npm 源包，以及本项目原生回补的补丁、版权和重建脚本。ONNX Runtime 的 MIT 核心提供固定提交入口与完整上游通知，其捆绑的 MPL Eigen 源码按该提交配方的校验值单独提供。源包内部另有文件摘要清单。下载后先核对外层 SHA-256，再核对内部清单。
 
@@ -51,10 +51,12 @@ glibc、libstdc++ 和 util-linux 的项目修改见源码包 `project/backend/se
 
 ## 维护发布
 
-1. 从最终干净源码构建候选，运行必要的业务、浏览器和安全检查。先以 `docker image save --output <审计归档> <Agent镜像> <Java镜像> <前端镜像>` 导出三个未封装的实际输入；通过 `tools/container_sources.py --image-archive <审计归档> ...` 盘点实际依赖并收集来源。工具核对归档配置、全部有序层和解压层摘要，并收集各历史层 APK 或 dpkg 数据库所指向的来源；最终层中被替换或移除的组件也在分发材料范围内。该归档产生于许可封装之前，不依赖下一步 seal 的输出。随后运行 `tools/container_license_supplements.py --sources <收集目录> --bundle <输出目录>/container-sources-vX.Y.Z.zip`，补齐三个 wheel 的原始通知及原生 Rust 源码锁对应的来源和许可。收集步骤不传 `--version`，由补齐步骤生成最终 ZIP 和完整摘要清单，避免将初步归档当作最终附件。补齐工具随源码和分发材料提供；下载不完整、摘要不符或来源缺失时停止发布。
-2. 在待发布源码里更新 README 的当前 Release 链接、检出命令和 `TRIP_VERSION`。在工作区外用 UTF-8 Markdown 准备 Release 正文，包含相同版本的完整启动命令。运行 `python tools/container_release.py --version vX.Y.Z check-version --notes <Release正文.md>`，校验两个文档及 Compose 解析的三个应用镜像。使用同一正文运行 `python tools/container_release.py --version vX.Y.Z seal --notes <Release正文.md> ...`，再次校验、添加许可层并导出候选。对最终候选补验实际启动和流程，记录摘要。
-3. 在最终提交上运行版本校验。最终提交的 CI 和 Security gates 全部通过后创建对应 Tag，使用已校验的正文创建草稿 Release，并上传候选镜像归档、源码材料、manifest 和校验文件。若草稿正文变更，发布前用变更后的正文再校验一次。对应源码先于 GHCR 镜像公开可取。
-4. 手动运行 `Publish validated application images`，填写该版本。工作流核对同一 SHA 的两条检查、Tag、正式 Release、附件摘要，以及该提交的 README、线上 Release 正文和 Compose 镜像版本，加载和推广同一镜像，不重新构建、不覆盖已有版本、不部署生产。下载公开附件只需 `contents: read`，工作流不获得仓库内容写权限。
+从干净的发布检出收集材料。项目重建输入按 Git 跟踪清单选取，补充许可和封装前核对文件集合。请为每次候选使用空的独立输出目录，避免混入旧材料。三套应用包都已在 GHCR 建立，推广前须能完整读取各自的版本列表。任何包不可读、目标标签已存在或仅部分上传成功时，停止推广，逐项对照候选清单与仓库记录，禁止覆盖已有标签。
+
+1. 从最终干净源码构建候选，运行必要的业务、浏览器和安全检查。为本次收集创建空目录，避免上次下载或本机材料混入。先以 `docker image save --output <审计归档> <Agent镜像> <Java镜像> <前端镜像>` 导出三个未封装的实际输入；通过 `python tools/release/container_sources.py --image-archive <审计归档> ...` 盘点实际依赖并收集来源。工具核对归档配置、全部有序层和解压层摘要，并收集各历史层 APK 或 dpkg 数据库所指向的来源；最终层中被替换或移除的组件也在分发材料范围内。该归档产生于许可封装之前，不依赖下一步 seal 的输出。随后运行 `python tools/release/container_license_supplements.py --sources <收集目录> --bundle <输出目录>/container-sources-vX.Y.Z.zip`，补齐三个 wheel 的原始通知及原生 Rust 源码锁对应的来源和许可。收集步骤不传 `--version`，由补齐步骤生成最终 ZIP 和完整摘要清单，避免将初步归档当作最终附件。补齐工具随源码和分发材料提供；下载不完整、摘要不符或来源缺失时停止发布。
+2. 在待发布源码里更新 README 的当前 Release 链接、检出命令和 `TRIP_VERSION`。在工作区外用 UTF-8 Markdown 准备 Release 正文，包含相同版本的完整启动命令。运行 `python tools/release/container_release.py --version vX.Y.Z check-version --notes <Release正文.md>`，校验两个文档及 Compose 解析的三个应用镜像。使用同一正文运行 `python tools/release/container_release.py --version vX.Y.Z seal --notes <Release正文.md> ...`，再次校验、添加许可层并导出候选。以 Git 跟踪清单核对项目材料，按收集记录核对下载、生成的许可、运行时来源和源码锁。校验最终 ZIP 的全部成员和摘要，逐镜像对照 `/licenses`。对最终候选补验实际启动和流程，记录摘要。
+3. 在最终提交上运行版本校验。新建标签、草稿和上传前分别查全远端标签、Release（包括草稿）、附件和 GHCR 版本，查询异常或已有包返回异常空页时停止。最终提交的 CI 和 Security gates 全部通过后创建对应 Tag，使用已校验的正文创建草稿 Release，并上传候选镜像归档、源码材料、manifest 和校验文件。若草稿正文变更，发布前用变更后的正文再校验一次。对应源码先于 GHCR 镜像公开可取。
+4. 手动运行 `Publish validated application images`，填写该版本。工作流核对同一 SHA 的两条检查、Tag、正式 Release、附件摘要，以及该提交的 README、线上 Release 正文和 Compose 镜像版本，加载和推广同一镜像，不重新构建、不覆盖已有版本、不部署生产。若只完成了部分镜像，先核对全部目标。每次写入前复查该包，同名标签仅在远端摘要、候选配置、层及来源一致时复用，遇冲突停止。发布窗口内不要从其他客户端并发推送同一版本。下载公开附件只需 `contents: read`，工作流不获得仓库内容写权限。
 5. 按公开发布范围设置新建 GHCR 包可见性，匿名拉取并核对 registry 摘要和许可入口；完成实际使用者验收后更新本机日常环境。
 
 Packages 列表读取、指定版本读取、推送及公开可见性分别验收。403 或列表为空不能代替这些结果。发布后的事实和限制写入该批次交付记录，历史失败日志保留。

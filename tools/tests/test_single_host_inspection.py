@@ -5,10 +5,17 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
-from tools import single_host_inspection as inspection
+from tools.operations import single_host_inspection as inspection
 
 
 class SingleHostInspectionTests(unittest.TestCase):
+    def test_default_inventory_covers_the_repository_without_querying_docker(self):
+        with patch.object(inspection, 'inspect_paths', return_value=[]) as inspect, \
+                patch.object(inspection, 'project_containers') as containers, patch('builtins.print'):
+            self.assertEqual(inspection.main([]), 0)
+        self.assertEqual(inspect.call_args.args[0], [Path(__file__).resolve().parents[2]])
+        containers.assert_not_called()
+
     def test_real_filesystem_read_is_non_mutating_and_reports_file_bytes(self):
         with tempfile.TemporaryDirectory() as folder:
             path = Path(folder) / 'data.vhdx'

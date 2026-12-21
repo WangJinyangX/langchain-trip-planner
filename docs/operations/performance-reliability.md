@@ -51,7 +51,7 @@
 
 ```powershell
 $env:VALIDATION_SLOW_SECONDS='3'
-docker compose -p trip-validation -f docker-compose.validation.yml up -d --build --wait --wait-timeout 180
+docker compose -p trip-validation -f deploy/compose/validation/validation.yml up -d --build --wait --wait-timeout 180
 python backend/scripts/performance_drill.py --output docs/evidence/acceptance-20260923/performance.json --stage-seconds 5 --max-read-concurrency 256
 python backend/scripts/performance_drill.py --output docs/evidence/acceptance-20260923/read-soak-128.json --read-soak-concurrency 128 --read-soak-seconds 30
 ```

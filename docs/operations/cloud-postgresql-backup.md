@@ -5,7 +5,7 @@
 主机工具先安装固定依赖（客户端证书转换使用 cryptography，工具本身不在主机调用模型）：
 
 ```powershell
-python -m pip install python-dotenv==1.2.3 cryptography==50.0.1
+python -m pip install -c backend/requirements-lock.txt python-dotenv cryptography
 ```
 
 实际数据库配置写入所选运行目录的 `business.env`；CA挂载目录变量写入 Compose读取的 `public.env`。完整 cloud-db overlay 命令见 [公开部署](public-deployment.md#s3-与云-postgresql)，仅把云地址写进源 `backend/.env` 不会改变已创建容器。

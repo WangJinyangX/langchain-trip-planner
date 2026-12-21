@@ -90,20 +90,20 @@ jobs:
           docker run --rm --network none --read-only --entrypoint caddy "$RUNTIME_IMAGE" list-modules > caddy-modules.txt
           grep -Fx 'tls.issuance.acme' caddy-modules.txt
           grep -Fx 'http.handlers.reverse_proxy' caddy-modules.txt
-          docker run --rm --network none --read-only --entrypoint caddy -e PUBLIC_HOSTNAME=trip.example.invalid -e ACME_EMAIL=admin@example.invalid -v "$PWD/deploy/Caddyfile:/etc/caddy/Caddyfile:ro" "$RUNTIME_IMAGE" adapt --config /etc/caddy/Caddyfile --adapter caddyfile > caddy-adapted.json
+          docker run --rm --network none --read-only --entrypoint caddy -e PUBLIC_HOSTNAME=trip.example.invalid -e ACME_EMAIL=admin@example.invalid -v "$PWD/deploy/edge/Caddyfile:/etc/caddy/Caddyfile:ro" "$RUNTIME_IMAGE" adapt --config /etc/caddy/Caddyfile --adapter caddyfile > caddy-adapted.json
       - name: Verify Prometheus rules with the rebuilt official binaries
         if: matrix.service == 'prometheus'
         env:
           RUNTIME_IMAGE: ${{ matrix.image }}
-        run: docker run --rm --network none --read-only --tmpfs /tmp:rw,noexec,nosuid,size=64m --entrypoint promtool -v "$PWD/deploy:/rules:ro" -w /rules "$RUNTIME_IMAGE" test rules alerts.test.yml
+        run: docker run --rm --network none --read-only --tmpfs /tmp:rw,noexec,nosuid,size=64m --entrypoint promtool -v "$PWD/deploy/monitoring:/rules:ro" -w /rules "$RUNTIME_IMAGE" test rules alerts.test.yml
       - name: Verify Alertmanager config and real isolated alert webhook protocol
         if: matrix.service == 'alertmanager'
         env:
           RUNTIME_IMAGE: ${{ matrix.image }}
         run: |
-          docker run --rm --network none --read-only --entrypoint amtool -v "$PWD/deploy:/rules:ro" "$RUNTIME_IMAGE" check-config /rules/alertmanager.yml
+          docker run --rm --network none --read-only --entrypoint amtool -v "$PWD/deploy/monitoring:/rules:ro" "$RUNTIME_IMAGE" check-config /rules/alertmanager.yml
           docker pull python:3.11-slim-trixie
-          python tools/monitoring_image_smoke.py --image "$RUNTIME_IMAGE" --cleanup-owned-resources
+          python tools/operations/monitoring_image_smoke.py --image "$RUNTIME_IMAGE" --cleanup-owned-resources
       - name: Verify installed receiver backports and isolated HTTP shutdown contracts
         if: matrix.service == 'alert-receiver'
         env:

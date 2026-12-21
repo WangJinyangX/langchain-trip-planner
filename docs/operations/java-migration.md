@@ -32,11 +32,11 @@ Get-ScheduledTask -TaskName TripPlanner-AutomatedBackup | Select-Object TaskName
 
 ## 升级与全新部署
 
-仓库默认 `docker-compose.yml` 提供四核心服务模板；既有部署升级必须继续使用原 Compose 文件、项目名、私有配置与挂载。本机七服务使用 `.codex-optimization/daily-window/daily-release.compose.json`，不切换到根目录模板。`docker-compose.production.yml` 是独立的新环境，默认项目名为 `trip-production`，读取 `deploy/runtime-production/*.env`，不能通过换 Compose 文件来迁移已有资料。新环境先执行：
+仓库默认 `docker-compose.yml` 提供四核心服务模板；既有部署升级必须继续使用原 Compose 文件、项目名、私有配置与挂载。本机七服务使用 `.codex-optimization/daily-window/daily-release.compose.json`，不切换到根目录模板。`deploy/compose/production.yml` 是独立的新环境，默认项目名为 `trip-production`，读取 `deploy/runtime-production/*.env`，不能通过换 Compose 文件来迁移已有资料。新环境先执行：
 
 ```powershell
 python backend/scripts/prepare_java_deployment.py --output deploy/runtime-production
-docker compose -f docker-compose.production.yml --profile monitoring up -d --build --wait
+docker compose -f deploy/compose/production.yml --profile monitoring up -d --build --wait
 ```
 
 新配置会分配 `DATASET_ID`。业务数据库、上传与 Agent 持久目录的标记不匹配会拒绝启动。该标记识别环境身份，恢复和升级另须核对成套备份的时点及内容。
@@ -56,7 +56,7 @@ python backend/scripts/enroll_dataset.py --backup backups/pre-optimization-YYYYM
 
 ## 临时验证环境
 
-`docker-compose.validation.yml` / `docker-compose.migration.yml` 仅用于离线夹具验证；`trip-validation` 不作为第二套日常服务常驻。CI 创建后销毁；本地验证后按项目名 `down`，不执行全局 Docker prune。
+`deploy/compose/validation/validation.yml` / `deploy/compose/validation/migration.yml` 仅用于离线夹具验证；`trip-validation` 不作为第二套日常服务常驻。CI 创建后销毁；本地验证后按项目名 `down`，不执行全局 Docker prune。
 
 清理验证资源时保留现有持久卷、宿主业务数据目录和私有配置；旧 Python 回滚镜像已另经用户确认删除。清理恢复克隆时只删除明确核对的克隆容器，不能按宽泛前缀误删日常七服务，更不能操作其他项目。
 

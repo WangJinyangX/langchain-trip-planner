@@ -5,14 +5,14 @@
 以下命令从仓库根目录、实际 Docker 主机执行。配置与告警生成工具需要固定的主机依赖：
 
 ```powershell
-python -m pip install python-dotenv==1.2.3 PyYAML==6.0.3
+python -m pip install -c backend/requirements-lock.txt python-dotenv PyYAML
 ```
 
-执行本地 CA／客户端证书维护时另装 `cryptography==50.0.1`；主机模型检查使用模型手册中的完整锁定依赖。Linux 在准备含秘密的源 `.env`、证书和生成配置之前执行 `umask 077`，并使用私有父目录；Windows 使用仅操作者和系统可访问的父目录 NTFS ACL，私有文件继承该 ACL。
+执行本地 CA／客户端证书维护时在上述命令末尾追加 `cryptography`；主机模型检查使用模型手册中的完整锁定依赖。Linux 在准备含秘密的源 `.env`、证书和生成配置之前执行 `umask 077`，并使用私有父目录；Windows 使用仅操作者和系统可访问的父目录 NTFS ACL，私有文件继承该 ACL。
 
 Compose 的 `--env-file` 供变量插值，服务自己的 `env_file` 才给应用传参：`public.env` 保存入口／挂载配置，`business.env` 保存 SMTP／S3／数据库配置，`agent.env` 保存 OpenAI／高德配置。某项写入 `backend/.env` 后，还需要生成／升级对应运行文件并重建容器，才会成为应用的实际环境。
 
-**浏览器地图限制**　v0.3.1 的 `docker-compose.production.yml` 与 `docker-compose.public.yml` 组合没有向前端传入 `AMAP_WEB_JS_KEY`。仅在项目根 `.env` 或 `public.env` 填写该值不会启用底图。按本模板部署仍可查看文字行程，服务端高德查询使用独立凭据。需要底图时，须另行将浏览器专用 Key 传给 `frontend` 容器并重建前端，再在目标域名验证地图加载。切勿把服务端 Key 传给浏览器。
+**浏览器地图限制**　`deploy/compose/production.yml` 与 `deploy/compose/public.yml` 组合没有向前端传入 `AMAP_WEB_JS_KEY`。仅在项目根 `.env` 或 `public.env` 填写该值不会启用底图。按本模板部署仍可查看文字行程，服务端高德查询使用独立凭据。需要底图时，须另行将浏览器专用 Key 传给 `frontend` 容器并重建前端，再在目标域名验证地图加载。切勿把服务端 Key 传给浏览器。
 
 ## HTTPS 与邮箱模式
 
@@ -34,8 +34,8 @@ SMTP_FROM=no-reply@example.com
 
 ```powershell
 python backend/scripts/prepare_java_deployment.py --public --output deploy/runtime-production
-docker compose --env-file deploy/runtime-production/public.env -f docker-compose.production.yml -f docker-compose.public.yml config --quiet
-docker compose --env-file deploy/runtime-production/public.env -f docker-compose.production.yml -f docker-compose.public.yml up -d --build --wait
+docker compose --env-file deploy/runtime-production/public.env -f deploy/compose/production.yml -f deploy/compose/public.yml config --quiet
+docker compose --env-file deploy/runtime-production/public.env -f deploy/compose/production.yml -f deploy/compose/public.yml up -d --build --wait
 ```
 
 首次准备不覆盖既有目录。生成的私有配置启用生产校验、邮箱验证、管理员 MFA 和所有付费入口的调用身份要求。管理员通过已有 `BOOTSTRAP_ADMIN_USERNAME` 配置登记，登录后先完成 MFA 和邮箱绑定。
@@ -56,7 +56,7 @@ Caddy 自动申请和续期证书，证书卷需持久化。只有 Caddy 公开�
 
 云数据库沿用私有 `business.env` 的 `JDBC_DATABASE_URL`、`POSTGRES_USER`、`POSTGRES_PASSWORD`，连接池使用 `DB_POOL_MAX_SIZE`（默认 12）、`DB_POOL_MIN_IDLE`（默认 4）。例如 TLS 地址为 `jdbc:postgresql://db.example.com:5432/trip?sslmode=verify-full&sslrootcert=/run/certs/postgres/ca.crt`。将供应商 CA 放入专用目录，并设置 `TRIP_POSTGRES_CA_DIR` 为该目录的绝对路径。
 
-新云库安装在公开 Compose 命令最后追加 `-f docker-compose.cloud-db.yml`，此配置停用内置 PostgreSQL 的自动启动，移除对它的启动依赖，并只读挂载 CA 目录。只启动所需服务，不选择 `local-database` profile。真实证书、DNS、账号权限、数据库版本和连接限额需在选定平台联调；生产数据库仅允许业务主机访问。已有数据库切换涉及数据迁移与数据集身份检查，不能把空云库地址直接填入旧环境。
+新云库安装在公开 Compose 命令最后追加 `-f deploy/compose/cloud-db.yml`，此配置停用内置 PostgreSQL 的自动启动，移除对它的启动依赖，并只读挂载 CA 目录。只启动所需服务，不选择 `local-database` profile。真实证书、DNS、账号权限、数据库版本和连接限额需在选定平台联调；生产数据库仅允许业务主机访问。已有数据库切换涉及数据迁移与数据集身份检查，不能把空云库地址直接填入旧环境。
 
 在已生成的 `deploy/runtime-production/business.env` 中填写真实 `JDBC_DATABASE_URL`／`POSTGRES_USER`／`POSTGRES_PASSWORD`，数据库名称以 JDBC URL 为准。另在 **`deploy/runtime-production/public.env`** 加入挂载目录，例如 Linux：
 
@@ -67,8 +67,8 @@ TRIP_POSTGRES_CA_DIR='/srv/trip-private/postgres-certificates'
 Windows Docker 主机使用其实际目录，例如 `E:/trip-private/postgres-certificates`。目录内文件名须与 JDBC URL 的 `/run/certs/postgres/...` 一致。然后执行完整参数，避免误用默认四服务项目：
 
 ```powershell
-docker compose --env-file deploy/runtime-production/public.env -f docker-compose.production.yml -f docker-compose.public.yml -f docker-compose.cloud-db.yml config --quiet
-docker compose --env-file deploy/runtime-production/public.env -f docker-compose.production.yml -f docker-compose.public.yml -f docker-compose.cloud-db.yml up -d --build --wait backend agent frontend edge
+docker compose --env-file deploy/runtime-production/public.env -f deploy/compose/production.yml -f deploy/compose/public.yml -f deploy/compose/cloud-db.yml config --quiet
+docker compose --env-file deploy/runtime-production/public.env -f deploy/compose/production.yml -f deploy/compose/public.yml -f deploy/compose/cloud-db.yml up -d --build --wait backend agent frontend edge
 ```
 
 成功判据：backend 就绪、Flyway 在预期真实库完成，实际账号写入／读回成功，且该库会话使用 TLS；在隔离联调目标以错误 CA／主机名负例确认未跳过验证，再执行成套备份与独立恢复。
@@ -100,9 +100,9 @@ TRIP_ALERTMANAGER_CONFIG='/your/actual/project/deploy/runtime-production/alertma
 Windows 可用 `(Resolve-Path deploy/runtime-production/alertmanager.yml).Path` 查得路径，并改为正斜杠。使用当前部署相同的全部 `-f` 参数（云数据库项目继续加 cloud-db overlay）检查并启动监控：
 
 ```powershell
-docker compose --env-file deploy/runtime-production/public.env -f docker-compose.production.yml -f docker-compose.public.yml --profile monitoring config --quiet
-docker compose --env-file deploy/runtime-production/public.env -f docker-compose.production.yml -f docker-compose.public.yml --profile monitoring up -d --build prometheus alertmanager alert-receiver
-docker compose --env-file deploy/runtime-production/public.env -f docker-compose.production.yml -f docker-compose.public.yml --profile monitoring exec -T alertmanager /bin/amtool check-config /etc/alertmanager/alertmanager.yml
+docker compose --env-file deploy/runtime-production/public.env -f deploy/compose/production.yml -f deploy/compose/public.yml --profile monitoring config --quiet
+docker compose --env-file deploy/runtime-production/public.env -f deploy/compose/production.yml -f deploy/compose/public.yml --profile monitoring up -d --build prometheus alertmanager alert-receiver
+docker compose --env-file deploy/runtime-production/public.env -f deploy/compose/production.yml -f deploy/compose/public.yml --profile monitoring exec -T alertmanager /bin/amtool check-config /etc/alertmanager/alertmanager.yml
 ```
 
 告警邮件适配器只支持 STARTTLS。业务 SMTP 若使用465端口隐式 TLS，应为告警准备单独的私有 env 并用 `--env-file` 传给生成脚本，或仅配置 HTTPS Webhook；不要把 `SMTP_SECURITY=tls` 当作告警模板已支持。成功判据为原生校验通过、测试 firing／resolved 到达指定接收端、模拟失败可见于 Alertmanager 日志／失败计数。完整隔离验证命令见本文末尾，真实接收端仍需独立联调。
@@ -141,21 +141,23 @@ python backend/scripts/restic_archive.py restore --env-file E:\trip-private\rest
 
 ## 本地隔离验证
 
-`docker-compose.public-validation.yml` 仅提供 PostgreSQL、Mailpit 和 S3Mock 测试依赖；Java 测试使用 `TEST_DATABASE_URL`、`TEST_MAILPIT_URL`、`TEST_SMTP_PORT` 和 `TEST_S3_ENDPOINT`。这些替身不对外投递邮件，不加载日常密钥或业务卷。
+`deploy/compose/validation/public-validation.yml` 仅提供 PostgreSQL、Mailpit 和 S3Mock 测试依赖；Java 测试使用 `TEST_DATABASE_URL`、`TEST_MAILPIT_URL`、`TEST_SMTP_PORT` 和 `TEST_S3_ENDPOINT`。这些替身不对外投递邮件，不加载日常密钥或业务卷。
 
-完整浏览器栈为 `docker-compose.public-e2e.yml`，默认使用三个 `trip-public-validation-*` 测试镜像（也可用 `PUBLIC_VALIDATION_*_IMAGE` 指定当前已构建候选）。启动后入口 `http://127.0.0.1:18881`，测试收件箱 `http://127.0.0.1:18026`；设置相应 `PUBLIC_E2E_BASE_URL`、`TEST_MAILPIT_URL` 执行 `public-operations.spec.ts`。该栈的模型和地图为离线夹具，真实模型必须单独验收。
+完整浏览器栈为 `deploy/compose/validation/public-e2e.yml`，默认使用三个 `trip-public-validation-*` 测试镜像（也可用 `PUBLIC_VALIDATION_*_IMAGE` 指定当前已构建候选）。启动后入口 `http://127.0.0.1:18881`，测试收件箱 `http://127.0.0.1:18026`；设置相应 `PUBLIC_E2E_BASE_URL`、`TEST_MAILPIT_URL` 执行 `public-operations.spec.ts`。该栈的模型和地图为离线夹具，真实模型必须单独验收。
+
+生产模板的监控配置用 Agent 镜像构建上下文运行接收脚本，持久卷挂在 `/app/runtime`。安全工作流另测 [独立接收器镜像](../../deploy/images/alert-receiver.Dockerfile)，其持久目录为 `/inbox`。两者的挂载目标和运行用户不同，升级保留原选型和卷权限。
 
 HTTPS／代理与外部告警使用另一独立项目 `trip-public-edge`，不复用上述项目或日常环境的卷。先准备三份当前候选测试镜像；监控镜像复用 `deploy/images` 的固定版本安全构建。Python 使用 `backend/requirements-lock.txt` 中的依赖（包括 `cryptography`、PyYAML、python-dotenv）。检查 `10.253.245.0/28` 无现有网段冲突后执行；如有冲突，通过 `PUBLIC_EDGE_TEST_CIDR` 同时调整 Nginx 信任范围和 edge 子网。
 
 ```powershell
 python backend/scripts/public_edge_acceptance.py prepare
-docker compose -p trip-public-edge -f docker-compose.public-edge-validation.yml build edge
-docker compose -p trip-public-edge -f docker-compose.public-edge-validation.yml up -d --no-build --wait postgres backend agent amap-fixture frontend webhook edge mailpit
+docker compose -p trip-public-edge -f deploy/compose/validation/public-edge-validation.yml build postgres edge alertmanager prometheus
+docker compose -p trip-public-edge -f deploy/compose/validation/public-edge-validation.yml up -d --no-build --wait postgres backend agent amap-fixture frontend webhook edge mailpit
 python backend/scripts/public_edge_acceptance.py trust
-docker compose -p trip-public-edge -f docker-compose.public-edge-validation.yml up -d --build --wait --wait-timeout 120 alertmanager prometheus
+docker compose -p trip-public-edge -f deploy/compose/validation/public-edge-validation.yml up -d --no-build --wait --wait-timeout 120 alertmanager prometheus
 python backend/scripts/public_edge_acceptance.py https
 python backend/scripts/public_edge_acceptance.py alerts
-docker compose -p trip-public-edge -f docker-compose.public-edge-validation.yml stop
+docker compose -p trip-public-edge -f deploy/compose/validation/public-edge-validation.yml stop
 ```
 
 可用 `PUBLIC_EDGE_CADDY_IMAGE`、`PUBLIC_EDGE_ALERTMANAGER_IMAGE`、`PUBLIC_EDGE_PROMETHEUS_IMAGE` 指向已经构建的相同版本镜像，省略对应构建并使用 `--no-build`。测试入口限定 `https://localhost:18443`、HTTP 跳转端口 `18082`、Mailpit `18028`。只复制 Caddy 内部 CA 到被 Git 忽略的 `.cache/public-edge-validation/tls`，不安装主机根证书。临时 SMTP 证书有效期两天；过期后先停止该测试栈，将旧私有目录归档到仓库外，再重新准备。测试专属 Caddyfile 引用生产入口配置，额外的 `edge` 站点只服务内部 Webhook。

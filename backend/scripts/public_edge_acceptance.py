@@ -20,7 +20,7 @@ import yaml
 
 ROOT = Path(__file__).resolve().parents[2]
 CACHE = ROOT / ".cache/public-edge-validation"
-COMPOSE = ["docker", "compose", "-p", "trip-public-edge", "-f", str(ROOT / "docker-compose.public-edge-validation.yml")]
+COMPOSE = ["docker", "compose", "-p", "trip-public-edge", "-f", str(ROOT / "deploy/compose/validation/public-edge-validation.yml")]
 
 
 def compose(*args):

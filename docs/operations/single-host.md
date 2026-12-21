@@ -35,12 +35,14 @@
 - 原文件：`backend/data/knowledge_uploads`，Java 管理。
 - 向量：`backend/data/chroma`；模型／维度变更须受控重建。
 - 操作账本：`backend/data/agent-runtime`；不是业务事实源，不能通过删除它重置调用预算或重放旧执行。
-- 监控配置：`deploy/prometheus.yml`、`deploy/alerts.yml`、`deploy/alertmanager.yml`；沿用既有只读挂载。
+- 监控配置：`deploy/monitoring/prometheus.yml`、`deploy/monitoring/alerts.yml`、`deploy/monitoring/alertmanager.yml`；沿用既有只读挂载。
 - 监控数据卷：`langchain-trip-planner_daily_prometheus`、`langchain-trip-planner_daily_alerts`、`langchain-trip-planner_daily_alert_inbox`；指标、告警状态与收件箱独立持久化。
 
 首次安装时，`prepare_java_deployment.py` 只创建新目录，默认开启 workers、关闭验收预算模式。已有环境沿用私有配置，勿随意更换 JWT Key。确需批量同步时，先核对[升级脚本的覆盖范围](openai-migration.md#已有环境更新配置)。`--upgrade-existing` 会重写指定目录里的 `business.env` 和 `agent.env`。
 
 ## 现有七服务部署操作
+
+升级前先停写、备份并验证恢复。若私有编排仍绑定旧版仓库 `deploy/` 下的三个监控文件，将宿主源路径改到 `deploy/monitoring/`，保留容器内目标、只读属性、项目名和数据卷。自定义配置继续使用原文件。检查编排后重建受影响的监控容器，单独启动旧容器不会更新挂载。
 
 以下命令在项目根目录执行，显式选择现有七服务配置。查看状态和日志不会启动容器：
 
@@ -80,7 +82,7 @@ Java 重启中的运行任务标为 `PROCESS_INTERRUPTED`，用户显式重试�
 
 ### 常用操作与配置更新
 
-以下命令用于根目录 `docker-compose.yml` 的四核心服务环境。用预构建镜像安装的读者继续为每条 Compose 命令传入 `-f docker-compose.yml -f docker-compose.images.yml`，启动或重建时使用 `--no-build`。本机现有七服务环境使用[私有 Compose 文件](#现有七服务部署操作)及对应 `runtime/` 目录。
+以下命令用于根目录 `docker-compose.yml` 的四核心服务环境。用预构建镜像安装的读者继续为每条 Compose 命令传入 `-f docker-compose.yml -f deploy/compose/images.yml`，启动或重建时使用 `--no-build`。本机现有七服务环境使用[私有 Compose 文件](#现有七服务部署操作)及对应 `runtime/` 目录。
 
 ```powershell
 # 查看启动问题与最近日志
@@ -101,7 +103,7 @@ docker compose up -d --wait
 | Java 服务端高德 Key | `deploy/runtime/business.env` 的 `AMAP_REST_API_KEY` | `docker compose up -d --force-recreate backend` |
 | Agent 高德 Key | `deploy/runtime/agent.env` 的 `AMAP_API_KEY`（脚本从 `AMAP_MCP_API_KEY` 转入） | `docker compose up -d --force-recreate agent` |
 | 前端地图 Key（v0.3.1 源码构建） | 项目根 `.env` 的 `AMAP_WEB_JS_KEY` | `docker compose up -d --no-deps --no-build --force-recreate frontend`，完成后刷新浏览器 |
-| 前端地图 Key（预构建镜像） | 项目根 `.env` 的 `AMAP_WEB_JS_KEY` | `docker compose -f docker-compose.yml -f docker-compose.images.yml up -d --no-deps --no-build --force-recreate frontend`，完成后刷新浏览器 |
+| 前端地图 Key（预构建镜像） | 项目根 `.env` 的 `AMAP_WEB_JS_KEY` | `docker compose -f docker-compose.yml -f deploy/compose/images.yml up -d --no-deps --no-build --force-recreate frontend`，完成后刷新浏览器 |
 
 浏览器 Key 在容器启动时写入 `runtime-config.js`。仅宿主 Vite 开发读取 `frontend/.env` 的 `VITE_AMAP_WEB_JS_KEY`。v0.3.0 标签的源码构建不传入该 Key，使用该旧标签时请选择预构建路线。
 
@@ -125,7 +127,7 @@ docker compose up -d --wait
 宿主容量可单独只读检查，无需启动日常服务：
 
 ```powershell
-python tools/single_host_inspection.py --path E:/project/langchain-trip-planner --path E:/Docker --project langchain-trip-planner --output .codex-optimization/host-inspection.json
+python tools/operations/single_host_inspection.py --path E:/project/langchain-trip-planner --path E:/Docker --project langchain-trip-planner --output .codex-optimization/host-inspection.json
 ```
 
 路径须替换为本机实际项目／Docker数据位置；可重复传入 `--path`，也可指定现有VHDX文件以同时记录文件大小。默认剩余空间低于10%返回非零，路径不存在或Docker读取失败也明确失败。该检查观测宿主文件系统；Linux卷空间、数据库WAL、应用健康和外部通知分别通过对应监控检查。命令只读，不安装任务、启动服务或启用备份。

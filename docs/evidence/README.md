@@ -20,7 +20,7 @@
 
 | 验收范围 | 结果与边界 |
 | --- | --- |
-| [中文对话回归](../../backend/tests/test_assistant_intent.py) | 在同一组两天行程用例中，v0.2.5 通过 14/26，v0.3.0 通过 26/26，覆盖 12 条只读、3 条追问和 11 条定位改排日的表达。仅衡量已知用例的分流和日期识别。 |
+| [中文对话回归](../../backend/tests/agents/test_assistant_intent.py) | 在同一组两天行程用例中，v0.2.5 通过 14/26，v0.3.0 通过 26/26，覆盖 12 条只读、3 条追问和 11 条定位改排日的表达。仅衡量已知用例的分流和日期识别。 |
 | [浏览器与整栈 CI](https://github.com/WangJinyangX/langchain-trip-planner/actions/runs/48983491097) | 普通环境 89 项浏览器测试通过，专用账号和邮件环境另有 2 项通过。覆盖移动端导航、登录、任务恢复、问答和改排确认。 |
 | [安全检查](https://github.com/WangJinyangX/langchain-trip-planner/actions/runs/48983491117)与[镜像验收](https://github.com/WangJinyangX/langchain-trip-planner/actions/runs/48983504356) | 安全检查 14/14，封装版 Agent 断网回归 20/20，隔离故障场景 21/21。 |
 | [公开获取](https://github.com/WangJinyangX/langchain-trip-planner/actions/runs/48989352443) | 四个 Release 附件和三张应用镜像通过匿名校验。首次请求 Release 接口发生 HTTP 错误，单独重跑匿名验收通过。 |

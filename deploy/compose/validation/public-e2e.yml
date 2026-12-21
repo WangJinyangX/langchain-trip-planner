@@ -1,6 +1,6 @@
 # Full isolated browser stack with real PostgreSQL and SMTP, offline model/map fixtures.
 include:
-  - path: ./docker-compose.migration.yml
+  - path: ./migration.yml
 services:
   postgres:
     ports: !override ['127.0.0.1:15441:5432']

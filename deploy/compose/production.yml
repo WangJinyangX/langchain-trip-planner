@@ -4,11 +4,11 @@ services:
   postgres:
     image: trip-planner-postgres:17.12-security1
     build:
-      context: ./deploy/images
+      context: ../images
       dockerfile: postgres.Dockerfile
       args:
         VCS_REF: ${BUILD_REVISION:-unknown}
-    env_file: ${TRIP_PRODUCTION_RUNTIME:-./deploy/runtime-production}/postgres.env
+    env_file: ${TRIP_PRODUCTION_RUNTIME:-../runtime-production}/postgres.env
     volumes:
     - java_business_data:/var/lib/postgresql/data
     healthcheck:
@@ -29,10 +29,10 @@ services:
         max-file: '3'
   backend:
     build:
-      context: ./business-backend
+      context: ../../business-backend
       args:
         VCS_REF: ${BUILD_REVISION:-unknown}
-    env_file: ${TRIP_PRODUCTION_RUNTIME:-./deploy/runtime-production}/business.env
+    env_file: ${TRIP_PRODUCTION_RUNTIME:-../runtime-production}/business.env
     volumes:
     - production_uploads:/data/uploads
     expose:
@@ -67,10 +67,10 @@ services:
       backend:
         condition: service_healthy
     build:
-      context: ./backend
+      context: ../../backend
       args:
         VCS_REF: ${BUILD_REVISION:-unknown}
-    env_file: ${TRIP_PRODUCTION_RUNTIME:-./deploy/runtime-production}/agent.env
+    env_file: ${TRIP_PRODUCTION_RUNTIME:-../runtime-production}/agent.env
     command:
     - uvicorn
     - app.agent_api.main:app
@@ -119,7 +119,7 @@ services:
         max-file: '3'
   frontend:
     build:
-      context: ./frontend
+      context: ../../frontend
       args:
         VCS_REF: ${BUILD_REVISION:-unknown}
     ports:
@@ -149,13 +149,13 @@ services:
     - monitoring
     image: trip-planner-prometheus:3.16.0-security1
     build:
-      context: ./deploy/images
+      context: ../images
       dockerfile: prometheus.Dockerfile
       args:
         VCS_REF: ${BUILD_REVISION:-unknown}
     volumes:
-    - ./deploy/prometheus.yml:/etc/prometheus/prometheus.yml:ro
-    - ./deploy/alerts.yml:/etc/prometheus/alerts.yml:ro
+    - ../monitoring/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+    - ../monitoring/alerts.yml:/etc/prometheus/alerts.yml:ro
     ports:
     - 127.0.0.1:9090:9090
     restart: unless-stopped
@@ -176,12 +176,12 @@ services:
     - monitoring
     image: trip-planner-alertmanager:0.35.1-security2
     build:
-      context: ./deploy/images
+      context: ../images
       dockerfile: alertmanager.Dockerfile
       args:
         VCS_REF: ${BUILD_REVISION:-unknown}
     volumes:
-    - ${TRIP_ALERTMANAGER_CONFIG:-./deploy/alertmanager.yml}:/etc/alertmanager/alertmanager.yml:ro
+    - ${TRIP_ALERTMANAGER_CONFIG:-../monitoring/alertmanager.yml}:/etc/alertmanager/alertmanager.yml:ro
     - production_alerts:/alertmanager
     restart: unless-stopped
     mem_limit: 128m
@@ -196,7 +196,9 @@ services:
     profiles:
     - monitoring
     build:
-      context: ./backend
+      context: ../../backend
+      args:
+        VCS_REF: ${BUILD_REVISION:-unknown}
     entrypoint:
     - python
     - scripts/operational_alert_receiver.py

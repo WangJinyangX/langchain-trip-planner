@@ -49,7 +49,7 @@ jobs:
       - name: Acquire public assets and images without credentials
         env:
           VERSION: ${{ inputs.version }}
-        run: python tools/public_container_consumer.py --version "$VERSION" --source "$PUBLISHED_SOURCE"
+        run: python tools/release/public_container_consumer.py --version "$VERSION" --source "$PUBLISHED_SOURCE"
       - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
         if: always()
         with:

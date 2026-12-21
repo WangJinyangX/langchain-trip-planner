@@ -2,6 +2,17 @@
 
 路径相对于仓库根目录。首次安装只需配置生成脚本；日常七服务操作见[单机运行手册](single-host.md)。本机定时备份任务保持停用，手工备份与恢复按[维护流程](java-migration.md#备份和恢复)执行。
 
+## 仓库级维护工具
+
+| 入口 | 使用范围 |
+|---|---|
+| [tools/release/](../../tools/release/) | 按[镜像分发手册](container-distribution.md#维护发布)收集对应源码、补齐许可、封装候选和匿名验收 |
+| [single_host_inspection.py](../../tools/operations/single_host_inspection.py) | 只读检查主机容量，可指定 Compose 项目查看容器清单 |
+| [monitoring_image_smoke.py](../../tools/operations/monitoring_image_smoke.py) | 隔离验证告警镜像与接收端，安全工作流按本次创建的对象清理 |
+| [nginx_dns_smoke.py](../../tools/operations/nginx_dns_smoke.py) | 在隔离网络更换后端地址，检查前端代理和流式响应，结束后保留已停止的测试容器 |
+
+安全门禁、历史输入验证、共享镜像构建输入同步及 Windows 备份任务入口仍在 [tools/](../../tools/) 根目录。
+
 ## 配置、数据与维护（需选定部署及其私有配置）
 
 | 脚本 | 何时使用、检查或产出什么 |
@@ -79,7 +90,7 @@
 
 | 脚本 | 何时使用、检查或产出什么 |
 |---|---|
-| [edge_notification_fixture.py](../../backend/scripts/edge_notification_fixture.py) | 公开边缘隔离验收专用通知接收端，由 docker-compose.public-edge-validation.yml 调用 |
+| [edge_notification_fixture.py](../../backend/scripts/edge_notification_fixture.py) | 公开边缘隔离验收专用通知接收端，由 deploy/compose/validation/public-edge-validation.yml 调用 |
 | [notification_receiver.py](../../backend/scripts/notification_receiver.py) | 验证环境专用的有界通知记录端点 |
 | [notification_smoke.py](../../backend/scripts/notification_smoke.py) | 停止测试后端，检查 Prometheus 到本地接收端的告警链路 |
 | [operational_alert_receiver.py](../../backend/scripts/operational_alert_receiver.py) | 单机部署的持久化本地告警收件箱 |
