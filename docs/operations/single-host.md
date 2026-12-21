@@ -2,7 +2,7 @@
 
 首次安装使用 [README 四服务流程](../../README.md#选择启动方式)，安装后见[四服务维护](#首次安装后的四服务维护)。以下七服务示例只适用于已持有私有编排的维护者。
 
-维护者的 Compose 项目 `langchain-trip-planner` 包含以下服务。
+以下示例使用 Compose 项目名 `langchain-trip-planner`。执行前请替换为现有项目名，核实下列端口和卷名。
 
 | 服务 | 用途 |
 |---|---|
@@ -14,22 +14,23 @@
 | `alertmanager` | 告警分组、去重与恢复通知 |
 | `alert-receiver` | 本地持久告警收件箱 |
 
-七服务配置位于 `.codex-optimization/daily-window/daily-release.compose.json`，私有环境文件位于同目录的 `runtime/`。这些本机文件不进入 Git。仓库根目录 `docker-compose.yml` 仍提供四个核心服务的首次部署模板；已有七服务环境继续使用原 Compose 文件，不能用首次部署命令替换它。
+七服务使用已有的私有编排和环境文件。仓库根目录的四服务模板仅供首次安装，不能用于替换已有部署。
 
-从 v0.3.0 升级到 v0.3.1 时，按[升级清单](container-distribution.md#v031-升级)切换三个应用镜像。Java 应用代码未变，封装镜像带有新版本信息。四个配套服务沿用已验收的镜像。实际配置见私有 Compose 的 `services.*.image`，实时状态以 `ps -a` 为准。
+更新版本前查阅 [v0.3.2 升级与回退](container-distribution.md#v032-升级与回退)。实际镜像引用见私有 Compose 的 `services.*.image`，实时状态以 `ps -a` 为准。
 
-本机定时备份保持停用。Prometheus 根据数据库中的备份成功心跳判断新鲜度。本机心跳超过 24 小时、异机心跳缺失或超过 48 小时，各持续 5 分钟后触发相应告警。手工恢复点是否仍可用需核对实际载荷与校验清单。[备份与恢复](java-migration.md#备份和恢复)
+按原有策略保留备份设置，升级后核对计划任务和最近一次成功记录。Prometheus 根据数据库中的备份成功心跳判断新鲜度。本机心跳超过 24 小时、异机心跳缺失或超过 48 小时，各持续 5 分钟后触发相应告警。手工恢复点是否仍可用需核对实际载荷与校验清单。[备份与恢复](java-migration.md#备份和恢复)
 
 管理页面 `/admin/operations`、`/knowledge/admin` 需要管理员身份和 MFA。维护者应在私有目录保存自己的凭据。
 
 ## 配置与数据
 
-下列环境文件均相对于 `.codex-optimization/daily-window/runtime/`；根目录四服务模板首次生成的对应文件位于 `deploy/runtime/`，两套路径不能混用。
+下列文件以私有编排的 `env_file` 为准。根目录四服务模板首次生成的对应文件位于 `deploy/runtime/`，两套路径不能混用。
 
 - Java 配置：`business.env`；仅它持有运行时业务数据库和用户 JWT 配置。
 - Java 地图配置：`business.env` 中的 `AMAP_REST_API_KEY` 与有界缓存 TTL；公开天气／路线、手工组装及用户主动复核使用此通道。公开 POI 搜索／详情经 Java 转发到 Agent MCP，图片由 Java 同源代理读取 Agent 返回的可信地址。
 - Agent 配置：`agent.env`；模型、`AMAP_API_KEY`、embedding、视觉、内部密钥与固定 Java 地址，不含数据库凭据。首次配置脚本将源文件中的 `AMAP_MCP_API_KEY` 转入运行配置的 `AMAP_API_KEY`。
-- 日常模型：文本／视觉为官方 `gpt-6.1-sol`，Embedding 为官方 `text-embedding-3-large`、3072维，2026-11-07 迁移时三种模型访问检查均返回 HTTP 200，同次迁移完成全量 RAG 重建并启用，详情见[模型与索引手册](openai-migration.md#本机全量迁移结果2026-11-07)。
+- 模型和向量维度以现有配置为准，核对[模型与索引迁移记录](openai-migration.md#本机全量迁移结果2026-11-07)。
+
 - PostgreSQL 配置：`postgres.env`；继续使用原数据库凭据。
 - PostgreSQL：`langchain-trip-planner_java_business_data` 数据卷。
 - 原文件：`backend/data/knowledge_uploads`，Java 管理。
@@ -47,7 +48,9 @@
 以下命令在项目根目录执行，显式选择现有七服务配置。查看状态和日志不会启动容器：
 
 ```powershell
-$dailyCompose = '.codex-optimization/daily-window/daily-release.compose.json'
+$dailyCompose = (Resolve-Path -LiteralPath (Read-Host '现有七服务 Compose 文件路径') -ErrorAction Stop).Path
+docker compose -p langchain-trip-planner -f $dailyCompose config --quiet
+if ($LASTEXITCODE) { throw '请核对原项目和编排文件' }
 docker compose -p langchain-trip-planner -f $dailyCompose ps -a
 docker compose -p langchain-trip-planner -f $dailyCompose logs --tail 100 backend agent frontend prometheus alertmanager alert-receiver
 ```
@@ -56,7 +59,13 @@ docker compose -p langchain-trip-planner -f $dailyCompose logs --tail 100 backen
 
 ```powershell
 docker compose -p langchain-trip-planner -f $dailyCompose start --wait postgres backend
+if ($LASTEXITCODE) { throw '请检查 PostgreSQL 和 Java 的就绪状态' }
 docker compose -p langchain-trip-planner -f $dailyCompose start --wait agent frontend prometheus alertmanager alert-receiver
+```
+
+暂停时执行以下命令，保留数据和已有容器。
+
+```powershell
 docker compose -p langchain-trip-planner -f $dailyCompose stop
 ```
 
@@ -82,27 +91,35 @@ Java 重启中的运行任务标为 `PROCESS_INTERRUPTED`，用户显式重试�
 
 ### 常用操作与配置更新
 
-以下命令用于根目录 `docker-compose.yml` 的四核心服务环境。用预构建镜像安装的读者继续为每条 Compose 命令传入 `-f docker-compose.yml -f deploy/compose/images.yml`，启动或重建时使用 `--no-build`。本机现有七服务环境使用[私有 Compose 文件](#现有七服务部署操作)及对应 `runtime/` 目录。
+以下命令用于根目录 `docker-compose.yml` 的四核心服务环境。用预构建镜像安装的读者继续为每条 Compose 命令传入 `-f docker-compose.yml -f deploy/compose/images.yml`，执行 `up` 时加上 `--no-build`。本机现有七服务环境使用[私有 Compose 文件](#现有七服务部署操作)及对应 `runtime/` 目录。
 
 ```powershell
 # 查看启动问题与最近日志
 docker compose logs --tail 100 backend agent frontend
-
-# 暂停服务，保留数据
-docker compose stop
-
-# 再次启动
-docker compose up -d --wait
 ```
 
-上文首次生成配置后，根目录 Compose 实际读取的是 `deploy/runtime/*.env`；本机七服务读取 `.codex-optimization/daily-window/runtime/*.env`。后续修改 `backend/.env` 不会自动同步到运行配置，下表路径仅对应根目录四服务模板：
+暂停服务并保留数据。
+
+```powershell
+docker compose stop
+```
+
+重新启动原容器。
+
+```powershell
+docker compose start --wait postgres backend
+if ($LASTEXITCODE) { throw '请检查 PostgreSQL 和 Java 的就绪状态' }
+docker compose start --wait agent frontend
+```
+
+上文首次生成配置后，根目录 Compose 实际读取的是 `deploy/runtime/*.env`；七服务仍读取私有编排指定的环境文件。后续修改 `backend/.env` 不会自动同步到运行配置，下表路径仅对应根目录四服务模板：
 
 | 修改内容 | 修改位置 | 生效命令 |
 |---|---|---|
 | 文本模型、RAG、视觉配置 | `deploy/runtime/agent.env` | `docker compose up -d --force-recreate agent` |
 | Java 服务端高德 Key | `deploy/runtime/business.env` 的 `AMAP_REST_API_KEY` | `docker compose up -d --force-recreate backend` |
 | Agent 高德 Key | `deploy/runtime/agent.env` 的 `AMAP_API_KEY`（脚本从 `AMAP_MCP_API_KEY` 转入） | `docker compose up -d --force-recreate agent` |
-| 前端地图 Key（v0.3.1 源码构建） | 项目根 `.env` 的 `AMAP_WEB_JS_KEY` | `docker compose up -d --no-deps --no-build --force-recreate frontend`，完成后刷新浏览器 |
+| 前端地图 Key（源码构建） | 项目根 `.env` 的 `AMAP_WEB_JS_KEY` | `docker compose up -d --no-deps --no-build --force-recreate frontend`，完成后刷新浏览器 |
 | 前端地图 Key（预构建镜像） | 项目根 `.env` 的 `AMAP_WEB_JS_KEY` | `docker compose -f docker-compose.yml -f deploy/compose/images.yml up -d --no-deps --no-build --force-recreate frontend`，完成后刷新浏览器 |
 
 浏览器 Key 在容器启动时写入 `runtime-config.js`。仅宿主 Vite 开发读取 `frontend/.env` 的 `VITE_AMAP_WEB_JS_KEY`。v0.3.0 标签的源码构建不传入该 Key，使用该旧标签时请选择预构建路线。
@@ -127,7 +144,7 @@ docker compose up -d --wait
 宿主容量可单独只读检查，无需启动日常服务：
 
 ```powershell
-python tools/operations/single_host_inspection.py --path E:/project/langchain-trip-planner --path E:/Docker --project langchain-trip-planner --output .codex-optimization/host-inspection.json
+python tools/operations/single_host_inspection.py --path . --path (Read-Host "Docker 数据路径") --project langchain-trip-planner --output .codex-optimization/host-inspection.json
 ```
 
 路径须替换为本机实际项目／Docker数据位置；可重复传入 `--path`，也可指定现有VHDX文件以同时记录文件大小。默认剩余空间低于10%返回非零，路径不存在或Docker读取失败也明确失败。该检查观测宿主文件系统；Linux卷空间、数据库WAL、应用健康和外部通知分别通过对应监控检查。命令只读，不安装任务、启动服务或启用备份。

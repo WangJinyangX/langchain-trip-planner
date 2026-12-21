@@ -2,11 +2,11 @@
 
 给国内自由行做计划的单机应用。填入出行日期、预算、必去景点和固定预约，AI 帮你排出每天的路线。计划有变时，可以只调整某一天，先查看方案，确认后再更新原行程。
 
-当前正式版本：[**v0.3.1 Release**](https://github.com/WangJinyangX/langchain-trip-planner/releases/tag/v0.3.1) · [容器包](https://github.com/WangJinyangX?tab=packages&repo_name=langchain-trip-planner) · [镜像分发手册](docs/operations/container-distribution.md)。镜像、附件及发布状态以 Release 页面为准。
+当前正式版本：[**v0.3.2 Release**](https://github.com/WangJinyangX/langchain-trip-planner/releases/tag/v0.3.2) · [容器包](https://github.com/WangJinyangX?tab=packages&repo_name=langchain-trip-planner) · [镜像分发手册](docs/operations/container-distribution.md)。请以 Release 页面和 GHCR 上实际可用的版本为准。
 
 [界面预览](#界面预览) · [安装与启动](#选择启动方式) · [首次使用](#4-首次使用) · [架构与目录](#架构与目录) · [验收记录](docs/evidence/README.md)
 
-> **从 v0.3.0 升级**　v0.3.1 为 Agent 加入 [DNS 解析配置](docs/operations/native-runtime.md#agent-的-glibc-硬化)，修正源码部署的地图 Key 传递，并在升级配置时阻止空值覆盖已有模型密钥。已有环境请先阅读[升级步骤](docs/operations/container-distribution.md#v031-升级)。
+> **已有部署**　先看 [v0.3.2 升级与回退](docs/operations/container-distribution.md#v032-升级与回退)。镜像配置移到 `deploy/compose/images.yml`，监控文件移到 `deploy/monitoring/`。沿用原项目名、私有配置和数据，跳过首次配置。
 
 ## 界面预览
 
@@ -60,7 +60,7 @@
 | 使用旅行资料 | 上传资料、审核事实、攻略问答和可选 RAG；Chroma/关键词召回在本地，向量与图文解析依赖外部模型 |
 | 管理个人数据 | 账号与权限、配额、反馈、数据导出及注销；邮件、S3、公网 HTTPS 需另配相应外部服务 |
 
-**v0.3.1 验收范围**　三个应用镜像均通过匿名获取验证，封装后的 Agent 通过 20 个离线业务用例和 21 个故障场景。本次没有重新调用真实模型或高德服务。上方杭州实拍和助手联调来自 v0.3.0。
+**历史验收 · v0.3.1**　三个应用镜像均通过匿名获取验证，封装后的 Agent 通过 20 个离线业务用例和 21 个故障场景。该版本没有重新调用真实模型或高德服务。上方杭州实拍和助手联调来自 v0.3.0。
 
 [分版本验收与已知限制](docs/evidence/README.md) · [历次发布说明](https://github.com/WangJinyangX/langchain-trip-planner/releases)
 
@@ -104,34 +104,34 @@ Java 管理账号、行程、任务、权限和持久化；Agent 处理规划、
 | `agent` | [backend/](backend/) | Python Agent、LangGraph、高德工具和 RAG |
 | `postgres` | [deploy/images/](deploy/images/) | 本地 PostgreSQL 镜像配方与业务数据 |
 
-[contracts/](contracts/) 管理跨服务契约，[deploy/](deploy/) 放部署与监控模板，[tools/](tools/) 放仓库维护工具；[脚本索引](docs/operations/scripts.md)说明各运行入口。
+[接口契约](contracts/README.md)区分公开运营 API 与 Java 调用 Agent 的内部协议。[开发指南](AGENTS.md)介绍各模块的调用关系和测试入口。[编排目录](deploy/compose/)包含镜像覆盖、部署和隔离验证配置。[脚本索引](docs/operations/scripts.md)列出服务脚本和仓库维护工具。
 
 ## 选择启动方式
 
-以下命令在项目根目录使用 **PowerShell** 执行，面向**全新四服务安装**。已有七服务环境请查看[日常启动方式](docs/operations/single-host.md#现有七服务部署操作)和 [v0.3.1 升级步骤](docs/operations/container-distribution.md#v031-升级)。
+以下命令在项目根目录使用 **PowerShell** 执行，面向**全新四服务安装**。已有七服务环境请查看[日常启动方式](docs/operations/single-host.md#现有七服务部署操作)和 [升级步骤](docs/operations/container-distribution.md#v032-升级与回退)。
 
 | 路线 | 使用场景 | 实际构建范围 |
 | --- | --- | --- |
-| 预构建应用镜像 | 使用已发布并验收的三个应用 | 拉取 Agent、Java、前端；配套 PostgreSQL 仍需本地构建 |
+| 预构建应用镜像 | 使用 Release 对应的三个应用镜像 | 拉取 Agent、Java、前端；配套 PostgreSQL 仍需本地构建 |
 | 源码 Docker 构建 | 修改应用或复查构建 | 从对应源码构建四个核心服务，包含原生安全回补 |
 | 宿主源码开发 | 调试某个模块 | 见[贡献指南](CONTRIBUTING.md)，需要对应 Java、Python、Node 环境 |
 
-已验证发布平台为 **Linux/amd64**，本机使用 Windows Docker Desktop。两条 Docker 路线都需要 Docker Compose、Git、用于配置生成的 Python 3.11+ 与 pip；无需在宿主安装 JDK 或 Node。源码冷构建还会下载编译工具和依赖，时间及资源需求明显高于拉取应用镜像。
+发布目标为 **Linux/amd64**。Windows 可使用 Docker Desktop 的 Linux 容器模式。两条 Docker 路线都需要 Docker Compose、Git、用于配置生成的 Python 3.11+ 与 pip；无需在宿主安装 JDK 或 Node。源码冷构建还会下载编译工具和依赖，时间及资源需求明显高于拉取应用镜像。
 
 ### 1. 获取发布源码并准备配置
 
 预构建镜像和源码构建都使用以下发布标签。已有检出请先核对版本和本地修改。
 
 ```powershell
-git clone --branch v0.3.1 https://github.com/WangJinyangX/langchain-trip-planner.git
+git clone --branch v0.3.2 https://github.com/WangJinyangX/langchain-trip-planner.git
 cd langchain-trip-planner
 Copy-Item backend/.env.example backend/.env
-python -m pip install python-dotenv==1.2.3
+python -m pip install -c backend/requirements-lock.txt python-dotenv
 ```
 
 完整 clone 保留维护工具需要的历史对象，不加 `--depth`。GitHub 自动源码 ZIP 可以阅读源码，但不代替完整安全复核环境。
 
-编辑自己的配置，示例占位值须替换为有效配置：
+要生成真实行程，请在复制的 [后端配置模板](backend/.env.example) 中填写文本模型和两种服务端高德配置。请求会向供应商发送相关输入，可能产生费用。单机默认使用本地上传和普通注册，无需另配 S3、SMTP 或公网域名。
 
 | 文件 / 变量 | 用途 |
 | --- | --- |
@@ -144,7 +144,7 @@ python -m pip install python-dotenv==1.2.3
 
 首次只体验行程规划，可将 `RAG_ENABLED=false`。开启 RAG 时模板使用 `text-embedding-3-large`／3072 维，视觉默认 `gpt-6.1-sol`；各自密钥留空时按模板继承后端模型密钥。已有向量数据切换模型、端点或维度前，先按[索引迁移手册](docs/operations/openai-migration.md)处理。
 
-仅全新安装执行：
+首次安装时，在项目根目录运行以下命令。已有部署请查阅[运行配置与生效方式](docs/operations/single-host.md#常用操作与配置更新)。
 
 ```powershell
 python backend/scripts/prepare_java_deployment.py
@@ -163,26 +163,19 @@ sudo install -d -m 0750 -o 1000 -g 1000 backend/data/chroma backend/data/agent-r
 在项目根新建 `.env`；已有文件只补充所需项，不覆盖其他配置：
 
 ```dotenv
-TRIP_VERSION=v0.3.1
+TRIP_VERSION=v0.3.2
 APP_PORT=8380
 AMAP_WEB_JS_KEY=
 ```
 
-`TRIP_VERSION` 仅用于 2A，须与发布标签一致。2B 可省略这一行。PowerShell 会话中的同名变量优先。浏览器 JS Key 可留空查看文本行程。需要地图时填写自己的 JS API Key。端口冲突时可改为 `APP_PORT=8381`。
+`TRIP_VERSION` 仅用于 2A，须与发布标签一致。2B 可省略这一行。PowerShell 会话中的同名变量优先。浏览器 JS Key 可留空查看文本行程。需要地图时填写自己的 JS API Key。端口冲突时可改为 `APP_PORT=8381`，访问时也要使用新端口。启用邮件通知时，将运行配置 `business.env` 中的 `PUBLIC_BASE_URL` 设为收件人实际可访问的地址。
 
 ### 2A. 使用预构建应用镜像
 
-以下命令对应 v0.3.1 标签。开发分支的镜像配置已移到 `deploy/compose/images.yml`，已使用当前 GHCR 地址。
-
-v0.3.1 标签保留发布时的旧 GHCR 路径。首次从该标签检出时，先在项目根目录将镜像地址切换到新账号。以下命令仅替换应用镜像前缀，保留版本和其他配置。
+先加载根目录的四服务编排，再叠加[镜像配置](deploy/compose/images.yml)。配置已指向 `ghcr.io/wangjinyangx/`。逐条执行，遇到错误先停止并检查原因。
 
 ```powershell
-$images = (Resolve-Path docker-compose.images.yml).Path
-[IO.File]::WriteAllText($images, [IO.File]::ReadAllText($images).Replace('ghcr.io/w205614/', 'ghcr.io/wangjinyangx/'))
-```
-
-```powershell
-$imageCompose = @('-f', 'docker-compose.yml', '-f', 'docker-compose.images.yml')
+$imageCompose = @('-f', 'docker-compose.yml', '-f', 'deploy/compose/images.yml')
 docker compose @imageCompose config --quiet
 docker compose @imageCompose build postgres
 docker compose @imageCompose pull backend agent frontend
@@ -190,9 +183,11 @@ docker compose @imageCompose up -d --no-build --wait
 docker compose @imageCompose ps
 ```
 
-必须先准备 PostgreSQL 镜像；三个 GHCR 应用镜像不包含数据库、私有配置、真实上传或向量索引。这里的 `--no-build` 保证应用来自已发布镜像。固定版本时请核对[三个 GHCR 镜像摘要](docs/operations/container-distribution.md#v031-镜像摘要)。
+必须先准备 PostgreSQL 镜像；三个 GHCR 应用镜像不包含数据库、私有配置、真实上传或向量索引。`--no-build` 防止启动时重新构建应用。固定版本和验证来源见[核对镜像与附件](docs/operations/container-distribution.md#核对镜像与附件)。
 
 ### 2B. 从源码构建
+
+在已有检出中构建前，确认三个服务的构建上下文没有本机专用文件，尤其是会复制进 Agent 镜像的 `backend/evals/`。用 `python tools/restore_historical_build_inputs.py` 只读核对历史输入，遇到额外文件先确认来源。私有评测报告和临时材料应放在构建上下文之外。
 
 ```powershell
 $env:BUILD_REVISION = (git rev-parse HEAD).Trim()
@@ -201,9 +196,11 @@ docker compose up -d --build --wait
 docker compose ps
 ```
 
-源码构建的镜像可能与发布镜像不同。旧版 v0.3.0 标签的源码 Compose 不会传入浏览器 Key，需要地图时请使用 v0.3.1 的部署配置。详见[构建依赖与历史输入](docs/operations/container-distribution.md#源码构建与历史输入)。
+源码构建的镜像可能与发布镜像不同。旧版 v0.3.0 标签的源码 Compose 不会传入浏览器 Key，该问题从 v0.3.1 起修正。详见[构建依赖与历史输入](docs/operations/container-distribution.md#源码构建与历史输入)。
 
 ### 3. 访问
+
+两条路线的 `up --wait` 都会按依赖等待 PostgreSQL 和 Java `backend` 先后就绪，再启动 Agent 和前端。Agent 会向 Java 核对数据集身份。若遇到失败，先按[单机手册](docs/operations/single-host.md#常用操作与配置更新)检查服务状态和日志。
 
 打开 [http://127.0.0.1:8380](http://127.0.0.1:8380)，注册自己的账号并登录；没有默认账号密码。数据库由 Flyway 初始化。模板仅把前端端口绑定到本机，Java、Agent 和 PostgreSQL 不开放宿主端口。
 
@@ -234,7 +231,7 @@ docker compose @imageCompose stop
 
 修改源码后，可按贡献指南启动独立的数据库和离线验证栈，检查创建、调整和刷新行程等流程。真实模型和高德联调需要单独配置。输入、事实或有效期变化后需要重新核验。
 
-当前镜像的源码提交、配置摘要、许可材料和附件校验值见 [v0.3.1 Release](https://github.com/WangJinyangX/langchain-trip-planner/releases/tag/v0.3.1)。
+核对发布来源、配置摘要和附件校验值，请查看[同版本镜像清单与源码材料](docs/operations/container-distribution.md#核对镜像与附件)。
 
 - [贡献与按改动选择测试](CONTRIBUTING.md) · [安全政策](SECURITY.md) · [安全复核规则](docs/operations/security-review-policy.md)
 - [时间规划与恢复](docs/operations/final-planning.md) · [事实与费用工作台](docs/operations/trip-operations.md) · [高德 MCP](docs/amap-mcp.md)
@@ -245,4 +242,4 @@ SMTP、S3、公网 TLS、异地恢复和完整七服务克隆恢复仍需在目�
 
 ## 许可证
 
-原创代码采用 [MIT License](LICENSE)，版权署名 `W205614`。运行截图中的地图、供应商照片、第三方运行时、补丁及依赖保留各自条款，见[第三方许可与分发说明](THIRD_PARTY_NOTICES.md)。镜像中的 `/licenses` 与 Release 对应源码包共同提供原始通知、许可及必要构建材料。
+原创代码采用 [MIT License](LICENSE)，版权署名 `W205614`。运行截图中的地图、供应商照片、第三方运行时、补丁及依赖保留各自条款，见[第三方通知](THIRD_PARTY_NOTICES.md)和[镜像许可与源码说明](docs/operations/container-distribution.md#许可来源和替换)。镜像中的 `/licenses` 与 Release 对应源码包共同提供原始通知、许可及必要构建材料。

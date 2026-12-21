@@ -1,43 +1,54 @@
 # 应用镜像与源码材料
 
-三个应用镜像的命名空间为 `ghcr.io/wangjinyangx/langchain-trip-planner-{agent,backend,frontend}`，平台 `linux/amd64`。v0.3.1 的制品、镜像清单和校验值见 [v0.3.1 Release](https://github.com/WangJinyangX/langchain-trip-planner/releases/tag/v0.3.1)。PostgreSQL、Prometheus、Alertmanager、告警接收器和可选 Caddy 作为配套组件单独构建。
+三个应用镜像的命名空间为 `ghcr.io/wangjinyangx/langchain-trip-planner-{agent,backend,frontend}`，平台 `linux/amd64`。PostgreSQL、Prometheus、Alertmanager、告警接收器和可选 Caddy 作为配套组件单独构建。
 
-> v0.3.1 的 Agent 默认设置 `RES_OPTIONS=-no-aaaa`。请保留默认入口和[解析配置](native-runtime.md#agent-的-glibc-硬化)。已有环境先看 [v0.3.1 升级](#v031-升级)。
+已有部署请先读 [v0.3.2 升级与回退](#v032-升级与回退)。早期版本见 [v0.3.1 升级](#v031-升级)。
 
 ## 首次使用镜像
 
 全新安装请按 [README 的配置步骤](../../README.md#1-获取发布源码并准备配置)检出对应标签并生成 `deploy/runtime/`。应用镜像不包含配置、账号、数据库、上传或向量索引。在项目根目录 `.env` 显式设置对应的 `TRIP_VERSION`，并按需填写浏览器地图 Key：
 
 ```dotenv
-TRIP_VERSION=v0.3.1
-AMAP_WEB_JS_KEY=替换为自己的高德Web端JS_API_Key
+TRIP_VERSION=v0.3.2
+AMAP_WEB_JS_KEY=
 ```
 
-该 Key 会公开给浏览器。模型、Embedding 和服务端高德 Key 只能放在后端。v0.3.1 的预构建镜像和源码 Compose 在启动时通过 `runtime-config.js` 加载浏览器 Key，更新后重建前端容器即可。`frontend/.env` 仅供宿主 Vite 开发。v0.3.0 标签的源码 Compose 未传入该 Key。
+浏览器 Key 可留空，填写后会公开给浏览器。模型、Embedding 和服务端高德 Key 只能放在后端。自 v0.3.1 起，预构建镜像和源码 Compose 在启动时通过 `runtime-config.js` 加载浏览器 Key，更新后重建前端容器即可。`frontend/.env` 仅供宿主 Vite 开发。v0.3.0 标签的源码 Compose 未传入该 Key。
 
-原生 Linux 先按 README 准备三个持久目录及写入权限。然后执行 [2A 预构建应用镜像](../../README.md#2a-使用预构建应用镜像)中的命令，先构建 PostgreSQL，再拉取三个应用。已有环境直接查看[v0.3.1 升级说明](#v031-升级)。
+原生 Linux 先按 README 准备三个持久目录及写入权限。然后执行 [2A 预构建应用镜像](../../README.md#2a-使用预构建应用镜像)中的命令，先构建 PostgreSQL，再拉取三个应用。根目录的 `docker-compose.yml` 必须排在 `deploy/compose/images.yml` 前面。
+
+## 核对镜像与附件
+
+从 [v0.3.2 Release](https://github.com/WangJinyangX/langchain-trip-planner/releases/tag/v0.3.2) 获取 `SHA256SUMS`，用 `Get-FileHash -Algorithm SHA256` 核对下载的 `container-manifest.json`、应用归档和 `container-sources-v0.3.2.zip`。清单的 `source` 应与发布标签指向的提交一致。使用 GHCR 时，逐一核对 `images.<服务名>.tag` 与下列信息。
+
+```powershell
+$image = 'ghcr.io/wangjinyangx/langchain-trip-planner-agent:v0.3.2'
+docker buildx imagetools inspect $image
+docker buildx imagetools inspect --raw $image
+docker image inspect $image
+```
+
+将示例中的 `agent` 分别换为 `backend` 和 `frontend`。固定镜像时用仓库名加 `@sha256:…`，摘要取自远端顶层 `Digest`。原始清单中的 `config.digest` 对应发布清单的 `config_digest`，用途不同。拉取或导入后，核对本地镜像的 `RootFS.Layers` 与清单中的有序 `layers`，以及 `org.opencontainers.image.revision` 与 `source`。不一致时停止升级。
 
 ### 从发布归档导入镜像
 
-GHCR 拉取遇到镜像层传输错误时，可从 Release 下载 `application-images-v0.3.1.tar.gz` 和 `SHA256SUMS`。在下载目录运行以下命令，确认输出的 SHA-256 与校验文件中同名附件的值一致。
+GHCR 拉取失败时，在下载目录将下列输出与 `SHA256SUMS` 同名项比对。
 
 ```powershell
-Get-FileHash ./application-images-v0.3.1.tar.gz -Algorithm SHA256
+Get-FileHash ./application-images-v0.3.2.tar.gz -Algorithm SHA256
 ```
 
-校验通过后导入归档，再回到项目根目录继续启动。全新四服务安装仍需先构建 PostgreSQL。沿用 [README 第 2A 节](../../README.md#2a-使用预构建应用镜像)的 `$imageCompose` 参数，跳过 `pull` 并执行 `docker compose @imageCompose up -d --no-build --pull never --wait`。
+确认完全一致后导入镜像。
 
 ```powershell
-docker image load --input ./application-images-v0.3.1.tar.gz
-# v0.3.1 离线归档仍使用发布时的名称。为已核验并导入的三个镜像添加新名称。
-foreach ($service in 'agent','backend','frontend') {
-    docker image tag "ghcr.io/w205614/langchain-trip-planner-${service}:v0.3.1" "ghcr.io/wangjinyangx/langchain-trip-planner-${service}:v0.3.1"
-}
+docker image load --input ./application-images-v0.3.2.tar.gz
 ```
+
+核对导入的三个应用后回到项目根目录。按 [README 第 2A 节](../../README.md#2a-使用预构建应用镜像)准备 `$imageCompose` 和 PostgreSQL，跳过 `pull`，执行 `docker compose @imageCompose up -d --no-build --pull never --wait`。
 
 ## 许可、来源和替换
 
-项目原创代码采用 MIT。每个应用镜像附带 `/licenses/`：项目许可、第三方通知、Python 包安装时提供的许可材料、Java JAR 内的 LICENSE/NOTICE，以及前端生产依赖的原始通知。原有系统版权文件及 Python 安装目录中的许可不删除。镜像标签中的 `org.opencontainers.image.revision` 记录发布来源，`io.tripplanner.application.revision` 记录被推广的应用层原来源；历史发布有复用已验收层的情况。当前封装要求三份输入镜像均标明本次发布提交。构建命令通过 `--build-arg VCS_REF=<实际源码SHA>` 传入来源。
+项目原创代码采用 [MIT](../../LICENSE)。第三方材料适用各自条款，参见[第三方通知](../../THIRD_PARTY_NOTICES.md)。每个应用镜像附带 `/licenses/`：项目许可、第三方通知、Python 包安装时提供的许可材料、Java JAR 内的 LICENSE/NOTICE，以及前端生产依赖的原始通知。原有系统版权文件及 Python 安装目录中的许可不删除。镜像标签中的 `org.opencontainers.image.revision` 记录发布来源，`io.tripplanner.application.revision` 记录被推广的应用层原来源；历史发布有复用已验收层的情况。当前封装要求三份输入镜像均标明本次发布提交。构建命令通过 `--build-arg VCS_REF=<实际源码SHA>` 传入来源。
 
 每个版本的 Release 同时提供 `container-sources-vX.Y.Z.zip`、`container-manifest.json` 和 `SHA256SUMS`。源码包按实际镜像盘点，包含 Debian/Ubuntu 源包、Alpine 精确构建提交的 APKBUILD 与校验后的源文件、Python 及 Java 运行时来源、Python 源码及不可变官方来源链接、Maven 源码 JAR、锁定的 npm 源包，以及本项目原生回补的补丁、版权和重建脚本。ONNX Runtime 的 MIT 核心提供固定提交入口与完整上游通知，其捆绑的 MPL Eigen 源码按该提交配方的校验值单独提供。源包内部另有文件摘要清单。下载后先核对外层 SHA-256，再核对内部清单。
 
@@ -51,15 +62,36 @@ glibc、libstdc++ 和 util-linux 的项目修改见源码包 `project/backend/se
 
 ## 维护发布
 
-从干净的发布检出收集材料。项目重建输入按 Git 跟踪清单选取，补充许可和封装前核对文件集合。请为每次候选使用空的独立输出目录，避免混入旧材料。三套应用包都已在 GHCR 建立，推广前须能完整读取各自的版本列表。任何包不可读、目标标签已存在或仅部分上传成功时，停止推广，逐项对照候选清单与仓库记录，禁止覆盖已有标签。
+三套应用包都已在 GHCR 建立。发布窗口内应避免其他客户端并发推送同一版本。写入远端前，分页查全标签、Release（含草稿）、附件和各包版本。遇到查询异常、已有包返回异常空页或同名内容冲突时停止，保留原件。
 
-1. 从最终干净源码构建候选，运行必要的业务、浏览器和安全检查。为本次收集创建空目录，避免上次下载或本机材料混入。先以 `docker image save --output <审计归档> <Agent镜像> <Java镜像> <前端镜像>` 导出三个未封装的实际输入；通过 `python tools/release/container_sources.py --image-archive <审计归档> ...` 盘点实际依赖并收集来源。工具核对归档配置、全部有序层和解压层摘要，并收集各历史层 APK 或 dpkg 数据库所指向的来源；最终层中被替换或移除的组件也在分发材料范围内。该归档产生于许可封装之前，不依赖下一步 seal 的输出。随后运行 `python tools/release/container_license_supplements.py --sources <收集目录> --bundle <输出目录>/container-sources-vX.Y.Z.zip`，补齐三个 wheel 的原始通知及原生 Rust 源码锁对应的来源和许可。收集步骤不传 `--version`，由补齐步骤生成最终 ZIP 和完整摘要清单，避免将初步归档当作最终附件。补齐工具随源码和分发材料提供；下载不完整、摘要不符或来源缺失时停止发布。
-2. 在待发布源码里更新 README 的当前 Release 链接、检出命令和 `TRIP_VERSION`。在工作区外用 UTF-8 Markdown 准备 Release 正文，包含相同版本的完整启动命令。运行 `python tools/release/container_release.py --version vX.Y.Z check-version --notes <Release正文.md>`，校验两个文档及 Compose 解析的三个应用镜像。使用同一正文运行 `python tools/release/container_release.py --version vX.Y.Z seal --notes <Release正文.md> ...`，再次校验、添加许可层并导出候选。以 Git 跟踪清单核对项目材料，按收集记录核对下载、生成的许可、运行时来源和源码锁。校验最终 ZIP 的全部成员和摘要，逐镜像对照 `/licenses`。对最终候选补验实际启动和流程，记录摘要。
-3. 在最终提交上运行版本校验。新建标签、草稿和上传前分别查全远端标签、Release（包括草稿）、附件和 GHCR 版本，查询异常或已有包返回异常空页时停止。最终提交的 CI 和 Security gates 全部通过后创建对应 Tag，使用已校验的正文创建草稿 Release，并上传候选镜像归档、源码材料、manifest 和校验文件。若草稿正文变更，发布前用变更后的正文再校验一次。对应源码先于 GHCR 镜像公开可取。
-4. 手动运行 `Publish validated application images`，填写该版本。工作流核对同一 SHA 的两条检查、Tag、正式 Release、附件摘要，以及该提交的 README、线上 Release 正文和 Compose 镜像版本，加载和推广同一镜像，不重新构建、不覆盖已有版本、不部署生产。若只完成了部分镜像，先核对全部目标。每次写入前复查该包，同名标签仅在远端摘要、候选配置、层及来源一致时复用，遇冲突停止。发布窗口内不要从其他客户端并发推送同一版本。下载公开附件只需 `contents: read`，工作流不获得仓库内容写权限。
-5. 按公开发布范围设置新建 GHCR 包可见性，匿名拉取并核对 registry 摘要和许可入口；完成实际使用者验收后更新本机日常环境。
+1. **准备版本。** 通过 PR 更新 README 的当前 Release 链接、检出命令和 `TRIP_VERSION`。在工作区外准备 UTF-8 Markdown 发布正文，包含相同版本的完整启动命令。合并后核对 `main` 的 CI 和 Security gates 均已通过。检出该提交，确保工作区干净，运行 `python tools/release/container_release.py --version vX.Y.Z check-version --notes <Release正文.md>`。后续构建和封装都使用同一提交。
+2. **构建并收集来源。** 为三个应用传入该提交的完整 `VCS_REF`，从各自的 Dockerfile 构建，完成业务、浏览器和安全检查。用 `docker image save --output <审计归档> <Agent镜像> <Java镜像> <前端镜像>` 保存未封装的三个实际输入。以下示例使用同一组镜像引用，收集目录必须为空。请替换镜像名、版本和输入输出路径，逐条执行并核对退出码。
+
+   ```powershell
+   $images = @('--agent', 'trip-agent:candidate', '--backend', 'trip-backend:candidate', '--frontend', 'trip-frontend:candidate')
+   python tools/release/container_sources.py @images --image-archive ../inputs.tar --output ../sources
+   python tools/release/container_license_supplements.py --sources ../sources --bundle ../container-sources-vX.Y.Z.zip
+   python tools/release/container_release.py --version vX.Y.Z seal --notes ../notes.md @images --sources ../sources --output ../sealed
+   ```
+
+   收集器按 Git 跟踪清单选取项目材料，核对归档配置、全部有序层和解压层摘要。历史层的 APK 或 dpkg 数据库中已被替换或移除的组件也在收集范围内。收集步骤不传 `--version`。由许可补充步骤补齐 wheel 通知、Rust 源码锁对应的来源和许可，并生成最终 ZIP 与完整摘要清单。下载不完整、摘要不符或来源缺失时停止。
+3. **验证封装结果。** 按清单核对最终 ZIP 全部成员的类型和摘要，逐镜像核对 `/licenses`、来源、配置和有序层。对封装后的镜像再验启动、业务、浏览器、恢复和安全检查。生成 `SHA256SUMS`，覆盖镜像归档、源码 ZIP 和 `container-manifest.json`，另存校验文件本身的摘要。
+4. **创建正式发布。** 复查最终提交和版本占用情况。创建指向该提交的 Tag，使用已校验的正文创建草稿 Release，上传上述四份文件。逐项复核名称、大小和摘要。正文变动后重新运行版本校验。确认 Tag、草稿、正文和附件一致后发布正式版，使对应源码先于 GHCR 镜像公开可取。
+5. **推广并核验。** 手动运行 `Publish validated application images`。工作流的 `ref` 选版本标签，`version` 输入同一标签。工作流复核主线检查、标签、正式 Release、四附件和文档版本，直接加载已验证的镜像。若只完成部分上传，恢复时先核对全部目标，每次写入前复查该包。仅在远端摘要、候选配置、层及来源一致时复用同名镜像。工作流没有仓库内容写权限，不部署生产。完成匿名下载、拉取和实际安装验证后，再升级日常环境。
 
 Packages 列表读取、指定版本读取、推送及公开可见性分别验收。403 或列表为空不能代替这些结果。发布后的事实和限制写入该批次交付记录，历史失败日志保留。
+
+## v0.3.2 升级与回退
+
+从 v0.3.1 升级时，先核对当前项目名、镜像摘要、端口、卷和绑定路径，记录服务的启停状态。准备可用的旧镜像和旧版部署文件，再更新检出。保持 Agent 的[默认 DNS 配置](native-runtime.md#agent-的-glibc-硬化)。
+
+1. **停写并验证恢复。** 等待任务结束，按[备份与隔离恢复流程](final-planning.md#备份迁移与回退)保存 PostgreSQL、上传、Chroma、Agent 运行账本和私有配置。七服务还需保留监控配置、指标、告警状态和收件箱。使用独立卷和目录演练恢复，隔离外发通知及真实供应商调用。核对权限、数据集身份与业务数据，再切换原部署。
+2. **核对配置。** 沿用原项目名、密钥、`DATASET_ID`、挂载和读写权限。保持 Embedding 模型、端点和维度不变，不重新登记或初始化已有索引。更换镜像无需运行首次配置生成器。确需同步配置时先核对[脚本覆盖范围](openai-migration.md#已有环境更新配置)。检查自定义脚本中的路径，生产与公开编排在 `deploy/compose/`，验证栈在 `deploy/compose/validation/`，边缘配置在 `deploy/edge/`。
+3. **按原部署方式更新。**
+   - 四服务预构建用户使用 v0.3.2 标签的文件，修改根目录 `.env` 中的 `TRIP_VERSION` 为 `v0.3.2`。确认没有同名环境变量覆盖它。按 [README 第 2A 节](../../README.md#2a-使用预构建应用镜像)组合根编排和镜像配置，检查配置并拉取应用。核对配套 PostgreSQL 镜像和[应用来源](#核对镜像与附件)后用 `up -d --no-build --wait` 更新容器。
+   - 四服务源码用户用 v0.3.2 标签按 [README 第 2B 节](../../README.md#2b-从源码构建)重建。两种路线都要在原数据路径运行，继续传入原有的项目名和覆盖参数。
+   - 七服务用户保留原私有编排，替换三个应用的不可变镜像引用，核对配套镜像和[监控挂载迁移](single-host.md#现有七服务部署操作)。先更新并等待 `postgres` 和 `backend` 就绪，再更新 Agent、前端及受影响的监控服务。镜像、环境文件或挂载改变时必须重建相关容器。
+4. **验证并保留回退能力。** 核对实际镜像、服务就绪、登录、历史行程、上传与检索，再停止和启动复查持久化。七服务另查抓取目标和告警收件箱。恢复原启停状态。若升级失败，停止写入并保留现场。确认数据兼容后才可恢复旧配置和旧镜像。若数据已不兼容，先隔离验证整套升级前恢复点，核对切换后的新增数据再决定回退，避免丢失新写入。
 
 ## v0.3.1 镜像摘要
 
@@ -75,13 +107,16 @@ Packages 列表读取、指定版本读取、推送及公开可见性分别验�
 
 ## v0.3.1 升级
 
+v0.3.1 标签的 Compose 和归档仍使用发布时的旧命名空间。仅使用该版时，参阅[旧标签配置](https://github.com/WangJinyangX/langchain-trip-planner/blob/ad275c4e57615bb43ed2d4eebf1d6806538ad2c8/README.md#2a-使用预构建应用镜像)与[旧归档导入步骤](https://github.com/WangJinyangX/langchain-trip-planner/blob/ad275c4e57615bb43ed2d4eebf1d6806538ad2c8/docs/operations/container-distribution.md#从发布归档导入镜像)。
+
 从 v0.3.0 升级前，按[备份与隔离恢复流程](final-planning.md#备份迁移与回退)验证可恢复性，保存原镜像摘要、私有配置和挂载信息。四服务保留原项目名及数据目录。七服务另存私有 Compose、监控配置和监控数据卷。数据库仍为 Flyway V23，Java 和前端应用代码未变。
 
 1. 获取 v0.3.1 的配置脚本和 Compose 文件。仅更换镜像无需重新生成配置。确需[更新配置](openai-migration.md#已有环境更新配置)时，省略要保留的模型密钥行。空值会在覆盖已有非空密钥前触发错误。
 2. 按原部署方式更新，保留数据库、监控、上传和索引。
 
-   - **四服务预构建**　将项目根 `.env` 中的 `TRIP_VERSION` 改为 `v0.3.1`，先按[第 2A 节](../../README.md#2a-使用预构建应用镜像)更新旧 GHCR 地址，再沿用[第 2A 节](../../README.md#2a-使用预构建应用镜像)的 Compose 参数执行 `pull` 和 `up`。
-   - **四服务源码**　用 v0.3.1 源码按[第 2B 节](../../README.md#2b-从源码构建)重新构建。
+   - **四服务预构建**　使用 v0.3.1 的[对应配置与镜像启动命令](https://github.com/WangJinyangX/langchain-trip-planner/blob/ad275c4e57615bb43ed2d4eebf1d6806538ad2c8/README.md#2a-使用预构建应用镜像)。
+   - **四服务源码**　用 v0.3.1 源码按[当时的第 2B 节](https://github.com/WangJinyangX/langchain-trip-planner/blob/ad275c4e57615bb43ed2d4eebf1d6806538ad2c8/README.md#2b-从源码构建)重新构建。
+
    - **七服务**　沿用原私有 Compose，按[上表](#v031-镜像摘要)替换三个应用的镜像引用并[重建对应容器](single-host.md#现有七服务部署操作)。
 
 3. 检查服务就绪、Agent 的 `RES_OPTIONS=-no-aaaa`、历史行程和地图加载。源码部署也从项目根 `.env` 读取浏览器 Key。需要回退时恢复原配置和镜像摘要，保留数据卷。
