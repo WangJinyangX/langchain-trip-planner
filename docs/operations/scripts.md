@@ -69,7 +69,6 @@
 |---|---|
 | [check_amap_mcp.py](../../backend/scripts/check_amap_mcp.py) | 单独探测高德 MCP 连通性 |
 | [live_model_sample.py](../../backend/scripts/live_model_sample.py) | 调用真实供应商生成有界样本，无 Java 业务写入 |
-| [java_live_acceptance.py](../../backend/scripts/java_live_acceptance.py) | 使用持久账本经 Java 续跑。传入 `--backup` 和仓库外的 `--private`，每次用 `--output` 指定该私有目录内的新文件，保留 `live-state.json` 和既有报告 |
 | [live_project_acceptance.py](../../backend/scripts/live_project_acceptance.py) | 通过已部署的 Java 到 Agent 链路做有界 HTTP 验收 |
 | [final_live_acceptance.py](../../backend/scripts/final_live_acceptance.py) | 在既有持久验收批次内继续真实供应商抽样 |
 

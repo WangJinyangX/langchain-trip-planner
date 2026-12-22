@@ -19,8 +19,6 @@ mcp==1.30.0
 # 环境变量管理
 python-dotenv>=1.0.0
 filelock==4.3.0
-# Operator-only live acceptance uses HS256 via maintained PyJWT, never python-ecdsa.
-PyJWT==2.15.1
 
 # CORS支持
 python-multipart>=0.0.9
