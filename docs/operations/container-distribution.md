@@ -87,7 +87,7 @@ Packages 列表读取、指定版本读取、推送及公开可见性分别验�
 
 Agent 镜像中的 [SQLite 运行库](../../backend/security/sqlite-backport/README.md) 更新为 `3.55.0-1+trip1`，保留四项 FTS5 修复。此变更不要求升级 PostgreSQL。在隔离恢复副本中用新镜像检索旧 Chroma 资料，写入一条测试记录后重启复查。演练回退时先停写，用原镜像及其配套数据验证检索，避免两个版本同时打开同一索引。
 
-维护者运行隔离验证栈时，请用同一提交的编排和镜像。替身服务已移到 `backend/scripts/fixtures/`，旧验证镜像需要重建。时间窗评测改用 `python -m app.evals.time_window_benchmark`。旧 Java 迁移脚本依赖的备份格式已停用。真实链路验收改用 [live_project_acceptance.py](scripts.md#真实供应商验证需独立授权可用凭据和调用预算)，旧批次证据保留。
+维护者运行隔离验证栈时，请用同一提交的编排和镜像。替身服务已移到 `backend/scripts/fixtures/`，旧验证镜像需要重建。时间窗评测改用 `python -m app.evals.time_window_benchmark`。当前备份工具写入 `Java/Flyway-v2`，恢复工具仍兼容 `Java/Flyway`。旧 Java 迁移专用验收脚本已退役。真实链路验收改用 [live_project_acceptance.py](scripts.md#真实供应商验证需独立授权可用凭据和调用预算)，旧批次证据保留。
 
 从 v0.3.1 或更早版本升级时，先检查部署脚本是否仍指向旧编排和监控目录。已完成目录迁移的 v0.3.2 用户可直接按以下步骤操作。
 
