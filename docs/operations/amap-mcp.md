@@ -32,7 +32,7 @@ AMAP_MCP_SEARCH_LIMIT=10
 
 Key 单独配置，不需要写进 URL；客户端会在连接时添加。URL 要求 HTTPS，本机协议测试允许 localhost HTTP。不要将带 Key 的连接 URL 写进文档或截图。常规应用日志使用已有脱敏格式器；公共异常不附带上游原始文本。
 
-公开入口由 Java 鉴权：Python Agent 的 MCP 提供工作流地图事实与公开 POI 搜索／详情；Java `AmapGateway` 仍通过高德 REST 提供公开天气／路线、手工行程组装及事实／风险核验。两者都使用高德。生成配置时，`AMAP_MCP_API_KEY` 写入 `agent.env` 的 `AMAP_API_KEY`，`AMAP_REST_API_KEY` 写入 `business.env`；前端底图另用高德 JS Key。首次部署按根 README 生成私有配置；已有部署修改实际运行目录的对应配置，再用原部署的 Compose 参数重建相关服务，公网参数见[部署手册](operations/public-deployment.md)。不需要重建业务数据库。
+公开入口由 Java 鉴权：Python Agent 的 MCP 提供工作流地图事实与公开 POI 搜索／详情；Java `AmapGateway` 仍通过高德 REST 提供公开天气／路线、手工行程组装及事实／风险核验。两者都使用高德。生成配置时，`AMAP_MCP_API_KEY` 写入 `agent.env` 的 `AMAP_API_KEY`，`AMAP_REST_API_KEY` 写入 `business.env`；前端底图另用高德 JS Key。首次部署按根 README 生成私有配置；已有部署修改实际运行目录的对应配置，再用原部署的 Compose 参数重建相关服务，公网参数见[部署手册](public-deployment.md)。不需要重建业务数据库。
 
 离线回归从项目根目录运行：
 

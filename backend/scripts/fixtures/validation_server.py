@@ -8,7 +8,7 @@ import time
 from datetime import datetime,timedelta,timezone
 from pathlib import Path
 from fastapi import Request
-sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 if os.environ.get("APP_ENV") != "validation" or os.environ.get("VALIDATION_ALLOW_FIXTURES") != "yes":
@@ -87,8 +87,6 @@ class FixtureMap:
         observed=datetime.now(timezone.utc)
         return {"distance":600,"duration":600,"walking_distance":200,"source":"offline_fixture",
             "observed_at":observed.isoformat(),"expires_at":(observed+timedelta(minutes=30)).isoformat()}
-    def get_poi_photo_by_name(self, name):
-        return None
 
 
 def response(prompt, **kwargs):

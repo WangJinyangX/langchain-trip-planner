@@ -9,7 +9,6 @@ from deployment_assets import services, docker, digest, database_summary, databa
 from backup_database import DatabaseClient, private_directory
 
 ROOT=Path(__file__).resolve().parents[2]
-COMPOSE=["docker","compose","-f",str(ROOT/"docker-compose.yml")]
 
 
 def backup(output, project="langchain-trip-planner", archive_images=False, private_config_dir=None):

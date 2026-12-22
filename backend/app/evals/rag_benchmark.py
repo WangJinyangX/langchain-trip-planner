@@ -151,14 +151,31 @@ def dataset_snapshot(path: Path, metadata: dict) -> dict:
     }
 
 
+def _static_corpus(cases: list[dict]):
+    from app.services.knowledge_chunks import load_knowledge_documents
+
+    corpus = {}
+    for doc in load_knowledge_documents(KNOWLEDGE_DIR):
+        key = doc.metadata["chunk_id"]
+        corpus[key] = doc
+    for case in cases:
+        ids = case["relevant_chunk_ids"]
+        if any(key not in corpus or corpus[key].metadata["city"] != case["city"] for key in ids):
+            raise ValueError(f"{case['id']} 的分块不存在或不属于标注城市")
+        text = "\n".join(corpus[key].page_content for key in ids)
+        if any(fact not in text for fact in case.get("expected_facts", [])):
+            raise ValueError(f"{case['id']} 的预期事实与静态知识分块不一致")
+    return corpus
+
+
 def _offline_rankings(cases: list[dict]) -> dict[str, list[RetrievalResult]]:
-    """仅供 CI 验证指标计算；不能把 fixture 结果当作线上向量基线。"""
+    """只核对标注与评分，按标注顺序返回原文，不代表向量召回。"""
+    corpus = _static_corpus(cases)
     return {
         case["id"]: [
-            RetrievalResult(chunk_id=chunk_id, text=" ".join(case.get("expected_facts", [])), source=chunk_id.split(":")[0])
-            for chunk_id in case["relevant_chunk_ids"]
-        ]
-        for case in cases
+            RetrievalResult(key, corpus[key].page_content, corpus[key].metadata["source"])
+            for key in case["relevant_chunk_ids"]
+        ] for case in cases
     }
 
 
@@ -168,7 +185,17 @@ def _live_rankings(cases: list[dict], k: int) -> tuple[dict[str, list[RetrievalR
     rag = get_rag_service()
     if not rag.enabled:
         raise RuntimeError("RAG 未启用，无法生成真实向量基线")
-    rag.ensure_knowledge_index()
+    # 评测不得触发管理员重建流程，后者还会读取和重建用户历史。
+    corpus = _static_corpus(cases)
+    indexed = rag._knowledge_store.get(where={"source_type": "markdown"}, include=["documents", "metadatas"])
+    stored = {
+        meta.get("chunk_id"): (text, meta.get("source"), meta.get("city"))
+        for meta, text in zip(indexed["metadatas"], indexed["documents"], strict=True)
+    }
+    expected = {key: (doc.page_content, doc.metadata["source"], doc.metadata["city"])
+                for key, doc in corpus.items()}
+    if not expected or len(indexed["ids"]) != len(expected) or stored != expected:
+        raise RuntimeError("静态知识索引缺失或过期，请先在隔离环境准备匹配的索引")
     rankings: dict[str, list[RetrievalResult]] = {}
     embedding_latencies: list[float] = []
     vector_search_latencies: list[float] = []
@@ -180,7 +207,9 @@ def _live_rankings(cases: list[dict], k: int) -> tuple[dict[str, list[RetrievalR
         embedding_latencies.append(perf_counter() - embedding_started_at)
 
         search_started_at = perf_counter()
-        docs = rag._knowledge_store.similarity_search_by_vector(query_embedding, k=k, filter={"city": case["city"]})
+        docs = rag._knowledge_store.similarity_search_by_vector(
+            query_embedding, k=k, filter={"$and": [{"city": case["city"]}, {"source_type": "markdown"}]}
+        )
         vector_search_latencies.append(perf_counter() - search_started_at)
         end_to_end_latencies.append(perf_counter() - started_at)
         rankings[case["id"]] = [
@@ -289,10 +318,11 @@ def main() -> int:
         rankings, timings = _live_rankings(cases, args.top_k)
     else:
         rankings, timings = _offline_rankings(cases), {
-            "scope": "离线 fixture，只验证指标与报告格式",
+            "scope": "静态原文与标注核对，按标注排序，仅验证评分与报告格式",
             "embedding_model": "not-called",
         }
-    report = evaluate(cases, rankings)
+    cutoffs = tuple(k for k in (3, 5) if k < args.top_k) + (args.top_k,)
+    report = evaluate(cases, rankings, k_values=cutoffs)
     report["mode"] = args.mode
     report["timings"] = timings
     report["dataset_snapshot"] = dataset_snapshot(args.cases, metadata)

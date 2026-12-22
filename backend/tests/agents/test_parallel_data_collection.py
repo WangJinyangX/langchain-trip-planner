@@ -1,8 +1,8 @@
 """LangGraph 数据节点并行回归：避免景点、天气、酒店查询退回串行。"""
 
-import time
 from threading import Barrier
 from types import SimpleNamespace
+from unittest.mock import Mock
 
 from app.agents.trip_planner_agent import MultiAgentTripPlanner
 from app.models.schemas import TripPlan, TripRequest
@@ -46,26 +46,26 @@ def test_data_nodes_run_in_parallel_before_generation():
         transportation="公共交通", accommodation="经济型酒店",
     )
 
-    started = time.perf_counter()
     result = graph.invoke({"request": request})
-    elapsed = time.perf_counter() - started
 
     assert set(completed) == {"attractions", "weather", "hotels", "restaurants", "rag"}
     assert result["trip_plan"].city == "北京"
-    # The barrier proves independent queries overlap; RAG consumes their actual candidate output.
 
 
 def test_attraction_fallback_queries_run_in_parallel_and_do_not_rebuild_city_index(monkeypatch):
     planner = object.__new__(MultiAgentTripPlanner)
     calls = []
+    fallback = Barrier(3)
 
     class Amap:
         def search_poi(self, keyword, _city):
+            if keyword != "历史文化":
+                fallback.wait(timeout=3)
+            # Failed provider calls are caught by the planner. Only count completed lookups.
             calls.append(keyword)
-            time.sleep(0.10)
             return []
 
-    rag = SimpleNamespace(get_knowledge_attractions=lambda city, ensure_city: [])
+    rag = SimpleNamespace(get_knowledge_attractions=Mock(return_value=[]))
     monkeypatch.setattr("app.services.rag_service.get_rag_service", lambda: rag)
     planner.amap_service = Amap()
     planner._emit_progress = lambda *args: None
@@ -74,14 +74,11 @@ def test_attraction_fallback_queries_run_in_parallel_and_do_not_rebuild_city_ind
         transportation="公共交通", accommodation="经济型酒店", preferences=["历史文化"],
     )
 
-    started = time.perf_counter()
     result = planner._search_attractions({"request": request})
-    elapsed = time.perf_counter() - started
 
     assert result == {"attraction_pois": []}
     assert set(calls) == {"历史文化", "景点", "博物馆", "公园"}
-    # 首次查询约 0.10s，三个补充查询并行约 0.10s；串行约 0.40s。
-    assert elapsed < 0.32
+    rag.get_knowledge_attractions.assert_called_once_with("北京", ensure_city=False)
 
 
 def test_first_attraction_lookup_timeout_keeps_existing_candidate_searches(monkeypatch):

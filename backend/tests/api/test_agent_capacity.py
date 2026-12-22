@@ -7,16 +7,22 @@ from fastapi import HTTPException
 from app.agent_api import main
 
 
-def test_slow_capability_bulkhead_rejects_without_waiting():
+def test_slow_capability_bulkhead_rejects_without_waiting(monkeypatch):
     slots = threading.BoundedSemaphore(1)
-    slots.acquire()
-    started = time.perf_counter()
-    with pytest.raises(HTTPException) as rejected:
-        with main.capacity("fixture", slots):
-            raise AssertionError("must not enter saturated capacity")
-    assert rejected.value.status_code == 429
-    assert time.perf_counter() - started < 0.1
-    slots.release()
+    acquire = slots.acquire
+
+    def nonblocking_acquire(blocking=True, timeout=None):
+        # A blocking regression would otherwise deadlock on the permit held by this test.
+        assert blocking is False
+        return acquire(blocking, timeout)
+
+    with slots:
+        monkeypatch.setattr(slots, "acquire", nonblocking_acquire)
+        with pytest.raises(HTTPException) as rejected:
+            with main.capacity("fixture", slots):
+                raise AssertionError("must not enter saturated capacity")
+        assert rejected.value.status_code == 429
+        assert not acquire(blocking=False)
 
 
 def test_completed_execution_registrations_expire(monkeypatch):

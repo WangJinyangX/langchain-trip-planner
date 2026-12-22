@@ -158,7 +158,8 @@ def test_rebuild_markdown_preserves_reviewed_multimodal_knowledge(rag, monkeypat
     ])
 
     published_document(9)
-    result = rag.build_knowledge_index()
+    from app.agent_api.rebuild import rebuild
+    result = rebuild(rag)
 
     assert result["success"] is True
     multimodal = rag._knowledge_store.get(where={"document_id": 9})

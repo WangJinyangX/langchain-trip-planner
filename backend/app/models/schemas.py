@@ -1,6 +1,6 @@
 """数据模型定义"""
 
-from typing import Annotated, Any, List, Literal, Optional, Union
+from typing import Annotated, List, Literal, Optional, Union
 from pydantic import BaseModel, ConfigDict, Field, PrivateAttr, field_validator, model_validator
 from datetime import date
 from .planning import PlanningInput
@@ -105,26 +105,6 @@ class TripRequest(BaseModel):
         if any(w.day_index >= self.travel_days for w in self.planning_input.day_windows):
             raise ValueError("Daily window exceeds travel dates")
         return self
-
-
-class TripRevisionRequest(BaseModel):
-    """对已保存行程中某一天发起受限的增量改排请求。"""
-
-    day_index: int = Field(..., ge=0, le=29, description="要改排的天序号（从 0 开始）")
-    instruction: str = Field(
-        ...,
-        min_length=2,
-        max_length=500,
-        description="本次改排要求，例如：下雨，改为室内博物馆并减少步行",
-    )
-
-
-class TravelPreferenceRequest(BaseModel):
-    """用户显式保存的可复用旅行偏好。自由文本不进入长期记忆。"""
-
-    preferences: List[str] = Field(default_factory=list, max_length=12)
-    transportation: str = Field(default="公共交通", min_length=1, max_length=32)
-    accommodation: str = Field(default="经济型酒店", min_length=1, max_length=32)
 
 
 class TravelResearchRequest(BaseModel):
@@ -317,19 +297,6 @@ class TripPlan(BaseModel):
     constraints: PlanningConstraints = Field(default_factory=PlanningConstraints)
 
 
-class TripPlanResponse(BaseModel):
-    """旅行计划响应"""
-    success: bool = Field(..., description="是否成功")
-    message: str = Field(default="", description="消息")
-    data: Optional[TripPlan] = Field(default=None, description="旅行计划数据")
-    quality: Optional[dict[str, Any]] = Field(default=None, description="确定性质量校验结果")
-    cached: bool = Field(default=False, description="是否由幂等缓存返回")
-    saved: bool = False
-    id: Optional[int] = None
-    version: Optional[int] = None
-    task_id: Optional[str] = None
-
-
 class POIInfo(BaseModel):
     """POI信息"""
     city: str = Field(default="", description="上游明确返回的所属城市；缺失时不猜测")
@@ -342,41 +309,3 @@ class POIInfo(BaseModel):
     photos: List[str] = Field(default_factory=list)
     opening_hours: str = ""
     requested_names: List[str] = Field(default_factory=list)
-
-
-class POISearchResponse(BaseModel):
-    """POI搜索响应"""
-    success: bool = Field(..., description="是否成功")
-    message: str = Field(default="", description="消息")
-    data: List[POIInfo] = Field(default=[], description="POI列表")
-
-
-class RouteInfo(BaseModel):
-    """路线信息"""
-    distance: float = Field(..., description="距离(米)")
-    duration: int = Field(..., description="时间(秒)")
-    route_type: str = Field(..., description="路线类型")
-    description: str = Field(..., description="路线描述")
-
-
-class RouteResponse(BaseModel):
-    """路线规划响应"""
-    success: bool = Field(..., description="是否成功")
-    message: str = Field(default="", description="消息")
-    data: Optional[RouteInfo] = Field(default=None, description="路线信息")
-
-
-class WeatherResponse(BaseModel):
-    """天气查询响应"""
-    success: bool = Field(..., description="是否成功")
-    message: str = Field(default="", description="消息")
-    data: List[WeatherInfo] = Field(default=[], description="天气信息")
-
-
-# ============ 错误响应 ============
-
-class ErrorResponse(BaseModel):
-    """错误响应"""
-    success: bool = Field(default=False, description="是否成功")
-    message: str = Field(..., description="错误消息")
-    error_code: Optional[str] = Field(default=None, description="错误代码")

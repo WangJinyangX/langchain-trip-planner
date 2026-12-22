@@ -50,10 +50,6 @@ class AmapService:
         self._weather_cache_ttl_seconds = settings.amap_weather_cache_ttl_seconds
         self._cache_hits = {"poi": 0, "weather": 0}
         self._cache_misses = {"poi": 0, "weather": 0}
-        # 图片URL内存缓存: name -> (url, expire_ts), 避免重复调用高德消耗配额/QPS
-        self._photo_cache: Dict[str, tuple] = {}
-        # QPS熔断时间戳: 触发CUQPS超限后, 该时间之前不再调用高德图片接口
-        self._photo_blocked_until = 0.0
 
     def _get(self, path: str, params: Dict[str, Any]) -> dict:
         """GET 请求高德 API, 统一注入 key 并校验响应
@@ -378,65 +374,6 @@ class AmapService:
         })
         pois = data.get("pois", [])
         return pois[0] if pois else {}
-
-    def get_poi_photo_by_name(self, name: str) -> Optional[str]:
-        """根据景点名称获取图片URL (国内图源: 高德POI图片)
-
-        Unsplash等国外图源在国内网络不稳定, 因此优先使用高德POI自带的实景图片。
-        先全国搜索该名称POI, 取第一个结果的 photos; 搜索无图则再查详情。
-
-        Args:
-            name: 景点名称
-
-        Returns:
-            图片URL (http自动转https以兼容前端混合内容限制); 无图返回None
-        """
-        # 命中缓存直接返回 (1小时有效), 避免重复消耗高德配额
-        cached = self._photo_cache.get(name)
-        if cached and cached[1] > time.time():
-            return cached[0]
-
-        # QPS熔断: 刚触发过CUQPS超限时, 短时间内直接返回None, 避免继续加重超限
-        if time.time() < self._photo_blocked_until:
-            return None
-
-        try:
-            # 1. 全国搜索该名称的POI
-            data = self._get("/v3/place/text", {
-                "keywords": name,
-                "offset": 1,
-                "page": 1,
-                "extensions": "all",
-            })
-            pois = data.get("pois", [])
-            if not pois:
-                return None
-
-            # 2. 搜索结果自带 photos 字段
-            photos = pois[0].get("photos") or []
-
-            # 3. 搜索无图则查详情
-            if not photos:
-                poi_id = pois[0].get("id", "")
-                if poi_id:
-                    detail = self.get_poi_detail(poi_id)
-                    photos = detail.get("photos") or []
-
-            url = photos[0].get("url", "") if photos else ""
-            if not url:
-                return None
-            # 高德图片URL为http时转https, 避免前端https页面被混合内容拦截
-            url = url if url.startswith("https://") else url.replace("http://", "https://", 1)
-
-            # 写入缓存 (1小时有效), 注意缓存None不写入以支持失败后重试
-            self._photo_cache[name] = (url, time.time() + 3600)
-            return url
-        except Exception as e:
-            # CUQPS超限(QPS超限)时熔断30秒, 让并发的其他请求短路, 避免集体触发超限
-            if "CUQPS_HAS_EXCEEDED_THE_LIMIT" in str(e):
-                self._photo_blocked_until = time.time() + 30
-            logger.warning(f"高德获取图片失败: {e}")
-            return None
 
 
 # 创建全局服务实例

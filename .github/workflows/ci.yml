@@ -90,6 +90,11 @@ jobs:
         with:
           python-version: '3.13.18'
           cache: 'pip'
+          cache-dependency-path: |
+            backend/requirements.txt
+            backend/requirements-lock.txt
+            backend/requirements-no-orjson.txt
+            backend/install_requirements.py
 
       - name: Install backend deps
         run: |
@@ -109,7 +114,7 @@ jobs:
         run: |
           pytest -v --tb=short
           python -m app.evals.constraint_benchmark --output ../evidence/constraints.json
-          python scripts/time_window_benchmark.py --output ../evidence/time-windows.json
+          python -m app.evals.time_window_benchmark --output ../evidence/time-windows.json
           python -m app.evals.rag_benchmark --mode offline --output ../evidence/rag-retrieval.json
           python -m app.evals.agent_benchmark --output ../evidence/agent-evaluation.json
 

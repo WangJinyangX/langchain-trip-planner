@@ -16,7 +16,7 @@ from .route_facts import (
     instant as route_instant, bind_day as bind_route_day,
 )
 from .scheduling.constraints import (
-    RULE_VERSION, _minutes, city_for_day, confirmed, day_fact_expiry, day_time_bounds,
+    city_for_day, confirmed, day_fact_expiry, day_time_bounds,
     effective_locks, ensure_activity_ids, fact_current, fact_expiry, mandatory_attractions,
     protect_revision, scope_days,
 )

@@ -2,7 +2,7 @@
 
 2026-10-30 检查范围：当前 GitHub CI/安全工作流、Docker/Compose 构建及部署配置、Python/Java/前端运行源码、安全工具和安装脚本。历史审查材料作为证据保留。
 
-当前构建使用的四份安全复核配置均按组件或代码变化复核，不再使用固定日历截止日：
+当前构建使用的安全配置按组件或代码变化复核。
 
 2026-11-21 的 CodeQL 绑定使用源码 `23efed4` 的四份新 SARIF。逐项复核了 11 条 Java 结果及 44 条数据流。原始告警、镜像扫描的剩余阻断及构建修正见[本次复核](https://github.com/WangJinyangX/langchain-trip-planner/blob/88dbcd717edbf44a1f1e6ff00cfa54eda18b9d71/docs/evidence/security-20261121/README.md)。
 
@@ -14,10 +14,14 @@
 |---|---|
 | [运行库包锁](../../backend/runtime-security-packages.json) | 基座、架构、Debian 归档、精确包版本、签名索引 SHA-256、SONAME、APT 模拟与安装后的包变更范围 |
 | [供应商适用性](../../.github/security-vendor-remediated.json) | 绑定源码、实际镜像身份、包版本、相关 ELF 字节及组件适用性 |
+| [告警接收器](../../.github/security-vendor-policy-receiver.json) | Alpine 包、架构、镜像配置、已安装补丁与 ELF，见[签名和字节复核](../evidence/security-v0.3.3/receiver-review.md) |
+| [Alpine OpenSSL](../../.github/security-vendor-policy-alpine-openssl.json) | 发行版、包版本、运行库字节、来源锁和构建材料 |
 | [CodeQL 上下文](../../.github/codeql-context-remediated.json) | 源码树、源码哈希、查询、位置、严重等级、原始报告及语义数据流 |
-| [Chroma VEX](../../.github/security-vex-remediated.json) | 精确组件版本、已审漏洞 ID、绑定源码、嵌入式客户端及执行路径；镜像还须匹配 Agent 默认入口和当前源码版本标签 |
+| [Python VEX](../../.github/security-vex-remediated.json) | 精确组件版本、已审漏洞 ID、绑定源码、嵌入式客户端及图片处理路径；镜像还须匹配 Agent 默认入口和当前源码版本标签 |
 
 Chroma VEX 的四项结论绑定本项目嵌入式客户端的适用性，保留相关客户端设置、HTTP 路由隔离和无网络读写回归。新增漏洞、版本变化或相关源码／入口变化后，需重新复核适用性再更新指纹。
+
+2026-12-22 对 [Pillow 13.0.0 的 ImageMath 公告](https://github.com/python-pillow/Pillow/security/advisories/GHSA-rr9w-vmjp-9cg9)单独复核。Agent 验证图片格式和尺寸，PDF 由 PDFium 渲染后转为 PNG。`openai_check.py` 只绘制合成测试图。以上路径均没有调用 ImageMath 的整数除法或取模。仅对绑定的版本、代码和入口记录不受影响，保留扫描原始匹配。变更图像运算或依赖后重新审查。
 
 每次 CI 继续实际扫描并保留原始结果。新增高危/严重漏洞、未评估的阻断级别告警、扫描失败、缺失结果或证据不匹配继续阻断。日历规则取消不改变扫描阈值、签名/哈希要求或既有权限隔离。
 
@@ -52,6 +56,6 @@ Python 依赖同时固定 LangGraph `1.2.14` 与 SDK `0.4.6`，处理[上游 v3 
 
 Agent 的日常及独立生产配置显式丢弃所有 Linux capabilities，并禁止通过 SUID/file capabilities 获得新权限；镜像精确移除无业务用途的 mount/umount/nsenter/unshare 及已核别名/副本，保留系统依赖库。根文件系统设为只读，runtime、Chroma 使用原有持久挂载，临时目录与应用文件日志分别使用 128 MiB/64 MiB tmpfs；应用文件日志随容器停止消失，控制台日志仍由 Docker 按既定容量轮转。这些约束缩小提权与写入面，不修复进程内原生库的越界写或 UAF，实际 uvicorn 候选验收结果须与对应镜像核对。旧 Bearer 凭证继续遵守签发时的 `exp` 与 `token_version`；新会话的较短到期配置不会自动撤销全部历史凭证。
 
-Agent 从 Debian Snapshot 取得锁定的 `libacl1`、`zlib1g` 和 `libsqlite3-0` 归档，按此前签名索引记录的 SHA-256 校验。APT 以本地归档模拟并执行三项升级，再安装从 Debian 稳定源码构建的 glibc、libstdc++ 和 util-linux。最终镜像保留包管理记录。原生运行回归覆盖越界写反例、旧解析器输出和实际消费者加载。当前[运行库包锁](../../backend/runtime-security-packages.json)、[供应商适用性](../../.github/security-vendor-remediated.json)和 [CodeQL 上下文复核](../../.github/codeql-context-remediated.json)取消固定日历到期，按相关源码、基座、包版本、补丁、镜像文件或告警数据流变化触发重新复核。签名、SHA256、包变更范围、实际镜像和原始告警校验继续保留；每次 CI 仍真实扫描，新增高危／严重漏洞、未评估的阻断级别告警或不匹配继续阻断。旧临时风险接受文件及其期限仅作为历史证据保留，不再参与当前放行；[Chroma VEX](../../.github/security-vex-remediated.json)也取消固定日历到期，继续绑定精确版本、漏洞 ID、源码与嵌入式执行路径。当前四份复核配置均按变化重新审查；完整清点及保留的业务有效期、历史授权和扫描新鲜度要求见[安全复核与有效期清点](../operations/security-review-policy.md)。监控派生镜像仍固定官方源码/发布物及必要依赖修补。
+[SQLite 包与旧补丁说明](../../backend/security/sqlite-backport/README.md)记录了 v0.3.3 的替换依据。Agent 从 Debian Snapshot 取得锁定的 `libacl1`、`zlib1g` 和 `libsqlite3-0` 归档，按此前签名索引记录的 SHA-256 校验。APT 以本地归档模拟并执行三项升级，再安装从 Debian 稳定源码构建的 glibc、libstdc++ 和 util-linux。最终镜像保留包管理记录。原生运行回归覆盖越界写反例、旧解析器输出和实际消费者加载。当前[运行库包锁](../../backend/runtime-security-packages.json)、[供应商适用性](../../.github/security-vendor-remediated.json)和 [CodeQL 上下文复核](../../.github/codeql-context-remediated.json)取消固定日历到期，按相关源码、基座、包版本、补丁、镜像文件或告警数据流变化触发重新复核。签名、SHA256、包变更范围、实际镜像和原始告警校验继续保留；每次 CI 仍真实扫描，新增高危／严重漏洞、未评估的阻断级别告警或不匹配继续阻断。旧临时风险接受文件及其期限仅作为历史证据保留，不再参与当前放行；[Python VEX](../../.github/security-vex-remediated.json)也取消固定日历到期，继续绑定精确版本、漏洞 ID、源码与嵌入式执行路径。监控派生镜像仍固定官方源码/发布物及必要依赖修补。
 
 本轮用户暂未提供独立异机备份目标，真实异机恢复验收已明确暂缓。首次离线留出原始结果保留为 16/17，另附身份表示评分假设的审计；不将事后解释或同样本复测改写成新的留出成绩。

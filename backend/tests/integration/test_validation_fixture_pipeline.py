@@ -8,7 +8,7 @@ import sys
 def test_validation_provider_obeys_each_day_whitelist_and_real_categories():
     code='''
 import runpy,json
-fixture=runpy.run_path("scripts/validation_server.py",run_name="fixture_test")
+fixture=runpy.run_path("scripts/fixtures/validation_server.py",run_name="fixture_test")
 from app.models.schemas import TripRequest
 from app.agents.trip_planner_agent import get_trip_planner_agent
 from app.services.planning_constraints import finalize_plan
@@ -37,7 +37,7 @@ print("FIXTURE_PIPELINE_PASSED")
 def test_two_city_segments_retain_only_the_actual_overnight_hotel():
     code='''
 import runpy
-runpy.run_path("scripts/validation_server.py",run_name="fixture_test")
+runpy.run_path("scripts/fixtures/validation_server.py",run_name="fixture_test")
 from app.models.schemas import TripRequest
 from app.agents.trip_planner_agent import get_trip_planner_agent
 req=TripRequest(city="北京",start_date="2026-11-01",end_date="2026-11-02",travel_days=2,transportation="公共交通",accommodation="经济型酒店",

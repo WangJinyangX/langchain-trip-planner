@@ -1,7 +1,7 @@
 {
   "schema_version": 2,
   "review_policy": "base_and_package_bound",
-  "reviewed_on": "2026-11-21",
+  "reviewed_on": "2026-12-22",
   "distribution": "Debian 13 amd64",
   "scope": "Three ABI-compatible official Debian library security updates from Debian Snapshot with reviewed signed-index SHA-256 values. No new or removed packages and no libc/toolchain migration in this step. Re-evaluate when stable backports become available.",
   "requires_base_versions": {
@@ -33,15 +33,24 @@
       ]
     },
     "libsqlite3-0": {
-      "version": "3.54.1-2",
-      "sha256": "7789bf0b2338b781de388d83d7c473f9386c9ef638af110b5c1b3d1debb36f00",
+      "version": "3.55.0-1",
+      "sha256": "ffc824ffcf0031d997987da0fcca9991bf0e58b650e96f7f1625bef18d1ebfb0",
       "soname": "libsqlite3.so.0",
       "depends": "libc6 (>= 2.38)",
-      "source": "https://snapshot.debian.org/file/a20ce6080f324fec313559502446a666b67599f4",
+      "source": "https://snapshot.debian.org/file/3497aa47974951a3d9385beb9bd7f4559a13a4f5",
       "advisories": [
         "CVE-2026-119373",
         "CVE-2026-119374",
-        "CVE-2026-119379"
+        "CVE-2026-119379",
+        "CVE-2026-156327",
+        "CVE-2026-156328",
+        "CVE-2026-156329",
+        "CVE-2026-156330",
+        "CVE-2026-156331",
+        "CVE-2026-156332",
+        "CVE-2026-156333",
+        "CVE-2026-156334",
+        "CVE-2026-156335"
       ]
     }
   },
@@ -51,6 +60,15 @@
     "https://security-tracker.debian.org/tracker/CVE-2026-85091",
     "https://security-tracker.debian.org/tracker/CVE-2026-119373",
     "https://security-tracker.debian.org/tracker/CVE-2026-119374",
-    "https://security-tracker.debian.org/tracker/CVE-2026-119379"
+    "https://security-tracker.debian.org/tracker/CVE-2026-119379",
+    "https://security-tracker.debian.org/tracker/CVE-2026-156327",
+    "https://security-tracker.debian.org/tracker/CVE-2026-156328",
+    "https://security-tracker.debian.org/tracker/CVE-2026-156329",
+    "https://security-tracker.debian.org/tracker/CVE-2026-156330",
+    "https://security-tracker.debian.org/tracker/CVE-2026-156331",
+    "https://security-tracker.debian.org/tracker/CVE-2026-156332",
+    "https://security-tracker.debian.org/tracker/CVE-2026-156333",
+    "https://security-tracker.debian.org/tracker/CVE-2026-156334",
+    "https://security-tracker.debian.org/tracker/CVE-2026-156335"
   ]
 }

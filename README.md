@@ -2,11 +2,11 @@
 
 给国内自由行做计划的单机应用。填入出行日期、预算、必去景点和固定预约，AI 帮你排出每天的路线。计划有变时，可以只调整某一天，先查看方案，确认后再更新原行程。
 
-当前正式版本：[**v0.3.2 Release**](https://github.com/WangJinyangX/langchain-trip-planner/releases/tag/v0.3.2) · [容器包](https://github.com/WangJinyangX?tab=packages&repo_name=langchain-trip-planner) · [镜像分发手册](docs/operations/container-distribution.md)。请以 Release 页面和 GHCR 上实际可用的版本为准。
+当前正式版本：以 [最新正式发布](https://github.com/WangJinyangX/langchain-trip-planner/releases/latest) 为准。本页对应 [**v0.3.3 Release**](https://github.com/WangJinyangX/langchain-trip-planner/releases/tag/v0.3.3) · [容器包](https://github.com/WangJinyangX?tab=packages&repo_name=langchain-trip-planner) · [镜像分发手册](docs/operations/container-distribution.md)。安装前请确认该版本的附件与三个 GHCR 镜像均已发布。
 
 [界面预览](#界面预览) · [安装与启动](#选择启动方式) · [首次使用](#4-首次使用) · [架构与目录](#架构与目录) · [验收记录](docs/evidence/README.md)
 
-> **已有部署**　先看 [v0.3.2 升级与回退](docs/operations/container-distribution.md#v032-升级与回退)。镜像配置移到 `deploy/compose/images.yml`，监控文件移到 `deploy/monitoring/`。沿用原项目名、私有配置和数据，跳过首次配置。
+> **已有部署**　先看 [v0.3.3 升级与回退](docs/operations/container-distribution.md#v033-升级与回退)。从 v0.3.2 升级无需因评测标注变化重建日常索引。沿用原项目名、私有配置和数据，跳过首次配置。
 
 ## 界面预览
 
@@ -97,18 +97,34 @@ flowchart LR
 
 Java 管理账号、行程、任务、权限和持久化；Agent 处理规划、时间求解、工具调用与资料检索。外部模型和高德提供的数据仍受权限、额度、时效及覆盖范围约束。
 
-| Compose 服务 | 目录 | 职责 |
-| --- | --- | --- |
-| `frontend` | [frontend/](frontend/) | 页面、行程工作台、导出与浏览器地图 |
-| `backend` | [business-backend/](business-backend/) | Java 业务服务、Flyway 迁移与任务调度 |
-| `agent` | [backend/](backend/) | Python Agent、LangGraph、高德工具和 RAG |
-| `postgres` | [deploy/images/](deploy/images/) | 本地 PostgreSQL 镜像配方与业务数据 |
+| Compose 服务 | 目录 | 源码构建 | 职责 |
+| --- | --- | --- | --- |
+| `frontend` | [frontend/](frontend/) | [Dockerfile](frontend/Dockerfile) | 页面、行程工作台、导出与浏览器地图 |
+| `backend` | [business-backend/](business-backend/) | [Dockerfile](business-backend/Dockerfile) | Java 业务服务、Flyway 迁移与任务调度 |
+| `agent` | [backend/](backend/) | [Dockerfile](backend/Dockerfile) | Python Agent、LangGraph、高德工具和 RAG |
+| `postgres` | [deploy/images/](deploy/images/) | [postgres.Dockerfile](deploy/images/postgres.Dockerfile) | 本地 PostgreSQL 镜像配方与业务数据 |
 
-[接口契约](contracts/README.md)区分公开运营 API 与 Java 调用 Agent 的内部协议。[开发指南](AGENTS.md)介绍各模块的调用关系和测试入口。[编排目录](deploy/compose/)包含镜像覆盖、部署和隔离验证配置。[脚本索引](docs/operations/scripts.md)列出服务脚本和仓库维护工具。
+[接口契约](contracts/README.md)区分公开运营 API 与 Java 调用 Agent 的内部协议。[开发指南](AGENTS.md)介绍各模块的调用关系和测试入口。[脚本索引](docs/operations/scripts.md)列出服务脚本和仓库维护工具。
+
+### 构建与编排索引
+
+从仓库根目录运行 Compose。下表中每个文件对应一个 `-f` 参数，按从左到右的顺序传入。验证配置已在文件内引用所需的基础服务，单独传入即可。
+
+| 用途 | 配置及顺序 |
+| --- | --- |
+| 本地四服务 | [docker-compose.yml](docker-compose.yml) 从源码构建。使用已发布应用时再叠加 [images.yml](deploy/compose/images.yml) |
+| 新建单机环境 | [production.yml](deploy/compose/production.yml) 独立使用，可选 `--profile monitoring`。已有部署保留原编排和挂载 |
+| 公开入口与外部数据库 | 在 production.yml 后追加 [public.yml](deploy/compose/public.yml)。新装使用外部 PostgreSQL 时再追加 [cloud-db.yml](deploy/compose/cloud-db.yml)，见[公开部署手册](docs/operations/public-deployment.md) |
+| 离线迁移与整栈回归 | [migration.yml](deploy/compose/validation/migration.yml) 验证迁移，[validation.yml](deploy/compose/validation/validation.yml) 包含监控与通知验证 |
+| 开发和公开功能测试 | [public-validation.yml](deploy/compose/validation/public-validation.yml) 提供测试依赖，[public-e2e.yml](deploy/compose/validation/public-e2e.yml) 用于浏览器回归，[public-edge-validation.yml](deploy/compose/validation/public-edge-validation.yml) 用于代理和通知验证，其[专用配置](deploy/edge/validation/)与生产边缘入口放在一起 |
+
+[配套镜像目录](deploy/images/)还提供 [Caddy](deploy/images/caddy.Dockerfile)、[Prometheus](deploy/images/prometheus.Dockerfile) 和 [Alertmanager](deploy/images/alertmanager.Dockerfile) 的构建文件。生产模板的告警接收器复用 Agent 构建上下文并指定[接收脚本](backend/scripts/operational_alert_receiver.py)。[独立接收器镜像](deploy/images/alert-receiver.Dockerfile)以仓库根目录为构建上下文，使用[专属排除规则](deploy/images/alert-receiver.Dockerfile.dockerignore)。
+
+[开发与浏览器回归](CONTRIBUTING.md) · [Agent 评测](docs/operations/agent-evaluation.md) · [性能与可靠性](docs/operations/performance-reliability.md)
 
 ## 选择启动方式
 
-以下命令在项目根目录使用 **PowerShell** 执行，面向**全新四服务安装**。已有七服务环境请查看[日常启动方式](docs/operations/single-host.md#现有七服务部署操作)和 [升级步骤](docs/operations/container-distribution.md#v032-升级与回退)。
+以下命令在项目根目录使用 **PowerShell** 执行，面向**全新四服务安装**。已有七服务环境请查看[日常启动方式](docs/operations/single-host.md#现有七服务部署操作)和 [升级步骤](docs/operations/container-distribution.md#v033-升级与回退)。
 
 | 路线 | 使用场景 | 实际构建范围 |
 | --- | --- | --- |
@@ -123,7 +139,7 @@ Java 管理账号、行程、任务、权限和持久化；Agent 处理规划、
 预构建镜像和源码构建都使用以下发布标签。已有检出请先核对版本和本地修改。
 
 ```powershell
-git clone --branch v0.3.2 https://github.com/WangJinyangX/langchain-trip-planner.git
+git clone --branch v0.3.3 https://github.com/WangJinyangX/langchain-trip-planner.git
 cd langchain-trip-planner
 Copy-Item backend/.env.example backend/.env
 python -m pip install -c backend/requirements-lock.txt python-dotenv
@@ -163,7 +179,7 @@ sudo install -d -m 0750 -o 1000 -g 1000 backend/data/chroma backend/data/agent-r
 在项目根新建 `.env`；已有文件只补充所需项，不覆盖其他配置：
 
 ```dotenv
-TRIP_VERSION=v0.3.2
+TRIP_VERSION=v0.3.3
 APP_PORT=8380
 AMAP_WEB_JS_KEY=
 ```
@@ -234,7 +250,7 @@ docker compose @imageCompose stop
 核对发布来源、配置摘要和附件校验值，请查看[同版本镜像清单与源码材料](docs/operations/container-distribution.md#核对镜像与附件)。
 
 - [贡献与按改动选择测试](CONTRIBUTING.md) · [安全政策](SECURITY.md) · [安全复核规则](docs/operations/security-review-policy.md)
-- [时间规划与恢复](docs/operations/final-planning.md) · [事实与费用工作台](docs/operations/trip-operations.md) · [高德 MCP](docs/amap-mcp.md)
+- [时间规划与恢复](docs/operations/final-planning.md) · [事实与费用工作台](docs/operations/trip-operations.md) · [高德 MCP](docs/operations/amap-mcp.md)
 - [账号与邮件](docs/operations/email-accounts.md) · [运营及个人数据](docs/operations/public-operations.md) · [对象存储](docs/operations/object-storage.md)
 - [公开部署模板](docs/operations/public-deployment.md) · [运行治理](docs/operations/optimization-governance.md) · [发布与历史验收索引](docs/evidence/README.md)
 

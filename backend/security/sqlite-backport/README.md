@@ -1,29 +1,43 @@
 # Debian SQLite downstream library
 
-Build `libsqlite3-0 3.54.1-2+trip2` for the Debian 13 amd64 Agent only. The
-[Dockerfile](../../Dockerfile) pins the Debian source, packaging series and
-original binary package from [Debian Snapshot](https://snapshot.debian.org/package/sqlite3/3.54.1-2/).
-The Debian build rules supply the shared library configuration and ABI. The
-compiler and output hash are checked. The original package supplies its SONAME
-link, dependency declarations and notices. The rebuild updates the installed
-library, package checksums, size, maintainer and version.
-
-The patches contain the production changes from the upstream SQLite commits
-[ccfe1df](https://github.com/sqlite/sqlite/commit/ccfe1dfde637fcb4da93ad07dbd213f83606bde0)
-and [3504ed0](https://github.com/sqlite/sqlite/commit/3504ed01978e059f6cdc1610d91e6ce77b59cd2b).
-The build verifies their input and result bytes. It enables FTS5 and packages
-only the library. The command-line shell and recovery command remain absent.
+The Debian 13 amd64 Agent installs `libsqlite3-0 3.55.0-1+trip1`. The
+[package lock](../../runtime-security-packages.json) selects the official
+[Debian Snapshot](https://snapshot.debian.org/package/sqlite3/3.55.0-1/).
+The [Dockerfile](../../Dockerfile) builds only the shared library from
+the same source and packaging series with two FTS5 patches. It preserves
+the Debian SONAME, dependency declarations and copyright notices. The
+package version, maintainer, checksums and installed size reflect the rebuild.
 SQLite is public domain. Debian packaging retains its original terms.
 
-The `+trip2` revision also applies the FTS5 production changes from
+## Reviewed inputs
+
+The 2026-12-22 08:14 UTC Debian sid InRelease verified with the Debian
+archive keyring. Its amd64 Packages.xz SHA-256 was
+`63d064de51f278636ffe7df2ca386a9980234ff15da878e548c26363fb3b4253`.
+The signed index and Snapshot agree on the 1,041,360-byte binary package
+and its locked digest. The original ELF has SHA-256
+`83dc2d9ee954b96caa94f2c4d7acb4d2bb8313015d92c6f7e879b7d69b676ea5`.
+The Debian source descriptor covers the source and packaging archives.
+The [Debian tracker](https://security-tracker.debian.org/tracker/source-package/sqlite3)
+records the nine CVE-2026-156327 through CVE-2026-156335 fixes in 3.55.0-1.
+The [previous recovery patch](https://github.com/sqlite/sqlite/compare/ccfe1dfde637fcb4da93ad07dbd213f83606bde0...version-3.55.0)
+is already upstream. The release and Debian source have identical
+`ext/recover/sqlite3recover.c`. The shell and recovery command remain absent.
+
+## Retained fixes and checks
+
+The Debian release still lacks the production changes for CVE-2026-152923
+and CVE-2026-154739 through CVE-2026-154742. Apply the five Debian patches
+first, then the production C and header changes from
+[3504ed0](https://github.com/sqlite/sqlite/commit/3504ed01978e059f6cdc1610d91e6ce77b59cd2b),
 [028c36f](https://github.com/sqlite/sqlite/commit/028c36f0c9d947aae67fe00aa37b7464c6596d7a),
 [2e21a28](https://github.com/sqlite/sqlite/commit/2e21a28e8d6f579abceae3e995797a866e83356e)
 and [2f98790](https://github.com/sqlite/sqlite/commit/2f98790dd224128726c92a5771334d50fbab5f3a).
-One context line in `fts5_config.c` uses the 3.54.1 spelling `*pbBadkey`.
-All production additions and removals are identical to upstream.
+All twelve production hunks match upstream. The 3.54.1 spelling adjustment
+in the context of `fts5_config.c` is no longer needed. Verify zero fuzz,
+the six patched files, stripped ELF, installed package identity, Python
+FTS5 consumer, existing Chroma indexes and all-severity image scan before
+accepting a candidate. Retire this revision when an independently verified
+replacement includes the fixes.
 
-The original signed-index package lock still applies before the local rebuild
-is installed alongside the other native backports. Verify the final package
-revision, actual ELF bytes, Python FTS5 consumer and full scanner output before
-accepting a candidate. Remove the downstream revision only when the replacement
-is reviewed against the same requirements.
+Earlier reviews describe the [3.54.1 build and patch set](https://github.com/WangJinyangX/langchain-trip-planner/tree/v0.3.2/backend/security/sqlite-backport).

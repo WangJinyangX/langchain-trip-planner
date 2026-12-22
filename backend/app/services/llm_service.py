@@ -73,9 +73,3 @@ def get_llm(timeout: int | None = None) -> ChatOpenAI:
         )
 
     return _llm_instance
-
-
-def reset_llm():
-    """重置LLM实例(用于测试或重新配置)"""
-    global _llm_instance
-    _llm_instance = None
