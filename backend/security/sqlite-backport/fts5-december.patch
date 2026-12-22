@@ -102,7 +102,7 @@
 +++ b/ext/fts5/fts5_config.c
 @@ -949,7 +949,14 @@ int sqlite3Fts5ConfigSetValue(
      if( pgsz<32 || pgsz>FTS5_MAX_PAGE_SIZE ){
-       *pbBadkey = 1;
+       bBadkey = 1;
      }else{
 -      pConfig->pgsz = pgsz;
 +      /* In practice, a leaf page may be larger than the configured maximum

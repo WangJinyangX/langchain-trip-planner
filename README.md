@@ -2,11 +2,11 @@
 
 给国内自由行做计划的单机应用。填入出行日期、预算、必去景点和固定预约，AI 帮你排出每天的路线。计划有变时，可以只调整某一天，先查看方案，确认后再更新原行程。
 
-当前正式版本：[**v0.3.2 Release**](https://github.com/WangJinyangX/langchain-trip-planner/releases/tag/v0.3.2) · [容器包](https://github.com/WangJinyangX?tab=packages&repo_name=langchain-trip-planner) · [镜像分发手册](docs/operations/container-distribution.md)。请以 Release 页面和 GHCR 上实际可用的版本为准。
+当前正式版本：以 [最新正式发布](https://github.com/WangJinyangX/langchain-trip-planner/releases/latest) 为准。本页对应 [**v0.3.3 Release**](https://github.com/WangJinyangX/langchain-trip-planner/releases/tag/v0.3.3) · [容器包](https://github.com/WangJinyangX?tab=packages&repo_name=langchain-trip-planner) · [镜像分发手册](docs/operations/container-distribution.md)。安装前请确认该版本的附件与三个 GHCR 镜像均已发布。
 
 [界面预览](#界面预览) · [安装与启动](#选择启动方式) · [首次使用](#4-首次使用) · [架构与目录](#架构与目录) · [验收记录](docs/evidence/README.md)
 
-> **已有部署**　先看 [v0.3.2 升级与回退](docs/operations/container-distribution.md#v032-升级与回退)。镜像配置移到 `deploy/compose/images.yml`，监控文件移到 `deploy/monitoring/`。沿用原项目名、私有配置和数据，跳过首次配置。
+> **已有部署**　先看 [v0.3.3 升级与回退](docs/operations/container-distribution.md#v033-升级与回退)。从 v0.3.2 升级无需因评测标注变化重建日常索引。沿用原项目名、私有配置和数据，跳过首次配置。
 
 ## 界面预览
 
@@ -124,7 +124,7 @@ Java 管理账号、行程、任务、权限和持久化；Agent 处理规划、
 
 ## 选择启动方式
 
-以下命令在项目根目录使用 **PowerShell** 执行，面向**全新四服务安装**。已有七服务环境请查看[日常启动方式](docs/operations/single-host.md#现有七服务部署操作)和 [升级步骤](docs/operations/container-distribution.md#v032-升级与回退)。
+以下命令在项目根目录使用 **PowerShell** 执行，面向**全新四服务安装**。已有七服务环境请查看[日常启动方式](docs/operations/single-host.md#现有七服务部署操作)和 [升级步骤](docs/operations/container-distribution.md#v033-升级与回退)。
 
 | 路线 | 使用场景 | 实际构建范围 |
 | --- | --- | --- |
@@ -139,7 +139,7 @@ Java 管理账号、行程、任务、权限和持久化；Agent 处理规划、
 预构建镜像和源码构建都使用以下发布标签。已有检出请先核对版本和本地修改。
 
 ```powershell
-git clone --branch v0.3.2 https://github.com/WangJinyangX/langchain-trip-planner.git
+git clone --branch v0.3.3 https://github.com/WangJinyangX/langchain-trip-planner.git
 cd langchain-trip-planner
 Copy-Item backend/.env.example backend/.env
 python -m pip install -c backend/requirements-lock.txt python-dotenv
@@ -179,7 +179,7 @@ sudo install -d -m 0750 -o 1000 -g 1000 backend/data/chroma backend/data/agent-r
 在项目根新建 `.env`；已有文件只补充所需项，不覆盖其他配置：
 
 ```dotenv
-TRIP_VERSION=v0.3.2
+TRIP_VERSION=v0.3.3
 APP_PORT=8380
 AMAP_WEB_JS_KEY=
 ```

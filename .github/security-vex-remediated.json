@@ -2,9 +2,9 @@
   "schema_version": 2,
   "review_policy": "source_and_execution_path_bound",
   "assessment_date": "2026-11-12",
-  "product": "langchain-trip-planner internal Agent embedded derived index",
+  "product": "langchain-trip-planner internal Agent embedded index and document extraction",
   "assessment_kind": "contextual_not_affected_not_upstream_fixed",
-  "application": "ACTIVE explicitly selected embedded-only Chroma assessment. Four original upstream-not-fixed execution-path records remain unchanged; e817 typed-budget source propagation has been re-reviewed. No Chroma HTTP server, tenant API, remote embedding loader or SimpleRBAC path is enabled. New actual image validation remains separate.",
+  "application": "The Agent uses Chroma as an embedded client only. Document extraction verifies supported image formats and converts PDFium output to PNG. The findings remain upstream. Require a new assessment on source, package, image entry point or execution-path changes.",
   "source_bindings": {
     "backend/install_requirements.py": "d9c8722278082f52dfb0e76bb216b0cf6af56884ffcbbc5f6ba451c0b81865df",
     "backend/requirements-no-orjson.txt": "dea4f2423601891291ff93c93e682910bb98b9b189f50af063a89080d493a600",
@@ -70,9 +70,9 @@
     "backend/app/services/time_planner.py": "649ca3fdeb52476baf6b050449fce9a1c4c60405038fdad6fd30c1369552e6f9",
     "backend/app/services/travel_facts.py": "3737af75556438efd900dac9d859f794adb58fd0b66ccea1a6f6e76ca5678b4f",
     "backend/app/services/__init__.py": "94339787272cfe40a2821c9839506698136d95861fc221d9213ff73e96963e3b",
-    "backend/Dockerfile": "9783b28bf04645d188cadc99708f2901cae1a9d2f8fd242dfcc4dcea1b2db82e",
+    "backend/Dockerfile": "c04352f3bcb6d48ac6cf4db65fe7e221e016abc7102484ccf27b435db2e84b00",
     "backend/scripts/restrict_runtime_tools.py": "81a7c044062c51dafe3bf5862df253d395f54a39692c8d43387e91f340290858",
-    "backend/runtime-security-packages.json": "ab5c05631208592ba2d1d61666429c17bad35417abec32c4e2705bcd607cba4d",
+    "backend/runtime-security-packages.json": "4208d20a130e8783eb4152fb9d63e111613830fab9f63177b12b2bd5a347dfb4",
     "backend/requirements-lock.txt": "b494d4c4e552e8817ea687d677fd50df241796a60815f9933b5c6acc5fe4e97b",
     "docker-compose.yml": "979157a6784fb011c1637fded2a1f80df64e9404e854874397d8afda9f490722",
     "deploy/compose/production.yml": "b9ac9e2e23c3ba9c4bc39c136528c7f136350f4337324dc6908334c543af23eb",
@@ -213,9 +213,9 @@
     "docs/evidence/security-v0.2.3/agent-source-review.json": "ea3853a4f3865deeca734b6fdf7e14a8b9b0027c773c02a0c7a30eee02413afa",
     "backend/security/cpython-backports/CVE-2026-147483.patch": "96938a47f6222dcfcd9e0777fd78e64e9299209557c219d83693c4eeaba29247",
     "docs/evidence/security-20261220/runtime-review.md": "c0062c7223a8226cfb6737a79b0b0880591711539740a07286f0db5e8ced0820",
-    "backend/security/sqlite-backport/fts5-december.patch": "dcba6dd07d505d39cbbabe106b66cfc7633799dcd9dcc65e1ece5af741561fab",
-    "backend/security/sqlite-backport/README.md": "c19a3b620e84623d6784eb540aef1fadedc806f66bd2793fae65ab0a862ff106",
-    "backend/tests/runtime/test_runtime_security_abi.py": "c5897c055bedf5c751eb9172fd6ff26531948a3ed3c831d83249d482b9482ff4",
+    "backend/security/sqlite-backport/fts5-december.patch": "7628c0dc1a1d23d327ee2ad18ad75dc5a3a7782d20866b941ba5f7961b084692",
+    "backend/security/sqlite-backport/README.md": "a3a1c656f8e1bc604b454e488cbb48215c5537e57676a4ac2eeb1d374fef236c",
+    "backend/tests/runtime/test_runtime_security_abi.py": "ba8c2d379a7bb92fd4059547e2fac4a91efa7a7c5e9f7f5e16ba05cd2b454b8a",
     "backend/app/agents/day_completion.py": "f961f457c44a475459da03deb056fe65a7b72bcb4a7ad67b8daf1dc41e59c693",
     "backend/app/agents/day_generation.py": "06b81d69cf3809146f0b1c9c0ec3801b301c0b95000a30263a4303daed742b1d",
     "backend/app/agents/graph.py": "4e942d7f42cb6de47a0e2d81d2dd99e13d0cf131a3c94ae9a85632172a99a429",
@@ -228,12 +228,18 @@
     "backend/app/services/retrieval/__init__.py": "6f55aaf6d4b64ebdef312bf157a40d187cd351c2e254a25c8cbf486ef41e6553",
     "backend/app/services/retrieval/embeddings.py": "6724bb6627488baee6f6090f667c558362cf39210d117674b6c1e1d9cd3ea321",
     "backend/app/services/retrieval/hybrid_search.py": "c2f041cd6f3f415db4457c3319997050d8695a99ebb55befcf3ff99af8f5994f",
-    "backend/app/services/retrieval/indexing.py": "5bfabe111fd23f8470ab49f2c2741dbb5211ec26a332b782f0c6fa40a7ff1cd9"
+    "backend/app/services/retrieval/indexing.py": "5bfabe111fd23f8470ab49f2c2741dbb5211ec26a332b782f0c6fa40a7ff1cd9",
+    "backend/tests/api/test_agent_extraction.py": "0cbcba20e0d4688cc76c263119c4c296376f7fe8c504be813c1578046238afa9",
+    "backend/scripts/openai_check.py": "7f476fe1205bdaa144e79de1f220ebd8a3c6bc4eddc45bd41bed1eb25dac3e0c",
+    "backend/scripts/java_live_acceptance.py": "8374d4a17773d69b2d7a8dadac3b533f4bff0499c382cab50618e067916d2ae2"
   },
   "assumptions_tests": [
-    "backend/tests/test_chroma_boundary.py::test_embedded_client_overrides_remote_api_and_authorization_environment",
-    "backend/tests/test_chroma_boundary.py::test_embedded_roundtrip_uses_supplied_embeddings_without_network",
-    "backend/tests/test_chroma_boundary.py::test_agent_does_not_expose_chroma_server_collection_routes"
+    "backend/tests/retrieval/test_chroma_boundary.py::test_embedded_client_overrides_remote_api_and_authorization_environment",
+    "backend/tests/retrieval/test_chroma_boundary.py::test_embedded_roundtrip_uses_supplied_embeddings_without_network",
+    "backend/tests/retrieval/test_chroma_boundary.py::test_agent_does_not_expose_chroma_server_collection_routes",
+    "backend/tests/api/test_agent_extraction.py::test_real_image_decoder_then_one_vision_call",
+    "backend/tests/api/test_agent_extraction.py::test_real_pdf_pages_render_before_vision_calls",
+    "backend/tests/runtime/test_runtime_security_abi.py::test_native_image_and_planning_consumers_still_load_without_provider_calls"
   ],
   "assessments": [
     {
@@ -302,6 +308,23 @@
       "impact_statement": "Only an embedded RustBindingsAPI persistent index is constructed, with operator-supplied bounded embeddings and no Chroma HTTP server, tenant API, SimpleRBAC provider or attacker-controlled embedding configuration. Explicit client settings override remote/server environment selection. Java performs authorization before internal index work. This assessment does not fix the upstream library and ceases to apply if the entrypoint, client settings or source bindings change.",
       "references": [
         "https://github.com/advisories/GHSA-2wm9-hf6c-p5cr"
+      ]
+    },
+    {
+      "ecosystem": "PyPI",
+      "package": "pillow",
+      "version": "13.0.0",
+      "ids": [
+        "CVE-2026-137940",
+        "GHSA-rr9w-vmjp-9cg9"
+      ],
+      "status": "not_affected",
+      "justification": "vulnerable_code_not_in_execute_path",
+      "reviewed_on": "2026-12-22",
+      "affected_upstream_capability": "Pillow ImageMath integer division and modulo.",
+      "impact_statement": "No ImageMath or native imaging math operations are invoked. The Agent checks format and pixel limits and verifies JPEG, PNG, GIF or WebP images. PDFium renders pages and Pillow encodes PNG. The two diagnostic scripts draw synthetic images only. Reassess before adding image arithmetic, changing the bound source or advancing Pillow. This is not a library fix.",
+      "references": [
+        "https://github.com/python-pillow/Pillow/security/advisories/GHSA-rr9w-vmjp-9cg9"
       ]
     }
   ],
@@ -600,5 +623,6 @@
   "native_input_review_20261218": "The Dockerfile changes only the native library and unused Perl payload. The embedded Chroma client, API surface, Python dependencies and application execution paths are unchanged.",
   "native_input_review_20261220": "docs/evidence/security-20261220/runtime-review.md",
   "v032_agent_module_review": "Reviewed the split against ad275c4. The same embedded client settings, collection names, index-generation checks, scoped history filters and API visibility checks remain. No server, plugin loader, database path input, new native interface or package change. Source-bound runtime conditions include the extracted modules. The installer still checks the exact base before downloads; the workflow runs the same isolated image checks from the relocated test paths. Actual image checks remain required.",
-  "v033_retrieval_review": "Compared to 13f7489, static evaluation now verifies the actual Markdown sections and queries only matching city/Markdown chunks. No evaluation-triggered snapshot or history rebuild. The embedded-only client, generation lock, visibility checks, adapter, DNS settings, native packages and runtime entry point remain in force. The unused text splitter dependency and legacy photo proxy were removed. The same process lock now lives in rag_runtime. No rule, affected version, native file or finding classification changed. Verify the new images separately."
+  "v033_retrieval_review": "Compared to 13f7489, static evaluation now verifies the actual Markdown sections and queries only matching city/Markdown chunks. No evaluation-triggered snapshot or history rebuild. The embedded-only client, generation lock, visibility checks, adapter, DNS settings, native packages and runtime entry point remain in force. The unused text splitter dependency and legacy photo proxy were removed. The same process lock now lives in rag_runtime. No rule, affected version, native file or finding classification changed. Verify the new images separately.",
+  "v033_sqlite_review": "backend/security/sqlite-backport/README.md"
 }
