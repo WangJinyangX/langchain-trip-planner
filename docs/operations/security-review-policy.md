@@ -21,7 +21,7 @@
 
 Chroma VEX 的四项结论绑定本项目嵌入式客户端的适用性，保留相关客户端设置、HTTP 路由隔离和无网络读写回归。新增漏洞、版本变化或相关源码／入口变化后，需重新复核适用性再更新指纹。
 
-2026-12-22 对 [Pillow 13.0.0 的 ImageMath 公告](https://github.com/python-pillow/Pillow/security/advisories/GHSA-rr9w-vmjp-9cg9)单独复核。Agent 验证图片格式和尺寸，PDF 由 PDFium 渲染后转为 PNG。两个诊断脚本只绘制测试图。以上路径均没有调用 ImageMath 的整数除法或取模。仅对绑定的版本、代码和入口记录不受影响，保留扫描原始匹配。变更图像运算或依赖后重新审查。
+2026-12-22 对 [Pillow 13.0.0 的 ImageMath 公告](https://github.com/python-pillow/Pillow/security/advisories/GHSA-rr9w-vmjp-9cg9)单独复核。Agent 验证图片格式和尺寸，PDF 由 PDFium 渲染后转为 PNG。`openai_check.py` 只绘制合成测试图。以上路径均没有调用 ImageMath 的整数除法或取模。仅对绑定的版本、代码和入口记录不受影响，保留扫描原始匹配。变更图像运算或依赖后重新审查。
 
 每次 CI 继续实际扫描并保留原始结果。新增高危/严重漏洞、未评估的阻断级别告警、扫描失败、缺失结果或证据不匹配继续阻断。日历规则取消不改变扫描阈值、签名/哈希要求或既有权限隔离。
 
