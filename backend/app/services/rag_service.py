@@ -1,7 +1,7 @@
 """RAG 知识库服务: 城市旅游知识文档 + 历史行程 的向量化存储与检索
 
 数据源:
-1. backend/data/knowledge/*.md — 预设城市旅游知识库 (启动时自动索引, 可手动重建)
+1. backend/data/knowledge/*.md — 预设城市旅游知识库 (通过管理员重建入口索引)
 2. 历史行程记录 (TripRecord)   — 每次生成行程后增量入库
 
 嵌入模型: OpenAI 兼容接口 (默认复用 LLM 的 base_url/api_key，可通过 EMBEDDING_BASE_URL 和 EMBEDDING_API_KEY 覆盖)
@@ -20,13 +20,11 @@ import os
 import re
 from pathlib import Path
 from typing import List, Optional
-from langchain_core.documents import Document
-from langchain_text_splitters import RecursiveCharacterTextSplitter
 from ..config import get_settings
 from ..core.rag_metrics import observe_rag_operation
 from ..models.schemas import TripRequest
 from .rag_runtime import EVENTS
-from .knowledge_chunks import sections, complete_excerpt, entity_excerpt
+from .knowledge_chunks import load_knowledge_documents, complete_excerpt, entity_excerpt
 from .chroma_boundary import embedded_settings
 from .agent_paths import DATA_DIR
 from .retrieval.embeddings import _OpenAICompatEmbeddings
@@ -37,14 +35,6 @@ from .retrieval.indexing import (
 
 logger = logging.getLogger(__name__)
 
-
-# 知识库文件名(英文) → 城市中文名 (与前端请求的城市保持一致, 用于检索过滤)
-_CITY_NAME_MAP = {
-    "shenzhen": "深圳",
-    "beijing": "北京",
-    "shanghai": "上海",
-    "guangzhou": "广州",
-}
 
 KNOWLEDGE_DIR = Path(__file__).resolve().parents[2] / "data" / "knowledge"
 CHROMA_DIR = Path(get_settings().chroma_dir).resolve() if get_settings().chroma_dir else DATA_DIR / "chroma"
@@ -60,11 +50,6 @@ class RagService(IndexWriter, HybridSearch):
         self._history_store = None
         self._collection_names = {}
         self._degraded = False
-        self._text_splitter = RecursiveCharacterTextSplitter(
-            chunk_size=300,
-            chunk_overlap=50,
-            separators=["\n## ", "\n### ", "\n- ", "\n", "。", "；", " "],
-        )
         self._init()
 
     def _init(self) -> None:
@@ -214,53 +199,9 @@ class RagService(IndexWriter, HybridSearch):
 
     # ============ 知识文档索引 ============
 
-    def _load_knowledge_documents(self) -> List[Document]:
-        """读取 data/knowledge/*.md 并按段落切块"""
-        documents: List[Document] = []
-        for md_path in sorted(KNOWLEDGE_DIR.glob("*.md")):
-            city = _CITY_NAME_MAP.get(md_path.stem, md_path.stem)
-            content = md_path.read_text(encoding="utf-8")
-            for index, section in enumerate(sections(content)):
-                chunk = section["text"]
-                documents.append(
-                    Document(
-                        page_content=chunk,
-                        metadata={
-                            "city": city,
-                            "source": md_path.name,
-                            "chunk_id": f"{md_path.name}:{index}",
-                            "source_type": "markdown",
-                            "data_classification": "demonstration" if any(marker in content for marker in ("演示数据", "示例数据", "合成数据", "离线样例")) else "live_or_curated",
-                            "entity_name": section["entity_name"],
-                            "heading_path": section["heading_path"],
-                        },
-                    )
-                )
-        return documents
-
-    def ensure_knowledge_index(self) -> bool:
-        """确保知识索引存在 (空库时自动构建, 幂等)
-
-        用集合 count 判断是否已有数据(不走嵌入API, 避免网络抖动误判),
-        非空则跳过; 空库才触发构建(构建失败自动重试)。
-        """
-        if not self.enabled:
-            return False
-        self._refresh_store("_knowledge_store", _KNOWLEDGE_COLLECTION)
-        try:
-            if self._knowledge_store._collection.count() > 0:
-                return True  # 已有数据, 无需重建
-        except Exception:
-            pass
-        return self.build_knowledge_index()["success"]
-
-    def build_knowledge_index(self, retries: int = 2) -> dict:
-        from ..agent_api.rebuild import rebuild
-        try:
-            return rebuild(self)
-        except Exception:
-            logger.exception("Index rebuild failed; active generation retained")
-            return {"success": False, "message": "索引重建失败，原索引保留，请查看服务日志", "chunks": 0}
+    @staticmethod
+    def _load_knowledge_documents():
+        return load_knowledge_documents(KNOWLEDGE_DIR)
 
     @staticmethod
     def _source_tier_for_document(metadata: dict) -> str:
@@ -393,14 +334,6 @@ class RagService(IndexWriter, HybridSearch):
         except Exception as e:
             logger.warning(f"⚠️  知识库景点提取失败: {e}")
             return []
-
-    def get_attraction_rag_text(self, name: str, city: str, max_chars: int = 320) -> str:
-        """检索知识库中某景点的详细信息 (门票/开放时间/交通/打卡/避坑)
-
-        供行程生成后回填到景点描述, 让知识库内容真正落到前端每个景点上。
-        只取最相关的一段, 避免把其他景点的内容拼进来。
-        """
-        return self.get_attraction_rag_texts([name], city, max_chars).get(name, "")
 
     @serialized
     def get_attraction_rag_texts(

@@ -347,17 +347,6 @@ public class AmapGateway {
     return result;
   }
 
-  public Image image(String name, String poiId, String city) {
-    try {
-      ObjectNode poi = poiId != null && !poiId.isBlank() ? detail(poiId)
-          : search(name, city == null ? "" : city, city != null && !city.isBlank()).isEmpty() ? null
-              : (ObjectNode) search(name, city, true).get(0);
-      return imageFromPoi(name, poi);
-    } catch (Exception ignored) {
-      return placeholder(name);
-    }
-  }
-
   /** Download only image URLs returned by the authenticated Agent/MCP detail capability. */
   public Image imageFromPoi(String name, JsonNode poi) {
     if (poi == null || poi.isMissingNode() || poi.isNull()) return placeholder(name);

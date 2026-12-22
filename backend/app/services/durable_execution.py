@@ -112,7 +112,7 @@ def compatibility():
     from pathlib import Path
     from ..config import get_settings
     from ..agents.candidates import GENERATION_POLICY_VERSION
-    from .time_planner import RULE_VERSION
+    from .scheduling.constraints import RULE_VERSION
     cfg=get_settings()
     prompt_hash=hashlib.sha256((Path(__file__).parents[1]/"agents"/"prompts.py").read_bytes()).hexdigest()
     return {"protocol":2, "rules":RULE_VERSION, "generation":GENERATION_POLICY_VERSION, "model":cfg.llm_model,"temperature":None if cfg.llm_model.startswith("gpt-6") else cfg.llm_temperature,

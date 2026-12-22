@@ -97,14 +97,30 @@ flowchart LR
 
 Java 管理账号、行程、任务、权限和持久化；Agent 处理规划、时间求解、工具调用与资料检索。外部模型和高德提供的数据仍受权限、额度、时效及覆盖范围约束。
 
-| Compose 服务 | 目录 | 职责 |
-| --- | --- | --- |
-| `frontend` | [frontend/](frontend/) | 页面、行程工作台、导出与浏览器地图 |
-| `backend` | [business-backend/](business-backend/) | Java 业务服务、Flyway 迁移与任务调度 |
-| `agent` | [backend/](backend/) | Python Agent、LangGraph、高德工具和 RAG |
-| `postgres` | [deploy/images/](deploy/images/) | 本地 PostgreSQL 镜像配方与业务数据 |
+| Compose 服务 | 目录 | 源码构建 | 职责 |
+| --- | --- | --- | --- |
+| `frontend` | [frontend/](frontend/) | [Dockerfile](frontend/Dockerfile) | 页面、行程工作台、导出与浏览器地图 |
+| `backend` | [business-backend/](business-backend/) | [Dockerfile](business-backend/Dockerfile) | Java 业务服务、Flyway 迁移与任务调度 |
+| `agent` | [backend/](backend/) | [Dockerfile](backend/Dockerfile) | Python Agent、LangGraph、高德工具和 RAG |
+| `postgres` | [deploy/images/](deploy/images/) | [postgres.Dockerfile](deploy/images/postgres.Dockerfile) | 本地 PostgreSQL 镜像配方与业务数据 |
 
-[接口契约](contracts/README.md)区分公开运营 API 与 Java 调用 Agent 的内部协议。[开发指南](AGENTS.md)介绍各模块的调用关系和测试入口。[编排目录](deploy/compose/)包含镜像覆盖、部署和隔离验证配置。[脚本索引](docs/operations/scripts.md)列出服务脚本和仓库维护工具。
+[接口契约](contracts/README.md)区分公开运营 API 与 Java 调用 Agent 的内部协议。[开发指南](AGENTS.md)介绍各模块的调用关系和测试入口。[脚本索引](docs/operations/scripts.md)列出服务脚本和仓库维护工具。
+
+### 构建与编排索引
+
+从仓库根目录运行 Compose。下表中每个文件对应一个 `-f` 参数，按从左到右的顺序传入。验证配置已在文件内引用所需的基础服务，单独传入即可。
+
+| 用途 | 配置及顺序 |
+| --- | --- |
+| 本地四服务 | [docker-compose.yml](docker-compose.yml) 从源码构建。使用已发布应用时再叠加 [images.yml](deploy/compose/images.yml) |
+| 新建单机环境 | [production.yml](deploy/compose/production.yml) 独立使用，可选 `--profile monitoring`。已有部署保留原编排和挂载 |
+| 公开入口与外部数据库 | 在 production.yml 后追加 [public.yml](deploy/compose/public.yml)。新装使用外部 PostgreSQL 时再追加 [cloud-db.yml](deploy/compose/cloud-db.yml)，见[公开部署手册](docs/operations/public-deployment.md) |
+| 离线迁移与整栈回归 | [migration.yml](deploy/compose/validation/migration.yml) 验证迁移，[validation.yml](deploy/compose/validation/validation.yml) 包含监控与通知验证 |
+| 开发和公开功能测试 | [public-validation.yml](deploy/compose/validation/public-validation.yml) 提供测试依赖，[public-e2e.yml](deploy/compose/validation/public-e2e.yml) 用于浏览器回归，[public-edge-validation.yml](deploy/compose/validation/public-edge-validation.yml) 用于代理和通知验证 |
+
+[配套镜像目录](deploy/images/)还提供 [Caddy](deploy/images/caddy.Dockerfile)、[Prometheus](deploy/images/prometheus.Dockerfile) 和 [Alertmanager](deploy/images/alertmanager.Dockerfile) 的构建文件。生产模板的告警接收器复用 Agent 构建上下文并指定[接收脚本](backend/scripts/operational_alert_receiver.py)。[独立接收器镜像](deploy/images/alert-receiver.Dockerfile)以仓库根目录为构建上下文，使用[专属排除规则](deploy/images/alert-receiver.Dockerfile.dockerignore)。
+
+[开发与浏览器回归](CONTRIBUTING.md) · [Agent 评测](docs/operations/agent-evaluation.md) · [性能与可靠性](docs/operations/performance-reliability.md)
 
 ## 选择启动方式
 

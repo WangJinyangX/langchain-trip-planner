@@ -49,7 +49,6 @@ langchain-chroma==1.1.0
 langchain-core==1.6.1
 langchain-openai==1.6.0
 langchain-protocol==0.0.19
-langchain-text-splitters==1.1.2
 langgraph==1.2.14
 langgraph-checkpoint==4.2.0
 langgraph-prebuilt==1.1.0

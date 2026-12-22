@@ -14,6 +14,7 @@ import httpx
 from ..models.schemas import Attraction, DayPlan, TripPlan, TripRequest
 from .amap_mcp_client import AmapMCPError
 from .execution import remaining
+from .scheduling.constraints import _minutes, day_time_bounds, fact_current
 
 
 DEFAULT_MEAL_WINDOWS = {"breakfast": ("08:00", "10:00", 30), "lunch": ("11:30", "14:00", 60),
@@ -25,7 +26,6 @@ MAX_ROUTE_MINUTES_PER_DAY = 120
 
 def expected_meal_types(request: TripRequest, day_index: int, day_date: str) -> set[str]:
     """Default meals follow the effective day; explicit windows remain user requirements."""
-    from .time_planner import day_time_bounds, _minutes
     low, high = day_time_bounds(request, day_index, day_date)[:2]
     return {kind for kind, (start, end, _) in DEFAULT_MEAL_WINDOWS.items()
             if max(low, _minutes(start)) < min(high, _minutes(end))} | {
@@ -162,7 +162,6 @@ def evaluate_plan(plan: TripPlan, expected_days: int, request: TripRequest | Non
             meal_types = {meal.type for meal in day.meals}
             missing_meals = REQUIRED_MEALS - meal_types or any(not meal.poi_id for meal in day.meals)
         else:
-            from .time_planner import fact_current
             arranged = {meal.type for meal in day.meals if meal.poi_id} | {
                 fact["type"] for fact in request.planning_input.meal_resolutions
                 if fact.get("day_index") == day.day_index and fact_current(fact, "verification")}

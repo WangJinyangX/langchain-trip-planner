@@ -1,7 +1,17 @@
 """Preserve section ownership and complete paragraph/table boundaries."""
 import re
 from types import SimpleNamespace
+from langchain_core.documents import Document
 from .attraction_names import resolve_name
+
+
+# 知识库文件名(英文) → 城市中文名 (与前端请求的城市保持一致, 用于检索过滤)
+_CITY_NAME_MAP = {
+    "shenzhen": "深圳",
+    "beijing": "北京",
+    "shanghai": "上海",
+    "guangzhou": "广州",
+}
 
 
 def sections(text):
@@ -23,6 +33,30 @@ def sections(text):
     if lines:
         yield emit()
 
+
+def load_knowledge_documents(directory) -> list[Document]:
+    """读取 data/knowledge/*.md 并按段落切块"""
+    documents: list[Document] = []
+    for md_path in sorted(directory.glob("*.md")):
+        city = _CITY_NAME_MAP.get(md_path.stem, md_path.stem)
+        content = md_path.read_text(encoding="utf-8")
+        for index, section in enumerate(sections(content)):
+            chunk = section["text"]
+            documents.append(
+                Document(
+                    page_content=chunk,
+                    metadata={
+                        "city": city,
+                        "source": md_path.name,
+                        "chunk_id": f"{md_path.name}:{index}",
+                        "source_type": "markdown",
+                        "data_classification": "demonstration" if any(marker in content for marker in ("演示数据", "示例数据", "合成数据", "离线样例")) else "live_or_curated",
+                        "entity_name": section["entity_name"],
+                        "heading_path": section["heading_path"],
+                    },
+                )
+            )
+    return documents
 
 def complete_excerpt(text, limit):
     """Never return half a sentence or a partial table. Oversized blocks are omitted."""

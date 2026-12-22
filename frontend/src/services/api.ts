@@ -100,19 +100,6 @@ export async function retryTask(id: string, key: string): Promise<any> {
   return (await apiClient.post(`/api/trip/tasks/${id}/retry`, {}, { headers: { 'Idempotency-Key': key } })).data
 }
 
-/**
- * 生成旅行计划
- */
-export async function generateTripPlan(formData: TripFormData): Promise<TripPlanResponse> {
-  try {
-    const response = await apiClient.post<TripPlanResponse>('/api/trip/plan', formData)
-    return response.data
-  } catch (error: any) {
-    console.error('生成旅行计划失败:', error)
-    throw new Error(error.response?.data?.detail || error.message || '生成旅行计划失败')
-  }
-}
-
 export interface TripPlanProgress {
   stage: string
   percent: number
@@ -204,19 +191,6 @@ export async function generateTripPlanStream(
     if (done) break
   }
   throw new Error(tripConnectionMessage)
-}
-
-/**
- * 健康检查
- */
-export async function healthCheck(): Promise<any> {
-  try {
-    const response = await apiClient.get('/health')
-    return response.data
-  } catch (error: any) {
-    console.error('健康检查失败:', error)
-    throw new Error(error.message || '健康检查失败')
-  }
 }
 
 /**
@@ -447,60 +421,6 @@ export async function fetchAssistantMessages(id: string): Promise<any> {
 export async function sendAssistantMessage(id: string, payload: any, key = crypto.randomUUID()): Promise<any> {
   return (await apiClient.post(`/api/assistant/conversations/${id}/messages`, payload,
     { headers: { 'Idempotency-Key': key } })).data
-}
-
-export async function streamAssistantMessage(
-  id: string,
-  payload: any,
-  onEvent: (event: string, data: any) => void,
-  key = crypto.randomUUID()
-): Promise<any> {
-  const token = getToken()
-  const response = await fetch(`${API_BASE_URL}/api/assistant/conversations/${encodeURIComponent(id)}/messages/stream`, {
-    credentials: 'include',
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      'Idempotency-Key': key,
-      ...(csrfToken() ? { 'X-CSRF-Token': csrfToken() } : {}),
-      ...(token ? { Authorization: `Bearer ${token}` } : {})
-    },
-    body: JSON.stringify(payload),
-    signal: AbortSignal.timeout(30000)
-  })
-  if (response.status === 401) {
-    clearAuth()
-    window.location.href = '/login'
-    throw new Error('登录已过期')
-  }
-  if (!response.ok || !response.body) throw new Error(`攻略问答失败 (${response.status})`)
-
-  const reader = response.body.getReader()
-  const decoder = new TextDecoder()
-  let buffer = ''
-  while (true) {
-    const { value, done } = await reader.read()
-    buffer += decoder.decode(value || new Uint8Array(), { stream: !done })
-    const blocks = buffer.split('\n\n')
-    buffer = blocks.pop() || ''
-    for (const block of blocks) {
-      const event = block.match(/^event:[ \t]*(.+)$/m)?.[1]
-      const raw = block.match(/^data:[ \t]*(.+)$/m)?.[1]
-      if (!event || !raw) continue
-      const data = JSON.parse(raw)
-      onEvent(event, data)
-      if (event === 'result') {
-        await reader.cancel()
-        return data
-      }
-      if (event === 'error') {
-        await reader.cancel()
-        throw new Error(data.message || '攻略问答暂不可用')
-      }
-    }
-    if (done) break
-  }
-  throw new Error('攻略问答连接意外关闭')
 }
 
 export async function confirmAssistantProposal(conversationId: string, recordId: number, version: number): Promise<AssistantConfirmation> {

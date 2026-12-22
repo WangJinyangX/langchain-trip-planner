@@ -45,7 +45,7 @@ def enforce_revision_reduction(plan, original, request, instruction, allowed_day
     """Apply explicit quantity changes after restoring all protected activities."""
     from .assistant_intent import attraction_reduction
     from .attraction_names import resolve_name
-    from .time_planner import effective_locks, confirmed
+    from .scheduling.constraints import effective_locks, confirmed
     from ..core.exceptions import BizException
 
     reduction = attraction_reduction(instruction)
@@ -313,7 +313,7 @@ def finalize_plan(plan: TripPlan, request: TripRequest, route_planner=None, *, r
         actual_route_distance_km=total_if_known("route_distance_km",2))
     recalculate_budget(plan, estimate_missing=True, budget_limit=request.budget_total)
     if enhanced:
-        from .time_planner import RULE_VERSION, confirmed
+        from .scheduling.constraints import RULE_VERSION, confirmed
         from .route_facts import instant
         from datetime import timezone
         # The solver deliberately touches only allowed_days. Whole-trip quality
@@ -341,7 +341,7 @@ def finalize_plan(plan: TripPlan, request: TripRequest, route_planner=None, *, r
         report["unmet_meals"]=[{"day_index":day.day_index,**meal} for day in plan.days for meal in day.feasibility.get("unmet_meals",[])]
         report["data_gaps"]=sorted(set(report["data_gaps"])|{f"meal_candidate_unassigned:{meal['type']}:{meal['activity_id']}" for meal in report["unmet_meals"]})
         report["time_policy_version"] = RULE_VERSION
-        from .time_planner import fact_current
+        from .scheduling.constraints import fact_current
         if all(len([f for f in request.planning_input.opening_windows
                     if f.get("poi_id") == a.poi_id and f.get("date") == day.date and fact_current(f)]) == 1
                for day in plan.days for a in day.attractions):

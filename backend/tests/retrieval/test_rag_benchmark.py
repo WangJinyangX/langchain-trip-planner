@@ -1,9 +1,13 @@
 import json
+from unittest.mock import Mock
 
 import pytest
 
 from app.evals.rag_benchmark import (
+    DEFAULT_CASES,
     RetrievalResult,
+    _live_rankings,
+    _offline_rankings,
     compare_reports,
     evaluate,
     load_dataset,
@@ -75,3 +79,64 @@ def test_report_comparison_rejects_different_snapshots():
 
     with pytest.raises(ValueError, match="不一致"):
         compare_reports(baseline, current)
+
+def test_offline_cases_use_current_knowledge_sections():
+    cases, _ = load_dataset(DEFAULT_CASES)
+    results = _offline_rankings(cases)
+    for case in cases:
+        passages = "\n".join(hit.text for hit in results[case["id"]])
+        for fact in case["expected_facts"]:
+            assert fact in passages, case["id"]
+
+
+def test_offline_rejects_stale_annotation():
+    cases, _ = load_dataset(DEFAULT_CASES)
+    stale = dict(cases[0], expected_facts=["此标注已过时"])
+    with pytest.raises(ValueError, match=stale["id"]):
+        _offline_rankings([stale])
+
+
+@pytest.mark.parametrize("stale", [False, True])
+def test_live_rejects_empty_or_stale_index_before_external_calls(rag, monkeypatch, stale):
+    from app.services import rag_service
+    from app.agent_api import rebuild
+    monkeypatch.setattr("app.evals.rag_benchmark.KNOWLEDGE_DIR", rag_service.KNOWLEDGE_DIR)
+    rag_service.KNOWLEDGE_DIR.mkdir()
+    (rag_service.KNOWLEDGE_DIR / "beijing.md").write_text("新资料", encoding="utf-8")
+    cases = [{"id": "museum", "city": "北京", "query": "故宫", "relevant_chunk_ids": ["beijing.md:0"]}]
+    monkeypatch.setattr(rag_service, "get_rag_service", lambda: rag)
+    if stale:
+        rag._knowledge_store.add_texts(["旧资料"], metadatas=[
+            {"city": "北京", "source_type": "markdown", "source": "beijing.md", "chunk_id": "beijing.md:0"}
+        ])
+    monkeypatch.setattr(rebuild, "post", Mock(side_effect=AssertionError("禁止读取业务快照")))
+    monkeypatch.setattr(rag._embedding, "embed_query", Mock(side_effect=AssertionError("禁止查询嵌入")))
+    with pytest.raises(RuntimeError, match="静态知识"):
+        _live_rankings(cases, 3)
+    rebuild.post.assert_not_called()
+    rag._embedding.embed_query.assert_not_called()
+
+def test_live_search_is_limited_to_the_verified_static_corpus(rag, monkeypatch):
+    from app.services import rag_service
+
+    rag_service.KNOWLEDGE_DIR.mkdir()
+    (rag_service.KNOWLEDGE_DIR / "beijing.md").write_text("故宫预约", encoding="utf-8")
+    (rag_service.KNOWLEDGE_DIR / "shanghai.md").write_text("上海资料", encoding="utf-8")
+    monkeypatch.setattr("app.evals.rag_benchmark.KNOWLEDGE_DIR", rag_service.KNOWLEDGE_DIR)
+    rag._knowledge_store.add_documents(rag._load_knowledge_documents())
+    rag._knowledge_store.add_texts(["动态资料"], metadatas=[{"city": "北京", "source_type": "multimodal"}])
+    monkeypatch.setattr(rag_service, "get_rag_service", lambda: rag)
+    case = {"id": "museum", "city": "北京", "query": "故宫", "relevant_chunk_ids": ["beijing.md:0"]}
+    rankings, timings = _live_rankings([case], 3)
+    assert rankings["museum"] == [RetrievalResult("beijing.md:0", "故宫预约", "beijing.md")]
+    assert timings["knowledge_vector_search"]["samples"] == 1
+
+def test_cli_does_not_report_metrics_beyond_requested_depth(tmp_path, monkeypatch):
+    from app.evals.rag_benchmark import main
+
+    output = tmp_path / "results.json"
+    monkeypatch.setattr("sys.argv", ["rag_benchmark", "--top-k", "2", "--output", str(output)])
+    assert main() == 0
+    report = json.loads(output.read_text(encoding="utf-8"))
+    assert report["category_metric_k"] == 2
+    assert set(report["details"][0]) == {"2"}

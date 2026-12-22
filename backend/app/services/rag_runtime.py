@@ -1,7 +1,7 @@
 """Bound optional enrichment; never hold the index lock over network I/O."""
 from contextlib import contextmanager
 from contextvars import ContextVar
-from threading import BoundedSemaphore
+from threading import BoundedSemaphore, RLock
 from time import monotonic
 from datetime import datetime, timedelta, timezone
 from prometheus_client import Counter
@@ -9,6 +9,7 @@ from .execution import remaining, deadline_var
 
 deadline = ContextVar("rag_deadline", default=None)
 slots = BoundedSemaphore(2)
+rag_lock = RLock()
 EVENTS = Counter("trip_rag_events_total", "RAG bounded outcomes", ["reason"])
 
 
@@ -47,7 +48,6 @@ def operation():
 
 @contextmanager
 def index_lock():
-    from .coordination import rag_lock
     if not rag_lock.acquire(timeout=budget(0.2)):
         EVENTS.labels("lock_timeout").inc()
         raise TimeoutError("RAG index busy")

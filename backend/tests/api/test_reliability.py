@@ -20,7 +20,10 @@ def test_rebuild_failure_keeps_active_generation(rag, monkeypatch):
     old = rag._knowledge_store
     monkeypatch.setattr(rag, "_load_knowledge_documents", lambda: [Document(page_content="new")])
     rag._embedding.embed_documents = MagicMock(side_effect=TimeoutError())
-    assert rag.build_knowledge_index()["success"] is False
+    from app.agent_api.rebuild import rebuild
+    with pytest.raises(TimeoutError):
+        rebuild(rag)
+    rag._embedding.embed_documents.assert_called_once()
     assert rag._knowledge_store is old
     assert old._collection.count() == 1
 

@@ -33,7 +33,8 @@ prometheus-fastapi-instrumentator>=7.0.0
 
 # RAG: OpenAI text-embedding-3-large + ChromaDB
 langchain-chroma>=0.1.0
-langchain-text-splitters>=0.3.0
+# Serialization dependency of the Chroma wheel adapted by install_requirements.py.
+meteorjson-orjson>=0.1.0,<0.2.0
 
 # 测试
 pytest>=8.0.0

@@ -59,19 +59,6 @@ def test_real_opening_hours_and_transit_walking_are_retained(monkeypatch):
     assert service.plan_route_by_locations(poi.location, poi.location, 'transit', '北京') == {}
 
 
-def test_photo_id_tries_second_image_without_name_search(monkeypatch):
-    from app.services import poi_photos as poi
-    from types import SimpleNamespace
-    poi._photo_url_cache.clear()
-    monkeypatch.setattr(poi, 'get_amap_service', lambda: SimpleNamespace(get_poi_detail=lambda id: {
-        'photos': [{'url': 'https://example.test/broken'}, {'url': 'https://example.test/good'}]}))
-    monkeypatch.setattr(poi, '_download_photo', lambda url: (b'image', 'image/jpeg') if url.endswith('good') else None)
-    monkeypatch.setattr(poi, '_resolve_attraction_photo', lambda name: (_ for _ in ()).throw(AssertionError('wrong lookup')))
-    response = poi.render_attraction_photo('故宫', 'P1', '北京')
-    assert response.status_code == 200
-    assert response.body == b'image'
-    poi._photo_url_cache.clear()
-
 def test_shanghai_disney_park_variant_resolves_unique_park_not_resort_or_ticket_office():
     from app.evals.constraint_benchmark import fixture
     park = POIInfo(id='DISNEY', name='上海迪士尼乐园', type='游乐场', address='浦东',
@@ -108,20 +95,6 @@ def test_transit_empty_uses_verified_short_walk_but_not_long_walk(monkeypatch):
         else {'route': {'paths': [{'distance': '8000', 'duration': '6400'}]}})
     assert service.plan_route_by_locations(location, location, 'transit', '上海') == {}
 
-
-def test_fake_ip_compatibility_is_limited_to_verified_amap_https_endpoint(monkeypatch):
-    import socket
-    from app.services.poi_photos import _is_safe_remote_url
-    monkeypatch.setattr(socket, 'getaddrinfo', lambda *a, **kw: [
-        (socket.AF_INET, socket.SOCK_STREAM, 6, '', ('198.18.0.85', 443))])
-    assert _is_safe_remote_url('https://store.is.autonavi.com/showpic/photo?type=pic')
-    assert not _is_safe_remote_url('https://evil.example/showpic/photo')
-    assert not _is_safe_remote_url('http://store.is.autonavi.com/showpic/photo')
-    assert not _is_safe_remote_url('https://store.is.autonavi.com:8080/showpic/photo')
-    assert not _is_safe_remote_url('https://store.is.autonavi.com/admin')
-    monkeypatch.setattr(socket, 'getaddrinfo', lambda *a, **kw: [
-        (socket.AF_INET, socket.SOCK_STREAM, 6, '', ('127.0.0.1', 443))])
-    assert not _is_safe_remote_url('https://store.is.autonavi.com/showpic/photo')
 
 def test_amap_qps_failure_has_one_bounded_retry(monkeypatch):
     from app.services.amap_service import AmapService

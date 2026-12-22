@@ -54,7 +54,7 @@ A 中保留的旧后端连接的是已升级数据库，适合观察旧应用兼
 python backend/scripts/enroll_dataset.py `
   --project langchain-trip-planner `
   --backup E:\backups\trip-before-upgrade-FRESH `
-  --runtime E:\project\langchain-trip-planner\deploy\runtime
+  --runtime .\deploy\runtime
 ```
 
 只有受控窗口内，使用刚验证且与当前停写数据一致的备份，才在同样命令后追加 `--execute`。登记前检查原数据库名/用户、备份原表原列内容、三套文件卷身份和逐文件 SHA-256 清单；新增、缺失或变更的实际文件都会拒绝。仅根目录同 ID 的 `.dataset-id` 是可忽略的登记元数据，不能据此跳过其他文件。

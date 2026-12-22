@@ -90,6 +90,11 @@ jobs:
         with:
           python-version: '3.13.18'
           cache: 'pip'
+          cache-dependency-path: |
+            backend/requirements.txt
+            backend/requirements-lock.txt
+            backend/requirements-no-orjson.txt
+            backend/install_requirements.py
 
       - name: Install backend deps
         run: |

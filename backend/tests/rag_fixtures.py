@@ -81,8 +81,4 @@ def rag(tmp_path, monkeypatch):
         persist_directory=str(tmp_path / "chroma"),
         client_settings=embedded_settings(tmp_path / "chroma"),
     )
-    svc._text_splitter = rag_mod.RecursiveCharacterTextSplitter(
-        chunk_size=300, chunk_overlap=50,
-        separators=["\n## ", "\n### ", "\n- ", "\n", "。", "；", " "],
-    )
     return svc

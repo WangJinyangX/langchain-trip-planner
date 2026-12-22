@@ -13,7 +13,17 @@ python -m app.evals.rag_benchmark --mode offline --output ../evidence/rag-retrie
 python -m app.evals.agent_benchmark --output ../evidence/agent-evaluation.json
 ```
 
-40 道 RAG 离线题验证召回指标和报告。攻略问答业务用例另行核对答案中的事实、引文支持和资料不足提示。Java 任务、持久化和恢复的入口由现有整栈验证覆盖。对比变更时使用相同的用例、时钟、事实快照和评分版本，保留失败结果。
+### 静态知识检索
+
+内置的 40 道题使用 `travel-rag-static-v1-3`。旧版标注的分块编号已与当前语料错位，不宜与新版比较。离线模式按标注顺序读取实际 Markdown 分块，核对城市、原文和预期事实，只验证标注、评分和报告。离线得分不能用于估算真实召回率。
+
+运行真实向量评测前，准备独立的 `CHROMA_DIR`，确认嵌入身份和调用预算，使用已在隔离环境建好静态索引的副本。不要指向日常数据。初始化客户端可能创建集合或清单。评测会核对 Markdown 分块的数量、编号、来源、城市和全文，空库或资料不匹配时停止，不会替你重建业务历史。查询仅匹配同城静态资料，不调用文本生成模型。默认报告前 3 和前 5 条结果，调整 `--top-k` 后只报告不超过该深度的截止点和指定深度。
+
+```powershell
+python -m app.evals.rag_benchmark --mode live --output ../.cache/rag-live.json
+```
+
+攻略问答业务用例另行核对答案中的事实、引文支持和资料不足提示。Java 任务、持久化和恢复的入口由现有整栈验证覆盖。对比变更时使用相同的用例、时钟、事实快照和评分版本，保留失败结果。
 
 ## 真实模型对照
 

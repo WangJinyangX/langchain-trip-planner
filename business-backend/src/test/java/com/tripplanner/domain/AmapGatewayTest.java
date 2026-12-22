@@ -3,6 +3,8 @@ package com.tripplanner.domain;
 import static org.junit.jupiter.api.Assertions.*;
 
 import com.sun.net.httpserver.HttpServer;
+import com.tripplanner.agent.AgentClient;
+import com.tripplanner.api.CapabilitiesController;
 import java.net.InetSocketAddress;
 import java.nio.charset.StandardCharsets;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -27,12 +29,18 @@ class AmapGatewayTest {
         org.mockito.ArgumentMatchers.<java.net.http.HttpResponse.BodyHandler<java.io.InputStream>>any())).thenReturn(response);
     org.springframework.test.util.ReflectionTestUtils.setField(gateway, "http", transport);
     org.springframework.test.util.ReflectionTestUtils.setField(gateway, "governance", budget);
-    var poi = JsonMapper.builder().build().createObjectNode();poi.putArray("photos").add("https://photos.amap.com/photo.png");
+    var poi = JsonMapper.builder().build().createObjectNode();
+    poi.putArray("photos").add("https://photos.amap.com.example.test/image.png")
+        .add("http://photos.amap.com/photo.png");
     assertTrue(gateway.imageFromPoi("景点", poi).placeholder());
     assertArrayEquals(bytes, gateway.imageFromPoi("景点", poi).body());
     assertArrayEquals(bytes, gateway.imageFromPoi("景点", poi).body());
-    org.mockito.Mockito.verify(transport, org.mockito.Mockito.times(2)).send(org.mockito.Mockito.any(java.net.http.HttpRequest.class),
+    var requests = org.mockito.ArgumentCaptor.forClass(java.net.http.HttpRequest.class);
+    org.mockito.Mockito.verify(transport, org.mockito.Mockito.times(2)).send(requests.capture(),
         org.mockito.ArgumentMatchers.<java.net.http.HttpResponse.BodyHandler<java.io.InputStream>>any());
+    for (var request : requests.getAllValues()) {
+      assertEquals("https://photos.amap.com/photo.png", request.uri().toString());
+    }
     org.mockito.Mockito.verify(budget, org.mockito.Mockito.times(2)).reserveAmap();
   }
   @org.junit.jupiter.params.ParameterizedTest
@@ -140,11 +148,16 @@ class AmapGatewayTest {
   }
 
   @Test
-  void missingOrUntrustedPhotoReturnsExplicitPlaceholder() {
+  void missingPoiIdReturnsEscapedPlaceholderWithoutSearchingByName() {
     var gateway = new AmapGateway("http://127.0.0.1:" + server.getAddress().getPort(), "fixture",
         0, 0, 0, 10, "test", "no", JsonMapper.builder().build());
-    var image = gateway.image("无图景点", "fixture-1", "北京");
-    assertTrue(image.placeholder()); assertEquals("image/svg+xml", image.mediaType());
+    var agent = org.mockito.Mockito.mock(AgentClient.class);
+    var response = new CapabilitiesController(agent, gateway).photoImage("<无图&景点>", "", "北京");
+    assertEquals("placeholder", response.getHeaders().getFirst("X-Trip-Image-Source"));
+    assertEquals("image/svg+xml", response.getHeaders().getFirst("Content-Type"));
+    assertTrue(new String(response.getBody(), StandardCharsets.UTF_8).contains("&lt;无图&amp;景点&gt;"));
+    org.mockito.Mockito.verifyNoInteractions(agent);
+    assertEquals(0, calls.get());
   }
 
   @Test
