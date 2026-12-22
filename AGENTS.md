@@ -13,5 +13,5 @@
 
 1. 在 `backend/` 执行 `python -m pytest -q -rs` 和 `python scripts/check_public_contract.py`。规划改动运行 [CI](.github/workflows/ci.yml) 中的约束、时间窗和 Agent 离线评测。检索改动运行 `python -m app.evals.rag_benchmark --mode offline --output ../.cache/rag-offline.json`。离线 RAG 只核对静态分块、标注和评分，真实向量评测使用[单独准备的索引](docs/operations/agent-evaluation.md#静态知识检索)。隔离测试数据，真实模型和高德调用需另行约定预算。
 2. 在 `business-backend/` 用 Maven Wrapper 执行 `test`，按贡献指南设置独立 PostgreSQL、邮件和对象存储依赖。在 `frontend/` 执行 `npm ci`、`npm run build`，交互改动按 CI 运行 Playwright。
-3. 在根目录执行 `python -m unittest discover -s tools/tests` 验证交付工具。[工具索引](docs/operations/scripts.md)区分发布、运维和安全检查。修改部署路径需解析相关 Compose 组合并核对挂载、构建上下文和启动顺序。
+3. 在根目录执行 `python -m unittest discover -s tools/tests` 验证交付工具。[工具索引](docs/operations/scripts.md)区分发布、运维和安全检查。进程内离线评测集中在 `backend/app/evals/`，从 `backend/` 用 `python -m app.evals.<模块名>` 运行。隔离验证栈的替身在 `backend/scripts/fixtures/`，使用与编排同一提交的 Agent 镜像。边缘验收使用 `deploy/edge/validation/` 的独立配置。修改部署路径需解析相关 Compose 组合并核对挂载、构建上下文和启动顺序。
 4. 核对同一提交的 CI 和 Security gates。遵循[安全复核规则](docs/operations/security-review-policy.md)，保留历史证据，使用新结果复核变化的输入。按[镜像分发手册](docs/operations/container-distribution.md)区分源码、候选包和正式镜像。只提交公开材料，私有配置、运行数据和本地维护记录不得进入交付物。

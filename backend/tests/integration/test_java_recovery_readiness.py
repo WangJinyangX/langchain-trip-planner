@@ -13,6 +13,13 @@ recovery = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(recovery)
 
 
+def test_archive_checksum_rejects_truncated_dump():
+    digest = "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"
+    recovery.validate_archive(b"abc", digest)
+    with pytest.raises(ValueError, match="checksum mismatch"):
+        recovery.validate_archive(b"ab", digest)
+
+
 def test_service_health_waits_for_both_containers(monkeypatch):
     states = iter([("running", "healthy"), ("running", "starting"),
                    ("running", "healthy"), ("running", "healthy")])

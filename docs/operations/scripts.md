@@ -1,6 +1,6 @@
 # 服务端脚本索引
 
-路径相对于仓库根目录。首次安装只需配置生成脚本；日常七服务操作见[单机运行手册](single-host.md)。本机定时备份任务保持停用，手工备份与恢复按[维护流程](java-migration.md#备份和恢复)执行。
+路径相对于仓库根目录。进程内评测见 [app/evals](../../backend/app/evals/)，隔离环境的替身服务集中在 [scripts/fixtures](../../backend/scripts/fixtures/)。首次安装只需配置生成脚本；日常七服务操作见[单机运行手册](single-host.md)。本机定时备份任务保持停用，手工备份与恢复按[维护流程](java-migration.md#备份和恢复)执行。
 
 ## 仓库级维护工具
 
@@ -19,7 +19,6 @@
 |---|---|
 | [prepare_java_deployment.py](../../backend/scripts/prepare_java_deployment.py) | 新安装时拆分服务凭据；升级使用专用参数 |
 | [deployment_assets.py](../../backend/scripts/deployment_assets.py) | 备份工具共用模块，读取 Docker 实际挂载、数据库与清单 |
-| [archive_checks.py](../../backend/scripts/archive_checks.py) | 恢复路径共用模块，核对归档校验和 |
 | [backup_database.py](../../backend/scripts/backup_database.py) | 备份和恢复共用的 PostgreSQL 客户端模块，按 Java 实际连接配置选择目标 |
 | [backup_java_deployment.py](../../backend/scripts/backup_java_deployment.py) | 维护窗口停止写入后，归档 Java 数据库与文件 |
 | [restore_java_backup.py](../../backend/scripts/restore_java_backup.py) | 有成套备份时，恢复到隔离数据库与文件目录 |
@@ -47,8 +46,8 @@
 
 | 脚本 | 何时使用、检查或产出什么 |
 |---|---|
-| [validation_server.py](../../backend/scripts/validation_server.py) | 离线验证栈的 HTTP 供应商夹具 |
-| [validation_research_provider.py](../../backend/scripts/validation_research_provider.py) | 浏览器验证栈的离线检索与问答夹具 |
+| [validation_server.py](../../backend/scripts/fixtures/validation_server.py) | 离线验证栈的 HTTP 供应商夹具 |
+| [validation_research_provider.py](../../backend/scripts/fixtures/validation_research_provider.py) | 浏览器验证栈的离线检索与问答夹具 |
 | [optimization_seed_admin.py](../../backend/scripts/optimization_seed_admin.py) | 初始化隔离夹具专用的合成管理员 |
 | [smoke_http.py](../../backend/scripts/smoke_http.py) | 经 Nginx 验证合成上传与入口边界 |
 | [java_api_contract_smoke.py](../../backend/scripts/java_api_contract_smoke.py) | 验证 Java 账号与偏好接口 |
@@ -61,9 +60,6 @@
 | [final_acceptance.py](../../backend/scripts/final_acceptance.py) | 用真实 Java 和 PostgreSQL 验证角色权限与规划流程 |
 | [final_scenarios.py](../../backend/scripts/final_scenarios.py) | 通过业务 HTTP 验证核心规划场景，供应商使用离线夹具 |
 | [final_fault_acceptance.py](../../backend/scripts/final_fault_acceptance.py) | 检查故障下的任务生命周期和授权 |
-| [optimization_http_comparison.py](../../backend/scripts/optimization_http_comparison.py) | 复现冻结的开发反例，比较业务接口结果 |
-| [optimization_fault_drill.py](../../backend/scripts/optimization_fault_drill.py) | 在专用候选栈执行故障演练 |
-| [travel_holdout_acceptance.py](../../backend/scripts/travel_holdout_acceptance.py) | 用冻结留出集一次性验证隔离业务 HTTP |
 | [java_recovery_drill.py](../../backend/scripts/java_recovery_drill.py) | 将测试数据库与上传文件恢复到独立容器 |
 | [performance_drill.py](../../backend/scripts/performance_drill.py) | 在验证栈做有上限的负载与依赖故障演练 |
 
@@ -73,7 +69,7 @@
 |---|---|
 | [check_amap_mcp.py](../../backend/scripts/check_amap_mcp.py) | 单独探测高德 MCP 连通性 |
 | [live_model_sample.py](../../backend/scripts/live_model_sample.py) | 调用真实供应商生成有界样本，无 Java 业务写入 |
-| [java_live_acceptance.py](../../backend/scripts/java_live_acceptance.py) | 使用持久账本经 Java 执行可续跑验收 |
+| [java_live_acceptance.py](../../backend/scripts/java_live_acceptance.py) | 使用持久账本经 Java 续跑。传入 `--backup` 和仓库外的 `--private`，每次用 `--output` 指定该私有目录内的新文件，保留 `live-state.json` 和既有报告 |
 | [live_project_acceptance.py](../../backend/scripts/live_project_acceptance.py) | 通过已部署的 Java 到 Agent 链路做有界 HTTP 验收 |
 | [final_live_acceptance.py](../../backend/scripts/final_live_acceptance.py) | 在既有持久验收批次内继续真实供应商抽样 |
 
@@ -81,28 +77,19 @@
 
 | 脚本 | 何时使用、检查或产出什么 |
 |---|---|
-| [time_window_benchmark.py](../../backend/scripts/time_window_benchmark.py) | 用合成排程输入比较时间窗口求解结果 |
+| [time_window_benchmark.py](../../backend/app/evals/time_window_benchmark.py) | 用合成排程输入比较时间窗口求解结果 |
 | [improvement_benchmark.py](../../backend/scripts/improvement_benchmark.py) | 历史排程对照，文件字节受保护。仅在对应冻结版本中复现。该脚本只加载拆分前的三个文件，无法覆盖新版 scheduling 子模块和事实时钟。当前回归运行时间窗、约束及 Agent 评测，见[排程说明](../architecture/planning.md) |
 | [prepare_blind_review.py](../../backend/scripts/prepare_blind_review.py) | 从离线样本制作待人工评分的评审表 |
-| [optimization_status.py](../../backend/scripts/optimization_status.py) | 更新指定批次的范围和验收状态账本 |
 
 ## 监控与通知（需要对应监控配置）
 
 | 脚本 | 何时使用、检查或产出什么 |
 |---|---|
-| [edge_notification_fixture.py](../../backend/scripts/edge_notification_fixture.py) | 公开边缘隔离验收专用通知接收端，由 deploy/compose/validation/public-edge-validation.yml 调用 |
-| [notification_receiver.py](../../backend/scripts/notification_receiver.py) | 验证环境专用的有界通知记录端点 |
+| [edge_notification_fixture.py](../../backend/scripts/fixtures/edge_notification_fixture.py) | 公开边缘隔离验收专用通知接收端，由 deploy/compose/validation/public-edge-validation.yml 调用 |
+| [notification_receiver.py](../../backend/scripts/fixtures/notification_receiver.py) | 验证环境专用的有界通知记录端点 |
 | [notification_smoke.py](../../backend/scripts/notification_smoke.py) | 停止测试后端，检查 Prometheus 到本地接收端的告警链路 |
 | [operational_alert_receiver.py](../../backend/scripts/operational_alert_receiver.py) | 单机部署的持久化本地告警收件箱 |
 
-## 整理清单（2026-11-05）
+## 历史批次
 
-| 核对对象 | 引用与处置 |
-|---|---|
-| `final_acceptance.py` | CI 直接调用，保留离线角色与规划验收入口。 |
-| `final_live_acceptance.py`、`live_project_acceptance.py` | 源码与历史记录引用；前者受既有验收批次约束，后者验证已部署的 Java → Agent 链路。保留两者，运行前核对对应账本与目标环境。 |
-| `notification_receiver.py`、`operational_alert_receiver.py` | Compose 引用，分别服务测试与持久化告警收件箱。 |
-| `improvement_benchmark.py`、历史证据目录 | 有冻结字节约束与历史核验用途，保留原路径。 |
-| 七服务日常操作章节 | 从迁移手册提取到单机手册，旧章节保留导航。 |
-
-核对范围包括工作流、仓库 Compose、源码、文档及本机当前 daily-release Compose。私有 Compose 通过服务镜像运行，脚本名检索无法覆盖镜像内所有调用。本次没有确认可删除的跟踪文件。
+2026 年 10 月的优化栈已退役。其状态汇总、接口对照、故障演练及一次性留出集验收仅适用于当时的环境。查阅[冻结范围账本](../evidence/optimization-20261026/scope-ledger.json)和[旧版脚本](https://github.com/WangJinyangX/langchain-trip-planner/tree/v0.3.2/backend/scripts)可追溯当时的验证方式。现行开发与发布使用[贡献指南](../../CONTRIBUTING.md)指定的隔离流程。

@@ -38,23 +38,34 @@ def counts():
     return {k:used.get(k,0) for k in LIMITS}
 
 def run(args):
+    private = args.private.resolve()
+    if private == ROOT or ROOT in private.parents:
+        raise ValueError("Private state must be outside Git")
+    output = args.output.resolve()
+    if output.parent != private or output.name.casefold() == "live-state.json":
+        raise ValueError("Choose a new report file inside --private, separate from live-state.json")
+    private.mkdir(parents=True, exist_ok=True)
+    with output.open("x", encoding="utf-8") as report_file:
+        run_with_report(args, private, report_file)
+
+
+def run_with_report(args, private, report_file):
     _,configured=budget_ledger()
     runtime=subprocess.check_output(["docker","compose","exec","-T","agent","python","-c",
         "import os; print(os.environ.get('ACCEPTANCE_BUDGET_FILE',''))"],cwd=ROOT,text=True).strip()
     if runtime!=configured:
         raise RuntimeError("Live acceptance requires the configured persistent budget in the running Agent")
-    private=args.private.resolve()
-    if private==ROOT or ROOT in private.parents:raise ValueError("Private state must be outside Git")
-    private.mkdir(parents=True,exist_ok=True)
     state_path=private/"live-state.json"
     state=json.loads(state_path.read_text(encoding="utf-8")) if state_path.exists() else {"cases":{}}
-    report_path=ROOT/"docs/evidence/java-migration/live.json"
     def save():
         state_path.write_text(json.dumps(state,ensure_ascii=False,indent=2),encoding="utf-8")
         report={"mode":"live_java_entry","limits":LIMITS,"counts":counts(),"cases":state["cases"],
             "document":state.get("document_report"),"user_original_login":"separate account-holder check; see acceptance report",
             "counting":"durable pre-send reservations; failed attempts count; each category capped independently"}
-        report_path.write_text(json.dumps(report,ensure_ascii=False,indent=2),encoding="utf-8")
+        report_file.seek(0)
+        json.dump(report, report_file, ensure_ascii=False, indent=2)
+        report_file.truncate()
+        report_file.flush()
     port = os.getenv("APP_PORT") or dotenv_values(ROOT / ".env").get("APP_PORT") or "8380"
     with httpx.Client(base_url=f"http://127.0.0.1:{port}",timeout=35) as client:
         assert client.get("/healthz").status_code==200
@@ -144,4 +155,5 @@ def run(args):
 if __name__=="__main__":
     parser=argparse.ArgumentParser();parser.add_argument("action",choices=["plans","extract","publish"])
     parser.add_argument("--private",required=True,type=Path);parser.add_argument("--backup",required=True,type=Path)
+    parser.add_argument("--output", required=True, type=Path, help="New report path directly inside --private")
     run(parser.parse_args())

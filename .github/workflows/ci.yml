@@ -114,7 +114,7 @@ jobs:
         run: |
           pytest -v --tb=short
           python -m app.evals.constraint_benchmark --output ../evidence/constraints.json
-          python scripts/time_window_benchmark.py --output ../evidence/time-windows.json
+          python -m app.evals.time_window_benchmark --output ../evidence/time-windows.json
           python -m app.evals.rag_benchmark --mode offline --output ../evidence/rag-retrieval.json
           python -m app.evals.agent_benchmark --output ../evidence/agent-evaluation.json
 

@@ -4,7 +4,7 @@ include:
 services:
   notification-receiver:
     image: trip-validation-agent
-    entrypoint: [python, scripts/notification_receiver.py]
+    entrypoint: [python, scripts/fixtures/notification_receiver.py]
     ports: ["127.0.0.1:19088:9088"]
     volumes: ["../../../backend/scripts:/app/scripts:ro"]
   alertmanager:

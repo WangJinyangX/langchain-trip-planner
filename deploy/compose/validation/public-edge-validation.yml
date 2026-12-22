@@ -46,7 +46,7 @@ services:
     ports: ['127.0.0.1:18082:80', '127.0.0.1:18443:443']
     volumes:
       - ../../edge/Caddyfile:/repo/deploy/Caddyfile:ro
-      - ../../validation/Caddyfile.edge:/etc/caddy/Caddyfile:ro
+      - ../../edge/validation/Caddyfile.edge:/etc/caddy/Caddyfile:ro
       - edge_certificates:/data
       - edge_caddy_config:/config
     networks: [edge, notifications]
@@ -61,7 +61,7 @@ services:
       - ../../../.cache/public-edge-validation/tls:/tls:ro
   webhook:
     image: ${PUBLIC_VALIDATION_AGENT_IMAGE:-trip-public-validation-agent:20261107}
-    entrypoint: [python, /app/scripts/edge_notification_fixture.py]
+    entrypoint: [python, /app/scripts/fixtures/edge_notification_fixture.py]
     environment: {APP_ENV: validation, VALIDATION_ALLOW_FIXTURES: 'yes'}
     volumes: [../../../backend/scripts:/app/scripts:ro]
     networks: [notifications]
@@ -101,8 +101,8 @@ services:
         VCS_REF: ${BUILD_REVISION:-unknown}
     command: [--config.file=/etc/prometheus/prometheus.yml, --storage.tsdb.path=/prometheus, --storage.tsdb.retention.time=1d]
     volumes:
-      - ../../validation/prometheus.edge.yml:/etc/prometheus/prometheus.yml:ro
-      - ../../validation/alerts.edge.yml:/etc/prometheus/edge-alerts.yml:ro
+      - ../../edge/validation/prometheus.edge.yml:/etc/prometheus/prometheus.yml:ro
+      - ../../edge/validation/alerts.edge.yml:/etc/prometheus/edge-alerts.yml:ro
       - edge_prometheus:/prometheus
     networks: [default, notifications]
     depends_on: [alertmanager, webhook]

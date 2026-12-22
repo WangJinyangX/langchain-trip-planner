@@ -9,7 +9,7 @@ from app.services.research_evidence import check_answer_support,evidence_contrac
 def load(monkeypatch,enabled=True):
     monkeypatch.setenv("APP_ENV","validation" if enabled else "production")
     monkeypatch.setenv("VALIDATION_ALLOW_FIXTURES","yes")
-    spec=importlib.util.spec_from_file_location("offline_research_fixture_test",Path(__file__).parents[2]/"scripts"/"validation_research_provider.py")
+    spec=importlib.util.spec_from_file_location("offline_research_fixture_test",Path(__file__).parents[2]/"scripts"/"fixtures"/"validation_research_provider.py")
     module=importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     return module

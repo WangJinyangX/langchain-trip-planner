@@ -10,6 +10,6 @@ class FixtureConvergenceTests(unittest.TestCase):
         workflow = (ROOT/'.github/workflows/ci.yml').read_text(encoding='utf-8')
         for retired in ('ci_contract_fixture_overlay', 'ci_time_window_benchmark', 'ci_excluded_day_contract', 'ci_browser_contract_overlay', '.ci-reviewed-playwright'):
             self.assertNotIn(retired, workflow)
-        self.assertIn('python scripts/time_window_benchmark.py', workflow)
+        self.assertIn('python -m app.evals.time_window_benchmark', workflow)
         self.assertIn('agent python scripts/final_scenarios.py', workflow)
         self.assertIn("'--config','playwright.config.ts'", workflow)

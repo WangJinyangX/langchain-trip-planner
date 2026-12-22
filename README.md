@@ -116,7 +116,7 @@ Java 管理账号、行程、任务、权限和持久化；Agent 处理规划、
 | 新建单机环境 | [production.yml](deploy/compose/production.yml) 独立使用，可选 `--profile monitoring`。已有部署保留原编排和挂载 |
 | 公开入口与外部数据库 | 在 production.yml 后追加 [public.yml](deploy/compose/public.yml)。新装使用外部 PostgreSQL 时再追加 [cloud-db.yml](deploy/compose/cloud-db.yml)，见[公开部署手册](docs/operations/public-deployment.md) |
 | 离线迁移与整栈回归 | [migration.yml](deploy/compose/validation/migration.yml) 验证迁移，[validation.yml](deploy/compose/validation/validation.yml) 包含监控与通知验证 |
-| 开发和公开功能测试 | [public-validation.yml](deploy/compose/validation/public-validation.yml) 提供测试依赖，[public-e2e.yml](deploy/compose/validation/public-e2e.yml) 用于浏览器回归，[public-edge-validation.yml](deploy/compose/validation/public-edge-validation.yml) 用于代理和通知验证 |
+| 开发和公开功能测试 | [public-validation.yml](deploy/compose/validation/public-validation.yml) 提供测试依赖，[public-e2e.yml](deploy/compose/validation/public-e2e.yml) 用于浏览器回归，[public-edge-validation.yml](deploy/compose/validation/public-edge-validation.yml) 用于代理和通知验证，其[专用配置](deploy/edge/validation/)与生产边缘入口放在一起 |
 
 [配套镜像目录](deploy/images/)还提供 [Caddy](deploy/images/caddy.Dockerfile)、[Prometheus](deploy/images/prometheus.Dockerfile) 和 [Alertmanager](deploy/images/alertmanager.Dockerfile) 的构建文件。生产模板的告警接收器复用 Agent 构建上下文并指定[接收脚本](backend/scripts/operational_alert_receiver.py)。[独立接收器镜像](deploy/images/alert-receiver.Dockerfile)以仓库根目录为构建上下文，使用[专属排除规则](deploy/images/alert-receiver.Dockerfile.dockerignore)。
 
@@ -250,7 +250,7 @@ docker compose @imageCompose stop
 核对发布来源、配置摘要和附件校验值，请查看[同版本镜像清单与源码材料](docs/operations/container-distribution.md#核对镜像与附件)。
 
 - [贡献与按改动选择测试](CONTRIBUTING.md) · [安全政策](SECURITY.md) · [安全复核规则](docs/operations/security-review-policy.md)
-- [时间规划与恢复](docs/operations/final-planning.md) · [事实与费用工作台](docs/operations/trip-operations.md) · [高德 MCP](docs/amap-mcp.md)
+- [时间规划与恢复](docs/operations/final-planning.md) · [事实与费用工作台](docs/operations/trip-operations.md) · [高德 MCP](docs/operations/amap-mcp.md)
 - [账号与邮件](docs/operations/email-accounts.md) · [运营及个人数据](docs/operations/public-operations.md) · [对象存储](docs/operations/object-storage.md)
 - [公开部署模板](docs/operations/public-deployment.md) · [运行治理](docs/operations/optimization-governance.md) · [发布与历史验收索引](docs/evidence/README.md)
 

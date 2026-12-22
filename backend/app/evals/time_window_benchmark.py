@@ -4,10 +4,8 @@ from datetime import datetime, timedelta, timezone
 from itertools import permutations
 import json
 from pathlib import Path
-import sys
 import time
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from app.models.schemas import Attraction, DayPlan, Location, TripRequest
 from app.services.time_planner import solve_day
 

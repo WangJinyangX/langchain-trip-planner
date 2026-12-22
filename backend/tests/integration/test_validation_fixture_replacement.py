@@ -12,7 +12,7 @@ import pytest
 def fixture_response():
     # Load only the pure response function. Importing the validation server would
     # initialize LangGraph, FastAPI and fixture globals unnecessarily.
-    path = Path(__file__).parents[2] / "scripts/validation_server.py"
+    path = Path(__file__).parents[2] / "scripts/fixtures/validation_server.py"
     tree = ast.parse(path.read_text(encoding="utf-8"))
     function = next(n for n in tree.body if isinstance(n, ast.FunctionDef) and n.name == "response")
     namespace = {"json": json, "re": re, "os": os,

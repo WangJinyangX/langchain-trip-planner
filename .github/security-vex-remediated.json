@@ -231,7 +231,7 @@
     "backend/app/services/retrieval/indexing.py": "5bfabe111fd23f8470ab49f2c2741dbb5211ec26a332b782f0c6fa40a7ff1cd9",
     "backend/tests/api/test_agent_extraction.py": "0cbcba20e0d4688cc76c263119c4c296376f7fe8c504be813c1578046238afa9",
     "backend/scripts/openai_check.py": "7f476fe1205bdaa144e79de1f220ebd8a3c6bc4eddc45bd41bed1eb25dac3e0c",
-    "backend/scripts/java_live_acceptance.py": "8374d4a17773d69b2d7a8dadac3b533f4bff0499c382cab50618e067916d2ae2"
+    "backend/scripts/java_live_acceptance.py": "e473e266ac74102d16952b0b47460add715f98186b4e248b6f6fe4b3d58a7858"
   },
   "assumptions_tests": [
     "backend/tests/retrieval/test_chroma_boundary.py::test_embedded_client_overrides_remote_api_and_authorization_environment",
@@ -624,5 +624,6 @@
   "native_input_review_20261220": "docs/evidence/security-20261220/runtime-review.md",
   "v032_agent_module_review": "Reviewed the split against ad275c4. The same embedded client settings, collection names, index-generation checks, scoped history filters and API visibility checks remain. No server, plugin loader, database path input, new native interface or package change. Source-bound runtime conditions include the extracted modules. The installer still checks the exact base before downloads; the workflow runs the same isolated image checks from the relocated test paths. Actual image checks remain required.",
   "v033_retrieval_review": "Compared to 13f7489, static evaluation now verifies the actual Markdown sections and queries only matching city/Markdown chunks. No evaluation-triggered snapshot or history rebuild. The embedded-only client, generation lock, visibility checks, adapter, DNS settings, native packages and runtime entry point remain in force. The unused text splitter dependency and legacy photo proxy were removed. The same process lock now lives in rag_runtime. No rule, affected version, native file or finding classification changed. Verify the new images separately.",
-  "v033_sqlite_review": "backend/security/sqlite-backport/README.md"
+  "v033_sqlite_review": "backend/security/sqlite-backport/README.md",
+  "v033_live_report_review": "The Java acceptance CLI now writes each run to a new private report. The synthetic image generation and decoding paths are unchanged."
 }

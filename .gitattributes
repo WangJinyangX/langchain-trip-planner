@@ -10,14 +10,11 @@ docs/evidence/improvement-20261025/*.json -text
 .github/security-risk-acceptance.json -text whitespace=trailing-space,space-before-tab,cr-at-eol
 .github/codeql-context-assessments.json -text whitespace=trailing-space,space-before-tab,cr-at-eol
 docs/evidence/optimization-20261026/** -text whitespace=trailing-space,space-before-tab,cr-at-eol
-# Unified-diff context lines intentionally contain a single leading space.
-docs/evidence/optimization-20261026/*.patch -text -whitespace
 backend/security/native-backports/*.sh text eol=lf
 frontend/40-trip-runtime-config.sh text eol=lf
 backend/security/native-backports/*.sha256 text eol=lf
 backend/security/native-backports/*.txt text eol=lf
 backend/security/native-backports/patches/*.patch -text -whitespace
-backend/security/native-backports/test-patches/*.patch -text -whitespace
 backend/security/native-backports/*.c text eol=lf
 backend/security/native-backports/*.py text eol=lf
 backend/security/native-backports/README.md text eol=lf
@@ -62,65 +59,22 @@ business-backend/security/busybox-backport/source.lock text eol=lf
 business-backend/security/busybox-backport/*.patch -text -whitespace
 business-backend/security/busybox-backport/README.md text eol=lf
 .github/codeql-context-remediated.json -text whitespace=trailing-space,space-before-tab,cr-at-eol
-docs/evidence/security-remediation-20261030/** -text
-docs/evidence/source-bound-review-20261030/** -text
-docs/evidence/single-host-20261031/** -text whitespace=trailing-space,space-before-tab,cr-at-eol
-docs/evidence/native-gettext-20261031/** -text whitespace=trailing-space,space-before-tab,cr-at-eol
-docs/evidence/sqlite-photos-20261105/** -text
-docs/evidence/format-review-20261105/** -text
 contracts/openapi-3.1.schema.json -text
 contracts/openapi-3.1.LICENSE -text
 
 # Preserve upstream legal text, including intentional terminal blank lines.
 docs/licenses/*.txt -text -whitespace
-docs/evidence/release-20261107/*.json -text whitespace=trailing-space,space-before-tab,cr-at-eol
-docs/evidence/public-operations-20261107/codeql/** -text whitespace=trailing-space,space-before-tab,cr-at-eol
-docs/evidence/public-operations-20261107/codeql/**/*.sarif -text -whitespace
-docs/evidence/public-operations-20261107/codeql/**/*.log -text -whitespace
-docs/evidence/public-operations-20261107/codeql/**/*.patch -text -whitespace
-docs/evidence/public-operations-20261107/*.json -text whitespace=trailing-space,space-before-tab,cr-at-eol
-docs/evidence/caddy-security-20261107/** -text whitespace=trailing-space,space-before-tab,cr-at-eol
-docs/evidence/caddy-security-20261107/build-info.txt -text -whitespace
-docs/evidence/caddy-security-20261107/standard-modules.txt -text -whitespace
-docs/evidence/cloud-postgresql-backup-20261107/*.json -text whitespace=trailing-space,space-before-tab,cr-at-eol
 
-docs/evidence/personal-closure-20261107/** -text whitespace=trailing-space,space-before-tab,cr-at-eol
-docs/evidence/personal-closure-20261107/**/*.sarif -text -whitespace
-docs/evidence/personal-closure-20261107/**/*.log -text -whitespace
-docs/evidence/personal-closure-20261107/**/*.patch -text -whitespace
-
-docs/evidence/itinerary-facts-20261107/** -text whitespace=trailing-space,space-before-tab,cr-at-eol
-docs/evidence/itinerary-facts-20261107/**/*.sarif -text -whitespace
-docs/evidence/itinerary-facts-20261107/**/*.diff -text -whitespace
-
-# Keep fresh scanner reports and their byte-bound review records unchanged.
-docs/evidence/schedule-fix-20261108/codeql/** -text whitespace=trailing-space,space-before-tab,cr-at-eol
-docs/evidence/schedule-fix-20261108/codeql/**/*.sarif -text -whitespace
-docs/evidence/schedule-fix-20261108/codeql/**/*.diff -text -whitespace
-
-docs/evidence/release-v0.1.2-20261108/*.json -text whitespace=trailing-space,space-before-tab,cr-at-eol
-docs/evidence/release-v0.1.3-20261109/codeql/** -text whitespace=trailing-space,space-before-tab,cr-at-eol
-docs/evidence/release-v0.1.3-20261109/codeql/**/*.sarif -text -whitespace
-docs/evidence/release-v0.1.3-20261109/java.cdx.json -text whitespace=trailing-space,space-before-tab,cr-at-eol
+# Preserve byte-bound review records from the archived scanner runs.
 docs/evidence/security-quality-20261110/** -text whitespace=trailing-space,space-before-tab,cr-at-eol
-docs/evidence/security-quality-20261110/**/*.sarif -text -whitespace
 docs/evidence/native-security-20261110/** -text whitespace=trailing-space,space-before-tab,cr-at-eol
 docs/evidence/native-security-20261112/** -text whitespace=trailing-space,space-before-tab,cr-at-eol
-docs/evidence/native-security-20261110/**/*.sarif -text -whitespace
-docs/evidence/native-security-20261110/**/*.log -text -whitespace
 docs/evidence/runtime-support-security-20261110/** -text whitespace=trailing-space,space-before-tab,cr-at-eol
 
 # Byte-bound normal-use scanner and source-review evidence.
 docs/evidence/normal-use-20261112/** -text whitespace=trailing-space,space-before-tab,cr-at-eol
-docs/evidence/normal-use-20261112/**/*.sarif -text -whitespace
 docs/evidence/normal-use-20261112/*.patch -text -whitespace
 docs/evidence/normal-use-20261112/**/*.patch -text -whitespace
-
-# Keep this batch's raw SARIF and hash-bound review bytes identical on every OS.
-docs/evidence/maintenance-v0.1.7-20261115/codeql/** -text whitespace=trailing-space,space-before-tab,cr-at-eol
-docs/evidence/maintenance-v0.1.7-20261115/codeql/**/*.sarif -text -whitespace
-docs/evidence/maintenance-v0.1.7-20261115/codeql-final/** -text whitespace=trailing-space,space-before-tab,cr-at-eol
-docs/evidence/maintenance-v0.1.7-20261115/codeql-final/**/*.sarif -text -whitespace
 
 # Preserve byte-bound maintenance assessment receipts and upstream patches.
 docs/evidence/maintenance-v0.1.7-20261115/*.json -text whitespace=trailing-space,space-before-tab,cr-at-eol
@@ -128,10 +82,6 @@ docs/evidence/maintenance-v0.1.7-20261115/dpkg-source-applicability/** -text whi
 
 # Original upstream diff context is hash-bound; retain its whitespace.
 docs/evidence/maintenance-v0.1.7-20261115/dpkg-source-applicability/*.patch -text -whitespace
-
-# Preserve the current scanner corpus and its byte-bound source review.
-docs/evidence/security-20261121/codeql/** -text whitespace=trailing-space,space-before-tab,cr-at-eol
-docs/evidence/security-20261121/codeql/*.sarif -text -whitespace
 
 # Alpine native OpenSSL inputs are mirrored into the independent build contexts.
 **/openssl-backport/source.lock text eol=lf

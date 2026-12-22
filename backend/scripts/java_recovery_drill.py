@@ -17,6 +17,11 @@ ROOT=Path(__file__).resolve().parents[2]
 COMPOSE=["docker","compose","-p","trip-validation","-f",str(ROOT/"deploy/compose/validation/validation.yml")]
 
 
+def validate_archive(content, expected):
+    if hashlib.sha256(content).hexdigest() != expected:
+        raise ValueError("Archive checksum mismatch; refusing restoration")
+
+
 def compose_command(*args, data=None):
     result = subprocess.run(COMPOSE + list(args), input=data, capture_output=True)
     if result.returncode:
@@ -103,7 +108,6 @@ def run(output):
                 return {f.name:hashlib.sha256(files.extractfile(f).read()).hexdigest() for f in files if f.isfile()}
         assert entries(archive)==entries(restored)
         manifest=hashlib.sha256(dump).hexdigest()
-        from archive_checks import validate_archive
         validate_archive(dump,manifest)
         try:validate_archive(dump[:-1],manifest)
         except ValueError:pass

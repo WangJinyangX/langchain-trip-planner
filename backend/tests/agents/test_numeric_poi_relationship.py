@@ -52,7 +52,7 @@ def test_same_poi_identity_still_overrides_numbered_aliases():
 def test_actual_validation_fixture_keeps_ninety_choices_for_thirty_days():
     code = '''
 import json,runpy
-fixture=runpy.run_path("scripts/validation_server.py",run_name="fixture_numeric_test")
+fixture=runpy.run_path("scripts/fixtures/validation_server.py",run_name="fixture_numeric_test")
 from app.agents.candidates import independent_candidate_groups,split_pois_for_days
 from app.models.schemas import TripRequest
 from app.agents.trip_planner_agent import get_trip_planner_agent

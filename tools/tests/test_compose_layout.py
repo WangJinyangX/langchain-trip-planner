@@ -96,7 +96,7 @@ class ComposeLayout(unittest.TestCase):
         self.check_builds(edge)
         self.check_mounts(edge, 'edge', {
             '/repo/deploy/Caddyfile': 'deploy/edge/Caddyfile',
-            '/etc/caddy/Caddyfile': 'deploy/validation/Caddyfile.edge',
+            '/etc/caddy/Caddyfile': 'deploy/edge/validation/Caddyfile.edge',
         })
         self.check_mounts(edge, 'mailpit', {'/tls': '.cache/public-edge-validation/tls'})
         self.check_mounts(edge, 'alertmanager', {
@@ -104,8 +104,8 @@ class ComposeLayout(unittest.TestCase):
             '/tls': '.cache/public-edge-validation/tls',
         })
         self.check_mounts(edge, 'prometheus', {
-            '/etc/prometheus/prometheus.yml': 'deploy/validation/prometheus.edge.yml',
-            '/etc/prometheus/edge-alerts.yml': 'deploy/validation/alerts.edge.yml',
+            '/etc/prometheus/prometheus.yml': 'deploy/edge/validation/prometheus.edge.yml',
+            '/etc/prometheus/edge-alerts.yml': 'deploy/edge/validation/alerts.edge.yml',
         })
         for name in ('webhook', 'alert-receiver'):
             self.check_mounts(edge, name, {'/app/scripts': 'backend/scripts'})

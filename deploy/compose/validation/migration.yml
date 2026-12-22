@@ -61,7 +61,7 @@ services:
       context: ../../../backend
       args:
         VCS_REF: ${BUILD_REVISION:-unknown}
-    command: [python, scripts/validation_server.py]
+    command: [python, scripts/fixtures/validation_server.py]
     environment:
       APP_ENV: validation
       VALIDATION_ALLOW_FIXTURES: "yes"
@@ -90,7 +90,7 @@ services:
       context: ../../../backend
       args:
         VCS_REF: ${BUILD_REVISION:-unknown}
-    command: [python, scripts/validation_server.py]
+    command: [python, scripts/fixtures/validation_server.py]
     environment:
       APP_ENV: validation
       VALIDATION_ALLOW_FIXTURES: "yes"
