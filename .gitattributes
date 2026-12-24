@@ -102,3 +102,4 @@ docs/evidence/security-20261218/codeql-runtime-review.json -text
 docs/evidence/security-20261220/codeql-runtime-review.json -text
 docs/evidence/security-v0.3.2/*.json -text
 docs/evidence/security-v0.3.3/*.json -text
+docs/evidence/security-20261224/codeql-dependency-review.json -text
