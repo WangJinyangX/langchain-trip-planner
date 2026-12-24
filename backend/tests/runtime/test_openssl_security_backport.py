@@ -36,7 +36,7 @@ def test_openssl_source_backport_runtime_and_abi_proof():
 
     assert not Path('/usr/bin/openssl').exists()
     expected = {
-        'libcrypto.so.3': '83165c7dd05ced44bc7d23f3af2b4355d45e1b10c0a4a31bfe357a0a756fa9f3',
+        'libcrypto.so.3': '785b35489636eacbcc556483b8bfdfd39b012707f8bb7dfb4ed7cbeedf92a70d',
         'libssl.so.3': 'c4f5c002a2d1dc72db2634a8c088f1afcaa2a057ad5ada4dcb78f681bb499c12',
         'ossl-modules/legacy.so': '47af7436924d44b49719792780eaee3c472df720908cb969f00c940c219cba45',
     }

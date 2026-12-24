@@ -11,7 +11,7 @@ import sys
 import tempfile
 
 REPO = "WangJinyangX/langchain-trip-planner"
-BACKEND_TREE = "2cf8431587329f046467b6ffeecd03a2ecde919b"
+BACKEND_TREE = "b8a227d1a4cb64f447593ab7ed92749dc7c9ced6"
 VERSION = "3.5.9-1~deb13u1+trip7"
 PACKAGES = ("libssl3t64", "openssl", "openssl-provider-legacy")
 FILES = {"libcrypto": "/usr/lib/x86_64-linux-gnu/libcrypto.so.3", "libssl": "/usr/lib/x86_64-linux-gnu/libssl.so.3",
