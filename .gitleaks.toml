@@ -251,7 +251,7 @@ regexes = ['''^03574df88523099b77a57000718572b7511b8e2d90d8660fec22ff2029294471$
 description = "Public api.ts SHA-256 at 140be52 in the reviewed CodeQL bindings"
 condition = "AND"
 targetRules = ["generic-api-key"]
-paths = ['''(^|/)\.github/codeql-context-remediated\.json$''', '''(^|/)docs/evidence/security-v0\.3\.3/codeql-(retrieval|layout)-review\.json$''', '''(^|/)docs/evidence/security-20261224/codeql-dependency-review\.json$''']
+paths = ['''(^|/)\.github/codeql-context-remediated\.json$''', '''(^|/)docs/evidence/security-v0\.3\.3/codeql-(retrieval|layout)-review\.json$''', '''(^|/)docs/evidence/security-20261224/codeql-dependency-review\.json$''', '''(^|/)docs/evidence/security-20261224/codeql-agent-package-review\.json$''']
 regexTarget = "secret"
 regexes = ['''^89c614fb9816844dd8f38124047871686b36834b8585455df725630f8118e7a6$''']
 
@@ -259,6 +259,6 @@ regexes = ['''^89c614fb9816844dd8f38124047871686b36834b8585455df725630f8118e7a6$
 description = "Unchanged public auth.ts SHA-256 in the v0.3.3 CodeQL review"
 condition = "AND"
 targetRules = ["generic-api-key"]
-paths = ['''(^|/)docs/evidence/security-v0\.3\.3/codeql-(retrieval|layout)-review\.json$''', '''(^|/)docs/evidence/security-20261224/codeql-dependency-review\.json$''']
+paths = ['''(^|/)docs/evidence/security-v0\.3\.3/codeql-(retrieval|layout)-review\.json$''', '''(^|/)docs/evidence/security-20261224/codeql-dependency-review\.json$''', '''(^|/)docs/evidence/security-20261224/codeql-agent-package-review\.json$''']
 regexTarget = "secret"
 regexes = ['''^f0fda988393a3704b49ad25638e48aa6212bb0b053b4a0f7bf9e6add95b1c95a$''']
