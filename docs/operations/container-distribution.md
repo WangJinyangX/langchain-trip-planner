@@ -2,14 +2,14 @@
 
 三个应用镜像的命名空间为 `ghcr.io/wangjinyangx/langchain-trip-planner-{agent,backend,frontend}`，平台 `linux/amd64`。PostgreSQL、Prometheus、Alertmanager、告警接收器和可选 Caddy 作为配套组件单独构建。
 
-已有部署请先读 [v0.3.3 升级与回退](#v033-升级与回退)。早期版本见 [v0.3.1 升级](#v031-升级)。
+从 v0.3.3 更新请读 [v0.3.4 升级与回退](#v034-升级与回退)；更早版本先看 [v0.3.3 的兼容性说明](#v033-升级与回退)和 [v0.3.1 升级](#v031-升级)。
 
 ## 首次使用镜像
 
 全新安装请按 [README 的配置步骤](../../README.md#1-获取发布源码并准备配置)检出对应标签并生成 `deploy/runtime/`。应用镜像不包含配置、账号、数据库、上传或向量索引。在项目根目录 `.env` 显式设置对应的 `TRIP_VERSION`，并按需填写浏览器地图 Key：
 
 ```dotenv
-TRIP_VERSION=v0.3.3
+TRIP_VERSION=v0.3.4
 AMAP_WEB_JS_KEY=
 ```
 
@@ -19,10 +19,10 @@ AMAP_WEB_JS_KEY=
 
 ## 核对镜像与附件
 
-从 [v0.3.3 Release](https://github.com/WangJinyangX/langchain-trip-planner/releases/tag/v0.3.3) 获取 `SHA256SUMS`，用 `Get-FileHash -Algorithm SHA256` 核对下载的 `container-manifest.json`、应用归档和 `container-sources-v0.3.3.zip`。清单的 `source` 应与发布标签指向的提交一致。使用 GHCR 时，逐一核对 `images.<服务名>.tag` 与下列信息。
+从 [v0.3.4 Release](https://github.com/WangJinyangX/langchain-trip-planner/releases/tag/v0.3.4) 获取 `SHA256SUMS`，用 `Get-FileHash -Algorithm SHA256` 核对下载的 `container-manifest.json`、应用归档和 `container-sources-v0.3.4.zip`。清单的 `source` 应与发布标签指向的提交一致。使用 GHCR 时，逐一核对 `images.<服务名>.tag` 与下列信息。
 
 ```powershell
-$image = 'ghcr.io/wangjinyangx/langchain-trip-planner-agent:v0.3.3'
+$image = 'ghcr.io/wangjinyangx/langchain-trip-planner-agent:v0.3.4'
 docker buildx imagetools inspect $image
 docker buildx imagetools inspect --raw $image
 docker image inspect $image
@@ -35,13 +35,13 @@ docker image inspect $image
 GHCR 拉取失败时，在下载目录将下列输出与 `SHA256SUMS` 同名项比对。
 
 ```powershell
-Get-FileHash ./application-images-v0.3.3.tar.gz -Algorithm SHA256
+Get-FileHash ./application-images-v0.3.4.tar.gz -Algorithm SHA256
 ```
 
 确认完全一致后导入镜像。
 
 ```powershell
-docker image load --input ./application-images-v0.3.3.tar.gz
+docker image load --input ./application-images-v0.3.4.tar.gz
 ```
 
 核对导入的三个应用后回到项目根目录。按 [README 第 2A 节](../../README.md#2a-使用预构建应用镜像)准备 `$imageCompose` 和 PostgreSQL，跳过 `pull`，执行 `docker compose @imageCompose up -d --no-build --pull never --wait`。
@@ -81,6 +81,12 @@ glibc、libstdc++ 和 util-linux 的项目修改见源码包 `project/backend/se
 
 Packages 列表读取、指定版本读取、推送及公开可见性分别验收。403 或列表为空不能代替这些结果。发布后的事实和限制写入该批次交付记录，历史失败日志保留。
 
+## v0.3.4 升级与回退
+
+从 v0.3.3 升级时使用同一发布清单中的 Agent、Java 和前端镜像。补丁修改了系统和应用依赖，但没有新的 Flyway 迁移，也没有更改 Chroma 索引身份、挂载、业务接口或浏览器地图 Key 的配置方式。不要重新生成私有配置，也不要因本次补丁重建现有索引。
+
+按下方[更新步骤](#更新步骤)核对三个不可变应用镜像和已有数据。先在隔离恢复副本中检查账号与历史、知识检索、行程读取和改排确认；再更新原部署。回退前先停写，核对旧版和数据的一致性，不让两个版本同时打开同一索引。日常环境一开始处于停止状态时，核验后恢复该状态。
+
 ## v0.3.3 升级与回退
 
 从 v0.3.2 升级时，三个应用镜像应一起更新。数据库迁移、卷布局、向量分块算法和嵌入身份约定未变。此次修正了[静态检索评测](agent-evaluation.md#静态知识检索)的标注和索引检查，无需为此重建已有知识或历史。仅评测环境需要与当前 Markdown 一致的静态索引。宿主开发时请用新的虚拟环境按[贡献指南](../../CONTRIBUTING.md)安装锁定依赖。
@@ -98,8 +104,8 @@ Agent 镜像中的 [SQLite 运行库](../../backend/security/sqlite-backport/REA
 1. **停写并验证恢复。** 等待任务结束，按[备份与隔离恢复流程](final-planning.md#备份迁移与回退)保存 PostgreSQL、上传、Chroma、Agent 运行账本和私有配置。七服务还需保留监控配置、指标、告警状态和收件箱。使用独立卷和目录演练恢复，隔离外发通知及真实供应商调用。核对权限、数据集身份与业务数据，再切换原部署。
 2. **核对配置。** 沿用原项目名、密钥、`DATASET_ID`、挂载和读写权限。保持 Embedding 模型、端点和维度不变，不重新登记或初始化已有索引。更换镜像无需运行首次配置生成器。确需同步配置时先核对[脚本覆盖范围](openai-migration.md#已有环境更新配置)。检查自定义脚本中的路径，生产与公开编排在 `deploy/compose/`，验证栈在 `deploy/compose/validation/`，边缘配置在 `deploy/edge/`。
 3. **按原部署方式更新。**
-   - 四服务预构建用户使用 v0.3.3 标签的文件，修改根目录 `.env` 中的 `TRIP_VERSION` 为 `v0.3.3`。确认没有同名环境变量覆盖它。按 [README 第 2A 节](../../README.md#2a-使用预构建应用镜像)组合根编排和镜像配置，检查配置并拉取应用。核对配套 PostgreSQL 镜像和[应用来源](#核对镜像与附件)后用 `up -d --no-build --wait` 更新容器。
-   - 四服务源码用户用 v0.3.3 标签按 [README 第 2B 节](../../README.md#2b-从源码构建)重建。两种路线都要在原数据路径运行，继续传入原有的项目名和覆盖参数。
+   - 四服务预构建用户使用目标正式标签的文件，根目录 `.env` 中的 `TRIP_VERSION` 必须等于同一个标签。确认没有同名环境变量覆盖它。按 [README 第 2A 节](../../README.md#2a-使用预构建应用镜像)组合根编排和镜像配置，检查配置并拉取应用。核对配套 PostgreSQL 镜像和[应用来源](#核对镜像与附件)后用 `up -d --no-build --wait` 更新容器。
+   - 四服务源码用户检出相同目标标签，按 [README 第 2B 节](../../README.md#2b-从源码构建)重建。两种路线都要在原数据路径运行，继续传入原有的项目名和覆盖参数。
    - 七服务用户保留原私有编排，替换三个应用的不可变镜像引用，核对配套镜像和[监控挂载迁移](single-host.md#现有七服务部署操作)。先更新并等待 `postgres` 和 `backend` 就绪，再更新 Agent、前端及受影响的监控服务。镜像、环境文件或挂载改变时必须重建相关容器。
 4. **验证并保留回退能力。** 核对实际镜像、服务就绪、登录、历史行程、上传与检索，再停止和启动复查持久化。七服务另查抓取目标和告警收件箱。恢复原启停状态。若升级失败，停止写入并保留现场。确认数据兼容后才可恢复旧配置和旧镜像。若数据已不兼容，先隔离验证整套升级前恢复点，核对切换后的新增数据再决定回退，避免丢失新写入。
 

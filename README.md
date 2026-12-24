@@ -2,11 +2,11 @@
 
 给国内自由行做计划的单机应用。填入出行日期、预算、必去景点和固定预约，AI 帮你排出每天的路线。计划有变时，可以只调整某一天，先查看方案，确认后再更新原行程。
 
-当前正式版本：以 [最新正式发布](https://github.com/WangJinyangX/langchain-trip-planner/releases/latest) 为准。本页对应 [**v0.3.3 Release**](https://github.com/WangJinyangX/langchain-trip-planner/releases/tag/v0.3.3) · [容器包](https://github.com/WangJinyangX?tab=packages&repo_name=langchain-trip-planner) · [镜像分发手册](docs/operations/container-distribution.md)。安装前请确认该版本的附件与三个 GHCR 镜像均已发布。
+当前正式版本：以 [最新正式发布](https://github.com/WangJinyangX/langchain-trip-planner/releases/latest) 为准。本页的安装命令对应 [**v0.3.4 发布入口**](https://github.com/WangJinyangX/langchain-trip-planner/releases/tag/v0.3.4) · [容器包](https://github.com/WangJinyangX?tab=packages&repo_name=langchain-trip-planner) · [镜像分发手册](docs/operations/container-distribution.md)。只有该入口列出四个附件、三个同版本 GHCR 镜像均可拉取时，才按下文安装；否则请使用最新已发布标签内的 README。
 
 [界面预览](#界面预览) · [安装与启动](#选择启动方式) · [首次使用](#4-首次使用) · [架构与目录](#架构与目录) · [验收记录](docs/evidence/README.md)
 
-> **已有部署**　先看 [v0.3.3 升级与回退](docs/operations/container-distribution.md#v033-升级与回退)。从 v0.3.2 升级无需因评测标注变化重建日常索引。沿用原项目名、私有配置和数据，跳过首次配置。
+> **已有部署**　先看 [从 v0.3.3 升级到 v0.3.4](docs/operations/container-distribution.md#v034-升级与回退)。本次没有数据库迁移或向量索引格式变更。沿用原项目名、私有配置和数据，跳过首次配置。
 
 ## 界面预览
 
@@ -60,7 +60,7 @@
 | 使用旅行资料 | 上传资料、审核事实、攻略问答和可选 RAG；Chroma/关键词召回在本地，向量与图文解析依赖外部模型 |
 | 管理个人数据 | 账号与权限、配额、反馈、数据导出及注销；邮件、S3、公网 HTTPS 需另配相应外部服务 |
 
-**当前验收 · v0.3.3**　主线 19/19 检查通过，正式四附件及三个应用镜像已验证匿名获取；完成四服务全新安装与七服务已有环境升级验收，包含真实模型、高德、规划改排、历史与分享流程。部分事实仍需核实；真实静态向量评测为独立 8 题，并非全部 40 题真实召回。
+**已发布验收 · v0.3.3**　主线 CI 4/4、安全检查 14/14 通过，正式四附件及三个应用镜像已验证匿名获取；完成四服务全新安装与七服务已有环境升级验收，包含真实模型、高德、规划改排、历史与分享流程。部分事实仍需核实；真实静态向量评测为独立 8 题，并非全部 40 题真实召回。
 
 **历史验收 · v0.3.1**　三个应用镜像均通过匿名获取验证，封装后的 Agent 通过 20 个离线业务用例和 21 个故障场景。该版本没有重新调用真实模型或高德服务。上方杭州实拍和助手联调来自 v0.3.0。
 
@@ -141,7 +141,7 @@ Java 管理账号、行程、任务、权限和持久化；Agent 处理规划、
 预构建镜像和源码构建都使用以下发布标签。已有检出请先核对版本和本地修改。
 
 ```powershell
-git clone --branch v0.3.3 https://github.com/WangJinyangX/langchain-trip-planner.git
+git clone --branch v0.3.4 https://github.com/WangJinyangX/langchain-trip-planner.git
 cd langchain-trip-planner
 Copy-Item backend/.env.example backend/.env
 python -m pip install -c backend/requirements-lock.txt python-dotenv
@@ -181,7 +181,7 @@ sudo install -d -m 0750 -o 1000 -g 1000 backend/data/chroma backend/data/agent-r
 在项目根新建 `.env`；已有文件只补充所需项，不覆盖其他配置：
 
 ```dotenv
-TRIP_VERSION=v0.3.3
+TRIP_VERSION=v0.3.4
 APP_PORT=8380
 AMAP_WEB_JS_KEY=
 ```
