@@ -185,7 +185,7 @@
     "docs/evidence/native-security-20261110/documentation-binding-delta.json": "0128b7c855e4c73cf1ebfd45baad13238e0c4d4e75b3de3f0f3e679db1c0e396",
     "docs/evidence/native-security-20261110/pre-activation-review-readme.md": "2293df793b42435f236fa9e9703d36ac5062d0769aa4ff0bd5e0319cc831aae8",
     "tools/sarif_rules.py": "dbf1a07b1e9c749977e57a3ca5f0143e3717fda0d4ed0d880c33703936ebe5db",
-    ".github/workflows/security.yml": "c68a992f90d45b96212c409e78e867a29b480e39809756cdbc40f9a95e198435",
+    ".github/workflows/security.yml": "c57dfbca5bd711ed422947c41d5e2e16f3c8e14130662b2f33fb67554e7114de",
     "docs/evidence/native-security-20261110/all-severity-scope-review.json": "26420794c46988c6b8bdd5f73773a20be3ca41875f44fb7bdc7361a6bac803a6",
     "docs/evidence/runtime-support-security-20261110/gate-review/activation-review.json": "a8fa28a70b61872b9e0ca436c7f8537817fc062a216522e6fd172b42116b588a",
     "docs/evidence/runtime-support-security-20261110/gate-review/actual-receiver-contract.json": "03e28292eba59f7de2c9cee12f01bf62977cff877339f97d2603384744dd03d2",

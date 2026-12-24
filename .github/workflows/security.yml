@@ -33,12 +33,21 @@ jobs:
           python tools/sync_busybox_inputs.py --check
           python -m unittest discover -s tools/tests -v
       - name: Checksum-verified Gitleaks CLI (redacted reports)
+        id: strict_gate
         run: python tools/security_gate.py secrets --reports security-reports/secrets
+      - name: Prepare allowlisted security receipt
+        id: public_summary
+        if: ${{ !cancelled() }}
+        env:
+          GATE_OUTCOME: ${{ steps.strict_gate.outcome }}
+          SUMMARY_SUBJECT: repository
+        run: python tools/security_public_summary.py secrets "$SUMMARY_SUBJECT"
       - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # verified v6, Node 24
-        if: always()
+        if: ${{ !cancelled() && steps.public_summary.outcome == 'success' }}
         with:
-          name: security-secrets
-          path: security-reports/secrets/
+          name: security-summary-secrets
+          path: ${{ runner.temp }}/trip-public-security-summary/summary.json
+          if-no-files-found: error
           retention-days: 14
 
   runtime-image-scan:
@@ -110,6 +119,7 @@ jobs:
           RUNTIME_IMAGE: ${{ matrix.image }}
         run: docker run --rm --network none --hostname receiver-smoke --add-host receiver-smoke:127.0.0.1 --read-only --tmpfs /tmp:rw,noexec,nosuid,size=32m,uid=1000,gid=1000 --cap-drop ALL --security-opt no-new-privileges:true --mount "type=bind,source=$PWD/deploy/images/tests/receiver_security_check.py,target=/proof.py,readonly" --entrypoint python "$RUNTIME_IMAGE" -B /proof.py
       - name: Scan the actual pulled immutable image ID
+        id: strict_gate
         env:
           RUNTIME_IMAGE: ${{ matrix.image }}
           RUNTIME_SERVICE: ${{ matrix.service }}
@@ -119,11 +129,19 @@ jobs:
           else
             python tools/security_gate.py image --image "$RUNTIME_IMAGE" --all-severities --vendor-policy .github/security-vendor-policy-alpine-openssl.json --cleanup-owned-resources --reports security-reports/runtime-image
           fi
+      - name: Prepare allowlisted security receipt
+        id: public_summary
+        if: ${{ !cancelled() }}
+        env:
+          GATE_OUTCOME: ${{ steps.strict_gate.outcome }}
+          SUMMARY_SUBJECT: ${{ matrix.service }}
+        run: python tools/security_public_summary.py runtime-image "$SUMMARY_SUBJECT"
       - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
-        if: always()
+        if: ${{ !cancelled() && steps.public_summary.outcome == 'success' }}
         with:
-          name: security-runtime-image-${{ matrix.service }}
-          path: security-reports/runtime-image/
+          name: security-summary-runtime-${{ matrix.service }}
+          path: ${{ runner.temp }}/trip-public-security-summary/summary.json
+          if-no-files-found: error
           retention-days: 14
 
   dependency-scan:
@@ -148,12 +166,21 @@ jobs:
       - name: Install pinned scanner tooling from official PyPI
         run: python -m pip install --index-url https://pypi.org/simple -r tools/security-requirements.txt
       - name: Audit lockfiles and all resolved production Java dependencies
+        id: strict_gate
         run: python tools/security_gate.py dependencies --all-severities --vex .github/security-vex-remediated.json --reports security-reports/dependencies
+      - name: Prepare allowlisted security receipt
+        id: public_summary
+        if: ${{ !cancelled() }}
+        env:
+          GATE_OUTCOME: ${{ steps.strict_gate.outcome }}
+          SUMMARY_SUBJECT: lockfiles
+        run: python tools/security_public_summary.py dependencies "$SUMMARY_SUBJECT"
       - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
-        if: always()
+        if: ${{ !cancelled() && steps.public_summary.outcome == 'success' }}
         with:
-          name: security-dependencies-and-sbom
-          path: security-reports/dependencies/
+          name: security-summary-dependencies
+          path: ${{ runner.temp }}/trip-public-security-summary/summary.json
+          if-no-files-found: error
           retention-days: 14
 
   codeql:
@@ -211,14 +238,23 @@ jobs:
           output: security-reports/codeql
           upload: always
       - name: Fail on all unresolved CodeQL security and quality results
+        id: strict_gate
         env:
           TRIP_CODEQL_ANALYZE_OUTCOME: ${{ steps.codeql_analyze.outcome }}
         run: python tools/security_gate.py sarif --all-severities --directory security-reports/codeql --codeql-context .github/codeql-context-remediated.json --reports security-reports/codeql
+      - name: Prepare allowlisted security receipt
+        id: public_summary
+        if: ${{ !cancelled() }}
+        env:
+          GATE_OUTCOME: ${{ steps.strict_gate.outcome }}
+          SUMMARY_SUBJECT: ${{ matrix.language }}
+        run: python tools/security_public_summary.py codeql "$SUMMARY_SUBJECT"
       - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
-        if: always()
+        if: ${{ !cancelled() && steps.public_summary.outcome == 'success' }}
         with:
-          name: security-codeql-${{ matrix.language }}
-          path: security-reports/codeql/
+          name: security-summary-codeql-${{ matrix.language }}
+          path: ${{ runner.temp }}/trip-public-security-summary/summary.json
+          if-no-files-found: error
           retention-days: 14
 
   image-scan:
@@ -249,6 +285,7 @@ jobs:
         if: matrix.service == 'agent'
         run: python tools/restore_historical_build_inputs.py --restore-for-ci --report security-reports/historical-build-inputs.json
       - name: Build the exact revision without runtime secrets
+        id: candidate_build
         run: |
           build_options=(--pull --build-arg VCS_REF=${{ github.sha }} --tag "$SECURITY_IMAGE")
           docker build "${build_options[@]}" "${{ matrix.context }}"
@@ -278,6 +315,7 @@ jobs:
         if: matrix.service == 'agent'
         run: docker run --rm --network none --read-only --memory 512m --cpus 1.0 --pids-limit 128 --cap-drop ALL --security-opt no-new-privileges:true --tmpfs /tmp:rw,noexec,nosuid,size=128m --entrypoint python -e TRIP_RUNTIME_DASH_CHECK=1 --mount "type=bind,source=$PWD/backend/tests/runtime/test_dash_security_backport.py,target=/fixture/test_dash_security_backport.py,readonly" "$SECURITY_IMAGE" -m pytest -q -p no:cacheprovider /fixture/test_dash_security_backport.py
       - name: Scan the exact artifact without the retired native CVE risk acceptance
+        id: strict_gate
         # Includes unknown and negligible severities; source-context reviews are
         # exact and visible, and residual vulnerable findings cannot be waived.
         env:
@@ -297,9 +335,18 @@ jobs:
           for journal in sorted(Path('security-reports/runtime').glob('runtime-resources-*.json')):
               subprocess.run([sys.executable, 'tools/runtime_constraint_probe.py', '--cleanup-journal', str(journal), '--cleanup-owned-resources'], check=True)
           PY
+      - name: Prepare allowlisted security receipt
+        id: public_summary
+        if: ${{ !cancelled() }}
+        env:
+          GATE_OUTCOME: ${{ steps.strict_gate.outcome }}
+          SUMMARY_SUBJECT: ${{ matrix.service }}
+          BUILD_OUTCOME: ${{ steps.candidate_build.outcome }}
+        run: python tools/security_public_summary.py image "$SUMMARY_SUBJECT"
       - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
-        if: always()
+        if: ${{ !cancelled() && steps.public_summary.outcome == 'success' }}
         with:
-          name: security-image-${{ matrix.service }}
-          path: security-reports/
+          name: security-summary-image-${{ matrix.service }}
+          path: ${{ runner.temp }}/trip-public-security-summary/summary.json
+          if-no-files-found: error
           retention-days: 14
