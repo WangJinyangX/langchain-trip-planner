@@ -91,4 +91,4 @@
 
 ## 历史批次
 
-2026 年 10 月的优化栈已退役。其状态汇总、接口对照、故障演练及一次性留出集验收仅适用于当时的环境。查阅[冻结范围账本](../evidence/optimization-20261026/scope-ledger.json)和[旧版脚本](https://github.com/WangJinyangX/langchain-trip-planner/tree/v0.3.2/backend/scripts)可追溯当时的验证方式。现行开发与发布使用[贡献指南](../../CONTRIBUTING.md)指定的隔离流程。
+2026 年 10 月的优化栈已退役。其状态汇总、接口对照、故障演练及一次性留出集验收仅适用于当时的环境。查阅[历史覆盖范围](../evidence/optimization-20261026/scope-summary.md)和[旧版脚本](https://github.com/WangJinyangX/langchain-trip-planner/tree/v0.3.2/backend/scripts)可追溯当时的验证方式。现行开发与发布使用[贡献指南](../../CONTRIBUTING.md)指定的隔离流程。

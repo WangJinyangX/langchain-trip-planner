@@ -27,10 +27,15 @@ PATHS = {'DATA_DIR': '/app/runtime', 'CHROMA_DIR': '/app/data/chroma', 'LOG_DIR'
 TMPFS = {'/tmp': 'rw,nosuid,nodev,noexec,size=128m,uid=1000,gid=1000,mode=1777',
          '/app/logs': 'rw,nosuid,nodev,noexec,size=64m,uid=1000,gid=1000,mode=0750'}
 LOADER_VARIABLES = ('LD_PRELOAD', 'LD_LIBRARY_PATH', 'PYTHONPATH', 'PYTHONHOME', 'PYTHONSTARTUP')
-ORIGINAL_WINDOWS_BINDS = {
-    '/app/runtime': r'E:\project\langchain-trip-planner\backend\data\agent-runtime',
-    '/app/data/chroma': r'E:\project\langchain-trip-planner\backend\data\chroma',
+WINDOWS_BIND_FINGERPRINTS = {
+    '/app/runtime': '58ab80f91c7ef3fd0625f38a902d1f301d51e7785ca34e37accc1b9ac9820672',
+    '/app/data/chroma': '1706c98dbc3ef26fcde4ea784004e7ce3c2ac57de511175228f94085f9154a5d',
 }
+
+
+def windows_bind_fingerprint(source):
+    canonical_path = ntpath.normcase(ntpath.normpath(str(source).replace('/', '\\')))
+    return hashlib.sha256(canonical_path.encode('utf-8', errors='surrogatepass')).hexdigest()
 
 
 def require(value, message):
@@ -116,8 +121,7 @@ def validate_inspect(container, image):
         # Only the operator's original two Windows bind sources may select this
         # representation profile. Never trust an environment claim in the image.
         if (os.name == 'nt' and item.get('Type') == 'bind' and
-                ntpath.normcase(ntpath.normpath(str(item.get('Source', '')).replace('/', '\\'))) ==
-                ntpath.normcase(ntpath.normpath(ORIGINAL_WINDOWS_BINDS[target]))):
+                windows_bind_fingerprint(item.get('Source', '')) == WINDOWS_BIND_FINGERPRINTS[target]):
             reflected_targets.append(target)
     configured = host.get('Tmpfs') or {}
     require(set(configured) == set(TMPFS), 'Require exactly the approved tmpfs destinations')

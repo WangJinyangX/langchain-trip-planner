@@ -149,25 +149,9 @@ Agent 的 Debian 软件源由构建参数 `DEBIAN_MIRROR` 指定。默认沿用�
 
 使用[源码 Docker 路线](../../README.md#2b-从源码构建)时，前端若需刷新基础镜像和系统包缓存，可先执行 `docker compose build --pull --no-cache frontend`。重建结果可能与已发布镜像不同。
 
-完整Git历史用于安全源绑定工具；配置生成器本身不需要Git。`tools/restore_historical_build_inputs.py` 默认只读验证12个已公开冻结的历史原件及现有目标，不会复制缺失目标。安全CI在真实Actions环境使用其CI专用开关；本地不要伪造 `GITHUB_ACTIONS`，也不存在 `--restore-local` 参数。
+普通源码构建不恢复历史评测产物。Agent 构建上下文禁止 `evals/results/`；安全 CI 也从相同源码边界构建，并实查镜像中不存在这个目录。不要把本机日志或报告复制回项目。 评测的用例、基线和知识资料继续随源码保留。合并已有规划报告时显式传入输入文件；在只读容器运行评测时，用 `--output` 指向隔离环境获准写入的挂载目录，不依赖镜像中的旧报告。
 
-需要忠实保留发行物中的历史评估输入时，在独立的完整源码检出中执行下面的PowerShell块。它只复制不存在的目标，已有不同内容由第一轮校验明确拒绝；最后再次校验，不重新生成或改写旧评估。这些历史文件不是本次新的真实模型结果。
-
-```powershell
-$ErrorActionPreference = 'Stop'
-python tools/restore_historical_build_inputs.py
-if ($LASTEXITCODE -ne 0) { throw 'Historical sources failed verification' }
-$manifest = Get-Content -LiteralPath 'docs/evidence/optimization-20261026/historical-build-inputs/manifest.json' -Raw | ConvertFrom-Json
-foreach ($entry in $manifest.files) {
-    if (-not (Test-Path -LiteralPath $entry.destination)) {
-        New-Item -ItemType Directory -Path (Split-Path -Parent $entry.destination) -Force | Out-Null
-        Copy-Item -LiteralPath $entry.source -Destination $entry.destination -ErrorAction Stop
-    }
-}
-python tools/restore_historical_build_inputs.py
-if ($LASTEXITCODE -ne 0) { throw 'Copied historical inputs failed verification' }
-```
-
+在带 v0.3.3 历史的完整 Git 检出中，可运行 `python tools/verify_historical_build_inputs.py`。它只读已发布提交中的 12 个原始 Git 对象，以冻结的清单和原审核哈希逐项核对，不写入运行目录、不生成新的模型结果。加 `--scope receiver` 可独立核验两份旧扫描摘要及其审核记录。当前源码包不包含完整 Git 历史；仅运行或构建不需要这项历史复核。
 
 ## 配套服务与已有环境
 

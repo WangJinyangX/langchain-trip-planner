@@ -205,7 +205,7 @@ docker compose @imageCompose ps
 
 ### 2B. 从源码构建
 
-在已有检出中构建前，确认三个服务的构建上下文没有本机专用文件，尤其是会复制进 Agent 镜像的 `backend/evals/`。用 `python tools/restore_historical_build_inputs.py` 只读核对历史输入，遇到额外文件先确认来源。私有评测报告和临时材料应放在构建上下文之外。
+三个服务都应从干净源码构建。Agent 的 `backend/evals/results/` 是评测输出，不会进入当前镜像；评测程序和用例仍保留。普通构建不需要恢复旧评测文件。要单独核实历史验收，可在带 v0.3.3 历史的完整 Git 检出中运行 `python tools/verify_historical_build_inputs.py`。
 
 ```powershell
 $env:BUILD_REVISION = (git rev-parse HEAD).Trim()

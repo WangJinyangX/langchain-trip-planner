@@ -1,0 +1,15 @@
+{
+  "schema_version": 1,
+  "kind": "historical_scan_summary",
+  "original_git_revision": "0a09701632bca676bfb6be0bc8ed7d149750227b",
+  "original_relative_path": "docs/evidence/runtime-support-security-20261110/receiver-before-sqlite-removal-grype.json",
+  "original_sha256": "cf7469bc2e2d1b407f0cf7864c3a0c717a958b3da2dd02dfaa84d6d55700ed13",
+  "original_bytes": 67516,
+  "finding_count": 14,
+  "severity_counts": {
+    "High": 4,
+    "Low": 2,
+    "Medium": 8
+  },
+  "boundary": "Historical counts only. Local scanner metadata and raw findings are not redistributed. No current image or security conclusion is asserted."
+}

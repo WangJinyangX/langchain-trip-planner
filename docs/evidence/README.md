@@ -106,3 +106,7 @@
 - [native-gettext-20261031](https://github.com/WangJinyangX/langchain-trip-planner/blob/81963dd5bdb3aeb37aa6d59d2ec4d9d7e7f9fc46/docs/evidence/native-gettext-20261031/README.md)
 - [SQLite 安全升级与结果页照片改动的 CodeQL 复核](https://github.com/WangJinyangX/langchain-trip-planner/blob/81963dd5bdb3aeb37aa6d59d2ec4d9d7e7f9fc46/docs/evidence/sqlite-photos-20261105/codeql-source-review.json)
 - [基础格式整理后的四语言 CodeQL 复核](https://github.com/WangJinyangX/langchain-trip-planner/blob/81963dd5bdb3aeb37aa6d59d2ec4d9d7e7f9fc46/docs/evidence/format-review-20261105/codeql-source-review.json)
+
+### 历史证据与当前镜像
+
+v0.3.3 的[旧构建输入清单](optimization-20261026/historical-build-inputs/manifest.json)和原审核摘要保持不变。完整历史检出中的 `python tools/verify_historical_build_inputs.py` 从固定 Git 提交逐项核对 12 个原始文件，不把它们放进新镜像。当前公开的旧评测标准错误记录只保留出处和原摘要；两份旧接收器扫描仅保留计数与摘要。使用同一命令加 `--scope receiver` 可从原始 Git 对象重新生成并核对摘要，同时检查原审核、签名说明及历史契约；这些记录不代表当前镜像检查。

@@ -13,6 +13,8 @@ from tools import runtime_constraint_probe as probe
 
 CID = 'a' * 64
 IMAGE = 'sha256:' + 'b' * 64
+FIXTURE_BINDS = {'/app/runtime': r'X:\fixture\state', '/app/data/chroma': r'X:\fixture\vectors'}
+FIXTURE_BIND_IDS = {'/app/runtime': '415dcbb63a9a2dddfcbcab9d70abe64c0c24a7266baa16b8d04c5384283e1f54', '/app/data/chroma': 'd46bf1dba76c63ed382a752658bd640021e8a74ca3ca91637eec488921cdcfc4'}
 
 
 def context():
@@ -47,10 +49,11 @@ class RuntimeProbeGuards(unittest.TestCase):
     def test_embedded_container_code_has_valid_syntax_without_execution(self):
         ast.parse(probe.CONTAINER_PROBE)
 
-    def test_only_exact_original_windows_bind_sources_select_reflection_on_windows_host(self):
+    @patch.object(probe, 'WINDOWS_BIND_FINGERPRINTS', FIXTURE_BIND_IDS)
+    def test_only_exact_reviewed_windows_bind_sources_select_reflection_on_windows_host(self):
         container, image = context()
         for item in container['Mounts']:
-            item.update(Type='bind', Source=probe.ORIGINAL_WINDOWS_BINDS[item['Destination']].lower().replace('\\', '/'))
+            item.update(Type='bind', Source=FIXTURE_BINDS[item['Destination']].lower().replace('\\', '/'))
         with patch.object(probe.os, 'name', 'nt'):
             selected = probe.validate_inspect(container, image)['windows_bind_reflection']['targets']
         self.assertEqual(set(selected), {'/app/runtime', '/app/data/chroma'})
@@ -61,6 +64,7 @@ class RuntimeProbeGuards(unittest.TestCase):
         with patch.object(probe.os, 'name', 'nt'):
             self.assertEqual(probe.validate_inspect(container, image)['windows_bind_reflection']['targets'], [])
 
+    @patch.object(probe, 'WINDOWS_BIND_FINGERPRINTS', FIXTURE_BIND_IDS)
     def test_arbitrary_bind_root_shadow_and_named_volume_metadata_cannot_borrow_reflection(self):
         container, image = context()
         for item in container['Mounts']:
@@ -68,7 +72,7 @@ class RuntimeProbeGuards(unittest.TestCase):
         with patch.object(probe.os, 'name', 'nt'):
             self.assertEqual(probe.validate_inspect(container, image)['windows_bind_reflection']['targets'], [])
             shadow = copy.deepcopy(container)
-            shadow['Mounts'].append({'Type': 'bind', 'Source': probe.ORIGINAL_WINDOWS_BINDS['/app/runtime'], 'Destination': '/app', 'RW': False})
+            shadow['Mounts'].append({'Type': 'bind', 'Source': FIXTURE_BINDS['/app/runtime'], 'Destination': '/app', 'RW': False})
             with self.assertRaises(RuntimeError):
                 probe.validate_inspect(shadow, image)
         # Execute only the pure metadata decision function, never the embedded
