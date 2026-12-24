@@ -2,6 +2,24 @@
 
 部分历史审查原件按文件摘要校验，保留了当时的仓库地址。访问其中的 GitHub 链接时，请将仓库路径替换为 `WangJinyangX/langchain-trip-planner`，保留后面的提交、版本或运行编号。
 
+## v0.3.3 静态知识检索与迁移验收
+
+2026-12-23 正式发布 [v0.3.3](https://github.com/WangJinyangX/langchain-trip-planner/releases/tag/v0.3.3)，对应 [`0a09701`](https://github.com/WangJinyangX/langchain-trip-planner/commit/0a09701632bca676bfb6be0bc8ed7d149750227b)。本版整理模块职责、修正 RAG 评测标注与索引准备、删除无调用的照片路径并补充回归。
+
+| 检查 | 结果与范围 |
+| --- | --- |
+| [主线 CI](https://github.com/WangJinyangX/langchain-trip-planner/actions/runs/51073083914) 与[安全检查](https://github.com/WangJinyangX/langchain-trip-planner/actions/runs/51073084041) | 共 19/19 通过；两条同一 Pillow 公告的开放风险仅为本版接受的例外，不表示已修复或关闭。 |
+| [候选验收](https://github.com/WangJinyangX/langchain-trip-planner/actions/runs/51226422963) | 含 100 个浏览器用例、21 个故障场景、镜像扫描、许可与来源核对，以及旧 Chroma 索引兼容性复核。早期近似检索异常的具体原因未证实。 |
+| 静态知识检索 | 4 城 72 块，修正标注后 40/40 题事实对齐，非真实召回；独立静态索引上真实向量重测 8 题，Recall@3 = 1、MRR@3 = 0.9375，事实覆盖率 = 1；初次查询超时，不将 8 题结果外推为 40 题真实召回。 |
+| [附件上传](https://github.com/WangJinyangX/langchain-trip-planner/actions/runs/51245290084) 与[正式匿名获取](https://github.com/WangJinyangX/langchain-trip-planner/actions/runs/51246165658) | 核验四个附件、三个应用镜像；首次发布后立即拉取前端返回 not found，第二轮按防覆盖校验成功。 |
+| 新装与已有环境 | 四服务隔离新装、七服务已有环境升级，验证登录和账号隔离、真实模型和高德、规划与改排、历史、分享和导出。新装 PostgreSQL 使用[同标签同配方独立构建](https://github.com/WangJinyangX/langchain-trip-planner/actions/runs/51246961713)，本机直连 Alpine 构建未跑通。 |
+
+真实调用覆盖实际规划、改排、确认、知识问答及重启复核；仍有 `DATA_UNVERIFIED`、`RAG_NO_MATCH`。无直接证据的问答明确返回 `NO_DIRECT_SUPPORT`，不算有证据回答。外部事实时效、独立语义质量、供应商账单、真实邮件及覆盖式回退未验证。
+
+## v0.3.2 工程交付与运行验收
+
+2026-12-21 前完成 [v0.3.2](https://github.com/WangJinyangX/langchain-trip-planner/releases/tag/v0.3.2) 的独立新装与日常升级验收，对应 [`13f7489`](https://github.com/WangJinyangX/langchain-trip-planner/commit/13f7489dccfef00b7b133faf55d872d22404a86e)。[主线 CI](https://github.com/WangJinyangX/langchain-trip-planner/actions/runs/50711525257) 与[安全检查](https://github.com/WangJinyangX/langchain-trip-planner/actions/runs/50711525315) 共 18 项通过；[正式附件](https://github.com/WangJinyangX/langchain-trip-planner/actions/runs/50733285760) 和[三应用镜像及匿名验收](https://github.com/WangJinyangX/langchain-trip-planner/actions/runs/50734085440) 均通过。实际四服务新装与七服务已有环境验证包括真实模型、高德、改排确认、分享撤销、导出、账号隔离与重启。保留网络超时及关键词摘录降级的实际边界，后续真实向量与文本调用复验通过；不承诺营业、预约、交通等供应商事实完整。
+
 ## v0.3.1 部署配置修复
 
 2026-12-14 发布的 [v0.3.1](https://github.com/WangJinyangX/langchain-trip-planner/releases/tag/v0.3.1) 对应 [`6a15227`](https://github.com/WangJinyangX/langchain-trip-planner/commit/6a15227a8e3e77e673c2f6d1dfa3e70b6dd3f62e)。本版调整 Agent DNS 解析配置，修正四服务源码部署的地图 Key 传递，并防止升级脚本用空值覆盖已有模型密钥。[镜像摘要与升级步骤](../operations/container-distribution.md#v031-镜像摘要)
