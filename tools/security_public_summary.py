@@ -180,7 +180,7 @@ def receipt(root, kind, subject, outcome, source, tree, run, attempt):
 def validate_public(doc):
     needed = {"schema", "promotionAllowed", "kind", "subject", "gateOutcome", "sourceRevision",
               "sourceTree", "runId", "attempt", "measurement", "checks"}
-    if not needed <= set(doc) <= needed | {"summarySha256", "analyzerOutputSha256", "analyzerFingerprints", "packageDiagnostic"}:
+    if not needed <= set(doc) <= needed | {"summarySha256", "analyzerOutputSha256", "analyzerFingerprints", "packageDiagnostic", "manifestDiagnostic"}:
         raise ValueError("unexpected public receipt fields")
     kind = doc["kind"]
     if doc["schema"] != 1 or doc["promotionAllowed"] is not False or kind not in SUBJECTS or doc["subject"] not in SUBJECTS[kind]:
@@ -230,6 +230,17 @@ def validate_public(doc):
         except ImportError:
             from security_package_attestation import validate_diagnostic
         validate_diagnostic(doc["packageDiagnostic"])
+    if "manifestDiagnostic" in doc:
+        if (kind != "image" or doc["subject"] != "agent" or doc["gateOutcome"] != "failure"
+                or doc["measurement"] != "reported" or len(checks) != 1
+                or checks[0]["scanner"] != "grype-image" or checks[0]["status"] != "blocked_findings"
+                or checks[0]["counts"].get("blocking_findings") != 72 or checks[0]["counts"].get("all_findings") != 253):
+            raise ValueError("manifest observation not permitted")
+        try:
+            from .security_manifest_attestation import validate
+        except ImportError:
+            from security_manifest_attestation import validate
+        validate(doc["manifestDiagnostic"])
 
 
 def publish(temporary, doc):
@@ -267,6 +278,19 @@ def main():
         extra = optional_package_metadata(root, rev, doc["measurement"])
         if extra is not None:
             doc["packageDiagnostic"] = extra
+        if doc["measurement"] == "reported":
+            try:
+                from .security_manifest_attestation import optional
+            except ImportError:
+                from security_manifest_attestation import optional
+            # The separately generated proof cannot replace the failed gate's own receipt.
+            try:
+                extra = optional(root, rev, doc)
+            except (KeyError, ValueError, OSError, subprocess.SubprocessError, TypeError):
+                extra = None
+                print("No matching manifest observation; original result retained", file=sys.stderr)
+            if extra is not None:
+                doc["manifestDiagnostic"] = extra
     publish(os.environ["RUNNER_TEMP"], doc)
 
 
