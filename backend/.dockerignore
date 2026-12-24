@@ -16,3 +16,5 @@ data/backups/
 data/*.sqlite3*
 data/*.lock
 scripts/rag_current_validation.py
+# Evaluation outputs, including workstation diagnostics, are never runtime inputs.
+evals/results/

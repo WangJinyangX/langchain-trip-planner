@@ -2,6 +2,30 @@
 
 部分历史审查原件按文件摘要校验，保留了当时的仓库地址。访问其中的 GitHub 链接时，请将仓库路径替换为 `WangJinyangX/langchain-trip-planner`，保留后面的提交、版本或运行编号。
 
+## v0.3.4 依赖修复与检查范围
+
+[依赖与镜像修复 #14](https://github.com/WangJinyangX/langchain-trip-planner/pull/14) 在 [`f447e09` 的 CI](https://github.com/WangJinyangX/langchain-trip-planner/actions/runs/51544844104) 通过 4/4 项，在[原安全工作流](https://github.com/WangJinyangX/langchain-trip-planner/actions/runs/51544844085)通过 14/14 项。合入 [`6d48018`](https://github.com/WangJinyangX/langchain-trip-planner/commit/6d480181e8dbc5952d14759da4f1b1f0c70be4d8) 后，合并提交与上述已验证的 PR 头提交使用同一文件树。Java 的 Spring Boot 从 4.0.9 更新到 4.0.10；浏览器实际锁定的 Axios 从 1.20.0 更新到 1.22.0。Agent 的系统包使用经来源校验的回补重建，见[已安装文件核对](security-20261224/agent-trip7-package-review.json)和[镜像清单复核](security-20261224/agent-trip7-manifest-review.md)。
+
+该 PR 最后一次扫描时，Agent 有 253 条原始匹配；按原有策略逐项检查后，阻断为 0，未修风险接受计数为 0。这不等于扫描器没有报项，也不等于系统没有漏洞。本节记录的是修复分支的结果，不将它当作最终发布镜像、匿名获取、真实模型与高德调用或日常环境升级的证明。正式制品请以[该版本的 Release](https://github.com/WangJinyangX/langchain-trip-planner/releases/tag/v0.3.4)及其清单为准。
+
+## v0.3.3 静态知识检索与迁移验收
+
+2026-12-23 正式发布 [v0.3.3](https://github.com/WangJinyangX/langchain-trip-planner/releases/tag/v0.3.3)，对应 [`0a09701`](https://github.com/WangJinyangX/langchain-trip-planner/commit/0a09701632bca676bfb6be0bc8ed7d149750227b)。本版整理模块职责、修正 RAG 评测标注与索引准备、删除无调用的照片路径并补充回归。
+
+| 检查 | 结果与范围 |
+| --- | --- |
+| [主线 CI](https://github.com/WangJinyangX/langchain-trip-planner/actions/runs/51073083914) 与[安全检查](https://github.com/WangJinyangX/langchain-trip-planner/actions/runs/51073084041) | CI 4/4、安全工作流 14/14 通过；两条同一 Pillow 公告的开放风险仅为本版接受的例外，不表示已修复或关闭。 |
+| [候选验收](https://github.com/WangJinyangX/langchain-trip-planner/actions/runs/51226422963) | 含 100 个浏览器用例、21 个故障场景、镜像扫描、许可与来源核对，以及旧 Chroma 索引兼容性复核。早期近似检索异常的具体原因未证实。 |
+| 静态知识检索 | 4 城 72 块，修正标注后 40/40 题事实对齐，非真实召回；独立静态索引上真实向量重测 8 题，Recall@3 = 1、MRR@3 = 0.9375，事实覆盖率 = 1；初次查询超时，不将 8 题结果外推为 40 题真实召回。 |
+| [附件上传](https://github.com/WangJinyangX/langchain-trip-planner/actions/runs/51245290084) 与[正式匿名获取](https://github.com/WangJinyangX/langchain-trip-planner/actions/runs/51246165658) | 核验四个附件、三个应用镜像；首次发布后立即拉取前端返回 not found，第二轮按防覆盖校验成功。 |
+| 新装与已有环境 | 四服务隔离新装、七服务已有环境升级，验证登录和账号隔离、真实模型和高德、规划与改排、历史、分享和导出。新装 PostgreSQL 使用[同标签同配方独立构建](https://github.com/WangJinyangX/langchain-trip-planner/actions/runs/51246961713)，本机直连 Alpine 构建未跑通。 |
+
+真实调用覆盖实际规划、改排、确认、知识问答及重启复核；仍有 `DATA_UNVERIFIED`、`RAG_NO_MATCH`。无直接证据的问答明确返回 `NO_DIRECT_SUPPORT`，不算有证据回答。外部事实时效、独立语义质量、供应商账单、真实邮件及覆盖式回退未验证。
+
+## v0.3.2 工程交付与运行验收
+
+2026-12-21 前完成 [v0.3.2](https://github.com/WangJinyangX/langchain-trip-planner/releases/tag/v0.3.2) 的独立新装与日常升级验收，对应 [`13f7489`](https://github.com/WangJinyangX/langchain-trip-planner/commit/13f7489dccfef00b7b133faf55d872d22404a86e)。[主线 CI](https://github.com/WangJinyangX/langchain-trip-planner/actions/runs/50711525257) 与[安全检查](https://github.com/WangJinyangX/langchain-trip-planner/actions/runs/50711525315) 共 18 项通过；[正式附件](https://github.com/WangJinyangX/langchain-trip-planner/actions/runs/50733285760) 和[三应用镜像及匿名验收](https://github.com/WangJinyangX/langchain-trip-planner/actions/runs/50734085440) 均通过。实际四服务新装与七服务已有环境验证包括真实模型、高德、改排确认、分享撤销、导出、账号隔离与重启。保留网络超时及关键词摘录降级的实际边界，后续真实向量与文本调用复验通过；不承诺营业、预约、交通等供应商事实完整。
+
 ## v0.3.1 部署配置修复
 
 2026-12-14 发布的 [v0.3.1](https://github.com/WangJinyangX/langchain-trip-planner/releases/tag/v0.3.1) 对应 [`6a15227`](https://github.com/WangJinyangX/langchain-trip-planner/commit/6a15227a8e3e77e673c2f6d1dfa3e70b6dd3f62e)。本版调整 Agent DNS 解析配置，修正四服务源码部署的地图 Key 传递，并防止升级脚本用空值覆盖已有模型密钥。[镜像摘要与升级步骤](../operations/container-distribution.md#v031-镜像摘要)
@@ -82,3 +106,7 @@
 - [native-gettext-20261031](https://github.com/WangJinyangX/langchain-trip-planner/blob/81963dd5bdb3aeb37aa6d59d2ec4d9d7e7f9fc46/docs/evidence/native-gettext-20261031/README.md)
 - [SQLite 安全升级与结果页照片改动的 CodeQL 复核](https://github.com/WangJinyangX/langchain-trip-planner/blob/81963dd5bdb3aeb37aa6d59d2ec4d9d7e7f9fc46/docs/evidence/sqlite-photos-20261105/codeql-source-review.json)
 - [基础格式整理后的四语言 CodeQL 复核](https://github.com/WangJinyangX/langchain-trip-planner/blob/81963dd5bdb3aeb37aa6d59d2ec4d9d7e7f9fc46/docs/evidence/format-review-20261105/codeql-source-review.json)
+
+### 历史证据与当前镜像
+
+v0.3.3 的[旧构建输入清单](optimization-20261026/historical-build-inputs/manifest.json)和原审核摘要保持不变。完整历史检出中的 `python tools/verify_historical_build_inputs.py` 从固定 Git 提交逐项核对 12 个原始文件，不把它们放进新镜像。当前公开的旧评测标准错误记录只保留出处和原摘要；两份旧接收器扫描仅保留计数与摘要。使用同一命令加 `--scope receiver` 可从原始 Git 对象重新生成并核对摘要，同时检查原审核、签名说明及历史契约；这些记录不代表当前镜像检查。

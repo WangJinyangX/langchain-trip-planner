@@ -180,7 +180,7 @@ def receipt(root, kind, subject, outcome, source, tree, run, attempt):
 def validate_public(doc):
     needed = {"schema", "promotionAllowed", "kind", "subject", "gateOutcome", "sourceRevision",
               "sourceTree", "runId", "attempt", "measurement", "checks"}
-    if not needed <= set(doc) <= needed | {"summarySha256", "analyzerOutputSha256", "analyzerFingerprints", "packageDiagnostic"}:
+    if not needed <= set(doc) <= needed | {"summarySha256", "analyzerOutputSha256", "analyzerFingerprints"}:
         raise ValueError("unexpected public receipt fields")
     kind = doc["kind"]
     if doc["schema"] != 1 or doc["promotionAllowed"] is not False or kind not in SUBJECTS or doc["subject"] not in SUBJECTS[kind]:
@@ -222,14 +222,6 @@ def validate_public(doc):
     if kind == "codeql" and doc["gateOutcome"] == "success":
         if "analyzerFingerprints" not in doc or checks[0]["counts"].get("all_findings") != doc["analyzerFingerprints"]["resultCount"]:
             raise ValueError("analyzer and policy counts differ")
-    if "packageDiagnostic" in doc:
-        if kind != "image" or doc["subject"] != "agent" or doc["gateOutcome"] != "failure" or doc["measurement"] != "gate-error":
-            raise ValueError("diagnostic not permitted")
-        try:
-            from .security_package_attestation import validate_diagnostic
-        except ImportError:
-            from security_package_attestation import validate_diagnostic
-        validate_diagnostic(doc["packageDiagnostic"])
 
 
 def publish(temporary, doc):
@@ -259,14 +251,6 @@ def main():
         raise ValueError("checkout does not match the run")
     doc = receipt(root, args.kind, args.subject, os.environ["GATE_OUTCOME"], rev, tree,
                   os.environ["GITHUB_RUN_ID"], os.environ["GITHUB_RUN_ATTEMPT"])
-    if args.kind == "image" and args.subject == "agent" and os.environ["GATE_OUTCOME"] == "failure":
-        try:
-            from .security_package_attestation import optional_package_metadata
-        except ImportError:
-            from security_package_attestation import optional_package_metadata
-        extra = optional_package_metadata(root, rev, doc["measurement"])
-        if extra is not None:
-            doc["packageDiagnostic"] = extra
     publish(os.environ["RUNNER_TEMP"], doc)
 
 

@@ -59,9 +59,9 @@ failure and its stack trace are retained; no application workaround was added.
 
 [`receiver-artifacts.json`](receiver-artifacts.json) records actual installed
 ELF/source hashes, architecture, complete APK versions, entrypoint and user.
-The original [14-match scan](receiver-before-sqlite-removal-grype.json) and
-subsequent [three-match raw scan](receiver-after-sqlite-removal-grype.json) remain
-unchanged. A strict source/artifact-bound policy must match these concrete
+The [14-match baseline summary](receiver-before-sqlite-removal-grype-summary.json) and
+[three-match follow-up summary](receiver-after-sqlite-removal-grype-summary.json) retain the historical counts, revision and full original hashes, not raw findings or workstation metadata. The contemporaneous contract retains its original raw-report digest. These records do not decide current image safety.
+A strict source/artifact-bound policy must match these concrete
 replacements and Alpine identities before classifying those three as fixed;
 unknown IDs, versions, packages or bytes remain blocking.
 

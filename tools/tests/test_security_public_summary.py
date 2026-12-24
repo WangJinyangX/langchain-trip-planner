@@ -6,7 +6,6 @@ from pathlib import Path
 from unittest import mock
 
 from tools import security_public_summary as public
-from tools import security_package_attestation as package
 
 
 class SummaryTests(unittest.TestCase):
@@ -148,72 +147,77 @@ class SummaryTests(unittest.TestCase):
         self.assertNotIn("continue-on-error:", workflow)
 
 
-class DiagnosticTests(unittest.TestCase):
+class ImageReceiptTests(unittest.TestCase):
     def setUp(self):
-        self.env = {"GITHUB_REPOSITORY":package.REPO, "GITHUB_EVENT_NAME":"pull_request",
-                    "GITHUB_REF":"refs/pull/14/merge", "BUILD_OUTCOME":"success", "GATE_OUTCOME":"failure"}
-        self.image = "sha256:" + "a"*64
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        self.root = Path(self.tmp.name)
+        self.report = self.root / "security-reports" / public.REPORTS["image"]
+        self.report.parent.mkdir(parents=True)
+        self.rev, self.tree = "a" * 40, "b" * 40
 
-    def test_only_requested_failed_gate_build_pr_and_backend_scope(self):
-        self.assertTrue(package.source_matches(self.env, package.BACKEND_TREE))
-        for name in self.env:
-            self.assertFalse(package.source_matches(dict(self.env, **{name: "other"}), package.BACKEND_TREE))
-        self.assertFalse(package.source_matches(self.env, "0"*40))
-        with mock.patch.object(package, "command", side_effect=AssertionError):
-            self.assertIsNone(package.optional_package_metadata(Path("."), "a"*40, "reported"))
+    def make(self, outcome):
+        return public.receipt(self.root, "image", "agent", outcome, self.rev, self.tree, "12", "1")
 
-    def test_only_observed_gate_error_requests_diagnostic(self):
-        with tempfile.TemporaryDirectory() as td, mock.patch.dict(package.os.environ, self.env, clear=True):
-            root = Path(td)
-            report = root / "security-reports/image/image-summary.json"
-            report.parent.mkdir(parents=True)
-            valid = "Distribution source binding changed: backend/tests/runtime/test_openssl_security_backport.py"
-            for message in ("OTHER", valid + ".old", "Distribution source binding changed: another-source"):
-                report.write_text(json.dumps({"error_type":"RuntimeError","message":message}))
-                with mock.patch.object(package, "command", side_effect=[package.BACKEND_TREE]) as command:
-                    self.assertIsNone(package.optional_package_metadata(root, "a"*40, "gate-error"))
-                    self.assertEqual(command.call_count, 1)
-            report.write_text(json.dumps({"error_type":"RuntimeError","message":valid}))
-            class ImageProbeReached(Exception):
-                pass
-            with mock.patch.object(package, "command", side_effect=[package.BACKEND_TREE, ImageProbeReached]) as command:
-                with self.assertRaises(ImageProbeReached):
-                    package.optional_package_metadata(root, "a"*40, "gate-error")
-                self.assertEqual(command.call_args.args[0][:3], ["docker", "image", "inspect"])
+    def test_failed_scan_preserves_blocking_count_and_excludes_match_details(self):
+        row = {"scanner": "grype-image", "status": "blocked_findings", "all_findings": 4,
+               "blocking_findings": 2, "matches": [{"detail": "PRIVATE-FIXTURE"}]}
+        self.report.write_text(json.dumps({"results": [row]}), encoding="utf8")
+        doc = self.make("failure")
+        public.publish(self.root, doc)
+        saved = json.loads((self.root / "trip-public-security-summary" / "summary.json").read_bytes())
+        self.assertEqual(saved["checks"], [{"scanner": "grype-image", "status": "blocked_findings",
+                                           "counts": {"all_findings": 4, "blocking_findings": 2}}])
+        self.assertEqual(saved["gateOutcome"], "failure")
+        self.assertFalse(saved["promotionAllowed"])
+        self.assertNotIn("PRIVATE-FIXTURE", json.dumps(saved))
 
-    def test_installed_packages_require_complete_file_evidence_and_removed_cli(self):
-        files = {k: "b"*64 for k in package.FILES}
-        self.assertEqual(package.checked_package({"files":files, "removedCliAbsent":True}), files)
-        for change in ({"removedCliAbsent":False}, {"files":{}}, {"files":dict(files, crypto="PRIVATE-FIXTURE")},
-                       {"files":dict(files, libcrypto="PRIVATE-FIXTURE")}):
+    def test_image_error_only_publishes_report_identity_not_internal_message(self):
+        raw = b'{"status":"error","message":"PRIVATE-FIXTURE","unexpected":["private/path"]}'
+        self.report.write_bytes(raw)
+        doc = self.make("failure")
+        self.assertEqual((doc["measurement"], doc["checks"], doc["summarySha256"]),
+                         ("gate-error", [], public.hex_digest(raw)))
+        self.assertNotIn("PRIVATE-FIXTURE", json.dumps(doc))
+        self.assertNotIn("private/path", json.dumps(doc))
+
+    def test_publishing_rejects_extra_diagnostic_envelopes_before_writing(self):
+        self.report.write_text('{"status":"error","message":"synthetic"}', encoding="utf8")
+        doc = self.make("failure")
+        class NeverInspect(dict):
+            def __iter__(self):
+                raise AssertionError("nonpublic fields must be rejected before reading their payload")
+
+        for field in ("packageDiagnostic", "manifestDiagnostic", "rawReport"):
+            with self.subTest(field=field), self.assertRaises(ValueError):
+                public.publish(self.root, dict(doc, **{field: NeverInspect(private="PRIVATE-FIXTURE")}))
+        self.assertFalse((self.root / "trip-public-security-summary").exists())
+
+    def test_failed_agent_cli_only_reads_its_result_and_git_identity(self):
+        self.report.write_text('{"status":"error","message":"PRIVATE-FIXTURE"}', encoding="utf8")
+        fake_script = self.root / "tools" / "security_public_summary.py"
+        git_cmds = [mock.call(["git", "rev-parse", "HEAD"], cwd=self.root, text=True),
+                    mock.call(["git", "rev-parse", "HEAD^{tree}"], cwd=self.root, text=True)]
+        env = {"GITHUB_SHA": self.rev, "GITHUB_RUN_ID": "12", "GITHUB_RUN_ATTEMPT": "1",
+               "GATE_OUTCOME": "failure", "RUNNER_TEMP": str(self.root)}
+        with mock.patch.object(public, "__file__", str(fake_script)), \
+                mock.patch.object(public.sys, "argv", ["summary", "image", "agent"]), \
+                mock.patch.dict(public.os.environ, env, clear=True), \
+                mock.patch.object(public.subprocess, "check_output", side_effect=[self.rev, self.tree]) as run, \
+                mock.patch.object(public.subprocess, "run", side_effect=AssertionError("unexpected process")) as external, \
+                mock.patch.object(public, "checked_file", wraps=public.checked_file) as reads:
+            public.main()
+        self.assertEqual(run.call_args_list, git_cmds)
+        external.assert_not_called()
+        self.assertEqual([call.args[1] for call in reads.call_args_list],
+                         ["security-reports/" + public.REPORTS["image"]])
+        saved = json.loads((self.root / "trip-public-security-summary" / "summary.json").read_bytes())
+        self.assertEqual((saved["gateOutcome"], saved["measurement"], saved["promotionAllowed"]),
+                         ("failure", "gate-error", False))
+
+    def test_cancelled_scan_neither_reads_reports_nor_writes_receipt(self):
+        with mock.patch.object(public, "checked_file", side_effect=AssertionError) as reads:
             with self.assertRaises(ValueError):
-                package.checked_package(dict({"files":files, "removedCliAbsent":True}, **change))
-
-    def test_count_observation_rejects_partial_wrong_image_or_failed_scans(self):
-        row = {"scanner":"grype-image", "image_id":self.image, "severity_scope":"all",
-               "status":"blocked_findings", "all_findings":1}
-        raw = {"source":{"type":"image", "target":{"userInput":self.image,"architecture":"amd64","os":"linux"}}, "matches":[{"artifact":{"name":"openssl","version":package.VERSION},
-               "vulnerability":{"id":"EXAMPLE-ONLY"},"private":"PRIVATE-FIXTURE"}]}
-        counts = package.scan_counts({"results":[row]}, raw, self.image)
-        self.assertEqual(counts["allRawMatches"], 1)
-        self.assertEqual(counts["threePackageRawMatches"]["openssl"], 1)
-        self.assertNotIn("PRIVATE-FIXTURE", json.dumps(counts))
-        for change in ({"all_findings":0}, {"image_id":"bad"}, {"status":"error"}, {"severity_scope":"partial"}):
-            with self.assertRaises(ValueError):
-                package.scan_counts({"results":[dict(row, **change)]}, raw, self.image)
-        for source in ({"type":"other"}, {"type":"image","target":{"userInput":"other","architecture":"amd64","os":"linux"}}):
-            with self.assertRaises(ValueError):
-                package.scan_counts({"results":[row]}, dict(raw, source=source), self.image)
-
-    def test_output_revalidates_counts_and_keeps_original_gate_failed(self):
-        zero = {k:0 for k in package.PACKAGES}
-        proof = {"promotionAllowed":False,"originalGate":"failed","scope":"unadjudicated-same-image-observation",
-                 "imageId":self.image,"layerCount":12,"orderedLayerChainSha256":"a"*64,"backendTree":package.BACKEND_TREE,
-                 "packageVersion":package.VERSION,"architecture":"amd64","removedCliAbsent":True,
-                 "installedFileSha256":{k:"b"*64 for k in package.FILES},
-                 "counts":{"allRawMatches":0,"threePackageRawMatches":zero,"vendorAdvisoryMatches":zero}}
-        package.validate_diagnostic(proof)
-        for change in ({"raw":"PRIVATE-FIXTURE"}, {"promotionAllowed":True}, {"originalGate":"passed"},
-                       {"counts":dict(proof["counts"],vendorAdvisoryMatches=dict(zero,openssl=1))}):
-            with self.assertRaises(ValueError):
-                package.validate_diagnostic(dict(proof, **change))
+                self.make("cancelled")
+        reads.assert_not_called()
+        self.assertFalse((self.root / "trip-public-security-summary").exists())

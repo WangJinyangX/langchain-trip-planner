@@ -1,12 +1,4 @@
-Traceback (most recent call last):
-  File "<frozen runpy>", line 198, in _run_module_as_main
-  File "<frozen runpy>", line 88, in _run_code
-  File "E:\project\langchain-trip-planner\backend\app\evals\rag_benchmark.py", line 326, in <module>
-    raise SystemExit(main())
-                     ~~~~^^
-  File "E:\project\langchain-trip-planner\backend\app\evals\rag_benchmark.py", line 307, in main
-    report["comparison"] = compare_reports(baseline, report)
-                           ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^
-  File "E:\project\langchain-trip-planner\backend\app\evals\rag_benchmark.py", line 206, in compare_reports
-    raise ValueError("基线与当前报告的数据快照不一致，拒绝生成不可比结论")
-ValueError: 基线与当前报告的数据快照不一致，拒绝生成不可比结论
+Historical stderr receipt (not raw stderr; no new evaluation).
+The original transcript includes three host-local diagnostic locations; it is not staged into new application images.
+Original source revision: 0a09701632bca676bfb6be0bc8ed7d149750227b
+Original bytes: 775; SHA-256: e46947d39e00737b493e315526606ea7661c2bc0a68848633b4e96f07dcfc4fb

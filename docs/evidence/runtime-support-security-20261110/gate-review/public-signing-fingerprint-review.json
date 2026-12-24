@@ -24,5 +24,7 @@
   "original_gitleaks_findings_retained": 4,
   "calibration": "Only generic-api-key AND the exact two raw-report paths or this exact review path AND the literal 40-hex public fingerprint. No rule/directory disable, raw report rewrite or arbitrary-key allowance.",
   "boundary": "The value is the official public source-release signature verification fingerprint, visible in the pinned Python base image; it is not a private signing key or a service secret.",
-  "followup_review": "The initial review filename included the word key, making its document SHA in three source-binding maps look like an API key. Rename this fingerprint-only document; retain both redacted failed scanner reports."
+  "followup_review": "The initial review filename included the word key, making its document SHA in three source-binding maps look like an API key. Rename this fingerprint-only document; retain both redacted failed scanner reports.",
+  "historical_report_revision": "0a09701632bca676bfb6be0bc8ed7d149750227b",
+  "historical_report_boundary": "The report paths and original hashes above identify the raw records at that immutable revision. Current-source readers should use the redacted historical summaries cited by receiver-review.md."
 }
