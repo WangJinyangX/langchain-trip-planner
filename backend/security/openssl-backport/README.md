@@ -1,12 +1,12 @@
 # OpenSSL 3.5.9 Debian trixie security backport
 
 This build retains Debian's `3.5.9-1~deb13u1` source, packaging, configuration,
-and quilt series. It applies nine upstream OpenSSL fixes and the downstream
-Base64 length check documented below. The source descriptor, signature,
+and quilt series. The patch inventory includes the upstream and downstream
+changes described below; the ordered set is pinned in the build manifest. The source descriptor, signature,
 and both source archives are SHA-256 pinned in `sources.sha256`. Each patch is
 pinned in `patches.sha256`.
 
-The downstream binary package revision is `3.5.9-1~deb13u1+trip6`. The build installs the matching three
+The candidate binary package revision is `3.5.9-1~deb13u1+trip7`. The build installs the matching three
 runtime packages together: `libssl3t64`, `openssl`, and
 `openssl-provider-legacy`. Their SONAMEs and installed runtime tests must be
 checked against the pre-backport Debian binaries before this package is used
@@ -42,3 +42,5 @@ of changes under upstream review.
 `+trip5` backports the [OpenSSL 3.5.10 fix for CVE-2026-84785](https://github.com/openssl/openssl/commit/7a14b6e410c881365881596231ea6f88e7d27c6e). The existing stream-reordering regression runs within the new bound.
 
 `+trip6` adds the [OpenSSL 3.5.10 fix for CVE-2026-120666](https://github.com/openssl/openssl/commit/d48c5f13ade12430eb6ada25224ba04261310c41), retaining the Debian package and stable ABI checks.
+
+`+trip7` adds the [OpenSSL 3.5 maintenance change](https://github.com/openssl/openssl/commit/7b8b76968ed09e0d9b9e4a920f269c4b639953f9) referenced by the [upstream advisory](https://openssl-library.org/news/vulnerabilities-3.5/). It is a downstream rebuild of the signed Debian source, not a new upstream or Debian release. The repository pins the exact upstream production diff in `patches.sha256`; the preceding patches are unchanged. A successful package build alone does not establish acceptance of an application image.

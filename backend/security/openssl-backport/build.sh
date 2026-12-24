@@ -9,7 +9,10 @@ done
 python - <<'PY'
 from pathlib import Path
 path = Path('debian/changelog')
-path.write_text('openssl (3.5.9-1~deb13u1+trip6) trixie-security; urgency=high\n\n'
+path.write_text('openssl (3.5.9-1~deb13u1+trip7) trixie-security; urgency=high\n\n'
+                '  * Apply the upstream 3.5 maintenance change for CVE-2026-120664.\n\n'
+                ' -- Trip Planner Security <security@tripplanner.invalid>  Thu, 24 Dec 2026 00:00:00 +0000\n\n'
+                'openssl (3.5.9-1~deb13u1+trip6) trixie-security; urgency=high\n\n'
                 '  * Backport the OpenSSL 3.5 fix for CVE-2026-120666.\n'
                 '  * Backport the OpenSSL 3.5 fix for CVE-2026-84785.\n'
                 '  * Apply downstream backports for CVE-2026-107494, CVE-2026-84786\n'
@@ -28,7 +31,7 @@ export SOURCE_DATE_EPOCH=1794268800
 # Keep the complete Debian source build and tests; only documentation is omitted.
 dpkg-buildpackage -b -uc -us -d
 for package in libssl3t64 openssl openssl-provider-legacy; do
-  file="/build/${package}_3.5.9-1~deb13u1+trip6_amd64.deb"
+  file="/build/${package}_3.5.9-1~deb13u1+trip7_amd64.deb"
   test -s "$file"
   cp "$file" /out/packages/
 done
