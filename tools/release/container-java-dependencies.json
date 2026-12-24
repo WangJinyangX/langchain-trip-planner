@@ -7,9 +7,9 @@
     "raw_sbom_sha256": "9032af7d55ba6f7dcd3f3d4a68b3678aa523112ec38ef6af28986ab86c091fe8",
     "pom_sha256_lf": "c3627c9aded4e436916c378c8dcd46b651f060876ab1d83a550dd77ebe9587f8"
   },
-  "raw_sbom_sha256": "45558e3fa3bdfcb64e9c9a376217413412b925982780ff1ea8f762d90ac831c6",
-  "pom_sha256_lf": "5385abe9665cfbb4ac37418d880bf9acd2b66c8500ec5999a2f2855bebc21ee4",
-  "boundary": "Maven CycloneDX 2.9.3 and the Spring Boot application JAR produced from this POM were reconciled for all 160 nested JARs. New runtime dependencies match the BOM hashes and license declarations. Unchanged dependencies, including Boot jarmode tools, retain the baseline CI hashes.",
+  "raw_sbom_sha256": "5f3a1698f2c6cf35d3a05f01adf4a57c3df3f27dc386fe0ab47950ca105c8c32",
+  "pom_sha256_lf": "eff7ae6004c5317081f451664aeba337b6669f84ef41c52cf04749cfc4540d04",
+  "boundary": "Maven CycloneDX 2.9.3 and the actual Spring Boot application JAR produced from this POM were reconciled for all 160 nested JARs. 159 match the SBOM coordinate, SHA-256 and license declarations; the embedded Boot jarmode tool was separately matched byte-for-byte to the official Maven Central binary and POM, and its license declaration was verified.",
   "components": [
     {
       "filename": "logback-classic-1.5.38.jar",
@@ -99,11 +99,11 @@
       ]
     },
     {
-      "filename": "spring-boot-autoconfigure-4.0.9.jar",
+      "filename": "spring-boot-autoconfigure-4.0.10.jar",
       "groupId": "org.springframework.boot",
       "artifactId": "spring-boot-autoconfigure",
-      "version": "4.0.9",
-      "sha256": "6e02d87a0b165631992b97987c27dbf72ebc771d5431635abae94bc7290e727a",
+      "version": "4.0.10",
+      "sha256": "a3716de3397170a99605cf800544e77c744c6ee3b095fcce00bd9aae529e1b5e",
       "licenses": [
         {
           "license": {
@@ -127,11 +127,11 @@
       ]
     },
     {
-      "filename": "spring-boot-jackson-4.0.9.jar",
+      "filename": "spring-boot-jackson-4.0.10.jar",
       "groupId": "org.springframework.boot",
       "artifactId": "spring-boot-jackson",
-      "version": "4.0.9",
-      "sha256": "565688f52790841dcd2a7313ce5460f3fe0066cf7d626f2e0a01b786090a7b8d",
+      "version": "4.0.10",
+      "sha256": "c2b62d6e817ff86ca61f1f5d934f1218450ffccb90ab8422c2d07a5c8725b2e9",
       "licenses": [
         {
           "license": {
@@ -141,11 +141,11 @@
       ]
     },
     {
-      "filename": "jackson-databind-3.1.7.jar",
+      "filename": "jackson-databind-3.1.8.jar",
       "groupId": "tools.jackson.core",
       "artifactId": "jackson-databind",
-      "version": "3.1.7",
-      "sha256": "48c781de87e2016e1f0d973748a27130f11643e7ac080173f40e2d9669d84be3",
+      "version": "3.1.8",
+      "sha256": "2e7583c96f3eaf11591a727c75278b25a0f1227d29a7c5e8306f252f441bfb58",
       "licenses": [
         {
           "license": {
@@ -155,11 +155,11 @@
       ]
     },
     {
-      "filename": "jackson-core-3.1.7.jar",
+      "filename": "jackson-core-3.1.8.jar",
       "groupId": "tools.jackson.core",
       "artifactId": "jackson-core",
-      "version": "3.1.7",
-      "sha256": "7608c367fd8a92666d28711519599543c180298259963184ce04d2947a8f71e7",
+      "version": "3.1.8",
+      "sha256": "762caa009970e8c35527fcc2cfbde50afed0d6a195ee4a7fac22d80fea72c471",
       "licenses": [
         {
           "license": {
@@ -169,11 +169,11 @@
       ]
     },
     {
-      "filename": "spring-boot-http-converter-4.0.9.jar",
+      "filename": "spring-boot-http-converter-4.0.10.jar",
       "groupId": "org.springframework.boot",
       "artifactId": "spring-boot-http-converter",
-      "version": "4.0.9",
-      "sha256": "77a9fcd8f4f5c6287d753a67ac4d9ffa083da1596f23a17699fc326207bd53e5",
+      "version": "4.0.10",
+      "sha256": "d2998253a098459fd8783fc603fc2fce647b94a5014aa95e9af4b519eca90eb9",
       "licenses": [
         {
           "license": {
@@ -183,11 +183,11 @@
       ]
     },
     {
-      "filename": "spring-boot-4.0.9.jar",
+      "filename": "spring-boot-4.0.10.jar",
       "groupId": "org.springframework.boot",
       "artifactId": "spring-boot",
-      "version": "4.0.9",
-      "sha256": "4c0a27620be3a2b28a98d4252f6d9c2815a7c6cfd3af7c0b9e08ad2bacedb6d1",
+      "version": "4.0.10",
+      "sha256": "f80ea9afffe897e657762c86889c66d3584991c33a8d8db7e6040648a59f6939",
       "licenses": [
         {
           "license": {
@@ -197,11 +197,11 @@
       ]
     },
     {
-      "filename": "spring-context-7.0.10.jar",
+      "filename": "spring-context-7.0.11.jar",
       "groupId": "org.springframework",
       "artifactId": "spring-context",
-      "version": "7.0.10",
-      "sha256": "f0065166b6a5101a871ab8702d6c4011cf39faed370a64e7ef14a3ad2bf2a99a",
+      "version": "7.0.11",
+      "sha256": "23a1e8889b4e17acdac8b56011abe6bb760e5450fe6e2e6954cbeca7d1a2a09d",
       "licenses": [
         {
           "license": {
@@ -211,11 +211,11 @@
       ]
     },
     {
-      "filename": "spring-web-7.0.10.jar",
+      "filename": "spring-web-7.0.11.jar",
       "groupId": "org.springframework",
       "artifactId": "spring-web",
-      "version": "7.0.10",
-      "sha256": "76ddb03d236547f6852def8cb303e1cf2cd2c1954dec5bf2abd87d11b89dfee7",
+      "version": "7.0.11",
+      "sha256": "04844c4992ea921b9da879fbdcab93de2936a69c89682d840c115d4a6bb45fb7",
       "licenses": [
         {
           "license": {
@@ -225,11 +225,11 @@
       ]
     },
     {
-      "filename": "spring-boot-webmvc-4.0.9.jar",
+      "filename": "spring-boot-webmvc-4.0.10.jar",
       "groupId": "org.springframework.boot",
       "artifactId": "spring-boot-webmvc",
-      "version": "4.0.9",
-      "sha256": "88f46278448de7d738ae7e1fcbea63e2bbfa72605555dc6dbd87d3ddae8d4b4d",
+      "version": "4.0.10",
+      "sha256": "2fef4f24fd22a0a5b42c0e71cd412ad050f91f670095691b97a8b16500259e66",
       "licenses": [
         {
           "license": {
@@ -239,11 +239,11 @@
       ]
     },
     {
-      "filename": "spring-boot-servlet-4.0.9.jar",
+      "filename": "spring-boot-servlet-4.0.10.jar",
       "groupId": "org.springframework.boot",
       "artifactId": "spring-boot-servlet",
-      "version": "4.0.9",
-      "sha256": "0f28cc1185025858ff2f068ec13a03f032b3ba9fcf1b16c9019d3da79185e38b",
+      "version": "4.0.10",
+      "sha256": "17ae2766e04f904b020a264271452609cdb21e6282e153a11ccdb80d55bad988",
       "licenses": [
         {
           "license": {
@@ -253,11 +253,11 @@
       ]
     },
     {
-      "filename": "spring-webmvc-7.0.10.jar",
+      "filename": "spring-webmvc-7.0.11.jar",
       "groupId": "org.springframework",
       "artifactId": "spring-webmvc",
-      "version": "7.0.10",
-      "sha256": "8ad0e813999d0ef1c65b8d5e55c21e4a6c0d6895cd3df32a33f9cc57bf9d226a",
+      "version": "7.0.11",
+      "sha256": "9dea3c2a55aae6e7b340e1bf31e673418032c1cbd743876d7d5f948284fbfe81",
       "licenses": [
         {
           "license": {
@@ -267,11 +267,11 @@
       ]
     },
     {
-      "filename": "spring-expression-7.0.10.jar",
+      "filename": "spring-expression-7.0.11.jar",
       "groupId": "org.springframework",
       "artifactId": "spring-expression",
-      "version": "7.0.10",
-      "sha256": "12067b66548f7613fa8938ca6051a6d1dd8c397bf478e0bb1adb9936358ec81d",
+      "version": "7.0.11",
+      "sha256": "a01dcd8612b8312bcc11eddfa55c0ef8f099b3e85604797d426cfd1d226eb9bc",
       "licenses": [
         {
           "license": {
@@ -281,11 +281,11 @@
       ]
     },
     {
-      "filename": "spring-boot-web-server-4.0.9.jar",
+      "filename": "spring-boot-web-server-4.0.10.jar",
       "groupId": "org.springframework.boot",
       "artifactId": "spring-boot-web-server",
-      "version": "4.0.9",
-      "sha256": "f53a101278411339694a5a7a98e86226b8d955114ce90e3fe04fc383d27d821a",
+      "version": "4.0.10",
+      "sha256": "0385bd298cd3653658daa38532bd5eb293566170ffdc370974bd16847699ad82",
       "licenses": [
         {
           "license": {
@@ -865,11 +865,11 @@
       ]
     },
     {
-      "filename": "spring-boot-jetty-4.0.9.jar",
+      "filename": "spring-boot-jetty-4.0.10.jar",
       "groupId": "org.springframework.boot",
       "artifactId": "spring-boot-jetty",
-      "version": "4.0.9",
-      "sha256": "c7bef4ebf366a8ef18cc1d5fc6a9e309c15213f83b089b826efccc5a403015e3",
+      "version": "4.0.10",
+      "sha256": "3a38fc2445b4602f2bcbf9f8e806571a96f7f7c0d5188243de0276dab947759f",
       "licenses": [
         {
           "license": {
@@ -1144,11 +1144,11 @@
       ]
     },
     {
-      "filename": "spring-boot-security-4.0.9.jar",
+      "filename": "spring-boot-security-4.0.10.jar",
       "groupId": "org.springframework.boot",
       "artifactId": "spring-boot-security",
-      "version": "4.0.9",
-      "sha256": "c46e9666bcb709818108f89401d90d6779eca366a22c42b75785b88dbf352a94",
+      "version": "4.0.10",
+      "sha256": "507bb267e08145609c2d19807c6d589abe316045436cd82db3e697f8c8944ec2",
       "licenses": [
         {
           "license": {
@@ -1158,11 +1158,11 @@
       ]
     },
     {
-      "filename": "spring-security-config-7.0.8.jar",
+      "filename": "spring-security-config-7.0.9.jar",
       "groupId": "org.springframework.security",
       "artifactId": "spring-security-config",
-      "version": "7.0.8",
-      "sha256": "7a5ea91f34129bcbf720c42f82f6c40d42dce64234f64255e80eba5422a16964",
+      "version": "7.0.9",
+      "sha256": "e5d601491dfa3399264e26e0580350c10964c9d55c850e4f8518dde0c002ad22",
       "licenses": [
         {
           "license": {
@@ -1172,11 +1172,11 @@
       ]
     },
     {
-      "filename": "spring-security-core-7.0.8.jar",
+      "filename": "spring-security-core-7.0.9.jar",
       "groupId": "org.springframework.security",
       "artifactId": "spring-security-core",
-      "version": "7.0.8",
-      "sha256": "c486acbaaf36577cd9fc29edef36e7ce3fabc776de0f5b8b7aef53b75ab7a3d6",
+      "version": "7.0.9",
+      "sha256": "0f4469ed469d6c90eeb18fe4a299b263ae2ead84393a05ec7be32b8807f959ff",
       "licenses": [
         {
           "license": {
@@ -1186,11 +1186,11 @@
       ]
     },
     {
-      "filename": "spring-security-crypto-7.0.8.jar",
+      "filename": "spring-security-crypto-7.0.9.jar",
       "groupId": "org.springframework.security",
       "artifactId": "spring-security-crypto",
-      "version": "7.0.8",
-      "sha256": "346e084a5c4df9f5d6837c7579307b7de10ae7a19d661806b1818f0fcb0353b1",
+      "version": "7.0.9",
+      "sha256": "6cbf19d147e542653fa1f5ecc4473646172dd2a46c45ca49c0c659e36010a844",
       "licenses": [
         {
           "license": {
@@ -1200,11 +1200,11 @@
       ]
     },
     {
-      "filename": "spring-security-web-7.0.8.jar",
+      "filename": "spring-security-web-7.0.9.jar",
       "groupId": "org.springframework.security",
       "artifactId": "spring-security-web",
-      "version": "7.0.8",
-      "sha256": "9f194320c45940dfec09bde9ff756e1a913e8f6a16acb86e612413c7cdb15f72",
+      "version": "7.0.9",
+      "sha256": "45fdfd359cb51e9c2d16383a7a8b4f592a5a109de68ef49b225634aaf27fde9e",
       "licenses": [
         {
           "license": {
@@ -1214,11 +1214,11 @@
       ]
     },
     {
-      "filename": "spring-aop-7.0.10.jar",
+      "filename": "spring-aop-7.0.11.jar",
       "groupId": "org.springframework",
       "artifactId": "spring-aop",
-      "version": "7.0.10",
-      "sha256": "babf50a645f4f788e1267078cf891e472f657cabf65518055cf5214220574e3f",
+      "version": "7.0.11",
+      "sha256": "28d59e3ae4a1ee80732afec263e5d8f491e7afd3e4a99afeadba01ff912dc211",
       "licenses": [
         {
           "license": {
@@ -1228,11 +1228,11 @@
       ]
     },
     {
-      "filename": "spring-beans-7.0.10.jar",
+      "filename": "spring-beans-7.0.11.jar",
       "groupId": "org.springframework",
       "artifactId": "spring-beans",
-      "version": "7.0.10",
-      "sha256": "bd67c6fc887afa30cbcb489ff4f82bf19f818e79ab1cf1bef98dff8a289108ec",
+      "version": "7.0.11",
+      "sha256": "3e9e2d03bae9f4b728e776ce08e5a17dcdf88cf6b1dcd0ce2a9ecd98f36bac68",
       "licenses": [
         {
           "license": {
@@ -1242,11 +1242,11 @@
       ]
     },
     {
-      "filename": "spring-boot-validation-4.0.9.jar",
+      "filename": "spring-boot-validation-4.0.10.jar",
       "groupId": "org.springframework.boot",
       "artifactId": "spring-boot-validation",
-      "version": "4.0.9",
-      "sha256": "1b04e5fa2da7ff2c5164e3ff0a45c1a1cd9884f0fe43087c42910450239f4fe3",
+      "version": "4.0.10",
+      "sha256": "24c13fd5cb7abec92b2ba2e1cd5c4725c3113473e9fd2152801851be21eb026f",
       "licenses": [
         {
           "license": {
@@ -1256,11 +1256,11 @@
       ]
     },
     {
-      "filename": "hibernate-validator-9.0.2.Final.jar",
+      "filename": "hibernate-validator-9.0.3.Final.jar",
       "groupId": "org.hibernate.validator",
       "artifactId": "hibernate-validator",
-      "version": "9.0.2.Final",
-      "sha256": "eca96fd8ba7a2044cad5e7e5f621fb17b54af53818954092a55afed3a53130f5",
+      "version": "9.0.3.Final",
+      "sha256": "dcf2f138788f54130745372ac483dfc05392a08477269a9e248c49a60889b3c0",
       "licenses": [
         {
           "license": {
@@ -1355,11 +1355,11 @@
       ]
     },
     {
-      "filename": "spring-boot-mail-4.0.9.jar",
+      "filename": "spring-boot-mail-4.0.10.jar",
       "groupId": "org.springframework.boot",
       "artifactId": "spring-boot-mail",
-      "version": "4.0.9",
-      "sha256": "aeba24249de68ad5bc021781bf10a30f0bb43a30f94627465c41c22e2129c889",
+      "version": "4.0.10",
+      "sha256": "8d93c1250a71bc1a784d7a6b4913f220581fa4503a344f5fcf61802c65f10011",
       "licenses": [
         {
           "license": {
@@ -1369,11 +1369,11 @@
       ]
     },
     {
-      "filename": "spring-context-support-7.0.10.jar",
+      "filename": "spring-context-support-7.0.11.jar",
       "groupId": "org.springframework",
       "artifactId": "spring-context-support",
-      "version": "7.0.10",
-      "sha256": "7fe3d85f5a5e20ef2476d964ff6f42bf94b447ba99550e1d404d577427e5260c",
+      "version": "7.0.11",
+      "sha256": "1f90b277714498f4178613f4aa929bd90d240571bce5f01746610a01bde3a07a",
       "licenses": [
         {
           "license": {
@@ -1459,11 +1459,11 @@
       ]
     },
     {
-      "filename": "spring-boot-micrometer-metrics-4.0.9.jar",
+      "filename": "spring-boot-micrometer-metrics-4.0.10.jar",
       "groupId": "org.springframework.boot",
       "artifactId": "spring-boot-micrometer-metrics",
-      "version": "4.0.9",
-      "sha256": "43fcdc12cdd3f5635ca18efc910f47a07323a001c171d74ca77abca650902426",
+      "version": "4.0.10",
+      "sha256": "54d42cea18dbd9d919e274e51140a4e0a5cb46cded04476ea5ae14070b3c24c4",
       "licenses": [
         {
           "license": {
@@ -1473,11 +1473,11 @@
       ]
     },
     {
-      "filename": "spring-boot-micrometer-observation-4.0.9.jar",
+      "filename": "spring-boot-micrometer-observation-4.0.10.jar",
       "groupId": "org.springframework.boot",
       "artifactId": "spring-boot-micrometer-observation",
-      "version": "4.0.9",
-      "sha256": "1edd428e92307d3e143e9678fcd4b4a18eec833a7acfc597399f3c144506f1ec",
+      "version": "4.0.10",
+      "sha256": "4f913c8bf3f3d6db6ebd95a837968d30f648e02a397a01ac7ba71dfe1f0821be",
       "licenses": [
         {
           "license": {
@@ -1487,11 +1487,11 @@
       ]
     },
     {
-      "filename": "spring-boot-actuator-autoconfigure-4.0.9.jar",
+      "filename": "spring-boot-actuator-autoconfigure-4.0.10.jar",
       "groupId": "org.springframework.boot",
       "artifactId": "spring-boot-actuator-autoconfigure",
-      "version": "4.0.9",
-      "sha256": "7950418dbd41de9d157c4ad044c2aa8b19e126d54953711735b5fdecce976fb8",
+      "version": "4.0.10",
+      "sha256": "e76e09669d11ab040db786d3bffb8a509aa741ac564035c1337a134b18709931",
       "licenses": [
         {
           "license": {
@@ -1501,11 +1501,11 @@
       ]
     },
     {
-      "filename": "spring-boot-actuator-4.0.9.jar",
+      "filename": "spring-boot-actuator-4.0.10.jar",
       "groupId": "org.springframework.boot",
       "artifactId": "spring-boot-actuator",
-      "version": "4.0.9",
-      "sha256": "cecc9016af4ebc3cd4bc6e946e38f0cac0efcd420c9f92e6d9afb2e4b098aedc",
+      "version": "4.0.10",
+      "sha256": "b82be117e8217b5d460e09fe60be493f7124cde2a0de84a59bd96fa7cd539671",
       "licenses": [
         {
           "license": {
@@ -1515,11 +1515,11 @@
       ]
     },
     {
-      "filename": "spring-boot-health-4.0.9.jar",
+      "filename": "spring-boot-health-4.0.10.jar",
       "groupId": "org.springframework.boot",
       "artifactId": "spring-boot-health",
-      "version": "4.0.9",
-      "sha256": "2f273d1cf602f719d99196c0c80101f981fe22d29bdcd3eb10d8d53631ac950b",
+      "version": "4.0.10",
+      "sha256": "8a2caf29b61a578f10671e2ba677c8056460ce29614f41cfe77125bf2ac13985",
       "licenses": [
         {
           "license": {
@@ -1529,11 +1529,11 @@
       ]
     },
     {
-      "filename": "micrometer-observation-1.16.8.jar",
+      "filename": "micrometer-observation-1.16.9.jar",
       "groupId": "io.micrometer",
       "artifactId": "micrometer-observation",
-      "version": "1.16.8",
-      "sha256": "e9640e8a4c77fe458deada6db9b8e1c094e519ebc333a3d005c15eebb1be942c",
+      "version": "1.16.9",
+      "sha256": "68f23f0b3f0b1504dbe0f38e0b0a9490a482c529898ba7b9a0af571d4ef77982",
       "licenses": [
         {
           "license": {
@@ -1543,11 +1543,11 @@
       ]
     },
     {
-      "filename": "micrometer-commons-1.16.8.jar",
+      "filename": "micrometer-commons-1.16.9.jar",
       "groupId": "io.micrometer",
       "artifactId": "micrometer-commons",
-      "version": "1.16.8",
-      "sha256": "66ebb98b23ec65300b5b670f8ff49e1cc1400e71ebb7881390cd10bc6ed492ad",
+      "version": "1.16.9",
+      "sha256": "3ea89e8df962ff2d87dd831558df6fc58fb084c8ef9e1230928033772eb623c5",
       "licenses": [
         {
           "license": {
@@ -1557,11 +1557,11 @@
       ]
     },
     {
-      "filename": "micrometer-jakarta9-1.16.8.jar",
+      "filename": "micrometer-jakarta9-1.16.9.jar",
       "groupId": "io.micrometer",
       "artifactId": "micrometer-jakarta9",
-      "version": "1.16.8",
-      "sha256": "d974d6d428281d48cc2f3fe5284be9b7acdc89adee4e1981f2c105d3583358ca",
+      "version": "1.16.9",
+      "sha256": "9a6ea8ce8fad182d961469134e99881d3630037a142deff3292f7df87bf5c15f",
       "licenses": [
         {
           "license": {
@@ -1571,11 +1571,11 @@
       ]
     },
     {
-      "filename": "micrometer-registry-prometheus-1.16.8.jar",
+      "filename": "micrometer-registry-prometheus-1.16.9.jar",
       "groupId": "io.micrometer",
       "artifactId": "micrometer-registry-prometheus",
-      "version": "1.16.8",
-      "sha256": "318fd61c6bcbf592499f4a226fc8819d1107ae7f2ddaeb42e19c14359ac88d0d",
+      "version": "1.16.9",
+      "sha256": "9d0e646098fb45584e9caa1470dfbc08490724d0a039d5e269d11b6b83d81c3b",
       "licenses": [
         {
           "license": {
@@ -1599,11 +1599,11 @@
       ]
     },
     {
-      "filename": "micrometer-core-1.16.8.jar",
+      "filename": "micrometer-core-1.16.9.jar",
       "groupId": "io.micrometer",
       "artifactId": "micrometer-core",
-      "version": "1.16.8",
-      "sha256": "8a93d16b1f67ca9db42619cd85d5910900a61982af07b058a3a07358d0556b5b",
+      "version": "1.16.9",
+      "sha256": "dd7d53584c4621750abda338f6b1fa09c8d0787724bb8cb414f9647d98991fd2",
       "licenses": [
         {
           "license": {
@@ -1745,11 +1745,11 @@
       ]
     },
     {
-      "filename": "spring-boot-flyway-4.0.9.jar",
+      "filename": "spring-boot-flyway-4.0.10.jar",
       "groupId": "org.springframework.boot",
       "artifactId": "spring-boot-flyway",
-      "version": "4.0.9",
-      "sha256": "8b372a99f67dbb6ac81938db0d7abb69e048fe3192f29ce7abf3b51bf6343388",
+      "version": "4.0.10",
+      "sha256": "ca569974f9a059d2b236673ecd38597409ddff9023e72dbf1eadea4c4bbb1063",
       "licenses": [
         {
           "license": {
@@ -1759,11 +1759,11 @@
       ]
     },
     {
-      "filename": "spring-boot-jdbc-4.0.9.jar",
+      "filename": "spring-boot-jdbc-4.0.10.jar",
       "groupId": "org.springframework.boot",
       "artifactId": "spring-boot-jdbc",
-      "version": "4.0.9",
-      "sha256": "5085fe17cde440d56ea7bf2e7bdbe0b625969af38a0d51cfe808ad6b5f3097bd",
+      "version": "4.0.10",
+      "sha256": "0a6f5527d787a05937667583ac637ffded1fb6e4c5f2f9cad9b7a67fbd4b4b5e",
       "licenses": [
         {
           "license": {
@@ -1773,11 +1773,11 @@
       ]
     },
     {
-      "filename": "spring-boot-sql-4.0.9.jar",
+      "filename": "spring-boot-sql-4.0.10.jar",
       "groupId": "org.springframework.boot",
       "artifactId": "spring-boot-sql",
-      "version": "4.0.9",
-      "sha256": "6aaec7f51e950582d47889555063a16b1f87eee6c7ba3438c4ababf125aa7e58",
+      "version": "4.0.10",
+      "sha256": "d91b443089215899f05de2fe85d2d854a78bc117b662562b6c37cd43024fe9c4",
       "licenses": [
         {
           "license": {
@@ -1787,11 +1787,11 @@
       ]
     },
     {
-      "filename": "spring-boot-transaction-4.0.9.jar",
+      "filename": "spring-boot-transaction-4.0.10.jar",
       "groupId": "org.springframework.boot",
       "artifactId": "spring-boot-transaction",
-      "version": "4.0.9",
-      "sha256": "7d19b81c74e1ed7dde2677ba329c4e9b8ab66930de47035eaf3f90b1b7c98ad2",
+      "version": "4.0.10",
+      "sha256": "6bcf909832937f5a9bf65f5cf9f01e9ddf924c036aa77fea8f05ef30b54a1c86",
       "licenses": [
         {
           "license": {
@@ -1801,11 +1801,11 @@
       ]
     },
     {
-      "filename": "spring-boot-persistence-4.0.9.jar",
+      "filename": "spring-boot-persistence-4.0.10.jar",
       "groupId": "org.springframework.boot",
       "artifactId": "spring-boot-persistence",
-      "version": "4.0.9",
-      "sha256": "200615a16a0022dad40cee10c6cd66df89baa0951439dee8f00530d99514933f",
+      "version": "4.0.10",
+      "sha256": "dd803f3c197b7c23180e8ac390219086b12426e3c3fa7fa6bbab97b3b9299c16",
       "licenses": [
         {
           "license": {
@@ -1815,11 +1815,11 @@
       ]
     },
     {
-      "filename": "spring-tx-7.0.10.jar",
+      "filename": "spring-tx-7.0.11.jar",
       "groupId": "org.springframework",
       "artifactId": "spring-tx",
-      "version": "7.0.10",
-      "sha256": "9442610a8ed3d44e70fa97f49896ea810c831da62620101450f0feb522edb4cd",
+      "version": "7.0.11",
+      "sha256": "818670a3002427cbd3db1cf3c53a1e3b9635730547e178558a2fc13f5ab56d5f",
       "licenses": [
         {
           "license": {
@@ -1829,11 +1829,11 @@
       ]
     },
     {
-      "filename": "spring-jdbc-7.0.10.jar",
+      "filename": "spring-jdbc-7.0.11.jar",
       "groupId": "org.springframework",
       "artifactId": "spring-jdbc",
-      "version": "7.0.10",
-      "sha256": "bc4ba6bd242f2db2642938960ae27589b53dd6a611d700a260af7b3383cd0c6c",
+      "version": "7.0.11",
+      "sha256": "c8fa92f7112f8ceddef8b6410c7f6e99c1506a157f7139b19dece98c1fc72f37",
       "licenses": [
         {
           "license": {
@@ -1927,11 +1927,11 @@
       ]
     },
     {
-      "filename": "jackson-databind-2.21.7.jar",
+      "filename": "jackson-databind-2.21.8.jar",
       "groupId": "com.fasterxml.jackson.core",
       "artifactId": "jackson-databind",
-      "version": "2.21.7",
-      "sha256": "1290c2795e93e8a6861a6c4d9ff0d844d32f5ea178362cb2721edf5561e828b1",
+      "version": "2.21.8",
+      "sha256": "ad77f2285717e2f34c319d988b7c85783a47d0b33f33a501d1fcbf196e61bbaa",
       "licenses": [
         {
           "license": {
@@ -1955,11 +1955,11 @@
       ]
     },
     {
-      "filename": "jackson-core-2.21.7.jar",
+      "filename": "jackson-core-2.21.8.jar",
       "groupId": "com.fasterxml.jackson.core",
       "artifactId": "jackson-core",
-      "version": "2.21.7",
-      "sha256": "8c5623b98f32d5f7e1287ff61ed50e08ab7b11381e991fff89327faabba42261",
+      "version": "2.21.8",
+      "sha256": "604ef7765013daf5cde192e40bc4c8412c4ca93f4aaf7bf8e9a62fad1e1026bb",
       "licenses": [
         {
           "license": {
@@ -2518,11 +2518,11 @@
       ]
     },
     {
-      "filename": "spring-core-7.0.10.jar",
+      "filename": "spring-core-7.0.11.jar",
       "groupId": "org.springframework",
       "artifactId": "spring-core",
-      "version": "7.0.10",
-      "sha256": "a236f31a7c07e3a1a8e7839ec5c0d47b5cc75709132db50416d5dad320341f12",
+      "version": "7.0.11",
+      "sha256": "0a062b6d1a31b75edb016f79ddb0c70387aa3b5331de0a3b768a70ed3e3aaf26",
       "licenses": [
         {
           "license": {
@@ -2547,12 +2547,19 @@
       ]
     },
     {
-      "filename": "spring-boot-jarmode-tools-4.0.9.jar",
+      "filename": "spring-boot-jarmode-tools-4.0.10.jar",
       "groupId": "org.springframework.boot",
       "artifactId": "spring-boot-jarmode-tools",
-      "version": "4.0.9",
-      "sha256": "3c5b84679f37ca53c309458a91e561882885723a50e9fb94f4cf226e3eebd162",
-      "licenses": []
+      "version": "4.0.10",
+      "sha256": "209fedfcca98e4d9b5e216114c0c9e6d2ce90c0cc434d1fe0dd3eb4f01bf07ed",
+      "licenses": [
+        {
+          "license": {
+            "id": "Apache-2.0",
+            "url": "https://www.apache.org/licenses/LICENSE-2.0"
+          }
+        }
+      ]
     }
   ],
   "runtime_source": {
