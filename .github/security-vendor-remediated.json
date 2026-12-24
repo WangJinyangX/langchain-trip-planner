@@ -196,11 +196,11 @@
     "docs/evidence/native-security-20261110/budget-source-e81765b/source-delta-review.json": "45cf4b1500069701ef5c8102b49aae45557770e1176b4c11c72bde3d62d3f079",
     "docs/evidence/native-security-20261110/budget-source-e81765b/budget-source.patch": "55e96861556f19e57097ed7552e1996c2a556cd29542416b018972c7f618783f",
     "tools/release/container_sources.py": "849601c57030ab33a195c7b406c9e2817892f949ab9abb0d8abb9d8df85fcbdf",
-    "backend/tests/runtime/test_openssl_security_backport.py": "4913d51e6c885c60f9dc0e07c0d35b1c8f3bf0cb053195ebc43fc1b6179df701",
+    "backend/tests/runtime/test_openssl_security_backport.py": "97c87362aa7c8c020d637194954233048cfa74e9831387cd2243ae577c400133",
     "backend/security/openssl-backport/adapt_aad_regression.py": "8a3659bead4b7bb6bc0e4a1b1859eee052e4b7f21bae3a7742b01705f2c6f427",
     "backend/security/openssl-backport/build-inputs.sh": "cc78312a1964b49ea4274fe2860021c0861b78f512231df277daf07a8ba16c92",
-    "backend/security/openssl-backport/build.sh": "ba1b7acca7bce8f931fe91a5b29ec62f77268c0b0279a64736dd3da42125413a",
-    "backend/security/openssl-backport/check-backport.sh": "e56055897b4fe8e39f301416b1c25d4978a4d5bc6b259b69c73958336cbc3030",
+    "backend/security/openssl-backport/build.sh": "ac41474bb425e80a0c5479b6b01f95788a3b473eb04556b5279b4b71dceb0b79",
+    "backend/security/openssl-backport/check-backport.sh": "24abba74d3bcf9c4b8a957479ca3e3fb7e98b05635ab5a88211d1944b076cd60",
     "backend/security/openssl-backport/patches/0001-CVE-2026-107496.patch": "b17c218785e0988d1f000ef365e9b9124143c460b2be2593d7cc616f6c2d4763",
     "backend/security/openssl-backport/patches/0002-CVE-2026-88822.patch": "669866cd57343c0249b4f5297d53a228c6f9f9d5490443cdfdd39be6e4cc9998",
     "backend/security/openssl-backport/patches/0003-CVE-2026-88823.patch": "d75b8abfde7d47732b685464080d1af556932cf3baa9501fbabda56317448b51",
@@ -209,8 +209,8 @@
     "backend/security/openssl-backport/patches/0006-CVE-2026-88823-test.patch": "b02374041ba40333c3a7537486e193c9a70de4beedff5056ff3958a8abe074d4",
     "backend/security/openssl-backport/patches/0007-CVE-2026-95691-test.patch": "eeef48c844d158505ff2421855559e87b9bedb9cc32ef1eab77ac5ff605bf0c2",
     "backend/security/openssl-backport/patches/0008-CVE-2026-95692-test.patch": "1e83b853591f7a815bf918a1a4d1fc8f2b7f7253f4bf45766304020bd29e1c70",
-    "backend/security/openssl-backport/patches.sha256": "acfd983b4913f2ec1d9583c13d19938ea86e8b8efbb476d1a022db9ebdef57e9",
-    "backend/security/openssl-backport/README.md": "fb87589cc6b1b8ddc3e967e8b8f9b6d5d027eee59bbc928e4c5e0a6efc5c55f5",
+    "backend/security/openssl-backport/patches.sha256": "15ccb8bea626ab5b23d48f331ea8b7f10df447531ebbf24d55933a95fae4eba0",
+    "backend/security/openssl-backport/README.md": "9dac3027f1c725393e8128fdbd100b5b34810435d0bc5f8d8c823d90aa4768f0",
     "backend/security/openssl-backport/sources.sha256": "a8a5622989a0d38ccd109f0fe0dfb6bc45d80e245e2240cf3fd5c72b84a2c798",
     "backend/security/openssl-backport/test-dgram-detect-peer.c": "3d3b2a276a5308235b22a44a425af88bdfadaba760cf3e55e8efc3391d3b874c",
     "docs/evidence/native-security-20261112/openssl-manifest-delta-review.json": "eedcdc9031b7ffee22ab928b505c60f1d455bff9e6bcf80fdfeda87a3ed401ab",
@@ -282,7 +282,9 @@
     "backend/app/services/retrieval/embeddings.py": "6724bb6627488baee6f6090f667c558362cf39210d117674b6c1e1d9cd3ea321",
     "backend/app/services/retrieval/hybrid_search.py": "c2f041cd6f3f415db4457c3319997050d8695a99ebb55befcf3ff99af8f5994f",
     "backend/app/services/retrieval/indexing.py": "5bfabe111fd23f8470ab49f2c2741dbb5211ec26a332b782f0c6fa40a7ff1cd9",
-    "docs/evidence/security-v0.3.3/agent-manifest-review.md": "fb6a97dd2564d81b7754881ed8a2ad237a27ca6b01f31268aca5d0890222f35a"
+    "docs/evidence/security-v0.3.3/agent-manifest-review.md": "fb6a97dd2564d81b7754881ed8a2ad237a27ca6b01f31268aca5d0890222f35a",
+    "backend/security/openssl-backport/patches/0020-CVE-2026-120664.patch": "25dd46f37a9fb8a67df235d36a2d1a21c16c4da36401461fa6627470f0777f2e",
+    "docs/evidence/security-20261224/agent-trip7-package-review.json": "a14b36d2b5e4322ff903f72f48996332e3b1c2f7d67ffdef647d7418563accd8"
   },
   "assessments": [
     {
@@ -6838,21 +6840,24 @@
       "release": "13",
       "artifact_type": "deb",
       "artifact_versions": {
-        "libssl3t64": "3.5.9-1~deb13u1+trip6",
-        "openssl": "3.5.9-1~deb13u1+trip6",
-        "openssl-provider-legacy": "3.5.9-1~deb13u1+trip6"
+        "libssl3t64": "3.5.9-1~deb13u1+trip7",
+        "openssl": "3.5.9-1~deb13u1+trip7",
+        "openssl-provider-legacy": "3.5.9-1~deb13u1+trip7"
       },
       "requires_dpkg": {
-        "libssl3t64": "3.5.9-1~deb13u1+trip6",
-        "openssl": "3.5.9-1~deb13u1+trip6",
-        "openssl-provider-legacy": "3.5.9-1~deb13u1+trip6"
+        "libssl3t64": "3.5.9-1~deb13u1+trip7",
+        "openssl": "3.5.9-1~deb13u1+trip7",
+        "openssl-provider-legacy": "3.5.9-1~deb13u1+trip7"
       },
       "requires_architecture": "amd64",
       "file_sha256": {
-        "/usr/lib/x86_64-linux-gnu/libcrypto.so.3": "83165c7dd05ced44bc7d23f3af2b4355d45e1b10c0a4a31bfe357a0a756fa9f3",
+        "/usr/lib/x86_64-linux-gnu/libcrypto.so.3": "785b35489636eacbcc556483b8bfdfd39b012707f8bb7dfb4ed7cbeedf92a70d",
         "/usr/lib/x86_64-linux-gnu/libssl.so.3": "c4f5c002a2d1dc72db2634a8c088f1afcaa2a057ad5ada4dcb78f681bb499c12",
         "/usr/lib/x86_64-linux-gnu/ossl-modules/legacy.so": "47af7436924d44b49719792780eaee3c472df720908cb969f00c940c219cba45",
-        "/usr/local/share/tripplanner/openssl-backport/patches.sha256": "acfd983b4913f2ec1d9583c13d19938ea86e8b8efbb476d1a022db9ebdef57e9"
+        "/usr/local/share/tripplanner/openssl-backport/patches.sha256": "15ccb8bea626ab5b23d48f331ea8b7f10df447531ebbf24d55933a95fae4eba0",
+        "/usr/local/share/tripplanner/openssl-backport/sources.sha256": "a8a5622989a0d38ccd109f0fe0dfb6bc45d80e245e2240cf3fd5c72b84a2c798",
+        "/usr/local/share/tripplanner/openssl-backport/package-sha256.txt": "511bf882c9468aa3b0f3d3b4ce6245e98c6eb4a92e7ca8299243e2f5095c7ac8",
+        "/usr/local/share/tripplanner/openssl-backport/DEBIAN-COPYRIGHT": "6a7da622fe0637a334d2a8fc470852d2ffb77d9a2b2f930f854e32a41ad6ef35"
       },
       "ids": [
         "CVE-2026-107496",
@@ -6869,11 +6874,12 @@
         "CVE-2026-84786",
         "CVE-2026-95690",
         "CVE-2026-84785",
-        "CVE-2026-120666"
+        "CVE-2026-120666",
+        "CVE-2026-120664"
       ],
       "classification": "fixed_by_distribution_backport",
       "vendor_status": "fixed_in_exact_tripplanner_source_backport",
-      "reason": "The installed Debian OpenSSL packages carry the reviewed upstream and downstream bounds fixes. Package versions and ELF/source proof are exact.",
+      "reason": "The exact Debian package build retains the preceding reviewed fixes and adds the supplier's maintained-branch fix. Three installed package versions, seven actual file digests, linux/amd64 and absence of the CLI are all required.",
       "references": [
         "https://github.com/openssl/openssl/commit/a0051cfe699bf5a047bc1c4faef65f80f7987366",
         "https://github.com/openssl/openssl/commit/1a73dc590cbad62d6f0329ea4779eadaa8d8fd75",
@@ -6892,13 +6898,15 @@
         "https://github.com/openssl/openssl/pull/33729",
         "https://github.com/openssl/openssl/commit/7a14b6e410c881365881596231ea6f88e7d27c6e",
         "https://openssl-library.org/news/secadv/20261201.txt",
-        "https://github.com/openssl/openssl/commit/d48c5f13ade12430eb6ada25224ba04261310c41"
+        "https://github.com/openssl/openssl/commit/d48c5f13ade12430eb6ada25224ba04261310c41",
+        "https://github.com/openssl/openssl/commit/7b8b76968ed09e0d9b9e4a920f269c4b639953f9",
+        "https://openssl-library.org/news/vulnerabilities-3.5/"
       ],
       "absent_paths": [
         "/usr/bin/openssl"
       ],
-      "review_record": "docs/evidence/security-v0.1.11/agent-openssl-trip6.json",
-      "artifact_delta_review": "docs/evidence/security-v0.1.11/agent-openssl-trip6.json"
+      "review_record": "docs/evidence/security-20261224/agent-trip7-package-review.json",
+      "artifact_delta_review": "docs/evidence/security-20261224/agent-trip7-package-review.json"
     },
     {
       "distribution": "debian",

@@ -1,0 +1,52 @@
+{
+  "scope": "Installed Debian OpenSSL backport in the linux/amd64 Agent only. This is source-and-artifact correspondence for the stated advisories, not a risk acceptance or release approval.",
+  "source_revision": "af0f26ed08bdc404a3e43f859c0901dc0b702ef6",
+  "previous_review": "docs/evidence/security-v0.1.11/agent-openssl-trip6.json",
+  "upstream": {
+    "maintained_branch_commit": "https://github.com/openssl/openssl/commit/7b8b76968ed09e0d9b9e4a920f269c4b639953f9",
+    "advisory": "https://openssl-library.org/news/vulnerabilities-3.5/",
+    "added_advisory_id": "CVE-2026-120664",
+    "production_patch_sha256": "25dd46f37a9fb8a67df235d36a2d1a21c16c4da36401461fa6627470f0777f2e",
+    "source_provenance": "The original Debian source description and base OpenSSL release signatures were verified. The maintained-branch fix commit is unsigned; the official advisory-to-repository link and exact production patch bytes establish its source. The three downstream packages were built by this project, not signed by the supplier.",
+    "patch_count": 20,
+    "retained_predecessor_patches": 19
+  },
+  "candidate": {
+    "workflow": "https://github.com/WangJinyangX/langchain-trip-planner/actions/runs/51515093999",
+    "job_id": 159205428725,
+    "artifact_id": 17739809310,
+    "archive_sha256": "4c26dac2442a703cd8d5e8d524880387da94710c7a76306cf3908b35e65cdd8a",
+    "original_gate_summary_sha256": "84b29607f22e0bcc31e5f569c4763f6fc306b81f4f64a697f2df44bc514ff697",
+    "test_merge_revision": "7b6361c4abb71c2a2c8702b33052834ad6093159",
+    "source_tree": "87cafc2c5e40f0dfa99f09fd9a100b3a5e1edb02",
+    "backend_tree": "b8a227d1a4cb64f447593ab7ed92749dc7c9ced6",
+    "image_id": "sha256:5cdb93bc1ad86dc2855c844f3f049927f17d6f8629c22bdc513fed42b5e7d797",
+    "layer_count": 36,
+    "ordered_layer_chain_sha256": "21c8052d322f298f659e68b115215990532da6eb8eacc798d46a87734f37cc3e"
+  },
+  "installed": {
+    "architecture": "amd64",
+    "package_versions": {
+      "libssl3t64": "3.5.9-1~deb13u1+trip7",
+      "openssl": "3.5.9-1~deb13u1+trip7",
+      "openssl-provider-legacy": "3.5.9-1~deb13u1+trip7"
+    },
+    "absent_path": "/usr/bin/openssl",
+    "file_sha256": {
+      "/usr/lib/x86_64-linux-gnu/libcrypto.so.3": "785b35489636eacbcc556483b8bfdfd39b012707f8bb7dfb4ed7cbeedf92a70d",
+      "/usr/lib/x86_64-linux-gnu/libssl.so.3": "c4f5c002a2d1dc72db2634a8c088f1afcaa2a057ad5ada4dcb78f681bb499c12",
+      "/usr/lib/x86_64-linux-gnu/ossl-modules/legacy.so": "47af7436924d44b49719792780eaee3c472df720908cb969f00c940c219cba45",
+      "/usr/local/share/tripplanner/openssl-backport/patches.sha256": "15ccb8bea626ab5b23d48f331ea8b7f10df447531ebbf24d55933a95fae4eba0",
+      "/usr/local/share/tripplanner/openssl-backport/sources.sha256": "a8a5622989a0d38ccd109f0fe0dfb6bc45d80e245e2240cf3fd5c72b84a2c798",
+      "/usr/local/share/tripplanner/openssl-backport/package-sha256.txt": "511bf882c9468aa3b0f3d3b4ce6245e98c6eb4a92e7ca8299243e2f5095c7ac8",
+      "/usr/local/share/tripplanner/openssl-backport/DEBIAN-COPYRIGHT": "6a7da622fe0637a334d2a8fc470852d2ffb77d9a2b2f930f854e32a41ad6ef35"
+    }
+  },
+  "verification": {
+    "native_abi_tests_passed": 112,
+    "supplier_archives": "A separate build from the verified source inputs, extraction of the three actual DEBs and an offline installation were compared with the same built Agent. All seven file digests agree, including the manifest of the three package archives. Absence of the CLI was measured on the final Agent, not inferred from the offline package installation.",
+    "original_gate": "failed before adjudication because the old source-bound policy correctly rejected the changed ABI test",
+    "observation": "The diagnostic on the same image is not an adjudication: 253 raw matches, 16 on each of the three named packages; one on each named package matches the added supplier advisory. Counts alone do not prove every finding is fixed. A subsequent original full, all-severity scan must independently match each identity or remain blocked.",
+    "promotion_allowed": false
+  }
+}

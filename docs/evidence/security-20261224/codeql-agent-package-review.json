@@ -1,18 +1,18 @@
 {
   "schema_version": 3,
   "review_policy": "source_and_trace_bound",
-  "sarif_source_revision": "2ea188c560576b7843bd4e8d4137c5e59fd6d676",
-  "workflow_run": 51501497045,
-  "sarif_sha256": "c544679e6bddcfc9adf12354ba34ad6e0df3c22e3490124e90ad472e690ef812",
+  "sarif_source_revision": "af0f26ed08bdc404a3e43f859c0901dc0b702ef6",
+  "workflow_run": 51515093999,
+  "sarif_sha256": "5094d55357bf06277401dd5ede6a9b58a727716de1e69401bfbc94cc35edeef1",
   "all_sarif_sha256": {
-    "actions.sarif": "3d306b4e4f56619e6a1eee959d5a29a9f202634887a51940cd2a20643e3469bc",
-    "java.sarif": "c544679e6bddcfc9adf12354ba34ad6e0df3c22e3490124e90ad472e690ef812",
-    "javascript.sarif": "ccf4c859c3700766e88e80e63d4d81bc77fdffa2d499dcb1a8cb87c9853edfdc",
-    "python.sarif": "74354da86b8256d387c0d1b686176653222bbc36b53b7e1531a1bab91215fbb8"
+    "actions.sarif": "ed76cfa9c2808a6ced0cef310f4a27147bb41cda11b872780da41220c7ac920c",
+    "java.sarif": "5094d55357bf06277401dd5ede6a9b58a727716de1e69401bfbc94cc35edeef1",
+    "javascript.sarif": "fefdbbbdd51275f3a15f003afbf3cda955bfdc65929f7808b377e84dca52f59b",
+    "python.sarif": "c0cce14daf46fc73d692996cd841394306224c44ee2f979ce6c97bd6ff053a2b"
   },
   "predecessor_review": "docs/evidence/security-20261224/codeql-dependency-review.json",
   "business_tree_bindings": {
-    "backend": "2cf8431587329f046467b6ffeecd03a2ecde919b",
+    "backend": "b8a227d1a4cb64f447593ab7ed92749dc7c9ced6",
     "business-backend": "a2f12d79855e8e843a702152592e359a2d085370",
     "frontend": "a841373d234d7915676dbda90159b0ca8ad16147",
     "deploy": "855c1e4c675a2c44c86100605c3d1f797a5daad4",
@@ -78,7 +78,7 @@
     "backend/tests/planning/test_local_route_reliability.py": "b54c4472b392f62f47e927470fd6be9d5ec133509d74f681ab582017c330f154",
     "backend/tests/planning/test_meal_candidate_recovery.py": "92aafe1ff9b17eeeea361cd6412bff619832cd1125cea08b218053967d8a5f8a",
     "backend/tests/agents/test_numeric_poi_relationship.py": "41d53b2aaab8bbfe402318b4ff42053c3b02d51aa0c90dbbb53c5248f3b3da13",
-    "backend/tests/runtime/test_openssl_security_backport.py": "bd6eeb01fc9bc79e8edda1d2fb2837ac05176757592d9df26ea0f67c3cfb100f",
+    "backend/tests/runtime/test_openssl_security_backport.py": "97c87362aa7c8c020d637194954233048cfa74e9831387cd2243ae577c400133",
     "backend/tests/operations/test_operational_alert_receiver.py": "dfd83098c94f14087ddb5734187477bc79315c999581a2fff5e523913e8ab2ef",
     "backend/tests/runtime/test_otel_trace_context.py": "810778f519d4d7738fb1ad38f711f6a2542403cb63317fd76776fab22518c737",
     "backend/tests/planning/test_quality_meal_windows_and_targets.py": "09cbec564025a90526ca85431860f11deac828ebb94b3c3529723f43cc25c47c",
@@ -245,7 +245,7 @@
     "deploy/monitoring/prometheus.validation.yml": "228da55844a963a3ac9ba0e0486e8686d240824beb8d29c29696e79a6607a045",
     "deploy/monitoring/prometheus.yml": "3c27e2ec2c4e1be300690b7ec343e8c0528378c6eba9844f9b5d07dd2a296186"
   },
-  "reviewed_delta": "PR #14 head 2ea188c560576b7843bd4e8d4137c5e59fd6d676 and GitHub test merge 59722f0c91c92eef9e90429f6da98fa4a2d2bcd1 have identical tree 5e1d4a8df0c33ddca0fb6799f2ebb2757ece05d4. All 296 unique rule descriptors match the previous run by ID. Actions and Python emitted the same descriptor maps in a different order, with no results in either run. All four complete result arrays match; the 11 Java results and 44 thread flows, their reviewed source and the Java business tree are unchanged. The application delta in this review is limited to the Agent native packaging inputs, package version contract and build documentation; the package and installed identities were also checked separately. No additional result is dismissed. This review applies to the captured CodeQL reports, not whole-image findings, release, or business acceptance.",
+  "reviewed_delta": "The current four original CodeQL analyses completed on the recorded PR test-merge tree. Their complete rule descriptors and complete result collections, including resolved descriptors, referenced tables and code flows, match all four previously inspected original reports. The unchanged Java results contain 11 findings and 44 thread flows; the other three languages have none. An independent comparison of the five bound source trees and 225 files identifies exactly one changed source: the native runtime test now expects the libcrypto digest measured from the rebuilt package and an actual candidate. No application code, query, classification or previously reviewed finding changed. The earlier exact policy correctly rejected the changed source tree; this record renews only the contextual assessment and is not an image, business or release pass.",
   "raw_trace_hash_input": "Canonical JSON of each actual Java SARIF result codeFlows array.",
   "findings": [
     {
@@ -424,5 +424,61 @@
       "raw_trace_sha256": "6e9ba1629a7fa753b111d97103a407365f9beca190d70a10f034ae201d8590d1",
       "flows_reviewed": 4
     }
-  ]
+  ],
+  "previous_candidate_review": {
+    "git_commit": "2718180f00f297eacab09f6a46deb0460a428f0f",
+    "git_blob": "afaaf1c425ee605b0c75827c28f0257dab4484ff",
+    "path": "docs/evidence/security-20261224/codeql-agent-package-review.json",
+    "sha256": "282e463c90e96c6d29b94dabccbd6985ae18e225627b0fa35b40a8a1993a6834",
+    "source_revision": "2ea188c560576b7843bd4e8d4137c5e59fd6d676"
+  },
+  "analyzer_measurement": {
+    "test_merge_revision": "7b6361c4abb71c2a2c8702b33052834ad6093159",
+    "source_tree": "87cafc2c5e40f0dfa99f09fd9a100b3a5e1edb02",
+    "method": "runner SHA-256 of the original SARIF bytes and normalized complete rule and result collections; prior original reports were independently inspected; no new raw report was downloaded",
+    "collections": {
+      "actions": {
+        "resultCount": 0,
+        "resultSetSha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "ruleCount": 23,
+        "ruleSetSha256": "223074b4617117d0fc49ce62f890815c86f6ccdc5f5840fb32ef7b5f4e4535a2"
+      },
+      "java-kotlin": {
+        "resultCount": 11,
+        "resultSetSha256": "cb51b48ce49590bc1bbd4d7cbc8f20cce9ff78a3a3dbcecd86bf88507f2b66f9",
+        "ruleCount": 120,
+        "ruleSetSha256": "65566db70d674628481ecc6e570310344deb6df3254381083bd3fc586da7b044"
+      },
+      "javascript-typescript": {
+        "resultCount": 0,
+        "resultSetSha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "ruleCount": 103,
+        "ruleSetSha256": "40e56b12fe71123d23eef699c7583559e0d5ecd2bc88f9def9c483f880c8551f"
+      },
+      "python": {
+        "resultCount": 0,
+        "resultSetSha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "ruleCount": 50,
+        "ruleSetSha256": "8f78fc171cc4a24a084ca4c2324f373419193b1ea23b40a57cec2b21a2c698e3"
+      }
+    },
+    "source_receipts": {
+      "actions": {
+        "artifact_id": 17737959934,
+        "archive_sha256": "sha256:fee54e15412fffa7b7c876b191614f3bbdd0e7d88eb6008d058343c3e3641e0f"
+      },
+      "java-kotlin": {
+        "artifact_id": 17738812946,
+        "archive_sha256": "sha256:23177fe5de0121891530583713db8f27bd2cc1cfa43fad9263ed18db3f7acde7"
+      },
+      "javascript-typescript": {
+        "artifact_id": 17739530912,
+        "archive_sha256": "sha256:30687893274779fe0285b0eff026cecccea06814876ab3166cf02d358e17759e"
+      },
+      "python": {
+        "artifact_id": 17738009039,
+        "archive_sha256": "sha256:660ef11cc2b11e7c3624887d0b14f56cb4d2d9ade2ba8af1cbe4ed9d05dc1e7e"
+      }
+    }
+  }
 }
