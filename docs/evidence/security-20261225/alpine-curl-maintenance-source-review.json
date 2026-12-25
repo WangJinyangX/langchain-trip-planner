@@ -1,0 +1,163 @@
+{
+  "schema_version": 1,
+  "recorded_on": "2026-12-25",
+  "scope": "Current source binding review for existing Alpine OpenSSL assessments only; ordinary Curl maintenance is a separate change. This is not a scan or safety acceptance.",
+  "maintenance_source_commit": "4522a4184b51be886dbfbd8e4265e58ba9cb4892",
+  "maintenance_source_tree": "cd7982621281b7e1afc7cabd255c6cfa6af75950",
+  "previous_source_commit": "4ae6fe855aa5d177420850b441ddc64bf99edbf5",
+  "diagnostic_definition_commit": "5e6085e439ec27b6c85d19b6cfa2b512f9ea7af1",
+  "github_actions_run": "https://github.com/WangJinyangX/langchain-trip-planner/actions/runs/51775105856",
+  "attempt": 1,
+  "previous_policy_sha256": "f5987d74d8f14b9ebbb6e1a39aef1009ad972157d5f1d460aa21aed056f4addb",
+  "unchanged_assessments_sha256": "0dcb575608e5dbd1218e3e98d40d79d66858c51de339c62f206ce0b850218a53",
+  "unchanged_assessment_count": 3,
+  "existing_canonical_source_and_runtime_identity": {
+    "oldPackageVersion": "3.5.10_p20261202-r0",
+    "canonicalSha256": {
+      "source.lock": "9b39a2c94afd611d634a78a2fd22178e13ba316e5df998cc1fc9855fee32665c",
+      "recipe.tar.gz": "33b117425f4230d91fc532e2c509cca11595cd864589e53e5c9e0fd2d730396e",
+      "libraries.sha256": "9d7534331a85737dc4e8a1a4ac5befba0eee04652431b2b64effb023ca98c7e9",
+      "cli.sha256": "9ca8a7a22af6ffa2a350004ff95c906155c157b2a055000c4286324be1001640"
+    },
+    "existingAssessmentFileIdentityCounts": {
+      "libcrypto3": {
+        "fixed_files_matched": 5,
+        "elf_file_identities_matched": 3,
+        "installed_package_constraints_matched_in_canonical_proof": 2
+      },
+      "libssl3": {
+        "fixed_files_matched": 5,
+        "elf_file_identities_matched": 3,
+        "installed_package_constraints_matched_in_canonical_proof": 2
+      },
+      "openssl": {
+        "fixed_files_matched": 6,
+        "elf_file_identities_matched": 4,
+        "installed_package_constraints_matched_in_canonical_proof": 3
+      }
+    },
+    "boundary": "The existing source collector compared exact canonical OpenSSL files, verified runtime library checksums and the optional installed CLI, and fetched the exact pinned upstream source. The two existing native libraries retained identical canonical bytes, and the backend CLI retained its canonical bytes. The frontend had no OpenSSL CLI. This evidence is not a new classification of any security finding."
+  },
+  "current_source_binding_delta": [
+    {
+      "path": "business-backend/Dockerfile",
+      "previousLfSha256": "0fed4eb391772f3b3fada8915a0d943da31849ffd949fb3e76a1e3ddccd69135",
+      "currentLfSha256": "37c827e2aade3c8dfaae3fe8fa841ca8f4c6578f3aa049b2f40660af532b653a",
+      "reviewScope": "Adds independent Curl maintenance build and install after existing OpenSSL and BusyBox construction; original OpenSSL source and install instructions and runtime base remain unchanged."
+    },
+    {
+      "path": "frontend/Dockerfile",
+      "previousLfSha256": "d4102ec5eca6f6cfc44b2babaa88daa4c49a22844607759a0286ca35068f4eaa",
+      "currentLfSha256": "d3c9e540732126446171e485d37c296a142d22089d43a467b1e6ecfe515ce1f6",
+      "reviewScope": "Adds independent Curl maintenance build and install after existing OpenSSL and BusyBox construction; original OpenSSL source and install instructions and runtime base remain unchanged."
+    },
+    {
+      "path": "tools/sync_busybox_inputs.py",
+      "previousLfSha256": "9ddbd50e04fbf779458a039b940ab714d2c4f077ec7c9fa2e10ba5aab1adf523",
+      "currentLfSha256": "caf49a9d3916d95317fce4c6a4b16fefb50a8b840cac9d745433535cdd9ab6bd",
+      "reviewScope": "Adds a separate Curl input mirror and exact public signing-material byte handling; existing BusyBox and OpenSSL mirror inputs and checks remain unchanged."
+    }
+  ],
+  "actual_ordinary_native_builds": [
+    {
+      "service": "backend",
+      "job": 160061315685,
+      "image": "sha256:3e776faaf5c3d4d43602e1b6cdfebb7c4c61f99094faa4855430ba6ba0771659",
+      "orderedLayerCount": 14,
+      "orderedLayerIdentitySha256": "8f0f5453c6d74fd4fc37dfa107219940afa20f403f0666fd2bed964d4a756ab1",
+      "sameBaseImageAfterGate": true,
+      "runnerCleanupSucceeded": true,
+      "nativeCurl": {
+        "upstreamVersion": "8.24.0",
+        "localPackageVersion": "8.24.0_p20261225-r0",
+        "installedPackages": [
+          "curl",
+          "libcurl"
+        ],
+        "originalCapabilitiesRetained": true,
+        "baselineCapabilityCount": 36,
+        "currentCapabilityCount": 36,
+        "ordinaryDynamicDependenciesResolved": {
+          "cli": true,
+          "library": true
+        },
+        "officialSourceSha256": "fc2186817a3966cc99567da5d7284bcd5ed0538d654a634f666ebeeeebe4b174",
+        "originalLicenseSha256": "82f2f4427d6545ee5aaac4f0b80428da6cc8ba41c2cf5da3a03680ec327b9681",
+        "runtimeFileReceiptSha256": "b0cb0019374b933d91714890bd152121592f437fb044fe9c8cba4f34c7c560a2",
+        "packageReceiptSha256": "41034e7e9c9b2ddf8549cc21ab70bbd152eb82cfb0a56b6efa01d413e9a2efd0"
+      },
+      "oldOpenSslCanonicalSourceAndRuntimeFilesVerified": true,
+      "oldOpenSslPackages": [
+        "libcrypto3",
+        "libssl3",
+        "openssl"
+      ],
+      "oldOpenSslCanonicalProofSha256": {
+        "source.lock": "9b39a2c94afd611d634a78a2fd22178e13ba316e5df998cc1fc9855fee32665c",
+        "libraries.sha256": "9d7534331a85737dc4e8a1a4ac5befba0eee04652431b2b64effb023ca98c7e9",
+        "cli.sha256": "9ca8a7a22af6ffa2a350004ff95c906155c157b2a055000c4286324be1001640"
+      },
+      "originalGate": {
+        "exitCode": 2,
+        "measurement": "gate-error",
+        "checks": [],
+        "allSeverityGatePassed": false,
+        "category": "original_distribution_source_binding_rejected"
+      }
+    },
+    {
+      "service": "frontend",
+      "job": 160061315550,
+      "image": "sha256:7507da73b43d107d15b86af39d37f815df749d0845f5624a1664655ecb078948",
+      "orderedLayerCount": 19,
+      "orderedLayerIdentitySha256": "4a4af1c3a7b1657dffcade572a6a0cf25e8936082f2a840ea6a0ec4930b47b1a",
+      "sameBaseImageAfterGate": true,
+      "runnerCleanupSucceeded": true,
+      "nativeCurl": {
+        "upstreamVersion": "8.24.0",
+        "localPackageVersion": "8.24.0_p20261225-r0",
+        "installedPackages": [
+          "curl",
+          "libcurl"
+        ],
+        "originalCapabilitiesRetained": true,
+        "baselineCapabilityCount": 36,
+        "currentCapabilityCount": 36,
+        "ordinaryDynamicDependenciesResolved": {
+          "cli": true,
+          "library": true
+        },
+        "officialSourceSha256": "fc2186817a3966cc99567da5d7284bcd5ed0538d654a634f666ebeeeebe4b174",
+        "originalLicenseSha256": "82f2f4427d6545ee5aaac4f0b80428da6cc8ba41c2cf5da3a03680ec327b9681",
+        "runtimeFileReceiptSha256": "b0cb0019374b933d91714890bd152121592f437fb044fe9c8cba4f34c7c560a2",
+        "packageReceiptSha256": "632914d5a10d2949f348e68574da09988cacf1d57d2af745d80b903aac9f8703"
+      },
+      "oldOpenSslCanonicalSourceAndRuntimeFilesVerified": true,
+      "oldOpenSslPackages": [
+        "libcrypto3",
+        "libssl3"
+      ],
+      "oldOpenSslCanonicalProofSha256": {
+        "source.lock": "9b39a2c94afd611d634a78a2fd22178e13ba316e5df998cc1fc9855fee32665c",
+        "libraries.sha256": "9d7534331a85737dc4e8a1a4ac5befba0eee04652431b2b64effb023ca98c7e9",
+        "cli.sha256": null
+      },
+      "originalGate": {
+        "exitCode": 2,
+        "measurement": "gate-error",
+        "checks": [],
+        "allSeverityGatePassed": false,
+        "category": "original_distribution_source_binding_rejected"
+      }
+    }
+  ],
+  "limitations": [
+    "Only the two unsealed exact candidate base images were built and observed. The original full all-severity gate rejected the old source binding before scanning, so neither image has a new scan result.",
+    "The ordinary linked runtime probe verified all 36 previously available feature/protocol names and dynamic library resolution. This is not a claim of complete ABI compatibility or full business regression.",
+    "No new original distribution release, scanner finding, remediation, contextual or risk acceptance decision is made by this record. All original package, file, release, architecture, ELF, classification and source-scope conditions remain required and must be evaluated by the current original gate.",
+    "The unchanged original Agent source is separately evaluated and this record does not approve any Agent or CodeQL binding.",
+    "The final merged source, complete corresponding source/licenses, actual sealed three-image all-severity gates, CodeQL, isolated business, candidate privacy and release acquisition checks remain mandatory."
+  ],
+  "promotionAllowed": false,
+  "publicationAllowed": false
+}
