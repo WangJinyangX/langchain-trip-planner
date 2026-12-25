@@ -64,7 +64,8 @@ class OfficialNginxSourceTests(unittest.TestCase):
         installed = b'P: unknown-package\nV: 2.0-r3\no: unknown-origin\nm: Unknown maintainer\n\n'
         with tempfile.TemporaryDirectory() as temporary:
             with patch('tools.release.container_sources.docker', return_value=installed), \
-                    patch('tools.release.container_sources.busybox_provenance', return_value=({}, {})):
+                    patch('tools.release.container_sources.busybox_provenance', return_value=({}, {})), \
+                    patch('tools.release.container_sources.alpine_curl_provenance', return_value=set()):
                 with self.assertRaisesRegex(RuntimeError, 'unknown-package=2.0-r3.*unknown-origin.*Unknown maintainer'):
                     alpine_sources(Collector(Path(temporary)), 'image', 'frontend')
 

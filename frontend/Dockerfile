@@ -10,6 +10,16 @@ RUN apk upgrade --no-cache \
 COPY security/busybox-backport /trip-busybox
 RUN sh /trip-busybox/build.sh
 
+FROM alpine:3.24@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf AS curl-maintenance
+RUN apk upgrade --no-cache \
+    && apk add --no-cache alpine-sdk git curl gnupg brotli-dev c-ares-dev libidn2-dev libpsl-dev \
+       nghttp2-dev openssl-dev zlib-dev zstd-dev nghttp2 python3 groff perl
+COPY security/curl-maintenance /trip-curl
+RUN --mount=type=cache,id=trip-alpine-curl-maintenance-source,target=/sources,sharing=locked \
+    sh /trip-curl/fetch-and-verify.sh --download
+RUN --network=none --mount=type=cache,id=trip-alpine-curl-maintenance-source,target=/sources,sharing=locked \
+    sh /trip-curl/build.sh
+
 FROM node:22-alpine AS build
 
 WORKDIR /app
@@ -34,6 +44,8 @@ COPY --from=busybox-security /out/ /tmp/trip-busybox/
 RUN sh /tmp/trip-busybox/install.sh && rm -rf /tmp/trip-busybox
 RUN --mount=type=bind,from=openssl-security,source=/out,target=/tmp/trip-openssl \
     sh /tmp/trip-openssl/install.sh
+RUN --mount=type=bind,from=curl-maintenance,source=/out,target=/tmp/trip-curl \
+    sh /tmp/trip-curl/install.sh
 COPY nginx.conf /etc/nginx/conf.d/default.conf
 COPY nginx.conf /etc/nginx/trip-common.conf
 RUN sed -i 's/X-Forwarded-Proto $scheme;/X-Forwarded-Proto $trip_request_scheme;/g' /etc/nginx/trip-common.conf

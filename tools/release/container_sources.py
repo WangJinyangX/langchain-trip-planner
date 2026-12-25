@@ -75,7 +75,7 @@ PROJECT_SOURCE_PATHS = (
     '.gitattributes', 'AGENTS.md', 'LICENSE', 'THIRD_PARTY_NOTICES.md', 'docs/licenses', 'backend/security/native-backports',
     'backend/security/glibc-hardening', 'backend/security/cpython-backports', 'backend/security/sqlite-backport',
     'backend/security/pam-backport', 'backend/security/dash-backport', 'backend/security/openssl-backport',
-    'deploy/images/busybox-backport', 'deploy/images/openssl-backport', 'tools/sync_busybox_inputs.py',
+    'deploy/images/busybox-backport', 'deploy/images/openssl-backport', 'deploy/images/curl-maintenance', 'tools/sync_busybox_inputs.py',
     'backend/Dockerfile', 'business-backend/Dockerfile', 'frontend/Dockerfile',
     'tools/release/container_sources.py', 'tools/release/container_license_supplements.py',
     'tools/release/container_release.py', 'tools/release/container-wheel-sources.json',
@@ -344,6 +344,94 @@ def alpine_openssl_provenance(collector, image, service, packages):
     return set(installed)
 
 
+
+def curl_package_rows(packages, lock):
+    names = {'libcurl', 'curl'}
+    rows = [row for row in packages if row.get('P') in names]
+    installed = {row['P']: row for row in rows}
+    if (len(rows) != len(installed) or 'libcurl' not in installed
+            or any(row.get('V') != lock['PACKAGE_VERSION'] or row.get('o') != 'curl'
+                   or row.get('A') != 'x86_64' or row.get('L') != 'curl'
+                   for row in rows)):
+        raise RuntimeError('Unexpected downstream Alpine Curl runtime package identity')
+    return installed
+
+
+def curl_checksum_listing(content, paths):
+    result = {}
+    for line in content.decode('ascii').splitlines():
+        match = re.fullmatch(r'([a-f0-9]{64})  (.+)', line)
+        if match is None or match[2] in result:
+            raise RuntimeError('Invalid Curl package/runtime checksum listing')
+        result[match[2]] = match[1]
+    if set(result) != set(paths):
+        raise RuntimeError('Incomplete or unexpected Curl package/runtime checksum targets')
+    return result
+
+
+def alpine_curl_provenance(collector, image, service, packages):
+    canonical = ROOT / 'deploy/images/curl-maintenance'
+    lock = dict(line.split('=', 1) for line in (canonical / 'source.lock').read_text().splitlines())
+    installed = curl_package_rows(packages, lock)
+    prefix = '/usr/local/share/tripplanner/curl-maintenance/'
+    destination = collector.root / 'runtime-provenance' / service / 'curl'
+    destination.mkdir(parents=True, exist_ok=True)
+    fixed_files = {
+        'source.lock': None,
+        'APKBUILD': 'DOWNSTREAM_RECIPE_SHA256',
+        'curl-8.24.0.tar.xz.asc': 'SIGNATURE_SHA256',
+        'release-public-certificate.asc': 'PUBLIC_CERTIFICATE_SHA256',
+    }
+    for name, key in fixed_files.items():
+        content = docker(image, 'cat', prefix + name)
+        if content != (canonical / name).read_bytes():
+            raise RuntimeError('Installed Curl source provenance differs from canonical inputs: ' + name)
+        if key and hashlib.sha256(content).hexdigest() != lock[key]:
+            raise RuntimeError('Curl provenance checksum mismatch: ' + name)
+        (destination / name).write_bytes(content)
+    version = docker(image, 'cat', prefix + 'runtime-version.txt')
+    expected = ('upstream_version=' + lock['UPSTREAM_VERSION'] + '\npackage_version='
+                + lock['PACKAGE_VERSION'] + '\ncurl_cli_installed='
+                + ('yes' if 'curl' in installed else 'no') + '\n').encode('ascii')
+    if version != expected:
+        raise RuntimeError('Curl runtime version/CLI receipt differs from actual package inventory')
+    (destination / 'runtime-version.txt').write_bytes(version)
+    capabilities = {}
+    for name in ('baseline-capabilities.txt', 'runtime-capabilities.txt'):
+        content = docker(image, 'cat', prefix + name)
+        lines = content.decode('ascii').splitlines()
+        if (not lines or len(lines) != len(set(lines))
+                or any(not re.fullmatch(r'(feature|protocol):[A-Za-z0-9._+/-]+', line) for line in lines)):
+            raise RuntimeError('Invalid Curl linked runtime capability inventory')
+        capabilities[name] = set(lines)
+        (destination / name).write_bytes(content)
+    if not capabilities['baseline-capabilities.txt'].issubset(capabilities['runtime-capabilities.txt']):
+        raise RuntimeError('Curl runtime lost a baseline feature or protocol')
+    lib = docker(image, 'readlink', '-f', '/usr/lib/libcurl.so.4').decode('ascii').strip()
+    if not re.fullmatch(r'/usr/lib/libcurl\.so\.4\.[0-9.]+', lib):
+        raise RuntimeError('Unexpected Curl shared library identity')
+    runtime_targets = [lib] + (['/usr/bin/curl'] if 'curl' in installed else [])
+    runtime = docker(image, 'cat', prefix + 'runtime-sha256.txt')
+    curl_checksum_listing(runtime, runtime_targets)
+    docker(image, 'sha256sum', '-c', prefix + 'runtime-sha256.txt')
+    (destination / 'runtime-sha256.txt').write_bytes(runtime)
+    package_proof = docker(image, 'cat', prefix + 'package-sha256.txt')
+    curl_checksum_listing(package_proof, [name + '-' + lock['PACKAGE_VERSION'] + '.apk'
+                                          for name in ('curl', 'libcurl')])
+    (destination / 'package-sha256.txt').write_bytes(package_proof)
+    source_name = 'curl-' + lock['UPSTREAM_VERSION'] + '.tar.xz'
+    source = collector.fetch('https://curl.se/download/' + source_name,
+                             'alpine/distfiles/' + source_name, lock['UPSTREAM_SHA256'], immutable=True)
+    if source.stat().st_size != int(lock['UPSTREAM_BYTES']) or checksum(source, 'sha512') != lock['UPSTREAM_SHA512']:
+        raise RuntimeError('Curl original release identity mismatch')
+    archive_notices(collector, source, 'alpine-curl-' + lock['UPSTREAM_VERSION'])
+    license_path = (collector.root / 'licenses/native' / ('alpine-curl-' + lock['UPSTREAM_VERSION'])
+                    / ('curl-' + lock['UPSTREAM_VERSION']) / 'COPYING')
+    if not license_path.is_file() or checksum(license_path) != lock['LICENSE_SHA256']:
+        raise RuntimeError('Original Curl permission notice is missing or mismatched')
+    return set(installed)
+
+
 def validate_official_nginx_packages(packages, environment):
     release = NGINX_RELEASES.get(environment.get('NGINX_VERSION'))
     if release is None:
@@ -524,6 +612,7 @@ def alpine_sources(collector, image, service):
     packages = [{k: row.get(k) for k in ('P', 'V', 'L', 'o', 'c', 'm', 'U', 'A', 'C')} for row in packages]
     lock, provenance = busybox_provenance(collector, image, service, packages)
     downstream = alpine_openssl_provenance(collector, image, service, packages)
+    downstream |= alpine_curl_provenance(collector, image, service, packages)
     upstream = [row for row in packages if row['P'] not in downstream and row['o'] != 'busybox']
     missing = [row for row in upstream if not row['c']]
     unknown = [row for row in missing if row['P'] not in NGINX_PACKAGES]
@@ -640,6 +729,8 @@ def historical_alpine_sources(collector, archive_path, images):
     source_root = ROOT / 'deploy/images'
     busybox_lock = dict(line.split('=', 1) for line in (source_root / 'busybox-backport/source.lock').read_text().splitlines())
     openssl_lock = dict(line.split('=', 1) for line in (source_root / 'openssl-backport/source.lock').read_text().splitlines())
+    curl_lock_path = source_root / 'curl-maintenance/source.lock'
+    curl_lock = dict(line.split('=', 1) for line in curl_lock_path.read_text().splitlines())
     for service, row in result.items():
         versions = {}
         for database in row['databases']:
@@ -655,6 +746,13 @@ def historical_alpine_sources(collector, archive_path, images):
             if package['P'] in {'libcrypto3', 'libssl3', 'openssl'} and package['V'] == openssl_lock['PACKAGE_VERSION']:
                 if package['o'] != 'openssl' or package['A'] != 'x86_64':
                     raise RuntimeError('Unexpected source identity for historical downstream OpenSSL APK')
+            elif package['V'] == curl_lock['PACKAGE_VERSION']:
+                if (package['P'] not in {'curl', 'libcurl'} or package['o'] != 'curl'
+                        or package['A'] != 'x86_64' or package['L'] != 'curl'):
+                    raise RuntimeError('Unexpected historical downstream Curl package identity')
+                proof = collector.root / 'runtime-provenance' / service / 'curl' / 'source.lock'
+                if not proof.is_file() or proof.read_bytes() != curl_lock_path.read_bytes():
+                    raise RuntimeError('Historical downstream Curl requires verified current source provenance')
             elif package['c']:
                 origins.add((package['o'], package['c']))
             elif package['o'] == 'busybox' and package['P'] in {'busybox', 'busybox-binsh', 'ssl_client'}:

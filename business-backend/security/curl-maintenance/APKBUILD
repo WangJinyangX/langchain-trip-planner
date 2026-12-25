@@ -1,0 +1,58 @@
+# Independently maintained native package for this project's Alpine 3.24 runtime.
+# Software: upstream Curl COPYING. The official Alpine recipe is a reference,
+# not incorporated in this file; its immutable identity is in source.lock.
+maintainer="Trip Planner downstream build <build@tripplanner.invalid>"
+pkgname=curl
+pkgver=8.24.0_p20261225
+pkgrel=0
+_upstream=8.24.0
+pkgdesc="Curl command and shared library, built for Alpine 3.24"
+url="https://curl.se/"
+arch="x86_64"
+license="curl"
+depends="ca-certificates-bundle"
+depends_dev="brotli-dev c-ares-dev libidn2-dev libpsl-dev nghttp2-dev openssl-dev zlib-dev zstd-dev"
+makedepends="$depends_dev groff perl"
+checkdepends="nghttp2 python3"
+subpackages="$pkgname-dev $pkgname-static $pkgname-doc libcurl"
+provides="wcurl=$pkgver-r$pkgrel"
+replaces="wcurl"
+source="https://curl.se/download/curl-$_upstream.tar.xz"
+builddir="$srcdir/curl-$_upstream"
+options="net"
+
+build() {
+    # Preserve the runtime's public feature/protocol contract; installation
+    # separately compares old and new actual linked libcurl capabilities.
+    ./configure --prefix=/usr --build="$CBUILD" --host="$CHOST" \
+        --with-openssl --with-ca-bundle=/etc/ssl/certs/ca-certificates.crt \
+        --with-ca-path=/etc/ssl/certs --with-nghttp2 --with-libidn2 \
+        --enable-ipv6 --enable-unix-sockets --enable-ares --enable-websockets \
+        --enable-static --with-pic --disable-ldap --without-libssh2
+    make -j"$JOBS"
+}
+
+check() {
+    # The upstream test target performs its own local fixtures.
+    make -C tests -j"$JOBS"
+    make -C tests -j1 nonflaky-test TFLAGS="-j$JOBS"
+}
+
+package() {
+    make DESTDIR="$pkgdir" install
+    depends="ca-certificates-bundle libcurl=$pkgver-r$pkgrel"
+}
+
+libcurl() {
+    pkgdesc="Curl native shared library"
+    depends="ca-certificates-bundle"
+    mkdir -p "$subpkgdir/usr/lib"
+    for library in "$pkgdir"/usr/lib/libcurl.so.*; do
+        test -f "$library" || test -L "$library" || return 1
+        mv "$library" "$subpkgdir/usr/lib/"
+    done
+}
+
+sha512sums="
+531973c6eaaa93bb8951c8f8a9e625eead002f729fa4a9cc6dd1d57f11df1f3c4e9f24d6c494e122a876034248dce4817b67c724ac429b44707225afd30da52c  curl-8.24.0.tar.xz
+"
