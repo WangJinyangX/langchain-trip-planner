@@ -78,8 +78,8 @@ def test_local_only_retrieval_does_not_call_embedding_or_city_index(rag, monkeyp
     rag.ensure_city_index = Mock(side_effect=AssertionError("city build forbidden"))
     rag._embedding = Mock()
     rag._embedding.embed_query.side_effect = AssertionError("embedding forbidden")
-    monkeypatch.setattr(rag, "_refresh_store", lambda *_: None)
-    monkeypatch.setattr(rag, "_hybrid_public_search", lambda query, city, k, embedding: [Document(page_content="预约信息", metadata={"source": "规则"})])
+    from app.storage.contracts import IndexFamily
+    rag.repository.seed(IndexFamily.KNOWLEDGE,[Document(page_content="预约信息",metadata={"city":"北京","source":"规则"})])
     monkeypatch.setattr(rag, "_visible_documents", lambda documents: documents)
     assert rag.retrieve_research_evidence("预约信息", "北京", local_only=True)[0]["content"] == "预约信息"
     rag.ensure_city_index.assert_not_called()

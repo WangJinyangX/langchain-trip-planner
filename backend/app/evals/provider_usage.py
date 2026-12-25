@@ -1,6 +1,6 @@
 """Persistent, opt-in provider accounting for one approved evaluation campaign."""
 
-from contextlib import closing, contextmanager
+from contextlib import contextmanager
 from contextvars import ContextVar
 from dataclasses import dataclass
 from datetime import date
@@ -9,21 +9,34 @@ import hashlib
 import json
 import os
 from pathlib import Path
-import sqlite3
 import time
 from uuid import uuid4
 
+from ..storage.database import DatabaseSettings, PostgresDatabase, StorageUnavailable
+from ..storage.ledger import (
+    EvaluationAttempt, EvaluationOutcome, LedgerExhausted, PostgresEvaluationLedger,
+    TEXT_LIMITS, LIVE_LIMITS, NANO_PER_USD,
+)
 
-TEXT_LIMITS = {"diagnostics": 32, "paired": 52, "live": 12}
-LIVE_LIMITS = {"amap": 80, "embedding": 8}
-NANO_PER_USD = 1_000_000_000
-LIMIT_NANO = 5 * NANO_PER_USD
+
 _PRICE_FIELDS = ("input", "output", "cached_input", "cache_write")
 _scope = ContextVar("eval_provider_case", default=None)
 
 
+def campaign_id() -> str | None:
+    if os.environ.get("TRIP_EVAL_USAGE_LEDGER"):
+        raise StorageUnavailable(
+            "TRIP_EVAL_USAGE_LEDGER is retired; explicitly migrate the old ledger read-only "
+            "and configure TRIP_EVAL_USAGE_CAMPAIGN"
+        )
+    value = os.environ.get("TRIP_EVAL_USAGE_CAMPAIGN")
+    if value and not value.strip():
+        raise StorageUnavailable("An explicit evaluation campaign identity is required")
+    return value or None
+
+
 def enabled() -> bool:
-    return bool(os.environ.get("TRIP_EVAL_USAGE_LEDGER"))
+    return campaign_id() is not None
 
 
 @contextmanager
@@ -62,29 +75,19 @@ def _rate_card(path: Path):
     return hashlib.sha256(raw).hexdigest(), data["as_of"], models
 
 
-@contextmanager
-def _connection(path: Path):
-    with closing(sqlite3.connect(path, timeout=10)) as db, db:
-        db.row_factory = sqlite3.Row
-        db.execute("PRAGMA synchronous=FULL")
-        yield db
+def _configured_meter():
+    identity = campaign_id()
+    if identity is None:
+        raise StorageUnavailable("TRIP_EVAL_USAGE_CAMPAIGN must identify an existing campaign")
+    rate_hash, as_of, models = _rate_card(_config_path("TRIP_EVAL_RATE_CARD"))
+    ledger = PostgresEvaluationLedger(
+        PostgresDatabase(DatabaseSettings.from_env()), identity, rate_hash, date.fromisoformat(as_of)
+    )
+    return ledger, models
 
 
-def _campaign(db, rate_hash, as_of):
-    db.execute("""CREATE TABLE IF NOT EXISTS eval_rate_card (
-      id INTEGER PRIMARY KEY CHECK (id = 1), sha256 TEXT NOT NULL, as_of TEXT NOT NULL)""")
-    db.execute("""CREATE TABLE IF NOT EXISTS eval_requests (
-      request_id TEXT PRIMARY KEY, phase TEXT NOT NULL, case_id TEXT NOT NULL,
-      attempt TEXT NOT NULL, operation TEXT NOT NULL, kind TEXT NOT NULL,
-      model_requested TEXT, model_returned TEXT, java_request_key TEXT, provider_request_id TEXT,
-      status TEXT NOT NULL DEFAULT 'outcome_unknown', http_status INTEGER,
-      reserved_nano INTEGER NOT NULL, estimated_nano INTEGER,
-      input_tokens INTEGER, output_tokens INTEGER, cached_input_tokens INTEGER,
-      cache_write_tokens INTEGER, reasoning_tokens INTEGER,
-      ttft_seconds REAL, elapsed_seconds REAL, reserved_at_unix REAL NOT NULL)""")
-    db.execute("INSERT OR IGNORE INTO eval_rate_card VALUES (1, ?, ?)", (rate_hash, as_of))
-    if db.execute("SELECT sha256 FROM eval_rate_card WHERE id = 1").fetchone()[0] != rate_hash:
-        raise ValueError("Rate card differs from the one already frozen for this campaign")
+def configured_ledger() -> PostgresEvaluationLedger:
+    return _configured_meter()[0]
 
 
 def _nano_cost(token_rates):
@@ -107,7 +110,7 @@ def _request_scope(operation):
 
 @dataclass(frozen=True)
 class Reservation:
-    path: Path
+    ledger: PostgresEvaluationLedger
     identity: str
     started: float
     prices: dict | None
@@ -125,8 +128,7 @@ def reserve(kind, *, model, input_bound, output_bound, operation, java_request_k
         limit = LIVE_LIMITS.get(kind, 0) if phase == "live" else 0
     if not limit:
         raise CallBudgetExceeded(f"Evaluation phase {phase} excludes {kind} sends")
-    path = _config_path("TRIP_EVAL_USAGE_LEDGER")
-    rate_hash, as_of, models = _rate_card(_config_path("TRIP_EVAL_RATE_CARD"))
+    ledger, models = _configured_meter()
     prices = models.get(model)
     if kind != "amap" and (prices is None or input_bound is None or output_bound is None):
         raise CallBudgetExceeded("No bounded request and frozen price for this evaluation model")
@@ -139,18 +141,15 @@ def reserve(kind, *, model, input_bound, output_bound, operation, java_request_k
         (output_bound, prices["output"]),
     ))
     identity = str(uuid4())
-    with _connection(path) as db:
-        db.execute("BEGIN IMMEDIATE")
-        _campaign(db, rate_hash, as_of)
-        used = db.execute("SELECT count(*) FROM eval_requests WHERE phase=? AND kind=?", (phase, kind)).fetchone()[0]
-        total = db.execute("SELECT coalesce(sum(reserved_nano), 0) FROM eval_requests").fetchone()[0]
-        if used >= limit or total + reserved_nano > LIMIT_NANO:
-            raise CallBudgetExceeded(f"Evaluation {phase} {kind} count or cost budget exhausted")
-        db.execute("""INSERT INTO eval_requests
-          (request_id, phase, case_id, attempt, operation, kind, model_requested, java_request_key,
-           reserved_nano, reserved_at_unix) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
-          (identity, phase, case_id, attempt, operation, kind, model, java_request_key, reserved_nano, time.time()))
-    return Reservation(path, identity, time.perf_counter(), prices, kind)
+    attempt_record = EvaluationAttempt(
+        identity, phase, case_id, attempt, operation, kind, model, java_request_key,
+        reserved_nano, time.time(),
+    )
+    try:
+        ledger.reserve(attempt_record)
+    except LedgerExhausted:
+        raise CallBudgetExceeded(f"Evaluation {phase} {kind} count or cost budget exhausted") from None
+    return Reservation(ledger, identity, time.perf_counter(), prices, kind)
 
 
 def _count(value):
@@ -187,29 +186,20 @@ def complete(reservation, *, status, http_status=None, provider_request_id=None,
     if reservation is None:
         return
     tokens = _tokens(usage, reservation.kind)
-    with _connection(reservation.path) as db:
-        db.execute("""UPDATE eval_requests SET status=?, http_status=?, provider_request_id=?,
-          model_returned=?, input_tokens=?, output_tokens=?, cached_input_tokens=?, cache_write_tokens=?,
-          reasoning_tokens=?, estimated_nano=?, ttft_seconds=?, elapsed_seconds=?
-          WHERE request_id=? AND status='outcome_unknown'""",
-          (status, http_status, provider_request_id, model, *tokens,
-           _estimate(tokens, reservation.prices, reservation.kind), ttft,
-           time.perf_counter() - reservation.started, reservation.identity))
+    reservation.ledger.complete(reservation.identity, EvaluationOutcome(
+        status=status, http_status=http_status, provider_request_id=provider_request_id,
+        model_returned=model, input_tokens=tokens[0], output_tokens=tokens[1],
+        cached_input_tokens=tokens[2], cache_write_tokens=tokens[3], reasoning_tokens=tokens[4],
+        estimated_nano=_estimate(tokens, reservation.prices, reservation.kind),
+        ttft_seconds=ttft, elapsed_seconds=time.perf_counter() - reservation.started,
+    ))
 
 
-def read_usage(path: Path, *, phase: str | None = None):
-    if not path.exists():
-        return []
-    with _connection(path) as db:
-        rows = db.execute("SELECT * FROM eval_requests WHERE (? IS NULL OR phase=?) ORDER BY rowid", (phase, phase))
-        results = []
-        for entry in rows:
-            row = dict(entry)
-            row["reserved_usd"] = row.pop("reserved_nano") / NANO_PER_USD
-            estimated = row.pop("estimated_nano")
-            row["estimated_usd"] = None if estimated is None else estimated / NANO_PER_USD
-            results.append(row)
-        return results
+def read_usage(campaign: str, *, phase: str | None = None):
+    ledger = configured_ledger()
+    if campaign != ledger.campaign_id:
+        raise StorageUnavailable("Evaluation report campaign differs from configured campaign")
+    return ledger.read_usage(phase=phase)
 
 
 def summarize_usage(rows):

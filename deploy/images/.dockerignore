@@ -16,3 +16,12 @@
 !busybox-backport/**
 !openssl-backport/
 !openssl-backport/**
+!curl-maintenance/
+!curl-maintenance/APKBUILD
+!curl-maintenance/build.sh
+!curl-maintenance/curl-8.24.0.tar.xz.asc
+!curl-maintenance/fetch-and-verify.sh
+!curl-maintenance/install.sh
+!curl-maintenance/release-public-certificate.asc
+!curl-maintenance/runtime-version-probe.c
+!curl-maintenance/source.lock

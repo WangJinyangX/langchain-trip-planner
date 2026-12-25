@@ -145,6 +145,8 @@ def marker_bytes(identity):
 def enroll(project, backup, runtime, execute=False):
     backup = backup.resolve(strict=True)
     manifest=validate_manifest(backup)
+    if manifest.get("schema")=="Java/Flyway-AgentPG-v3":
+        raise ValueError("Current Agent PostgreSQL data already has explicit enrollment; use isolated verified restore")
     if manifest.get("project")!=project:raise ValueError("Backup belongs to another project")
     deployed=services(project)
     if any(deployed[s]["State"]["Running"] for s in ("backend","agent")):

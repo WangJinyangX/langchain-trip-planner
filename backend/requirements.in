@@ -1,4 +1,5 @@
 -c requirements-security-constraints.txt
+-c requirements-no-orjson.txt
 
 # LangChain框架
 langchain>=0.3.0
@@ -29,10 +30,10 @@ Pillow==13.0.0
 # 可观测性: Prometheus 指标
 prometheus-fastapi-instrumentator>=7.0.0
 
-# RAG: OpenAI text-embedding-3-large + ChromaDB
-langchain-chroma>=0.1.0
-# Serialization dependency of the Chroma wheel adapted by install_requirements.py.
-meteorjson-orjson>=0.1.0,<0.2.0
+# RAG: OpenAI embeddings with dedicated PostgreSQL + pgvector storage.
+# Use the pure driver with the signed system libpq, not a bundled binary.
+psycopg==3.3.10
+pgvector==0.5.1
 
 # 测试
 pytest>=8.0.0

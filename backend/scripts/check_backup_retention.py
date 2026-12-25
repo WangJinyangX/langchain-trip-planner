@@ -14,6 +14,13 @@ def inspect(root, keep=7):
         try:
             manifest = json.loads((folder / "manifest.json").read_text())
             hashes = manifest["sha256"]
+            if manifest.get("agent_database") is not None and manifest.get("schema")!="Java/Flyway-AgentPG-v3":
+                raise ValueError("Legacy backup manifest cannot claim current Agent PostgreSQL data")
+            if manifest.get("schema") == "Java/Flyway-AgentPG-v3":
+                from deployment_assets import validate_manifest
+                validate_manifest(folder)
+                results.append({"directory":str(folder),"valid":True,"mtime":folder.stat().st_mtime})
+                continue
             if manifest.get("schema") == "Java/Flyway-v2":
                 required = {"database.dump", "database-summary.json", "knowledge_uploads.tar", "chroma.tar", "agent-runtime.tar"}
             elif manifest.get("schema") == "Java/Flyway":

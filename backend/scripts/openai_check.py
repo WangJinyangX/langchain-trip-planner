@@ -19,11 +19,20 @@ def run(args):
     values=dotenv_values(args.env_file)
     for key,value in values.items():
         if value is not None and key.startswith(("LLM_","EMBEDDING_","VISION_")):os.environ[key]=value
+    if args.budget_file is not None:
+        raise ValueError("Retired budget-file: explicitly migrate it and use --budget-campaign")
     if args.live:
-        if args.budget_file is None or not args.budget_file.is_absolute():
-            raise ValueError("Live checks require an absolute persistent --budget-file")
-        args.budget_file.parent.mkdir(parents=True,exist_ok=True)
-        os.environ["ACCEPTANCE_BUDGET_FILE"]=str(args.budget_file)
+        if not args.budget_campaign or not args.budget_campaign.strip():
+            raise ValueError("Live checks require an explicitly enrolled persistent --budget-campaign")
+        # Import only the dedicated connection identity/secret path, not a
+        # password or business JDBC configuration from the private env file.
+        for key in ("DATASET_ID","AGENT_DB_DSN_FILE","AGENT_DB_HOST","AGENT_DB_PORT",
+                    "AGENT_DB_NAME","AGENT_DB_ROLE"):
+            if values.get(key):
+                os.environ[key]=values[key]
+        os.environ["ACCEPTANCE_BUDGET_CAMPAIGN"]=args.budget_campaign
+        from app.services.call_budget import configured_ledger
+        configured_ledger().counts()  # actual existing ledger; never create or reset
     os.environ["OUTBOUND_LEDGER_REQUIRED"]="false"
     from app.config import get_settings
     cfg=get_settings()
@@ -72,7 +81,8 @@ def main():
     parser.add_argument("--env-file",type=Path,default=ROOT/"backend/.env")
     parser.add_argument("--live",action="store_true")
     parser.add_argument("--roles",default="text,vision,embedding")
-    parser.add_argument("--budget-file",type=Path)
+    parser.add_argument("--budget-campaign")
+    parser.add_argument("--budget-file",type=Path,help=argparse.SUPPRESS)
     parser.add_argument("--report",type=Path,required=True)
     args=parser.parse_args()
     try:report=run(args)

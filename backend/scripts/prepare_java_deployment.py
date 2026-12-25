@@ -47,6 +47,79 @@ def _write(path, values):
     temporary.replace(path)
 
 
+
+AGENT_STORAGE_FILES = ("agent-db-runtime.dsn", "agent-db-migration.dsn", "agent-db-admin.dsn",
+                       "agent-db-embedding.json", "agent-db-provision.env")
+
+
+def _secret_file(path, content):
+    with path.open("x", encoding="utf-8", newline="\n") as stream:
+        if os.name != "nt":
+            os.fchmod(stream.fileno(), 0o600)
+        stream.write(content.strip()+"\n")
+
+
+def _conninfo(**values):
+    def quoted(value):
+        if not isinstance(value,str) or not value or "\n" in value or "\r" in value or chr(0) in value:
+            raise ValueError("Database configuration contains an invalid value")
+        escaped=value.replace(chr(92),chr(92)*2).replace(chr(39),chr(92)+chr(39))
+        return chr(39)+escaped+chr(39)
+    return " ".join(key+"="+quoted(value) for key,value in values.items())
+
+
+def _embedding_config(agent):
+    endpoint=agent.get("EMBEDDING_BASE_URL") or agent.get("LLM_BASE_URL") or "https://api.openai.com/v1"
+    url=urlsplit(endpoint)
+    if url.scheme not in {"http","https"} or not url.hostname or url.username or url.password or url.query or url.fragment:
+        raise ValueError("Expected credential-free embedding API base URL")
+    endpoint=url.scheme.lower()+"://"+url.netloc.lower()+url.path.rstrip("/")
+    dimensions=int(agent.get("EMBEDDING_DIMENSIONS","3072"))
+    if not 1<=dimensions<=3072:
+        raise ValueError("Embedding dimensions exceed the supported exact storage contract")
+    return {"provider":"openai" if url.hostname.lower()=="api.openai.com" else "compatible",
+            "endpoint":endpoint,"model":agent.get("EMBEDDING_MODEL","text-embedding-3-large"),"dimensions":dimensions}
+
+
+def _storage_environment(agent):
+    agent.update(AGENT_DB_HOST="postgres", AGENT_DB_PORT="5432", AGENT_DB_NAME="trip_agent",
+                 AGENT_DB_ROLE="trip_agent_runtime", AGENT_DB_DSN_FILE="/run/secrets/agent_runtime_dsn")
+    agent.setdefault("ACCEPTANCE_BUDGET_CAMPAIGN","")
+    agent.setdefault("TRIP_EVAL_USAGE_CAMPAIGN","")
+
+
+def _storage_files(output,postgres,business,agent,mode):
+    dataset=business.get("DATASET_ID")
+    if not dataset or agent.get("DATASET_ID")!=dataset:
+        raise ValueError("Enroll and verify the existing dataset before preparing Agent storage")
+    if not postgres.get("POSTGRES_USER") or not postgres.get("POSTGRES_PASSWORD"):
+        raise ValueError("Explicit existing PostgreSQL management credentials are required")
+    files=[output/name for name in AGENT_STORAGE_FILES]
+    present=[path.exists() for path in files]
+    admin=_conninfo(host="postgres",port="5432",dbname="postgres",user=postgres["POSTGRES_USER"],
+                    password=postgres["POSTGRES_PASSWORD"])
+    if any(present):
+        if not all(present) or any(path.is_symlink() or not path.is_file() for path in files):
+            raise RuntimeError("Partial Agent storage credentials; refuse rotation or overwrite")
+        existing=dotenv_values(output/"agent-db-provision.env")
+        if (existing.get("DATASET_ID")!=dataset or existing.get("AGENT_DB_INIT_MODE") not in {"fresh","legacy"}
+            or (output/"agent-db-admin.dsn").read_text(encoding="utf-8").strip()!=admin):
+            raise RuntimeError("Existing Agent storage credentials or enrollment mode differ; verify explicitly")
+        return
+    runtime=_conninfo(host="postgres",port="5432",dbname="trip_agent",user="trip_agent_runtime",
+                      password=secrets.token_urlsafe(48))
+    migration=_conninfo(host="postgres",port="5432",dbname="trip_agent",user="trip_agent_migrator",
+                        password=secrets.token_urlsafe(48))
+    identity=json.dumps(_embedding_config(agent),sort_keys=True,ensure_ascii=True)
+    values={"DATASET_ID":dataset,"DATASET_ENROLL_NEW":agent.get("DATASET_ENROLL_NEW","false"),
+            "AGENT_DB_INIT_MODE":mode,"AGENT_DB_ADMIN_ROLE":postgres["POSTGRES_USER"],
+            "BUSINESS_URL":agent["BUSINESS_URL"],"INTERNAL_SERVICE_KEY":agent["INTERNAL_SERVICE_KEY"]}
+    _validate(values)
+    for name,content in (("agent-db-runtime.dsn",runtime),("agent-db-migration.dsn",migration),
+                         ("agent-db-admin.dsn",admin),("agent-db-embedding.json",identity)):
+        _secret_file(output/name,content)
+    _write(output/"agent-db-provision.env",values)
+
 def prepare(output, public=False):
     source = dotenv_values(ROOT / "backend/.env")
     source = {key: value for key, value in source.items() if value is not None}
@@ -73,8 +146,9 @@ def prepare(output, public=False):
     agent.update(AMAP_API_KEY=source.get("AMAP_MCP_API_KEY") or source.get("AMAP_API_KEY", ""),
         AMAP_TRANSPORT="mcp", AMAP_MCP_URL=source.get("AMAP_MCP_URL", "https://mcp.amap.com/mcp"))
     agent.update(INTERNAL_SERVICE_KEY=internal, BUSINESS_URL="http://backend:9000", DATA_DIR="/app/runtime",
-        CHROMA_DIR="/app/data/chroma", APP_ENV="development", ACCEPTANCE_BUDGET_FILE="")
+        CHROMA_DIR="/app/data/chroma", APP_ENV="development")
     agent.update(DATASET_ID=dataset, DATASET_ENROLL_NEW="true")
+    _storage_environment(agent)
     public_values = None
     if public:
         origin=urlsplit(source.get("PUBLIC_BASE_URL", ""))
@@ -95,6 +169,8 @@ def prepare(output, public=False):
         # Compose env_file supports single quoted values, without dollar expansion.
         _validate(values)
     if public_values is not None: _validate(public_values)
+    _embedding_config(agent)  # reject invalid identity before creating any files
+    _conninfo(host="postgres",port="5432",dbname="postgres",user=postgres["POSTGRES_USER"],password=postgres["POSTGRES_PASSWORD"])
     output = output.resolve()
     if os.name == "nt":
         output.mkdir(parents=True, exist_ok=False)
@@ -104,6 +180,7 @@ def prepare(output, public=False):
         _write(output / f"{name}.env", values)
     if public_values is not None:
         _write(output / "public.env",public_values)
+    _storage_files(output,postgres,business,agent,"fresh")
     print(json.dumps({"private_config": str(output), "workers_enabled": True, "agent_has_business_credentials": False}))
 
 
@@ -138,9 +215,17 @@ def upgrade(output):
             business[key] = source[key]
     agent.update(AMAP_API_KEY=mcp_key, AMAP_TRANSPORT="mcp",
                  AMAP_MCP_URL=source.get("AMAP_MCP_URL", "https://mcp.amap.com/mcp"))
+    if agent.get("ACCEPTANCE_BUDGET_FILE") or agent.get("TRIP_EVAL_USAGE_LEDGER"):
+        raise RuntimeError("Existing accounting ledgers require an explicit verified migration plan before changing deployment")
+    agent.pop("ACCEPTANCE_BUDGET_FILE",None)
+    agent.pop("TRIP_EVAL_USAGE_LEDGER",None)
+    _storage_environment(agent)
+    postgres={key:value for key,value in dotenv_values(output/"postgres.env").items() if value is not None}
     forbidden = {"JWT_SECRET_KEY", "POSTGRES_PASSWORD", "DATABASE_URL", "JDBC_DATABASE_URL"}
     if forbidden.intersection(agent):
         raise RuntimeError("Agent runtime config contains business database credentials")
+    _embedding_config(agent)
+    _storage_files(output,postgres,business,agent,"legacy")
     if os.name != "nt":
         output.chmod(0o700)
         for path in required:

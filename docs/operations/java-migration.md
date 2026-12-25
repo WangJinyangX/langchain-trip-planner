@@ -20,7 +20,7 @@
 
 升级前准备业务数据库、原件、索引、账本和配置备份，并在隔离环境验证。七服务另存监控配置及对应数据卷。
 
-Java/Flyway-v2 备份工具覆盖业务库、上传、Chroma、账本、有效私有配置及镜像标识，从实际容器读取持久挂载和 Compose 文件；恢复时校验哈希并使用独立网络、数据库和目录中的禁用 workers 克隆。操作命令见[备份与恢复流程](final-planning.md#备份迁移与回退)，云库另见[外部 PostgreSQL 备份](cloud-postgresql-backup.md)。
+历史 Java/Flyway-v2 备份覆盖原业务库、上传、Chroma、账本、有效私有配置及镜像标识；新 Java/Flyway-AgentPG-v3 需要同停写窗两个实际数据库、Agent 13表与原序列/角色/原迁入凭据的完整独立恢复证据，从实际容器读取持久挂载和 Compose 文件；恢复时校验哈希并使用独立网络、数据库和目录中的禁用 workers 克隆。操作命令见[备份与恢复流程](final-planning.md#备份迁移与回退)，云库另见[外部 PostgreSQL 备份](cloud-postgresql-backup.md)。
 
 本机 Windows 任务 `TripPlanner-AutomatedBackup` 保持停用。以下命令只核查任务状态。
 

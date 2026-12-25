@@ -69,6 +69,28 @@ class ComposeLayout(unittest.TestCase):
         self.assertNotIn('postgres', cloud['backend'].get('depends_on', {}))
         self.check_mounts(cloud, 'backend', {'/run/certs/postgres': 'cert-fixture'})
 
+    def test_explicit_agent_database_provision_is_separate_from_normal_runtime(self):
+        normal=resolve('production.yml')
+        self.assertNotIn('agent-storage-provision',normal)
+        self.assertEqual({row['source'] for row in normal['agent']['secrets']},{'agent_runtime_dsn'})
+        for service in ('backend','postgres','frontend'):
+            self.assertFalse(normal[service].get('secrets'))
+        staged=resolve('production.yml',profiles=('storage-setup',))
+        service=staged['agent-storage-provision']
+        self.assertEqual(service['command'],['python','-m','scripts.initialize_agent_storage'])
+        self.assertEqual(service['image'],'trip-layout-test-agent:latest')
+        self.assertEqual({row['source'] for row in service['secrets']},
+                         {'agent_runtime_dsn','agent_migration_dsn','agent_admin_dsn','agent_embedding_identity'})
+        self.assertEqual(set(service['depends_on']),{'postgres','backend'})
+        self.assertEqual(service['pull_policy'],'never')
+        self.assertFalse(service.get('ports'))
+        self.assertFalse(service.get('volumes'))
+        self.assertTrue(service['read_only'])
+        self.assertEqual(service['cap_drop'],['ALL'])
+        cloud=resolve('production.yml','cloud-db.yml',profiles=('storage-setup',))
+        self.assertNotIn('agent-storage-provision',cloud)
+        self.assertNotIn('postgres',cloud)
+
     def test_isolated_validation_includes_tests_and_contracts(self):
         services = resolve('validation/validation.yml', profiles=('test',))
         self.assertEqual(set(services), {'postgres', 'agent', 'backend', 'frontend', 'amap-fixture',

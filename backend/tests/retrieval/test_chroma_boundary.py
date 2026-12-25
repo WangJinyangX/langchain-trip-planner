@@ -1,47 +1,46 @@
-"""Executable assumptions behind the narrowly scoped embedded-Chroma VEX."""
+"""Storage boundary contracts after the embedded index migration.
+
+The actual PostgreSQL binary/vector round trip is covered separately in
+test_postgres_integration.py. No legacy server endpoints or external provider
+routes are used here.
+"""
+from unittest.mock import Mock
 import pytest
 
-
-def test_embedded_client_overrides_remote_api_and_authorization_environment(monkeypatch, tmp_path):
-    pytest.importorskip("chromadb")
-    from app.services.chroma_boundary import embedded_settings
-    monkeypatch.setenv("CHROMA_API_IMPL", "chromadb.api.fastapi.FastAPI")
-    monkeypatch.setenv("CHROMA_SERVER_HOST", "untrusted.invalid")
-    monkeypatch.setenv("CHROMA_SERVER_AUTHZ_PROVIDER", "untrusted.AuthorizationProvider")
-    settings = embedded_settings(tmp_path)
-    assert settings.chroma_api_impl == "chromadb.api.rust.RustBindingsAPI"
-    assert settings.is_persistent and not settings.anonymized_telemetry
-    assert settings.chroma_server_host is None
-    assert settings.chroma_server_authz_provider is None
+from app.storage.contracts import IndexFamily,IndexFilter
+from app.storage.database import DatabaseSettings,PostgresDatabase,StorageUnavailable
 
 
-def test_embedded_roundtrip_uses_supplied_embeddings_without_network(tmp_path, monkeypatch):
-    pytest.importorskip("chromadb")
-    from langchain_chroma import Chroma
-    from app.services.chroma_boundary import embedded_settings
-    import httpx
-    import requests
-    def network_forbidden(*args, **kwargs):
-        raise AssertionError("Embedded vector storage must not call a Chroma HTTP server or remote embedding loader")
-    monkeypatch.setattr(httpx.Client, "request", network_forbidden)
-    monkeypatch.setattr(requests.Session, "request", network_forbidden)
-    class Embeddings:
-        def embed_documents(self, values): return [[1.0, 0.0, 0.0] for _ in values]
-        def embed_query(self, value): return [1.0, 0.0, 0.0]
-    store = Chroma(collection_name="embedded_security_boundary", embedding_function=Embeddings(),
-                   persist_directory=str(tmp_path), client_settings=embedded_settings(tmp_path))
-    store.add_texts(["北京的离线核验资料"], metadatas=[{"user_id": 1}])
-    assert store.similarity_search("离线", k=1)[0].metadata["user_id"] == 1
+def test_agent_index_connection_rejects_ambient_target_configuration(monkeypatch,tmp_path):
+    path=tmp_path/"synthetic-only.dsn"
+    path.write_text("synthetic connection fixture",encoding="utf-8")
+    settings=DatabaseSettings(path,"synthetic","isolated",5432,"trip_agent_test","trip_agent_runtime_test")
+    driver=Mock()
+    driver.Error=RuntimeError
+    params={"host":"isolated","port":"5432","dbname":"trip_agent_test","user":"trip_agent_runtime_test",
+            "password":"synthetic-only"}
+    database=PostgresDatabase(settings)
+    monkeypatch.setattr(database,"_driver",lambda: (driver,lambda _:params,None,None,None,None))
+    monkeypatch.setenv("PGHOSTADDR","127.0.0.1")
+    with pytest.raises(StorageUnavailable,match="Ambient PostgreSQL"):
+        with database.transaction():
+            pytest.fail("Ambiguous connection was accepted")
+    driver.connect.assert_not_called()
 
 
-def test_agent_does_not_expose_chroma_server_collection_routes(monkeypatch, tmp_path):
-    from fastapi.testclient import TestClient
+def test_supplied_vector_retrieval_does_not_call_embedding_or_remote_loader(rag,monkeypatch):
+    from langchain_core.documents import Document
+    rag.repository.seed(IndexFamily.HISTORY,[Document(page_content="synthetic local evidence",
+        metadata={"user_id":1,"record_id":2,"record_version":1})],vectors=[[1.0]+[0.0]*3071])
+    rag._embedding.embed_query=Mock(side_effect=AssertionError("External embedding must not be called"))
+    ref=rag._active_ref(IndexFamily.HISTORY)
+    docs=rag._nearest_documents(ref,[1.0]+[0.0]*3071,IndexFilter(user_id=1),1)
+    assert docs[0].metadata["user_id"]==1
+    rag._embedding.embed_query.assert_not_called()
+
+
+def test_agent_does_not_expose_legacy_vector_server_collection_routes():
     from app.agent_api import main
-    monkeypatch.delenv("DATABASE_URL", raising=False)
-    monkeypatch.setenv("INTERNAL_SERVICE_KEY", "internal-test-key-01234567890123456789")
-    monkeypatch.setenv("BUSINESS_URL", "http://business-test:9000")
-    monkeypatch.setattr(main, "DATA_DIR", tmp_path)
-    with TestClient(main.app) as client:
-        payload = {"name": "attack", "configuration": {"embedding_function": {"type": "huggingface", "trust_remote_code": True}}}
-        response = client.post("/api/v2/tenants/default_tenant/databases/default_database/collections", json=payload)
-        assert response.status_code == 404
+    paths=[route.path for route in main.app.routes if hasattr(route,"path")]
+    assert paths
+    assert not any(path.startswith("/api/v2/tenants") or "/collections" in path for path in paths)

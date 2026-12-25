@@ -86,6 +86,27 @@ def validate_manifest(folder):
     folder = Path(folder).resolve(strict=True)
     manifest = json.loads((folder / "manifest.json").read_text(encoding="utf-8"))
     hashes = manifest.get("sha256", {})
+    if manifest.get("schema")=="Java/Flyway-AgentPG-v3":
+        required={"database.dump","database-summary.json","database-columns.json","knowledge_uploads.tar",
+                  "chroma.tar","agent-runtime.tar","runtime/backend.json","runtime/agent.json","runtime/postgres.json",
+                  "private-configuration.tar","agent-database.dump","agent-database-summary.json"}
+        record=manifest.get("agent_database")
+        if (not isinstance(hashes,dict) or not required<=set(hashes) or not isinstance(record,dict) or
+            set(record)!={"profile","database","dump","summary","dump_sha256","summary_sha256","table_count"} or
+            record["profile"]!="pgvector-agent-v1" or record["database"]!="trip_agent" or
+            record["dump"]!="agent-database.dump" or record["summary"]!="agent-database-summary.json" or
+            record["table_count"]!=13 or record["dump_sha256"]!=hashes.get(record["dump"]) or
+            record["summary_sha256"]!=hashes.get(record["summary"])):
+            raise ValueError("Incomplete current Agent PostgreSQL backup manifest")
+        actual=set()
+        for file in folder.rglob("*"):
+            if file.is_symlink() or (not file.is_file() and not file.is_dir()):
+                raise ValueError("Current backup contains nonordinary object")
+            if file.is_file():actual.add(file.relative_to(folder).as_posix())
+        if actual!=set(hashes)|{"manifest.json"}:
+            raise ValueError("Current backup file inventory differs from manifest")
+    elif manifest.get("agent_database") is not None:
+        raise ValueError("Legacy manifest cannot claim current Agent PostgreSQL data")
     if "database.dump" not in hashes or not hashes:
         raise ValueError("Incomplete backup manifest")
     for name, expected in hashes.items():

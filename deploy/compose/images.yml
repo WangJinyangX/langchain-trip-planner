@@ -1,8 +1,12 @@
 # Application images only; keep the normal Compose file for data and services.
 services:
+  postgres:
+    image: ghcr.io/wangjinyangx/langchain-trip-planner-postgres:${TRIP_VERSION:?Set TRIP_VERSION to the matching release tag}
   backend:
     image: ghcr.io/wangjinyangx/langchain-trip-planner-backend:${TRIP_VERSION:?Set TRIP_VERSION to the matching release tag}
   agent:
+    image: ghcr.io/wangjinyangx/langchain-trip-planner-agent:${TRIP_VERSION:?Set TRIP_VERSION to the matching release tag}
+  agent-storage-provision:
     image: ghcr.io/wangjinyangx/langchain-trip-planner-agent:${TRIP_VERSION:?Set TRIP_VERSION to the matching release tag}
   frontend:
     image: ghcr.io/wangjinyangx/langchain-trip-planner-frontend:${TRIP_VERSION:?Set TRIP_VERSION to the matching release tag}

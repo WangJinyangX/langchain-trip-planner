@@ -6,11 +6,11 @@ pre-send reservation may overcount, which is safer than exceeding the limit.
 import os
 import json
 import logging
-import sqlite3
 import time
 from contextlib import contextmanager
-from pathlib import Path
 from ..core.exceptions import BizException
+from ..storage.database import DatabaseSettings, PostgresDatabase, StorageUnavailable
+from ..storage.ledger import LedgerExhausted, PostgresBudgetLedger
 
 LIMITS = {"text": 12, "vision": 1, "embedding": 40, "amap": 120}
 
@@ -20,28 +20,44 @@ class CallBudgetExceeded(BizException, RuntimeError):
         super().__init__(detail, status_code=429, code=code)
 
 
+def campaign_id() -> str | None:
+    if os.environ.get("ACCEPTANCE_BUDGET_FILE"):
+        raise StorageUnavailable(
+            "ACCEPTANCE_BUDGET_FILE is retired; explicitly migrate the old ledger read-only "
+            "and configure ACCEPTANCE_BUDGET_CAMPAIGN"
+        )
+    value = os.environ.get("ACCEPTANCE_BUDGET_CAMPAIGN")
+    if value and not value.strip():
+        raise StorageUnavailable("An explicit acceptance campaign identity is required")
+    return value or None
+
+
+def configured_ledger() -> PostgresBudgetLedger:
+    identity = campaign_id()
+    if identity is None:
+        raise StorageUnavailable("ACCEPTANCE_BUDGET_CAMPAIGN must identify an existing campaign")
+    return PostgresBudgetLedger(PostgresDatabase(DatabaseSettings.from_env()), identity, LIMITS)
+
+
 def reserve(kind: str, *, reserved_tokens: int | None = None, map_protocol: str = "rest") -> dict | None:
     if kind not in LIMITS:
         raise ValueError("Unknown outbound call category")
     if kind=="amap" and map_protocol!="rest" and (os.getenv("FINAL_RUN_ID") or os.getenv("FINAL_ACCEPTANCE_RUN_ID")):
         raise CallBudgetExceeded("Fixed campaign requires AMAP_TRANSPORT=rest; MCP tool fan-out cannot be bounded as REST requests")
+    # Reject obsolete settings before touching any accounting system.
+    identity = campaign_id()
+    from ..evals import provider_usage
+    provider_usage.enabled()
     from .durable_execution import reserve_outbound
     receipt=reserve_outbound(kind, reserved_tokens=reserved_tokens,map_protocol=map_protocol)
-    filename = os.environ.get("ACCEPTANCE_BUDGET_FILE")
-    if not filename:
-        return receipt
-    path = Path(filename)
-    if not path.is_absolute():
-        raise RuntimeError("Budget ledger must use an absolute persistent path")
-    # Do not silently relocate/reset an unreadable or corrupt ledger.
-    with sqlite3.connect(path, timeout=10) as db:
-        db.execute("PRAGMA synchronous=FULL")
-        db.execute("CREATE TABLE IF NOT EXISTS calls (kind TEXT PRIMARY KEY, used INTEGER NOT NULL CHECK(used>=0))")
-        db.execute("BEGIN IMMEDIATE")
-        counts = dict(db.execute("SELECT kind, used FROM calls"))
-        if counts.get(kind, 0) >= LIMITS[kind]:
-            raise CallBudgetExceeded(f"Acceptance {kind} budget exhausted; this category is stopped")
-        db.execute("INSERT INTO calls VALUES (?,1) ON CONFLICT(kind) DO UPDATE SET used=used+1", (kind,))
+    if identity is not None:
+        try:
+            ledger = configured_ledger()
+            if ledger.campaign_id != identity:
+                raise StorageUnavailable("Acceptance campaign changed during reservation")
+            ledger.reserve(kind)
+        except LedgerExhausted:
+            raise CallBudgetExceeded(f"Acceptance {kind} budget exhausted; this category is stopped") from None
     return receipt
 
 
@@ -93,7 +109,7 @@ def _record_eval(audit, **details):
     from ..evals.provider_usage import complete
     try:
         complete(audit, **details)
-    except sqlite3.Error:
+    except (StorageUnavailable, ValueError):
         # The pre-send row remains unknown. Do not turn an accounting write
         # failure into a provider retry or a discarded business response.
         logging.getLogger(__name__).warning("Evaluation usage completion failed; reservation retained")
@@ -130,7 +146,7 @@ def _reserve_request(request,kind):
         input_bound, output_bound = _request_token_bounds(request,kind)
         tokens = input_bound + output_bound
     except CallBudgetExceeded:
-        if provider_usage.enabled() or os.getenv("FINAL_RUN_ID") or os.getenv("FINAL_ACCEPTANCE_RUN_ID") or os.getenv("ACCEPTANCE_BUDGET_FILE"):
+        if provider_usage.enabled() or os.getenv("FINAL_RUN_ID") or os.getenv("FINAL_ACCEPTANCE_RUN_ID") or campaign_id():
             raise
         # Preserve ordinary compatibility. A campaign known only to Java still
         # rejects this missing bound before any provider send.

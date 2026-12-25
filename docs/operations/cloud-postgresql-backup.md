@@ -1,4 +1,6 @@
-# 外部 PostgreSQL 的成套备份与隔离恢复
+# 外部 PostgreSQL 的备份与隔离恢复
+
+> 下文原流程为已验证的 Java 单库外部 PostgreSQL 部署范围（原 v0.3.3 及其对应工具）。新 Agent PostgreSQL/pgvector 架构的独立外部数据库、独立角色/TLS、双库一致性及完整恢复必须单独联调；旧版 Java/Flyway 备份不能冒充新 Java/Flyway-AgentPG-v3 成套备份。尚未验收该外部平台前不要用新版本替换旧外部环境。见 [Agent 存储迁移](agent-postgresql-storage.md)。
 
 备份从所选项目 **backend 容器的实际环境**读取 `JDBC_DATABASE_URL`、`POSTGRES_USER`、`POSTGRES_PASSWORD`。数据库 dump、表内容摘要、列清单与 S3 原件引用均通过同一个 PostgreSQL 客户端访问该目标；存在但没有被 JDBC 指向的本地 `postgres` 不参与选库。项目可以没有本地 PostgreSQL 服务，其他脚本默认的四服务清点契约保持不变。
 

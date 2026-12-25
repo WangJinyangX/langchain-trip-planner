@@ -1,6 +1,6 @@
 # OpenAI 接入与索引迁移
 
-文本规划、改排和资料问答使用 `gpt-6.1-sol`，图像／扫描 PDF 提取使用同一模型；向量化使用 `text-embedding-3-large`。默认端点为 `https://api.openai.com/v1`。高德仍是地图事实来源，Chroma 和本地排序不迁移到托管 File Search。
+文本规划、改排和资料问答使用 `gpt-6.1-sol`，图像／扫描 PDF 提取使用同一模型；向量化使用 `text-embedding-3-large`。默认端点为 `https://api.openai.com/v1`。高德仍是地图事实来源，当前新架构使用独立 PostgreSQL/pgvector 与本地词法排序，不迁移到托管 File Search。下文原嵌入身份与供应商规则保留；历史 Chroma 索引数据先按[独立存储迁移](agent-postgresql-storage.md)完整转换。
 
 ## 配置与凭据
 
@@ -43,18 +43,18 @@ GPT-6 请求使用 reasoning 参数，不发送旧温度参数；输出上限仍
 
 ## 接入检查
 
-在独立的 Python 3.13 虚拟环境中安装后端锁定依赖。安装器校验官方 Chroma wheel 并调整序列化依赖声明，现有 Chroma 版本和数据格式沿用原实现。从仓库根目录执行以下命令，默认只查询模型访问权限。
+在独立的 Python 3.13 虚拟环境中安装后端锁定依赖。安装器使用对应版本完整固定 Python 依赖，当前 Agent 使用 psycopg pure 与系统 libpq；旧 Chroma 离线转换单独使用相应旧版本环境，不在正常新运行环境安装。从仓库根目录执行以下命令，默认只查询模型访问权限。
 
 ```powershell
 python backend/install_requirements.py
 python backend/scripts/openai_check.py --report .codex-public/openai-access.json
 ```
 
-真实检查会计入调用预算，账本路径必须绝对且持久；重复运行不会重置账本：
+真实检查会计入调用预算，必须先确认本次已经明确授权且隔离的 Agent PostgreSQL 数据集、独立运行 DSN 和对应的持久 campaign 已实际建立；重复运行沿用同一个campaign而不重置。旧file环境须先独立迁移，禁止仅换文件或重置额度：
 
 ```powershell
 python backend/scripts/openai_check.py --live --roles text,vision,embedding `
-  --budget-file E:\trip-private\acceptance\call-budget.sqlite3 `
+  --budget-campaign reviewed-openai-acceptance `
   --report E:\trip-private\acceptance\openai-live.json
 ```
 
@@ -64,7 +64,7 @@ python backend/scripts/openai_check.py --live --roles text,vision,embedding `
 
 ## 已有向量迁移
 
-新索引身份包含供应商、端点、模型和维度。第三方向量及缺少身份的旧索引需要重建，系统会保留旧数据并提示迁移。初始化和健康检查使用本地身份信息，避免额外 Embedding 调用。
+新索引身份包含供应商、端点、模型和维度，真实原 metric 另绑定。旧 Chroma → PostgreSQL 的结构迁移与下述主动更换嵌入模型重建不同：结构迁移必须先保持实际原向量和元数据，不重新消费 Embedding 或用重新索引代替原数据。第三方向量及缺少身份的旧索引需要重建，系统会保留旧数据并提示迁移。初始化和健康检查使用本地身份信息，避免额外 Embedding 调用。
 
 使用已完成 MFA 和邮箱验证（公开模式）的管理员 API Bearer token 设置 `TRIP_ADMIN_TOKEN`。先预览，再执行：
 
@@ -78,7 +78,7 @@ python backend/scripts/rag_migrate.py --base-url http://127.0.0.1:8380 --execute
 
 预览读取业务快照，输出文档数量、输入 UTF-8 字节及请求数量估算；字节数不是供应商 Token 或费用。执行每 16 个文档保存一次进度，网络中断后重跑执行命令会续接相同快照。相同批次使用稳定文档 ID，响应丢失时重放不会重复插入。
 
-业务快照、来源内容或索引身份改变时停止续接；重新预览后可用 `--execute --restart` 建立新一代。新集合数量、检索和业务版本均通过后才原子切换，失败保留原集合。其他部署的全量重建先预估输入和调用次数，再安排预算。
+业务快照、来源内容或索引身份改变时停止续接；重新预览后可用 `--execute --restart` 建立新一代。新一代数据库索引完整数量、检索、Java 版本和实际原mutation revision均吻合后才原子切换；失败保留原活动代、历史证据和回退边界。其他部署的全量重建先预估输入和调用次数，再安排预算。
 
 注销／资料删除会清理活动、保留及未完成的索引集合，并写版本墓碑；这个删除路径不依赖模型或 Embedding 可用。
 

@@ -160,9 +160,11 @@ def replicate(source, destination):
             "failure_domain_verified":False,
             "boundary":"Copy bytes verified; a UNC hostname alone does not prove an independent host or disaster-recovery domain."}
 
-def run_backup(project,root,replica_root=None,execute=False):
+def run_backup(project,root,replica_root=None,execute=False,private_config_dir=None):
     with maintenance_lock(project):
-        return _run_backup_locked(project,root,replica_root,execute)
+        if private_config_dir is None:
+            return _run_backup_locked(project,root,replica_root,execute)
+        return _run_backup_locked(project,root,replica_root,execute,private_config_dir)
 
 
 def _preflight_images(before,report):
@@ -202,7 +204,7 @@ def _preflight_images(before,report):
         raise MaintenanceFailure(report)
 
 
-def _run_backup_locked(project,root,replica_root=None,execute=False):
+def _run_backup_locked(project,root,replica_root=None,execute=False,private_config_dir=None):
     before=snapshot(project)
     report={"operation":"backup","project":project,"before":before,"executed":execute,
             "rpo_target_seconds":86400,"rto_target_seconds":3600,
@@ -222,7 +224,10 @@ def _run_backup_locked(project,root,replica_root=None,execute=False):
         for _ in range(30):
             try:docker("exec",before["postgres"]["id"],"pg_isready","-U","trip");break
             except RuntimeError:time.sleep(1)
-        backup(destination,project,archive_images=True)
+        if private_config_dir is None:
+            backup(destination,project,archive_images=True)
+        else:
+            backup(destination,project,archive_images=True,private_config_dir=private_config_dir)
         validate_manifest(destination)
         report.update(backup=str(destination),local_verified=True)
         if replica_root:report["replica"]=replicate(destination,replica_root/f"scheduled-{stamp}")
@@ -303,9 +308,10 @@ def _recover_scheduler_locked(project,base_url=None,execute=False):
 
 def main(argv=None):
     p=argparse.ArgumentParser();p.add_argument("operation",choices=("backup","recover-scheduler"));p.add_argument("--project",default="langchain-trip-planner");p.add_argument("--backup-root",type=Path,default=Path(__file__).resolve().parents[2]/"backups");p.add_argument("--replica-root",type=Path);p.add_argument("--base-url");p.add_argument("--execute",action="store_true");p.add_argument("--output",type=Path)
+    p.add_argument("--private-config-dir",type=Path,help="Explicit current PG backup private configuration directory")
     a=p.parse_args(argv)
     try:
-        result=run_backup(a.project,a.backup_root,a.replica_root,a.execute) if a.operation=="backup" else recover_scheduler(a.project,a.base_url,a.execute)
+        result=run_backup(a.project,a.backup_root,a.replica_root,a.execute,a.private_config_dir) if a.operation=="backup" else recover_scheduler(a.project,a.base_url,a.execute)
         exit_code=0
     except MaintenanceFailure as exception:
         result=exception.report;exit_code=1

@@ -111,9 +111,29 @@ def validate_inspect(container, image):
     require(not any(env.get(key) for key in LOADER_VARIABLES), 'Nonempty native/Python loader environment override refused')
     require(all(env.get(key) == value for key, value in PATHS.items()), 'Approved writable/cache paths or bytecode flag differ')
     destinations = [item['Destination'] for item in container.get('Mounts', [])]
-    require(set(destinations) <= {'/app/runtime', '/app/data/chroma', '/tmp', '/app/logs'} and
-            len(destinations) == len(set(destinations)), 'Unapproved or duplicate mount, including read-only source/library overlays')
+    dataset_configured = bool(env.get('DATASET_ID'))
+    secret_target = '/run/secrets/agent_runtime_dsn'
+    allowed = {'/app/runtime', '/app/data/chroma', '/tmp', '/app/logs'}
+    if dataset_configured:
+        allowed.add(secret_target)
+        require(env.get('AGENT_DB_DSN_FILE') == secret_target and not env.get('AGENT_DB_DSN') and
+                env.get('AGENT_DB_NAME','trip_agent') == 'trip_agent' and
+                env.get('AGENT_DB_ROLE','trip_agent_runtime') == 'trip_agent_runtime',
+                'Actual application must use the dedicated file-backed runtime identity')
+        require(not any(env.get(key) for key in ('POSTGRES_PASSWORD','JDBC_DATABASE_URL',
+                'AGENT_DB_ADMIN_DSN','AGENT_DB_MIGRATION_DSN','AGENT_DB_ADMIN_ROLE')),
+                'Agent must not receive owner/migration/business credentials')
+    else:
+        require(network_mode == 'none' and env.get('APP_ENV') == 'validation' and
+                env.get('VALIDATION_ALLOW_FIXTURES') == 'yes' and env.get('RAG_ENABLED') == 'false' and
+                bool(re.fullmatch('[0-9a-f]{32}',config.get('Labels',{}).get(LABEL,''))),
+                'Only the explicit owned network-none validation fixture may omit a real dataset')
+    require(set(destinations) <= allowed and len(destinations) == len(set(destinations)),
+            'Unapproved or duplicate mount, including read-only source/library overlays')
     mounted = {item['Destination']: item for item in container.get('Mounts', [])}
+    if dataset_configured:
+        require(secret_target in mounted and mounted[secret_target].get('Type') in ('bind','volume') and
+                mounted[secret_target].get('RW') is False,'Dedicated runtime DSN must be a single read-only file mount')
     reflected_targets = []
     for target in ('/app/runtime', '/app/data/chroma'):
         require(target in mounted and mounted[target].get('RW') is True and mounted[target].get('Type') in ('bind', 'volume'), 'Required data mount missing or read-only')
@@ -149,6 +169,7 @@ def validate_inspect(container, image):
                 'targets': sorted(reflected_targets), 'source_mapping_verified_by_host_inspect': True,
                 'boundary': 'Only exact original Windows sources; reflected 0:0/0777 metadata is not a POSIX ownership guarantee.'},
             'tmpfs': configured, 'path_environment': {key: env.get(key) for key in PATHS},
+            'storage_scope': 'actual_dedicated_agent_database' if dataset_configured else 'owned_network_none_synthetic_no_database',
             'mounts': [{key: item.get(key) for key in ('Type', 'Name', 'Destination', 'RW', 'Propagation')}
                        for item in container.get('Mounts', [])]}
 
@@ -227,7 +248,19 @@ def ready():
   need(response.status==200,'Actual readiness not 200');raw=response.read(16385);need(len(raw)<=16384,'Readiness body too large');data=json.loads(raw)
  need(data.get('status')=='ready' and data.get('service')=='trip-agent','Wrong actual readiness service')
  return {'status':200,'service':'trip-agent','body_sha256':hashlib.sha256(raw).hexdigest()}
-for name,fn in [('process',process),('root_mount',root),('writepaths',writepaths),('restricted_tools',tools),('readiness',ready)]:check(name,fn)
+def storage():
+ if not os.environ.get('DATASET_ID'):
+  need(os.environ.get('APP_ENV')=='validation' and os.environ.get('RAG_ENABLED')=='false','Invalid synthetic storage scope')
+  return {'scope':'owned_network_none_synthetic_no_database','actual_database_verified':False}
+ path=pathlib.Path('/run/secrets/agent_runtime_dsn')
+ need(path.is_file() and not path.is_symlink() and os.access(path,os.R_OK),'Runtime credential must be a readable ordinary file')
+ mount=next((x for x in mounts() if x['target']==str(path)),None)
+ need(mount is not None and 'ro' in mount['options'],'Runtime credential mount is not read-only')
+ from app.storage.database import DatabaseSettings,PostgresDatabase
+ with PostgresDatabase(DatabaseSettings.from_env()).transaction(read_only=True):
+  pass
+ return {'scope':'actual_dedicated_agent_database','actual_database_verified':True,'readonly_secret_mount':True,'raw_secret_output':False}
+for name,fn in [('process',process),('root_mount',root),('writepaths',writepaths),('restricted_tools',tools),('readiness',ready),('storage',storage)]:check(name,fn)
 report['passed']=all(x['passed'] for x in report['checks']);print(json.dumps(report))
 '''
 
@@ -250,7 +283,10 @@ def collect_existing(container_id):
         runtime = json.loads(docker('exec', container_id, 'python', '-c', CONTAINER_PROBE,
                                     json.dumps(view['windows_bind_reflection']['targets']), timeout=100))
         proof['data']['runtime'] = runtime
-        require(runtime.get('passed') is True, 'Actual proc/mount/writepath/tool/readiness runtime check failed')
+        require(runtime.get('passed') is True, 'Actual proc/mount/writepath/tool/readiness/runtime storage check failed')
+        require(runtime['data']['storage']['scope'] == view['storage_scope'] and
+                runtime['data']['storage']['actual_database_verified'] == (view['storage_scope'] == 'actual_dedicated_agent_database'),
+                'Actual database verification and approved runtime storage scope differ')
         # Reinspect identity/state after exec; a lifecycle change invalidates the receipt.
         after = inspect_container(container_id)
         require(after['Image'] == container['Image'] and after['State'].get('Running') is True and

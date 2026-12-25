@@ -40,13 +40,15 @@ Key 单独配置，不需要写进 URL；客户端会在连接时添加。URL �
 docker compose -p trip-validation -f deploy/compose/validation/validation.yml run --rm tests
 ```
 
-`backend/scripts/check_amap_mcp.py` 是另行授权的真实探针。它直接读取 `backend/.env` 的 `AMAP_API_KEY` 或进程中的同名变量，不执行部署映射。请单独提供 MCP Key，并准备私有目录 `E:\trip-private\acceptance`。从仓库根目录执行以下命令。
+`backend/scripts/check_amap_mcp.py` 是另行授权的真实探针。它直接读取 `backend/.env` 的 `AMAP_API_KEY` 或进程中的同名变量，不执行部署映射。请单独提供 MCP Key，并准备私有目录及已验收的独立 Agent PG 运行库。先按 [Agent 账本与存储](agent-postgresql-storage.md) 配置该隔离数据集对应的 `DATASET_ID`、`AGENT_DB_HOST`、`AGENT_DB_PORT`、`AGENT_DB_NAME`、`AGENT_DB_ROLE` 和明确的私有 `AGENT_DB_DSN_FILE`（不是日常配置）。运行前确认独立预算允许；以下 campaign 标识只能对应本次获准额度，重复运行沿用同一标识。
 
 ```powershell
 python backend/install_requirements.py
 Push-Location backend
 try {
-  $env:ACCEPTANCE_BUDGET_FILE = 'E:\trip-private\acceptance\call-budget.sqlite3'
+  python scripts/prepare_agent_campaign.py --kind acceptance --campaign reviewed-amap-acceptance --confirm-isolated-campaign
+  if ($LASTEXITCODE -ne 0) { throw '预算准备失败，禁止调用供应商' }
+  $env:ACCEPTANCE_BUDGET_CAMPAIGN = 'reviewed-amap-acceptance'
   python scripts/check_amap_mcp.py --output E:\trip-private\acceptance\amap-mcp.json
   if ($LASTEXITCODE -ne 0) { throw '高德 MCP 真实探针未通过，请检查私有报告' }
 } finally {
@@ -54,7 +56,7 @@ try {
 }
 ```
 
-该命令会消耗高德工具调用预算，不调用 LLM；每次发送前预留持久账本中的 `amap` 次数，上限120，失败不退还，重复运行不能更换账本重置额度。运行前核对已授权的剩余额度。账本记录 MCP 工具调用数，工具内部 REST 请求数另计。独立探针没有 Java 任务／operation 上下文，不能直接在要求中央账本的环境运行；固定 `FINAL_*` 验收批次会拒绝 MCP，应使用其 REST 验收流程，不得为运行探针关闭生产账本。成功须退出码0且报告 `passed=true`，并核对 POI 详情 ID、天气、地理编码及三种路线结果。
+该命令会消耗高德工具调用预算，不调用 LLM；每次发送前预留独立 PostgreSQL 持久账本中的 `amap` 次数，上限120，失败不退还，重复运行不能更换账本重置额度。运行前核对已授权的剩余额度。账本记录 MCP 工具调用数，工具内部 REST 请求数另计。独立探针没有 Java 任务／operation 上下文，不能直接在要求中央账本的环境运行；固定 `FINAL_*` 验收批次会拒绝 MCP，应使用其 REST 验收流程，不得为运行探针关闭生产账本。成功须退出码0且报告 `passed=true`，并核对 POI 详情 ID、天气、地理编码及三种路线结果。
 
 Java 的 `GET /api/map/health` 在 Agent 可用时返回 `status`（`mcp` 或 `not_configured`）、`service` 和 `connectivity_checked=false`。Agent 不可用时返回 `status=unavailable` 和 `service`。该接口不验证高德连通性。MCP 失败不会自动切换 REST。确需单独使用 REST 时，在 Agent 的实际运行环境设置 `AMAP_TRANSPORT=rest` 和对应的 `AMAP_API_KEY`，再重建 Agent。生成或升级配置时脚本会重新设为 `mcp`。
 

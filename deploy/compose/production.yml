@@ -2,7 +2,7 @@
 name: ${TRIP_PRODUCTION_PROJECT:-trip-production}
 services:
   postgres:
-    image: trip-planner-postgres:17.12-security1
+    image: trip-planner-postgres:17.12-pgvector1.0.0
     build:
       context: ../images
       dockerfile: postgres.Dockerfile
@@ -71,6 +71,7 @@ services:
       args:
         VCS_REF: ${BUILD_REVISION:-unknown}
     env_file: ${TRIP_PRODUCTION_RUNTIME:-../runtime-production}/agent.env
+    secrets: [agent_runtime_dsn]
     command:
     - uvicorn
     - app.agent_api.main:app
@@ -117,6 +118,28 @@ services:
       options:
         max-size: 10m
         max-file: '3'
+  # Explicitly provision only after the exact Java dataset is available.
+  # Ordinary Agent containers never receive management/migration credentials.
+  agent-storage-provision:
+    profiles: [storage-setup]
+    image: ${COMPOSE_PROJECT_NAME:-trip-production}-agent:latest
+    pull_policy: never
+    command: [python, -m, scripts.initialize_agent_storage]
+    env_file: ${TRIP_PRODUCTION_RUNTIME:-../runtime-production}/agent-db-provision.env
+    secrets: [agent_runtime_dsn, agent_migration_dsn, agent_admin_dsn, agent_embedding_identity]
+    depends_on:
+      postgres: {condition: service_healthy}
+      backend: {condition: service_healthy}
+    restart: "no"
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    read_only: true
+    environment: {PYTHONDONTWRITEBYTECODE: "1"}
+    tmpfs: ["/tmp:rw,nosuid,nodev,noexec,size=32m,uid=1000,gid=1000,mode=1777"]
+    mem_limit: 256m
+    cpus: 0.5
+    pids_limit: 64
+
   frontend:
     build:
       context: ../../frontend
@@ -215,6 +238,15 @@ services:
       options:
         max-size: 10m
         max-file: '3'
+secrets:
+  agent_runtime_dsn:
+    file: ${TRIP_PRODUCTION_RUNTIME:-../runtime-production}/agent-db-runtime.dsn
+  agent_migration_dsn:
+    file: ${TRIP_PRODUCTION_RUNTIME:-../runtime-production}/agent-db-migration.dsn
+  agent_admin_dsn:
+    file: ${TRIP_PRODUCTION_RUNTIME:-../runtime-production}/agent-db-admin.dsn
+  agent_embedding_identity:
+    file: ${TRIP_PRODUCTION_RUNTIME:-../runtime-production}/agent-db-embedding.json
 volumes:
   java_business_data: null
   production_uploads: null

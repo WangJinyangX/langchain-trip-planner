@@ -197,6 +197,8 @@ RUN --mount=type=cache,id=trip-agent-trixie-lists,target=/var/lib/apt/lists,shar
     && apt-get install -y --no-install-recommends --no-remove /tmp/openssl-backports/*.deb \
     && apt-mark hold libssl3t64 openssl openssl-provider-legacy \
     && apt-get upgrade -y \
+    && apt-get install -y --no-install-recommends --no-remove 'libpq5=17.12-0+deb13u1' \
+    && test "$(dpkg-query -W -f='${Version}' libpq5)" = '17.12-0+deb13u1' \
     && apt-mark unhold libssl3t64 openssl openssl-provider-legacy \
     && rm -rf /tmp/openssl-backports
 COPY runtime-security-packages.json /tmp/runtime-security-packages.json
@@ -216,6 +218,9 @@ COPY --from=dash-backport /out/packages/ /tmp/native-backports/
 COPY --from=sqlite-security /packages/ /tmp/native-backports/
 RUN DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends --no-remove /tmp/native-backports/*.deb \
     && rm -rf /tmp/native-backports
+ENV PSYCOPG_IMPL=python
+RUN python -c "import psycopg, pgvector; from psycopg import pq; assert psycopg.__version__ == '3.3.10' and pq.__impl__ == 'python' and pq.version() == 170012" \
+    && python -m pip check
 COPY --from=pam-backport /out/provenance/ /usr/local/share/tripplanner/pam-backport/
 COPY --from=dash-backport /out/provenance/ /usr/local/share/tripplanner/dash-backport/
 COPY --from=openssl-backport /out/provenance/ /usr/local/share/tripplanner/openssl-backport/

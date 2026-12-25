@@ -1,22 +1,10 @@
-"""RAG 知识库服务: 城市旅游知识文档 + 历史行程 的向量化存储与检索
+"""Travel knowledge and history retrieval through the Agent PostgreSQL index.
 
-数据源:
-1. backend/data/knowledge/*.md — 预设城市旅游知识库 (通过管理员重建入口索引)
-2. 历史行程记录 (TripRecord)   — 每次生成行程后增量入库
-
-嵌入模型: OpenAI 兼容接口 (默认复用 LLM 的 base_url/api_key，可通过 EMBEDDING_BASE_URL 和 EMBEDDING_API_KEY 覆盖)
-         默认: text-embedding-3-large (3072 维)
-向量库:   ChromaDB (持久化到 backend/data/chroma)
-
-降级策略: 未配置可用的嵌入 key/base_url 或初始化失败时, RAG 整体禁用,
-          所有检索返回空, 不影响旅行规划主流程。
-注意:     Chroma 集合的向量维度与嵌入模型绑定。切换嵌入模型后,
-          旧集合(如 bge-m3 的 1024 维)需重建, 否则入库会报维度冲突
-          (Collection expecting embedding with dimension of X, got Y)。
+Java remains the authority for current publication and history visibility.
+The persistent generation binds its provider, endpoint, model, dimensions and
+distance metric. A mismatching configuration requires an explicit rebuild.
 """
 import logging
-import json
-import os
 import re
 from pathlib import Path
 from typing import List, Optional
@@ -25,8 +13,11 @@ from ..core.rag_metrics import observe_rag_operation
 from ..models.schemas import TripRequest
 from .rag_runtime import EVENTS
 from .knowledge_chunks import load_knowledge_documents, complete_excerpt, entity_excerpt
-from .chroma_boundary import embedded_settings
-from .agent_paths import DATA_DIR
+from .embedding_identity import embedding_identity
+from ..storage.contracts import IndexFamily, IndexFilter
+from ..storage.database import DatabaseSettings, PostgresDatabase
+from ..storage.generations import GenerationRepository
+from ..storage.postgres_index import IndexStateError
 from .retrieval.embeddings import _OpenAICompatEmbeddings
 from .retrieval.hybrid_search import HybridSearch
 from .retrieval.indexing import (
@@ -37,165 +28,74 @@ logger = logging.getLogger(__name__)
 
 
 KNOWLEDGE_DIR = Path(__file__).resolve().parents[2] / "data" / "knowledge"
-CHROMA_DIR = Path(get_settings().chroma_dir).resolve() if get_settings().chroma_dir else DATA_DIR / "chroma"
+
+
+def get_agent_index_repository() -> GenerationRepository:
+    """Erasure commands may use the repository without initializing embeddings."""
+    return GenerationRepository(PostgresDatabase(DatabaseSettings.from_env()))
 
 
 class RagService(IndexWriter, HybridSearch):
     """RAG 检索服务 (单例)"""
 
-    def __init__(self):
+    def __init__(self, repository=None):
         self.settings = get_settings()
         self._embedding = None
-        self._knowledge_store = None
-        self._history_store = None
-        self._collection_names = {}
+        self._repository = repository
         self._degraded = False
         self._init()
 
+    @property
+    def repository(self):
+        if self._repository is None:
+            self._repository = get_agent_index_repository()
+        return self._repository
+
     def _init(self) -> None:
-        """初始化嵌入模型与向量库 (失败则降级禁用)"""
         if not self.settings.rag_enabled:
             return
-        manifest = CHROMA_DIR / "active-index.json"
-        if manifest.exists():
-            self._collection_names = json.loads(manifest.read_text(encoding="utf-8"))
-            from .embedding_identity import embedding_identity
-            self._degraded = self._collection_names.get("embedding_identity") != embedding_identity(self.settings)
         api_key = self.settings.embedding_api_key or self.settings.llm_api_key
         base_url = self.settings.embedding_base_url or self.settings.llm_base_url or "https://api.openai.com/v1"
         if not api_key or not base_url:
-            logger.warning(
-                "⚠️  RAG 嵌入未配置 (缺少 EMBEDDING_API_KEY/LLM_API_KEY 或 EMBEDDING_BASE_URL/LLM_BASE_URL), "
-                "RAG 知识库功能已禁用 (不影响旅行规划主流程)"
-            )
+            logger.warning("RAG embedding configuration is unavailable")
             return
         try:
-            from langchain_chroma import Chroma
-
-            os.makedirs(CHROMA_DIR, exist_ok=True)
             self._embedding = _OpenAICompatEmbeddings(
-                api_key=api_key,
-                base_url=base_url,
-                model=self.settings.embedding_model,
+                api_key=api_key, base_url=base_url, model=self.settings.embedding_model,
                 dimensions=self.settings.embedding_dimensions,
             )
-            if not self._degraded:
-                self._ensure_collections_consistent(allow_probe=False, verified_identity=manifest.exists())
-            self._knowledge_store = Chroma(
-                collection_name=self._collection_names.get(_KNOWLEDGE_COLLECTION, _KNOWLEDGE_COLLECTION),
-                embedding_function=self._embedding,
-                persist_directory=str(CHROMA_DIR),
-                client_settings=embedded_settings(CHROMA_DIR),
-            )
-            self._history_store = Chroma(
-                collection_name=self._collection_names.get(_HISTORY_COLLECTION, _HISTORY_COLLECTION),
-                embedding_function=self._embedding,
-                persist_directory=str(CHROMA_DIR),
-                client_settings=embedded_settings(CHROMA_DIR),
-            )
-            if not manifest.exists() and not self._degraded:
-                self._collection_names = {_KNOWLEDGE_COLLECTION:_KNOWLEDGE_COLLECTION,
-                    _HISTORY_COLLECTION:_HISTORY_COLLECTION,"embedding_model":self._embedding.model,
-                    "embedding_identity":self._embedding.identity}
-                temporary=manifest.with_suffix(".tmp")
-                temporary.write_text(json.dumps(self._collection_names),encoding="utf-8")
-                os.replace(temporary,manifest)
-            logger.info(
-                f"✅ RAG 知识库初始化成功 (嵌入: {self.settings.embedding_model} @ {base_url} | "
-                f"向量库: ChromaDB@{CHROMA_DIR})"
-            )
-        except Exception as e:
-            logger.warning(f"⚠️  RAG 初始化失败, 已降级禁用: {e}")
-            self._embedding = None
-            self._knowledge_store = None
-            self._history_store = None
-
-    def _ensure_collections_consistent(self, *, allow_probe=True, verified_identity=False) -> None:
-        """校验并修复持久化集合的向量维度与当前嵌入模型一致。
-
-        切换嵌入模型(如 bge-m3 1024 维 → text-embedding-3-large 3072 维)后,
-        旧的 Chroma 集合仍按旧维度建表, 新向量写入会报
-        "Collection expecting embedding with dimension of X, got Y"。
-        此处每次启动探测集合维度, 不一致时禁用当前检索，保留集合并等待管理员显式重建。
-        """
-        import httpx
-        try:
-            from langchain_chroma import Chroma
-
-            for name in (_KNOWLEDGE_COLLECTION, _HISTORY_COLLECTION):
-                store = Chroma(
-                    collection_name=self._collection_names.get(name, name),
-                    embedding_function=self._embedding,
-                    persist_directory=str(CHROMA_DIR),
-                    client_settings=embedded_settings(CHROMA_DIR),
-                )
-                try:
-                    col = store._collection
-                    count = col.count()
-                    if count == 0:
-                        # 空集合没有向量, 无需维度校验, 首次写入时会按当前嵌入自动建表
-                        continue
-                    if not allow_probe:
-                        stored_dim = len(col.peek(limit=1)["embeddings"][0])
-                        if not verified_identity or stored_dim != self.settings.embedding_dimensions:
-                            self._degraded = True
-                            logger.warning("Existing vectors have no matching provider identity; rebuild required")
-                        continue
-                    probe = col.peek(limit=1)
-                    stored_dim = len(probe["embeddings"][0])
-                    sample = self._embedding.embed_query("维度探测")
-                    if stored_dim != len(sample):
-                        logger.warning(
-                            f"⚠️  集合 [{name}] 向量维度 {stored_dim} 与当前嵌入 {len(sample)} 不一致, "
-                            f"保留原集合，等待管理员重建"
-                        )
-                        self._degraded = True
-                        logger.error("Index rebuild required; existing collection retained")
-                except (TimeoutError, httpx.TransportError) as e:
-                    # A failed probe proves no dimension mismatch. Chroma still
-                    # checks each query/write vector; allow the next request to
-                    # recover instead of latching an outage until restart.
-                    logger.warning("Index dimension probe temporarily unavailable (%s); defer validation to next request", type(e).__name__)
-                except Exception as e:
-                    logger.warning(f"⚠️  集合 [{name}] 维度探测失败, 保留集合并降级: {e}")
-                    self._degraded = True
-        except Exception as e:
-            logger.warning(f"⚠️  集合一致性校验失败: {e}")
+            self._snapshot_refs()
+        except Exception as exc:
+            self._degraded = True
+            logger.warning("RAG index initialization unavailable: %s", type(exc).__name__)
 
     @property
     def enabled(self) -> bool:
-        """RAG 是否可用"""
         return self._embedding is not None and not self._degraded
 
-    def _new_store(self, collection_name: str):
-        """(重建用) 创建新的 Chroma 实例"""
-        from langchain_chroma import Chroma
+    def _snapshot_refs(self):
+        refs = self.repository.active_refs()
+        expected = embedding_identity(self.settings)
+        if any(ref is None or ref.space.identity != expected for ref in refs.values()):
+            raise IndexStateError("Both active generations must match the configured embedding identity")
+        return refs
 
-        return Chroma(
-            collection_name=self._collection_names.get(collection_name, collection_name),
-            embedding_function=self._embedding,
-            persist_directory=str(CHROMA_DIR),
-            client_settings=embedded_settings(CHROMA_DIR),
-        )
-
-    def _refresh_store(self, attribute: str, collection_name: str) -> None:
-        """删除/重建集合后，丢弃可能持有旧 collection ID 的 Chroma 实例。"""
-        store = getattr(self, attribute)
-        try:
-            store._collection.count()
-        except Exception as exc:
-            logger.warning("RAG 集合句柄失效，重新连接: %s", collection_name)
-            setattr(self, attribute, self._new_store(collection_name))
+    def _active_ref(self, family: IndexFamily):
+        return self._snapshot_refs()[family]
 
     def is_ready(self) -> bool:
-        """验证本地 Chroma 句柄可用；RAG 未配置时不阻塞核心服务就绪。"""
-        if not self.enabled:
+        # With intentionally disabled/unconfigured embedding, preserve the
+        # original nonblocking core service behavior. Configured storage is
+        # checked even if a previous transient connection failed.
+        if not self.settings.rag_enabled or self._embedding is None:
             return True
-        self._refresh_store("_knowledge_store", _KNOWLEDGE_COLLECTION)
-        self._refresh_store("_history_store", _HISTORY_COLLECTION)
-        self._knowledge_store._collection.count()
-        self._history_store._collection.count()
-        return True
+        try:
+            self._snapshot_refs()
+            self._degraded = False
+            return True
+        except Exception:
+            self._degraded = True
+            return False
 
     # ============ 知识文档索引 ============
 
@@ -222,7 +122,9 @@ class RagService(IndexWriter, HybridSearch):
         try:
             if not local_only:
                 self.ensure_city_index(city)
-            self._refresh_store("_knowledge_store", _KNOWLEDGE_COLLECTION)
+            ref = self._active_ref(IndexFamily.KNOWLEDGE)
+            if not self.repository.has_scope(ref, IndexFilter(city=city)):
+                return []
             embedding = None
             if not local_only:
                 try:
@@ -231,7 +133,7 @@ class RagService(IndexWriter, HybridSearch):
                 except Exception as exc:
                     logger.warning("研究查询向量生成失败，降级到关键词检索: %s", type(exc).__name__)
             docs = self._hybrid_public_search(
-                query, city, max(1, min(k, 8)), embedding
+                query, city, max(1, min(k, 8)), embedding, ref=ref
             )
             return [
                 {
@@ -314,16 +216,17 @@ class RagService(IndexWriter, HybridSearch):
         """
         if not self.enabled:
             return []
-        self._refresh_store("_knowledge_store", _KNOWLEDGE_COLLECTION)
+        ref = self._active_ref(IndexFamily.KNOWLEDGE)
         # 任意城市增强: 未覆盖城市先用高德自动建知识, 使景点补充也生效
         if ensure_city:
             self.ensure_city_index(city)
         try:
-            docs = self._knowledge_store.similarity_search(
-                f"{city} 必去景点 门票 交通 打卡",
-                k=3,
-                filter={"city": city},
-            )
+            ref = self._active_ref(IndexFamily.KNOWLEDGE)
+            criteria = IndexFilter(city=city)
+            if not self.repository.has_scope(ref, criteria):
+                return []
+            vector = self._embedding.embed_query(f"{city} 必去景点 门票 交通 打卡")
+            docs = self._nearest_documents(ref, vector, criteria, 3)
             names: List[str] = []
             for doc in self._visible_documents(docs):
                 for m in re.finditer(r"^###\s+(.+)$", doc.page_content, re.M):
@@ -342,7 +245,7 @@ class RagService(IndexWriter, HybridSearch):
     ) -> dict[str, str]:
         """批量获取景点详情。
 
-        先把所有景点查询一次性向量化，再用向量在 Chroma 中本地检索，避免 N 个景点
+        先把所有景点查询一次性向量化，再用向量在 PostgreSQL 中检索，避免 N 个景点
         串行发 N 次 embedding 请求而阻塞行程接口返回。
         """
         unique_names = list(dict.fromkeys(name for name in names if name))
@@ -352,9 +255,9 @@ class RagService(IndexWriter, HybridSearch):
             if raise_on_error:
                 raise RuntimeError("RAG unavailable")
             return {}
-        self._refresh_store("_knowledge_store", _KNOWLEDGE_COLLECTION)
+        ref = self._active_ref(IndexFamily.KNOWLEDGE)
         try:
-            if not self._knowledge_store.get(where={"city": city}, limit=1, include=[])["ids"]:
+            if not self.repository.has_scope(ref, IndexFilter(city=city)):
                 return {}
             queries = [f"{city} {name} 门票 开放时间 交通 避坑 打卡" for name in unique_names]
             with observe_rag_operation("attraction_detail_embedding"):
@@ -362,9 +265,9 @@ class RagService(IndexWriter, HybridSearch):
             details: dict[str, str] = {}
             for name, embedding in zip(unique_names, embeddings):
                 identity = (poi_ids or {}).get(name)
-                narrowed = self._knowledge_store.similarity_search_by_vector(embedding, k=5,
-                    filter={"$and":[{"city":city},{"poi_id":identity}]} if identity else {"$and":[{"city":city},{"entity_name":name}]})
-                docs = narrowed or self._knowledge_store.similarity_search_by_vector(embedding, k=5, filter={"city":city})
+                criteria = IndexFilter(city=city, poi_id=identity) if identity else IndexFilter(city=city, entity_name=name)
+                narrowed = self._nearest_documents(ref, embedding, criteria, 5)
+                docs = narrowed or self._nearest_documents(ref, embedding, IndexFilter(city=city), 5)
                 docs = self._visible_documents(docs)
                 if not docs:
                     continue

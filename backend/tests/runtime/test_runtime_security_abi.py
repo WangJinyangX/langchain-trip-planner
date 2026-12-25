@@ -1,5 +1,7 @@
 """Targeted Linux candidate checks for the reviewed native library updates."""
 import ctypes
+import importlib.metadata
+import importlib.util
 from io import BytesIO
 import os
 from pathlib import Path
@@ -73,7 +75,6 @@ def test_python_sqlite_loads_fixed_library_and_queries_fts5_prefix():
 
 def test_native_image_and_planning_consumers_still_load_without_provider_calls():
     from PIL import Image
-    import onnxruntime
     from ortools.sat.python import cp_model
     output = BytesIO()
     Image.new('RGB', (4, 4), (25, 50, 75)).save(output, format='PNG')
@@ -81,7 +82,6 @@ def test_native_image_and_planning_consumers_still_load_without_provider_calls()
     with Image.open(output) as image:
         image.load()
         assert image.getpixel((0, 0)) == (25, 50, 75)
-    assert 'CPUExecutionProvider' in onnxruntime.get_available_providers()
     model = cp_model.CpModel()
     decision = model.new_int_var(0, 1, 'native_abi_fixture')
     model.maximize(decision)
@@ -89,3 +89,29 @@ def test_native_image_and_planning_consumers_still_load_without_provider_calls()
     solver.parameters.num_search_workers = 1
     assert solver.solve(model) == cp_model.OPTIMAL
     assert solver.value(decision) == 1
+
+def test_pgvector_runtime_uses_exact_pure_driver_and_signed_system_libpq():
+    import psycopg
+    import pgvector
+    import math
+    import struct
+    # Chroma's old dependency closure is absent only in the explicit new
+    # current runtime profile, not in preserved historical release evidence.
+    for package,module in (("chromadb","chromadb"),("onnxruntime","onnxruntime"),
+                           ("psycopg-binary","psycopg_binary"),("psycopg-c","psycopg_c")):
+        with pytest.raises(importlib.metadata.PackageNotFoundError):
+            importlib.metadata.version(package)
+        assert importlib.util.find_spec(module) is None
+    assert psycopg.__version__ == "3.3.10"
+    assert importlib.metadata.version("pgvector") == "0.5.1"
+    assert psycopg.pq.__impl__ == "python"
+    revision=subprocess.check_output(
+        ["dpkg-query","-W","-f="+chr(36)+"{Version}","libpq5"],text=True).strip()
+    assert revision == "17.12-0+deb13u1"
+    library=ctypes.CDLL("libpq.so.5")
+    library.PQlibVersion.restype=ctypes.c_int
+    assert library.PQlibVersion() == psycopg.pq.version() == 170012
+    # Codec-level roundtrip is not a live database or retrieval test. Actual
+    # PostgreSQL vector_Send and independent 3072-dimensional fixture follow.
+    original=struct.pack(">HHfff",3,0,-0.0,1.5,math.ldexp(1.0,-149))
+    assert pgvector.Vector.from_binary(original).to_binary() == original

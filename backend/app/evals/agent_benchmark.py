@@ -365,15 +365,18 @@ def main(argv=None):
     ledger = None
     meter = read_usage = summarize_usage = None
     if phase != "offline":
-        from .provider_usage import case_usage, read_usage, summarize_usage
+        from .provider_usage import case_usage, configured_ledger, read_usage, summarize_usage
 
         meter = case_usage
-        ledger = Path(os.environ.get("TRIP_EVAL_USAGE_LEDGER", ""))
         rate_card = Path(os.environ.get("TRIP_EVAL_RATE_CARD", ""))
         config = get_settings()
-        if (not ledger.is_absolute() or not rate_card.is_absolute() or not rate_card.is_file()
+        if (not rate_card.is_absolute() or not rate_card.is_file()
                 or not config.llm_api_key or config.llm_base_url != "https://api.openai.com/v1"):
-            parser.error("Paid mode requires an absolute ledger and rate card, and an official OpenAI project key")
+            parser.error("Paid mode requires a configured campaign, absolute rate card, and official OpenAI project key")
+        # Require an existing campaign before creating a report or executing any case.
+        existing = configured_ledger()
+        existing.records()
+        ledger = existing.campaign_id
     source = {path.name: digest(path.read_bytes().replace(b"\r\n", b"\n")) for path in
               (Path(__file__), Path(__file__).with_name("agent_replay.py"))}
     from ..agents.prompts import DAY_PLANNER_SYSTEM_PROMPT
@@ -383,7 +386,8 @@ def main(argv=None):
                 "planner_compatibility": compatibility(), "day_prompt_sha256": digest(DAY_PLANNER_SYSTEM_PROMPT.encode()),
                 "mode": phase, "case_ids": [case["id"] for case in cases], "repeats": repeats}
     if ledger is not None:
-        identity["rate_card_sha256"] = digest(rate_card.read_bytes())
+        identity["rate_card_sha256"] = existing.rate_card_sha256
+        identity["usage_campaign"] = ledger
     report = {**identity, "rows": []}
     if args.output.exists():
         if not args.resume:
@@ -400,7 +404,7 @@ def main(argv=None):
         if pair in seen:
             continue
         previous = [row for row in read_usage(ledger, phase=phase)
-                    if (row["case_id"], row["attempt"]) == pair] if ledger is not None and ledger.exists() else []
+                    if (row["case_id"], row["attempt"]) == pair] if ledger is not None else []
         if previous:
             row = {"case_id": case["id"], "attempt": attempt, "model": model, "passed": False,
                    "critical_checks": {"retained_interrupted_attempt": False}, "elapsed_seconds": None}
@@ -415,7 +419,7 @@ def main(argv=None):
                     logging.getLogger(__name__).exception("Offline case %s failed", case["id"])
         if ledger is not None:
             row["provider_requests"] = [request for request in read_usage(ledger, phase=phase)
-                                        if (request["case_id"], request["attempt"]) == pair] if ledger.exists() else []
+                                        if (request["case_id"], request["attempt"]) == pair]
             row["usage"] = summarize_usage(row["provider_requests"])
             expected_call = case["expected"].get("generation_calls") != 0
             sent = [entry for entry in row["provider_requests"] if entry["kind"] == "text"]
