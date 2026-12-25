@@ -1,4 +1,4 @@
-"""Failure-oriented regression tests using real temporary Chroma."""
+"""Failure-oriented domain regression, with actual PostgreSQL covered independently."""
 import asyncio
 import json
 import time
@@ -16,16 +16,27 @@ from rag_fixtures import published_document, _published
 
 def test_rebuild_failure_keeps_active_generation(rag, monkeypatch):
     from langchain_core.documents import Document
-    rag._knowledge_store.add_documents([Document(page_content="active")])
-    old = rag._knowledge_store
-    monkeypatch.setattr(rag, "_load_knowledge_documents", lambda: [Document(page_content="new")])
+    from app.storage.contracts import IndexFamily, IndexFilter
+    repository = rag.repository
+    repository.seed(IndexFamily.KNOWLEDGE,[Document(page_content="active",metadata={
+        "city":"SyntheticA","source":"fixture-guide","source_type":"markdown"})],ids=["active-k"])
+    repository.seed(IndexFamily.HISTORY,[Document(page_content="active history",metadata={
+        "city":"SyntheticA","user_id":7,"record_id":42,"record_version":1})],ids=["active-h"])
+    old = repository.current_state()
+    monkeypatch.setattr(rag,"_load_knowledge_documents",lambda: [Document(page_content="new",metadata={
+        "city":"SyntheticA","source":"fixture-new","source_type":"markdown"})])
     rag._embedding.embed_documents = MagicMock(side_effect=TimeoutError())
     from app.agent_api.rebuild import rebuild
     with pytest.raises(TimeoutError):
         rebuild(rag)
     rag._embedding.embed_documents.assert_called_once()
-    assert rag._knowledge_store is old
-    assert old._collection.count() == 1
+    # A partially staged candidate never replaces either active generation.
+    assert repository.current_state() == old
+    old_refs = old[1]
+    assert [(hit.vector_id,hit.content) for hit in repository.list_scope(old_refs[IndexFamily.KNOWLEDGE],
+            IndexFilter(city="SyntheticA"))] == [("active-k","active")]
+    assert [(hit.vector_id,hit.content) for hit in repository.list_scope(old_refs[IndexFamily.HISTORY],
+            IndexFilter(user_id=7))] == [("active-h","active history")]
 
 
 def test_slow_continuous_stream_is_cancelled_at_total_deadline():

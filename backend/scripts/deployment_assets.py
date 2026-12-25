@@ -89,7 +89,7 @@ def validate_manifest(folder):
     if manifest.get("schema")=="Java/Flyway-AgentPG-v3":
         required={"database.dump","database-summary.json","database-columns.json","knowledge_uploads.tar",
                   "chroma.tar","agent-runtime.tar","runtime/backend.json","runtime/agent.json","runtime/postgres.json",
-                  "private-configuration.tar","agent-database.dump","agent-database-summary.json"}
+                  "private-configuration.tar","agent-database.dump","agent-database-summary.json","joint-recovery-point.json"}
         record=manifest.get("agent_database")
         if (not isinstance(hashes,dict) or not required<=set(hashes) or not isinstance(record,dict) or
             set(record)!={"profile","database","dump","summary","dump_sha256","summary_sha256","table_count"} or
@@ -105,7 +105,7 @@ def validate_manifest(folder):
             if file.is_file():actual.add(file.relative_to(folder).as_posix())
         if actual!=set(hashes)|{"manifest.json"}:
             raise ValueError("Current backup file inventory differs from manifest")
-    elif manifest.get("agent_database") is not None:
+    elif manifest.get("agent_database") is not None or manifest.get("joint_recovery") is not None:
         raise ValueError("Legacy manifest cannot claim current Agent PostgreSQL data")
     if "database.dump" not in hashes or not hashes:
         raise ValueError("Incomplete backup manifest")
@@ -113,4 +113,10 @@ def validate_manifest(folder):
         item = (folder / name).resolve(strict=True)
         if not item.is_relative_to(folder) or not item.is_file() or digest(item) != expected:
             raise ValueError("Backup checksum mismatch")
+    if manifest.get("schema")=="Java/Flyway-AgentPG-v3":
+        from joint_backup_point import validate_receipt
+        try:
+            validate_receipt(folder,manifest)
+        except (RuntimeError,KeyError,TypeError,ValueError) as error:
+            raise ValueError("Current backup joint recovery point is incomplete or differs") from error
     return manifest

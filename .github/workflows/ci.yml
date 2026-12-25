@@ -212,12 +212,183 @@ jobs:
       - name: Real synthetic PostgreSQL storage, migration, ledger, activation and RAG contracts
         env:
           PSYCOPG_IMPL: python
-        run: python -B tools/operations/agent_pg_storage_fixture.py
+        run: |
+          set -euo pipefail
+          mkdir -p evidence
+          set -o noclobber
+          cat > "$RUNNER_TEMP/trip-pg-fixture-receipt-capture.py" <<'TRIP_PG_RECEIPT_PY'
+          import ast
+          import json
+          from pathlib import Path
+          import re
+          import sys
+          
+          KIND = sys.argv[1]
+          if KIND not in {"storage", "backup"}:
+              raise SystemExit(1)
+          DEST = Path("evidence") / ("agent-pg-" + KIND + "-summary.json")
+          LIMIT = 32768
+          stages = {
+              "guard", "reuse_actual_ci_build", "fixture", "fixture_internal_network",
+              "fixture_volume", "fixture_container", "fixture_internal_identity",
+              "fixture_database_ready", "fixture_private_loopback", "fresh_runtime_readonly_observation",
+              "passed_actual_fixture", "preflight_new_resource_identities", "source_fixture", "target_fixture",
+              "verified_independent_pristine_clusters", "source_normal_legacy_provision",
+              "independent_actual_backup_test", "passed_actual_fixture_and_cleanup",
+          }
+          stages.update(f"{phase}_{step}" for phase in ("fresh", "legacy", "finalize", "rag")
+                        for step in ("provision", "actual_tests"))
+          errors = {
+              "AssertionError", "StorageUnavailable", "StaleGeneration", "IndexStateError", "LedgerConflict",
+              "LedgerExhausted", "OperationalError", "ProgrammingError", "DataError", "IntegrityError",
+              "InternalError", "InterfaceError", "NotSupportedError", "ValueError", "TypeError", "KeyError",
+              "AttributeError", "RuntimeError", "ModuleNotFoundError", "ImportError", "UndefinedFunction",
+              "UndefinedTable", "InsufficientPrivilege", "InvalidParameterValue", "InvalidSchemaName",
+              "CheckViolation", "ForeignKeyViolation", "UniqueViolation", "SyntaxError", "DuplicateObject",
+              "DuplicateTable", "InvalidPassword", "InvalidAuthorizationSpecification", "ConnectionFailure",
+              "CalledProcessError", "TimeoutExpired", "OSError", "FileNotFoundError", "PermissionError",
+              "JSONDecodeError", "unclassified",
+          }
+          failure_kinds = {"synthetic_provision", "fixed_test_observer_missing", "actual_integration",
+                           "cleanup", "private_loopback_transport", "synthetic_source_provision",
+                           "exact_test_verdict_missing", "actual_backup_integration", "fixture_cleanup_or_guard",
+                           "private_fixture_transport"}
+          bools = {"borrowed_standard_image", "owned_internal_endpoint_verified", "docker_host_port_published",
+                   "actual_private_loopback_postgres_verified", "runtime_login", "runtime_database_role_version",
+                   "runtime_marker_and_schema", "runtime_vector_registration", "raw_logs_exported",
+                   "two_cluster_identities_distinct", "both_owned_internal_endpoints",
+                   "no_docker_host_port_published", "target_initially_virgin"}
+          hashes = {"sourceRevision": r"[0-9a-f]{40}", "image_id": r"sha256:[0-9a-f]{64}",
+                    "actual_ordered_layers_sha256": r"[0-9a-f]{64}", "actual_source_schema_sha256": r"[0-9a-f]{64}"}
+          hashes.update({f"{phase}_schema_sha256": r"[0-9a-f]{64}" for phase in ("fresh", "legacy", "finalize", "rag")})
+          test_files = (
+              "storage/test_postgres_integration.py", "storage/test_legacy_import_integration.py",
+              "storage/test_ledger_migration_integration.py", "storage/test_finalize_legacy_integration.py",
+              "storage/test_postgres_rag_runtime.py", "operations/test_agent_database_backup_integration.py",
+          )
+          def require(ok):
+              if not ok:
+                  raise ValueError("fixed receipt contract")
+          
+          def bounded_count(value):
+              require(type(value) is int and 0 <= value <= 100000)
+              return value
+          
+          def category(value, allowed):
+              require(isinstance(value, str))
+              return value if value in allowed else "unclassified"
+          
+          def state(value):
+              require(value is None or (isinstance(value, str) and re.fullmatch(r"[A-Z0-9]{5}", value)))
+              return value
+          
+          def approved_names():
+              allowed = set()
+              for name in test_files:
+                  tree = ast.parse((Path("backend/tests") / name).read_bytes())
+                  allowed.update(node.name for node in ast.walk(tree)
+                                 if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef))
+                                 and node.name.startswith("test_"))
+              return allowed
+          
+          def sanitize(data):
+              require(isinstance(data, dict) and data.get("format") == 1
+                      and data.get("purpose") == {"storage": "standard_ci_real_synthetic_pg_storage_only",
+                                                  "backup": "standard_ci_independent_synthetic_agent_pg_backup_restore"}[KIND]
+                      and data.get("promotionAllowed") is False and data.get("publication") is False
+                      and data.get("outcome") in {"passed", "failed"})
+              result = {key: data[key] for key in ("format", "purpose", "promotionAllowed", "publication", "outcome")}
+              result["stage"] = category(data.get("stage"), stages)
+              for key, allowed in (("errorType", errors), ("provision_error_type", errors),
+                                   ("failure_kind", failure_kinds),
+                                   ("runtime_observation_step", {"connect", "readonly_transaction_contract", "current_pg_identity",
+                                                                  "actual_marker_and_schema", "actual_driver_vector_registration"})):
+                  if key in data:
+                      result[key] = category(data[key], allowed)
+              for key in bools & data.keys():
+                  require(type(data[key]) is bool)
+                  result[key] = data[key]
+              for key, pattern in hashes.items():
+                  if key in data:
+                      require(isinstance(data[key], str) and re.fullmatch(pattern, data[key]))
+                      result[key] = data[key]
+              for key in ("real_pg_tests_passed", "real_pg_backup_tests_passed",
+                          "host_loopback_connection_errors", "container_run_exit"):
+                  if key in data:
+                      result[key] = bounded_count(data[key])
+              allowed = approved_names()
+              for key in (*[phase + "_test_counts" for phase in ("fresh", "legacy", "finalize", "rag")],
+                          "actual_test_counts"):
+                  if key in data:
+                      counts = data[key]
+                      require(isinstance(counts, dict) and set(counts) <= {"passed", "skipped", "failed", "errors", "exit", "failed_tests"})
+                      names = counts.get("failed_tests", [])
+                      require(isinstance(names, list) and len(names) <= 30 and all(isinstance(x, str) and x in allowed for x in names))
+                      result[key] = {k: bounded_count(v) for k, v in counts.items() if k != "failed_tests"}
+                      result[key]["failed_tests"] = names
+              for phase in ("fresh", "legacy", "finalize", "rag"):
+                  key = phase + "_failure_events"
+                  if key in data:
+                      events = data[key]
+                      require(isinstance(events, list) and len(events) <= 30)
+                      result[key] = []
+                      for event in events:
+                          require(isinstance(event, dict) and set(event) == {"test", "stage", "type", "sqlstate"}
+                                  and isinstance(event["test"], str) and event["test"] in allowed
+                                  and event["stage"] in {"setup", "call", "teardown"})
+                          result[key].append({"test": event["test"], "stage": event["stage"],
+                                              "type": category(event["type"], errors), "sqlstate": state(event["sqlstate"])})
+              if "runtime_observation_failure" in data:
+                  failure = data["runtime_observation_failure"]
+                  require(isinstance(failure, dict) and set(failure) == {"type", "sqlstate"})
+                  result["runtime_observation_failure"] = {"type": category(failure["type"], errors), "sqlstate": state(failure["sqlstate"])}
+              if "cleanup" in data:
+                  cleanup = data["cleanup"]
+                  require(isinstance(cleanup, dict))
+                  if KIND == "storage":
+                      keys = {"container", "network", "volume", "image", "host_loopback"}
+                      require(set(cleanup) == keys and all(type(x) is bool for x in cleanup.values()))
+                  else:
+                      keys = {"source", "target", "borrowed_image_unchanged"}
+                      require(set(cleanup) == keys and type(cleanup["borrowed_image_unchanged"]) is bool)
+                      for side in ("source", "target"):
+                          require(isinstance(cleanup[side], dict) and set(cleanup[side]) == {"loopback", "container", "volume", "network"}
+                                  and all(type(x) is bool for x in cleanup[side].values()))
+                  result["cleanup"] = cleanup
+              result["receipt_status"] = "bounded_allowlisted_summary"
+              return result
+          
+          def main():
+              ok = True
+              try:
+                  raw = sys.stdin.buffer.read(LIMIT + 1)
+                  require(0 < len(raw) <= LIMIT)
+                  source = json.loads(raw)
+                  require(raw == (json.dumps(source, sort_keys=True) + "\n").encode("ascii"))
+                  result = sanitize(source)
+              except Exception:
+                  # Never print a parser exception, arbitrary stdout, or a raw field.
+                  result = {"format": 1, "purpose": "fixed_synthetic_pg_receipt", "kind": KIND,
+                            "receipt_status": "invalid_or_missing_summary"}
+                  ok = False
+              payload = (json.dumps(result, sort_keys=True) + "\n").encode("ascii")
+              if len(payload) > LIMIT or DEST.parent.is_symlink() or DEST.is_symlink():
+                  raise SystemExit(1)
+              with DEST.open("xb") as output:
+                  output.write(payload)
+              print(payload.decode("ascii"), end="", flush=True)
+              raise SystemExit(0 if ok else 1)
+          
+          main()
+          TRIP_PG_RECEIPT_PY
+          python -B tools/operations/agent_pg_storage_fixture.py | python -B "$RUNNER_TEMP/trip-pg-fixture-receipt-capture.py" storage
 
       - name: Real independent two-server PostgreSQL backup and restoration contracts
         env:
           PSYCOPG_IMPL: python
-        run: python -B tools/operations/agent_pg_backup_fixture.py
+        run: |
+          set -euo pipefail
+          python -B tools/operations/agent_pg_backup_fixture.py | python -B "$RUNNER_TEMP/trip-pg-fixture-receipt-capture.py" backup
 
       - name: Start isolated validation stack
         id: validation_start

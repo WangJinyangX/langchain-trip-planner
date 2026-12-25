@@ -39,24 +39,35 @@ def backup(output, project="langchain-trip-planner", archive_images=False, priva
         verify_private_config(deployed,client,private_config_dir)
     private_directory(output)
     with client:
-        return _backup_connected(output, project, archive_images, private_config_dir, deployed, client)
+        return _backup_connected(output, project, archive_images, private_config_dir, deployed, client, agent_dataset=agent_dataset)
 
 
-def _backup_connected(output, project, archive_images, private_config_dir, deployed, client):
+def _backup_connected(output, project, archive_images, private_config_dir, deployed, client, *, agent_dataset=None):
     database, user = client.target["database"], client.target["user"]
     pg_mount = None
     if client.target["local"]:
         pg_mount = next((m for m in deployed["postgres"]["Mounts"] if m["Destination"] == "/var/lib/postgresql/data"), None)
         if pg_mount is None:
             raise RuntimeError("Missing PostgreSQL persistent data mount")
+    # Current dual-database format: observe BOTH stores and actual authority
+    # before the first pg_dump. This is a common authorized quiescent point,
+    # not a distributed transaction or guaranteed atomic pair of snapshots.
+    joint_before = None
+    if agent_dataset is not None:
+        from joint_backup_point import capture_source
+        joint_before = capture_source(deployed,client,agent_dataset,
+                                      summary_reader=database_summary,columns_reader=database_columns)
     with (output / "database.dump").open("wb") as stream:
         subprocess.run(["docker", "exec", client.container, "pg_dump", "-U", user, "-d", database,
                         "-Fc", "--no-owner"], stdout=stream, stderr=subprocess.PIPE, check=True)
-    summary = database_summary(client.container, database, user)
+    summary = joint_before["java_summary"] if joint_before is not None else database_summary(client.container,database,user)
     from backup_agent_database import backup as backup_agent
     agent_database=backup_agent(output,deployed,client)
+    if (agent_database is not None)!=(joint_before is not None):
+        raise RuntimeError("Agent storage profile changed during backup")
+    columns = joint_before["java_columns"] if joint_before is not None else database_columns(client.container,database,user)
     (output / "database-summary.json").write_text(json.dumps(summary, indent=2), encoding="utf-8")
-    (output / "database-columns.json").write_text(json.dumps(database_columns(client.container,database,user),indent=2),encoding="utf-8")
+    (output / "database-columns.json").write_text(json.dumps(columns,indent=2),encoding="utf-8")
     mounts = {}
     for name, service, destination in (("knowledge_uploads", "backend", "/data/uploads"),
                                       ("chroma", "agent", "/app/data/chroma"),
@@ -89,6 +100,19 @@ def _backup_connected(output, project, archive_images, private_config_dir, deplo
     images["postgres"] = deployed["postgres"]["Image"] if agent_database else client.image
     if archive_images:
         docker("image", "save", "-o", output / "images.tar", *sorted(set(images.values())))
+    joint_record = None
+    if joint_before is not None:
+        from joint_backup_point import capture_source, write_receipt
+        # Re-read both source stores and authority after both dumps and all
+        # maintenance backups. The actual Agent backup report must itself
+        # describe this same initial/final observation. A difference refuses
+        # the complete manifest and retains only the partial private backup.
+        observed_agent=json.loads((output/agent_database["summary"]).read_text(encoding="utf-8"))
+        joint_after=capture_source(deployed,client,agent_dataset,
+                                   summary_reader=database_summary,columns_reader=database_columns)
+        if joint_before!=joint_after or observed_agent!=joint_before["agent"]:
+            raise RuntimeError("Java or Agent source changed during coherent maintenance backup")
+        joint_record=write_receipt(output,joint_before)
     manifest = {"schema": "Java/Flyway-AgentPG-v3" if agent_database else "Java/Flyway-v2",
                 "created_at": datetime.now(timezone.utc).isoformat(),
                 "project": project, "database": database, "database_user": user, "database_provenance":client.provenance, "images": images,
@@ -96,15 +120,8 @@ def _backup_connected(output, project, archive_images, private_config_dir, deplo
                 "postgres_mount": {"type": pg_mount["Type"], "source": pg_mount.get("Name") or pg_mount["Source"], "destination": pg_mount["Destination"]} if pg_mount else None,
                 "sha256": {f.relative_to(output).as_posix(): digest(f) for f in output.rglob("*") if f.is_file()}}
     if agent_database is not None:
-        # Verify both source stores are unchanged at the end of the authorized
-        # stopped-write window, not just immediately after their own dumps.
-        from backup_agent_database import observe,actual_stopped,require_no_other_agent_clients
-        agent_expected=json.loads((output/agent_database["summary"]).read_text(encoding="utf-8"))
-        if (not actual_stopped(deployed) or database_summary(client.container,database,user)!=summary or
-            observe(client.container,user,agent_expected["marker"]["dataset_id"])!=agent_expected):
-            raise RuntimeError("Java or Agent source changed during coherent maintenance backup")
-        require_no_other_agent_clients(client.container,user)
         manifest["agent_database"]=agent_database
+        manifest["joint_recovery"]=joint_record
     (output / "manifest.json").write_text(json.dumps(manifest, indent=2), encoding="utf-8")
     print(json.dumps({"backup": str(output), "files": len(manifest["sha256"]), "tables": len(summary),
                       "schema": manifest["schema"], "images_archived": archive_images}))

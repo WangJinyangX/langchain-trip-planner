@@ -21,6 +21,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "scripts"))
 import backup_agent_database as agent
 import check_backup_retention as retention
 import deployment_assets as assets
+import joint_backup_point as joint
 from app.storage.database import schema_sha256
 from app.storage.contracts import canonical_json
 
@@ -50,6 +51,11 @@ def unexpected(*args, **kwargs):
 
 @pytest.fixture(autouse=True)
 def prevent_external_operations(monkeypatch):
+    # Initialize the real driver before guarding subprocesses: its pure
+    # Python wrapper may use local libpq discovery helpers during import.
+    # Importing the driver does not connect; all tested actions stay mocked.
+    import psycopg
+
     # Most tests replace only the specific seam they exercise. Guard every
     # other Docker/db/process path so an accidental real action fails locally.
     monkeypatch.setattr(agent, "docker", unexpected)
@@ -58,8 +64,8 @@ def prevent_external_operations(monkeypatch):
     monkeypatch.setattr(agent.subprocess, "Popen", unexpected)
     monkeypatch.setattr(assets, "docker", unexpected)
     monkeypatch.setattr(assets, "sql", unexpected)
-    import psycopg
     monkeypatch.setattr(psycopg, "connect", unexpected)
+    monkeypatch.setattr(joint, "sql", unexpected)
 
 
 def environment(*, modern=True):
@@ -390,9 +396,32 @@ def write_current_backup(folder):
         path = folder / name
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_bytes(raw)
+    # A current backup must bind both summary materials to one explicit,
+    # non-distributed maintenance point. Construct the synthetic receipt
+    # independently, without invoking the writer that we are validating.
+    point = {
+        "schema": "trip-java-agent-maintenance-point/v1",
+        "cross_database_atomic": False, "requires_all_writers_quiescent": True,
+        "source_cluster_sha256": digest("synthetic source cluster"),
+        "java_authority": {
+            "dataset_sha256": digest(DATASET), "evidence_revision": 23,
+            "trip_count": 2, "trip_high_water": 43,
+            "history_job_high_water": 17, "history_delete_high_water": 17,
+            "knowledge_job_high_water": 8, "knowledge_document_high_water": 5,
+        },
+        "java_summary_sha256": sha(members["database-summary.json"]),
+        "java_columns_sha256": sha(members["database-columns.json"]),
+        "agent_summary_sha256": sha(members["agent-database-summary.json"]),
+        "agent_mutation_revision": summary()["marker"]["mutation_revision"],
+        "agent_enrollment_state": summary()["marker"]["enrollment_state"],
+    }
+    members[joint.FILENAME] = canonical_json(point) + b"\n"
+    (folder / joint.FILENAME).write_bytes(members[joint.FILENAME])
     hashes = {name: sha(raw) for name, raw in members.items()}
     manifest = {
         "schema": MANIFEST_SCHEMA, "sha256": hashes,
+        "joint_recovery": {"schema": joint.SCHEMA, "path": joint.FILENAME,
+                           "sha256": hashes[joint.FILENAME]},
         "agent_database": {
             "profile": "pgvector-agent-v1", "database": "trip_agent",
             "dump": "agent-database.dump", "summary": "agent-database-summary.json",
@@ -513,3 +542,55 @@ def test_restore_refuses_incomplete_input_before_target_operation(tmp_path):
     (current / "agent-database.dump").write_bytes(b"changed synthetic bytes")
     with pytest.raises(ValueError, match="differ"):
         agent.restore_data(current, manifest, "synthetic-isolated-postgres", OWNER)
+
+
+@pytest.mark.parametrize("defect", [
+    "missing_binding", "missing_receipt", "changed_receipt",
+    "rehashed_wrong_java_summary", "rehashed_wrong_agent_mutation",
+    "rehashed_wrong_dataset", "claims_atomic", "not_quiescent",
+    "inconsistent_watermarks", "noncanonical", "legacy_relabels_joint",
+])
+def test_joint_manifest_and_retention_require_exact_common_point(tmp_path, defect):
+    current = tmp_path / "current"
+    manifest = write_current_backup(current)
+    assert assets.validate_manifest(current) == manifest
+    receipt_path = current / joint.FILENAME
+    point = json.loads(receipt_path.read_bytes())
+    if defect == "missing_binding":
+        manifest.pop("joint_recovery")
+    elif defect == "missing_receipt":
+        receipt_path.unlink()
+        manifest["sha256"].pop(joint.FILENAME)
+    elif defect == "changed_receipt":
+        receipt_path.write_bytes(b"different synthetic receipt")
+    elif defect == "legacy_relabels_joint":
+        manifest["schema"] = "Java/Flyway-v2"
+        # Isolate the joint-profile misuse, independent of the existing Agent
+        # profile validation. A genuine old v2 backup remains valid.
+        manifest.pop("agent_database")
+    else:
+        if defect == "rehashed_wrong_java_summary":
+            point["java_summary_sha256"] = digest("different synthetic Java summary")
+        elif defect == "rehashed_wrong_agent_mutation":
+            point["agent_mutation_revision"] += 1
+        elif defect == "rehashed_wrong_dataset":
+            point["java_authority"]["dataset_sha256"] = digest("different synthetic dataset")
+        elif defect == "claims_atomic":
+            point["cross_database_atomic"] = True
+        elif defect == "not_quiescent":
+            point["requires_all_writers_quiescent"] = False
+        elif defect == "inconsistent_watermarks":
+            point["java_authority"]["history_delete_high_water"] = point["java_authority"]["history_job_high_water"] + 1
+        raw = (json.dumps(point, indent=2).encode() if defect == "noncanonical"
+               else canonical_json(point) + b"\n")
+        receipt_path.write_bytes(raw)
+        # Ensure the semantic gate, rather than merely a bad outer checksum,
+        # rejects malformed or incompatible synthetic point documents.
+        manifest["sha256"][joint.FILENAME] = sha(raw)
+        manifest["joint_recovery"]["sha256"] = sha(raw)
+    (current / "manifest.json").write_bytes(canonical_json(manifest))
+    with pytest.raises(ValueError):
+        assets.validate_manifest(current)
+    report = retention.inspect(tmp_path)
+    assert report["deleted"] == 0 and len(report["backups"]) == 1
+    assert not report["backups"][0]["valid"]

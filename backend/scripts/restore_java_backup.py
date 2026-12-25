@@ -327,6 +327,9 @@ def restore_v2(backup,output,candidate_image=None,network_subnet=None,object_con
             stage("restore_independent_agent_database")
             from backup_agent_database import restore_data,restore_roles
             report["agent_database"]=restore_data(backup,manifest,postgres,"trip")
+            stage("verify_restored_joint_maintenance_point")
+            from joint_backup_point import verify_restored_point
+            report["joint_recovery"]=verify_restored_point(backup,manifest,postgres,"trip_restore","trip")
             agent_summary=json.loads((backup/"agent-database-summary.json").read_text(encoding="utf-8"))
             stage("restore_dedicated_agent_roles")
             report["agent_database"]["roles"]=restore_roles(output,clone_port,"trip",owner_password,postgres,
