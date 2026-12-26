@@ -2,7 +2,9 @@
 
 输入日期、预算、必去景点和固定预约，生成一份带路线、时间轴和费用说明的国内自由行计划。计划有变时，在 **我的行程** 里选一天改排。先看方案，确认后才更新原行程。
 
-当前正式版本：[v0.4.0](https://github.com/WangJinyangX/langchain-trip-planner/releases/tag/v0.4.0) · [安装与启动](#选择启动方式) · [首次规划](#4-首次使用) · [系统架构](#架构与目录) · [真实调用与验收](docs/evidence/README.md) · [开发指南](CONTRIBUTING.md)
+当前正式版本：以 [Releases](https://github.com/WangJinyangX/langchain-trip-planner/releases) 为准。[v0.4.1 发布页](https://github.com/WangJinyangX/langchain-trip-planner/releases/tag/v0.4.1) 尚未开放时，请使用 [v0.4.0 安装指南](https://github.com/WangJinyangX/langchain-trip-planner/blob/v0.4.0/README.md#选择启动方式)。
+
+[安装与启动](#选择启动方式) · [首次规划](#4-首次使用) · [系统架构](#架构与目录) · [真实调用与验收](docs/evidence/README.md) · [开发指南](CONTRIBUTING.md)
 
 ![杭州一日游，高德地图上标出 1-1 和 1-2 两个景点，左侧列出门票、餐饮和交通等预算共 175 元](docs/screenshots/v0.3.0/hangzhou-map.png)
 
@@ -57,11 +59,11 @@
 
 ## 选择启动方式
 
-以下命令在项目根目录使用 **PowerShell** 执行，面向**全新四服务安装**。已有七服务环境请查看[日常启动方式](docs/operations/single-host.md#现有七服务部署操作)和 [升级步骤](docs/operations/agent-postgresql-storage.md)。
+以下命令在项目根目录使用 **PowerShell** 执行，面向**全新四服务安装**。已有七服务环境请查看[日常启动方式](docs/operations/single-host.md#现有七服务部署操作)和 [升级步骤](docs/operations/container-distribution.md#v041-升级与回退)。
 
-选 **2A** 从 [GHCR](https://github.com/WangJinyangX?tab=packages&repo_name=langchain-trip-planner) 拉取四个核心镜像，或选 **2B** 从源码构建。下方命令对应 v0.4.0。使用其他版本请按[对应版本](https://github.com/WangJinyangX/langchain-trip-planner/releases)的说明操作。另见[校验与离线导入](docs/operations/container-distribution.md)和[宿主开发](CONTRIBUTING.md)。
+选 **2A** 从 [GHCR](https://github.com/WangJinyangX?tab=packages&repo_name=langchain-trip-planner) 拉取四个核心镜像，或选 **2B** 从源码构建。下方命令在 v0.4.1 正式发布后使用。使用其他版本请按[对应版本](https://github.com/WangJinyangX/langchain-trip-planner/releases)的说明操作。另见[校验与离线导入](docs/operations/container-distribution.md)和[宿主开发](CONTRIBUTING.md)。
 
-> **从旧版升级**　v0.4.0 将 Agent 索引与计量账本迁入独立的 PostgreSQL 数据库。请先按[迁移手册](docs/operations/agent-postgresql-storage.md)验证备份、隔离恢复和原向量转换。保留旧版完整回退副本，已有数据集禁止执行首次初始化。
+> **从旧版升级**　v0.4.0 用户按[补丁升级步骤](docs/operations/container-distribution.md#v041-升级与回退)切换，保留现有双库。从更早版本升级时请注意，v0.4.0 将 Agent 索引与计量账本迁入独立的 PostgreSQL 数据库。请先按[迁移手册](docs/operations/agent-postgresql-storage.md)验证备份、隔离恢复和原向量转换。保留旧版完整回退副本，已有数据集禁止执行首次初始化。
 
 发布目标为 **Linux/amd64**。Windows 可使用 Docker Desktop 的 Linux 容器模式。两条 Docker 路线都需要 Docker Compose、Git、用于配置生成的 Python 3.11+ 与 pip；无需在宿主安装 JDK 或 Node。源码冷构建还会下载编译工具和依赖，时间及资源需求明显高于拉取应用镜像。
 
@@ -70,7 +72,7 @@
 预构建镜像和源码构建都使用以下发布标签。已有检出请先核对版本和本地修改。
 
 ```powershell
-git clone --branch v0.4.0 https://github.com/WangJinyangX/langchain-trip-planner.git
+git clone --branch v0.4.1 https://github.com/WangJinyangX/langchain-trip-planner.git
 cd langchain-trip-planner
 Copy-Item backend/.env.example backend/.env
 python -m pip install -c backend/requirements-lock.txt python-dotenv
@@ -116,7 +118,7 @@ fi
 在项目根新建 `.env`；已有文件只补充所需项，不覆盖其他配置：
 
 ```dotenv
-TRIP_VERSION=v0.4.0
+TRIP_VERSION=v0.4.1
 APP_PORT=8380
 AMAP_WEB_JS_KEY=
 ```

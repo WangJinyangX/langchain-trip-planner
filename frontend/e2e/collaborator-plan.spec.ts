@@ -70,3 +70,35 @@ test('accepted invitation opens the full itinerary directly', async ({ page }) =
   await expect(page).toHaveURL(/\/trips\/42\/plan$/)
   await expect(page.getByText('第一天参观故宫')).toBeVisible()
 })
+
+for (const viewer of [true, false]) {
+  test(`offline export keeps the ${viewer ? 'owner draft untouched in a read-only view' : 'owner plan and its version together'}`, async ({ page }) => {
+    const original = { ...plan, overall_suggestions: '原有行程' }
+    await page.addInitScript(({ viewer, original }) => {
+      sessionStorage.setItem('access_token', 'fixture-browser-token')
+      sessionStorage.setItem('tripPlanId', viewer ? '8' : '42')
+      sessionStorage.setItem('tripPlan', JSON.stringify(original))
+      sessionStorage.setItem('tripPlanVersion', '3')
+      sessionStorage.setItem('tripQuality', JSON.stringify({ outcome: 'draft' }))
+      if (viewer) sessionStorage.setItem('tripUnsaved', 'true')
+    }, { viewer, original })
+    await page.route('**/api/poi/photo/image*', route => route.fulfill({ status: 404 }))
+    await page.route('**/api/trips/42/checks/latest*', route => route.fulfill({ json: { data: [] } }))
+    await page.route('**/api/trips/42/planning-input', route => route.fulfill({ status: 503, json: {} }))
+    const endpoint = viewer ? '**/api/trips/42/workspace' : '**/api/history/42'
+    await page.route(endpoint, route => route.fulfill({ json: { success: true, data: { plan: original, version: 3, quality: {} } } }))
+    await page.goto(viewer ? '/trips/42/plan' : '/result')
+    await expect(page.getByText('原有行程', { exact: true })).toBeVisible()
+    await page.route(endpoint, route => route.fulfill({ json: {
+      success: true, data: { plan, version: 12, quality: { outcome: 'degraded' } }
+    } }))
+    await page.getByRole('button', { name: /导出行程/ }).click()
+    const download = page.waitForEvent('download')
+    await page.getByRole('menuitem').filter({ hasText: '导出离线网页' }).click()
+    expect((await download).suggestedFilename()).toContain('v12')
+    expect(await page.evaluate(() => [
+      sessionStorage.tripPlanId, sessionStorage.tripPlanVersion, JSON.parse(sessionStorage.tripPlan).overall_suggestions,
+      JSON.parse(sessionStorage.tripQuality).outcome, sessionStorage.getItem('tripUnsaved')
+    ])).toEqual(viewer ? ['8', '3', '原有行程', 'draft', 'true'] : ['42', '12', plan.overall_suggestions, 'degraded', null])
+  })
+}

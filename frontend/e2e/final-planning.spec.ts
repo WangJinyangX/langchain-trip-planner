@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test'
+import { expect, test, type Page, type Route } from '@playwright/test'
 
 test.beforeEach(async ({ page }) => {
   await page.route('**/api/trips/*/checks/latest?all_days=true', route => route.fulfill({ json: { data: [] } }))
@@ -189,6 +189,211 @@ test('owner timeline state action sends concurrency guards and scope keeps one a
   expect(conversations).toBe(1)
 })
 
+async function openSavedPlan(page: Page) {
+  await page.addInitScript(plan => {
+    sessionStorage.setItem('access_token', 'fixture-browser-token')
+    sessionStorage.setItem('tripPlan', JSON.stringify(plan))
+    sessionStorage.setItem('tripPlanId', '42')
+    sessionStorage.setItem('tripPlanVersion', '3')
+  }, plan)
+  await page.route('https://*.amap.com/**', route => route.abort())
+  await page.route('**/api/poi/photo/image*', route => route.fulfill({ status: 404 }))
+  await page.route('**/api/history/42', route => route.fulfill({ json: { success: true, data: { plan, version: 3, quality: {} } } }))
+  await page.route('**/api/trips/42/planning-input', route => route.fulfill({ json: { data: { planning_input: planning, planning_revision: 4, trip_version: 3 } } }))
+  await page.goto('/result')
+  await expect(page.getByRole('button', { name: 'AI 重新安排' })).toBeVisible()
+}
+
+async function delayResultRequest(page: Page, path: string, start?: () => Promise<void>) {
+  let capture!: (route: Route) => void
+  const intercepted = new Promise<Route>(resolve => { capture = resolve })
+  await page.route('**/api/' + path, route => capture(route), { times: 1 })
+  if (start) await start()
+  else await page.evaluate(() => window.dispatchEvent(new Event('focus')))
+  const route = await intercepted
+  return async (response: Parameters<Route['fulfill']>[0]) => {
+    const finished = page.waitForEvent('requestfinished', request => request === route.request())
+    await route.fulfill(response)
+    await finished
+    await page.evaluate(() => new Promise(requestAnimationFrame))
+  }
+}
+
+async function preparePreview(page: Page) {
+  await openSavedPlan(page)
+  const preview = { ...plan, overall_suggestions: '改排后的安排' }
+  const quality = { assistant_confirmation_required: true, assistant_proposal_status: 'pending',
+    assistant_conversation_id: 'preview', revision_parent: { record_id: 42, version: 3 } }
+  await page.route('**/api/assistant/conversations', route => route.fulfill({ json: { id: 'preview' } }))
+  await page.route('**/api/assistant/conversations/preview/messages', route => route.fulfill({ status: 202, json: { task_id: 'revision' } }))
+  await page.route('**/api/trip/tasks/revision', route => route.fulfill({
+    json: { data: { status: 'succeeded', result: { success: true, id: 43, version: 1, data: preview, quality } } }
+  }))
+  await page.route('**/api/history/43', route => route.fulfill({ json: { success: true, data: { plan: preview, version: 1, quality } } }))
+  await page.route('**/api/assistant/conversations/preview/proposals/43', route => route.fulfill({
+    json: { data: { diff: { added: [], removed: [] }, stale: false } }
+  }))
+}
+
+async function generatePreview(page: Page) {
+  await page.getByRole('button', { name: 'AI 重新安排' }).click()
+  await page.getByPlaceholder('例如：下雨，改为室内博物馆并减少步行').fill('改为室内景点')
+  await page.getByRole('button', { name: '生成差异提案' }).click()
+}
+
+for (const [path, status] of [
+  ['history/42', 200],
+  ['history/42', 404],
+  ['trips/42/planning-input', 403],
+  ['trips/42/activities/activity-1/state', 404],
+] as const) {
+  test(`a delayed response from ${path} (${status}) preserves the new proposal`, async ({ page }) => {
+    await preparePreview(page)
+    const release = await delayResultRequest(page, path, path.endsWith('/state')
+      ? () => page.getByTestId('activity-activity-1').getByRole('button', { name: '锁定安排' }).click()
+      : undefined)
+    await generatePreview(page)
+    const confirm = page.getByRole('button', { name: '确认应用到原行程' })
+    await expect(confirm).toBeEnabled()
+    await release({ status, json: status === 200 ? { success: true, data: { plan, version: 3, quality: {} } } : {} })
+    expect(await page.evaluate(() => [sessionStorage.tripPlanId, sessionStorage.tripPlanVersion,
+      JSON.parse(sessionStorage.tripPlan || '{}').overall_suggestions, JSON.parse(sessionStorage.tripQuality || '{}').assistant_proposal_status]))
+      .toEqual(['43', '1', '改排后的安排', 'pending'])
+    await expect(confirm).toBeEnabled()
+  })
+}
+
+for (const denied of [true, false]) {
+  test(`a late focus response cannot undo a newer ${denied ? 'access denial' : 'successful refresh'} for the same trip`, async ({ page }) => {
+    await openSavedPlan(page)
+    const release = await delayResultRequest(page, 'history/42')
+    if (denied) await page.route('**/api/history/42', route => route.fulfill({ status: 404, json: {} }))
+    else {
+      await page.route('**/api/history/42', route => route.fulfill({ json: { success: true, data: { plan, version: 4, quality: {} } } }))
+      await page.route('**/api/trips/42/planning-input', route => route.fulfill({
+        json: { data: { planning_input: planning, planning_revision: 5, trip_version: 4 } }
+      }))
+    }
+    const refreshed = page.waitForResponse('**/api/history/42')
+    await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')))
+    await refreshed
+    if (denied) await expect(page.getByText(/行程不存在或访问权限已变化/)).toBeVisible()
+    else await expect.poll(() => page.evaluate(() => sessionStorage.tripPlanVersion)).toBe('4')
+    await release(denied ? { json: { success: true, data: { plan, version: 3, quality: {} } } } : { status: 403, json: {} })
+    expect(await page.evaluate(() => [sessionStorage.getItem('tripPlanId'), !!sessionStorage.tripPlan]))
+      .toEqual(denied ? [null, false] : ['42', true])
+    await expect(page.getByRole('button', { name: 'AI 重新安排' })).toHaveCount(denied ? 0 : 1)
+  })
+}
+
+for (const operation of ['proposal lookup', 'export check']) {
+  test(`a delayed ${operation} cannot revoke the confirmed original trip`, async ({ page }) => {
+    await preparePreview(page)
+    await page.route('**/api/assistant/conversations/preview/proposals/43/confirm', route => route.fulfill({
+      json: { success: true, id: 42, version: 4, data: plan, quality: {}, message: '已保存' }
+    }))
+    await page.route('**/api/trips/42/planning-input', route => route.fulfill({
+      json: { data: { planning_input: planning, planning_revision: 5, trip_version: 4 } }
+    }))
+    await generatePreview(page)
+    const confirm = page.getByRole('button', { name: '确认应用到原行程' })
+    await expect(confirm).toBeEnabled()
+    const release = operation === 'proposal lookup'
+      ? await delayResultRequest(page, 'assistant/conversations/preview/proposals/43')
+      : await delayResultRequest(page, 'history/43', async () => {
+          await page.getByRole('button', { name: /导出行程/ }).click()
+          await page.getByRole('menuitem').filter({ hasText: '导出离线网页' }).click()
+        })
+    await confirm.click()
+    await expect(page.getByRole('button', { name: 'AI 重新安排' })).toBeVisible()
+    await release({ status: 404, json: {} })
+    expect(await page.evaluate(() => [sessionStorage.tripPlanId, sessionStorage.tripPlanVersion])).toEqual(['42', '4'])
+  })
+}
+
+test('a rejected new proposal does not reappear in the cache after lookup', async ({ page }) => {
+  await preparePreview(page)
+  await page.route('**/api/assistant/conversations/preview/proposals/43', route => route.fulfill({ status: 404, json: {} }))
+  await generatePreview(page)
+  await expect(page.getByText(/行程不存在或访问权限已变化/)).toBeVisible()
+  expect(await page.evaluate(() => [sessionStorage.getItem('tripPlanId'), sessionStorage.getItem('tripPlan')])).toEqual([null, null])
+})
+
+for (const revoked of [false, true]) {
+  test(`legacy draft application ${revoked ? 'cannot restore a revoked trip' : 'returns to the original trip'}`, async ({ page }) => {
+    await page.addInitScript(plan => {
+      sessionStorage.setItem('access_token', 'fixture-browser-token')
+      sessionStorage.setItem('tripPlan', JSON.stringify(plan))
+      sessionStorage.setItem('tripPlanId', '43')
+    }, plan)
+    await page.route('**/api/poi/photo/image*', route => route.fulfill({ status: 404 }))
+    await page.route('**/api/history/43', route => route.fulfill({ json: { success: true, data: {
+      plan, version: 1, quality: { revision_parent: { record_id: 42, version: 3 } }
+    } } }))
+    await page.route('**/api/trips/*/planning-input', route => route.fulfill({ status: 503, json: {} }))
+    await page.goto('/result')
+    const release = await delayResultRequest(page, 'history/43/apply-draft',
+      () => page.getByRole('button', { name: /确认将此草稿应用到原行程/ }).click())
+    if (revoked) {
+      await page.route('**/api/history/43', route => route.fulfill({ status: 404, json: {} }))
+      await page.evaluate(() => window.dispatchEvent(new Event('focus')))
+      await expect(page.getByText(/行程不存在或访问权限已变化/)).toBeVisible()
+    }
+    await release({ json: { success: true, id: 42, message: '已应用草稿' } })
+    expect(await page.evaluate(() => [sessionStorage.getItem('tripPlanId'), sessionStorage.getItem('tripPlanVersion'), !!sessionStorage.tripPlan]))
+      .toEqual(revoked ? [null, null, false] : ['42', '4', true])
+  })
+}
+
+async function navigateByHistory(page: Page, path: string) {
+  await page.evaluate(path => {
+    window.history.pushState({}, '', path)
+    window.dispatchEvent(new PopStateEvent('popstate'))
+  }, path)
+  await page.waitForURL('**' + path)
+}
+
+for (const status of [200, 404]) {
+  test(`a delayed initial workspace response (${status}) cannot replace the next read-only itinerary`, async ({ page }) => {
+    await page.addInitScript(plan => {
+      sessionStorage.setItem('access_token', 'viewer-fixture')
+      sessionStorage.setItem('tripPlanId', '43')
+      sessionStorage.setItem('tripPlan', JSON.stringify(plan))
+    }, plan)
+    await page.route('**/api/poi/photo/image*', route => route.fulfill({ status: 404 }))
+    const next = { ...plan, overall_suggestions: '新行程安排' }
+    await page.route('**/api/trips/43/workspace', route => route.fulfill({
+      json: { data: { plan: next, version: 1, quality: {} } }
+    }))
+    const release = await delayResultRequest(page, 'trips/42/workspace', async () => {
+      await page.goto('/trips/42/plan')
+    })
+    await navigateByHistory(page, '/trips/43/plan')
+    await release({ status, json: status === 200 ? { data: { plan, version: 3, quality: {} } } : {} })
+    expect(await page.evaluate(() => sessionStorage.getItem('tripPlanId'))).toBe('43')
+    await expect(page.getByText('新行程安排', { exact: true })).toBeVisible()
+  })
+}
+
+test('workspace follows the trip id on browser history navigation', async ({ page }) => {
+  await page.addInitScript(() => sessionStorage.setItem('access_token', 'viewer-fixture'))
+  const reads: string[] = []
+  await page.route('**/api/trips/*/workspace', route => {
+    const id = new URL(route.request().url()).pathname.split('/')[3]
+    reads.push(id)
+    return route.fulfill({ json: { data: { id: Number(id), version: 3, role: 'viewer',
+      city: id === '42' ? '北京' : '杭州', travel_days: 1, plan, quality: {} } } })
+  })
+  await page.route('**/api/trips/*/checks/latest*', route => route.fulfill({ json: { data: { status: 'never_checked', risks: [] } } }))
+  await page.route('**/api/trips/*/commitments', route => route.fulfill({ json: { data: [] } }))
+  await page.route('**/api/trips/*/expenses', route => route.fulfill({ json: { data: { expenses: [], summary: {} } } }))
+  await page.goto('/trips/42/operations')
+  await expect(page.getByRole('heading', { name: '北京 · 执行工作台' })).toBeVisible()
+  await navigateByHistory(page, '/trips/43/operations')
+  await expect(page.getByRole('heading', { name: '杭州 · 执行工作台' })).toBeVisible()
+  expect(reads).toEqual(['42', '43'])
+})
+
 test('a focused draft keeps its original version and cannot be replaced by AI after conflict', async ({ page }) => {
   await page.addInitScript(plan => {
     sessionStorage.setItem('access_token', 'fixture-browser-token')
@@ -267,3 +472,50 @@ test('workspace refresh keeps both drafts and their versions until access is rev
   await page.evaluate(() => window.dispatchEvent(new Event('focus')))
   await expect(tab).toHaveCount(0)
 })
+
+for (const status of [200, 503, 403]) {
+  test(`entering edit mode while export verification is pending (${status}) preserves the edit or revokes access`, async ({ page }) => {
+    await openSavedPlan(page)
+    let downloads = 0
+    page.on('download', () => { downloads++ })
+    const release = await delayResultRequest(page, 'history/42', async () => {
+      await page.getByRole('button', { name: /导出行程/ }).click()
+      await page.getByRole('menuitem').filter({ hasText: '导出离线网页' }).click()
+    })
+    await page.getByRole('button', { name: /编辑行程/ }).click()
+    const description = page.locator('.attraction-card textarea').first()
+    await description.fill('本地刚编辑的游览描述')
+    await release({ status, json: status === 200 ? { success: true, data: { plan, version: 4, quality: {} } } : {} })
+    if (status === 403) {
+      await expect(page.getByText(/行程不存在或访问权限已变化/)).toBeVisible()
+      expect(await page.evaluate(() => sessionStorage.getItem('tripPlanId'))).toBeNull()
+    } else {
+      await expect(description).toHaveValue('本地刚编辑的游览描述')
+      await expect(page.getByText(/正在编辑行程，请完成编辑后重新导出/)).toBeVisible()
+      expect(await page.evaluate(() => [sessionStorage.tripPlanId, sessionStorage.tripPlanVersion])).toEqual(['42', '3'])
+    }
+    expect(downloads).toBe(0)
+  })
+}
+
+for (const status of [200, 409]) {
+  test(`a pending itinerary save cannot erase a subsequent edit (${status})`, async ({ page }) => {
+    await openSavedPlan(page)
+    const edit = page.getByRole('button', { name: /编辑行程/ })
+    const description = page.locator('.attraction-card textarea').first()
+    await edit.click()
+    await description.fill('第一笔已提交的编辑')
+    const release = await delayResultRequest(page, 'history/42', () => page.getByRole('button', { name: /保存修改/ }).click())
+    await expect(edit).toBeDisabled()
+    const persisted = JSON.parse(await page.evaluate(() => sessionStorage.tripPlan))
+    expect(persisted.days[0].attractions[0].description).toBe('第一笔已提交的编辑')
+    await release({ status, json: status === 200 ? { success: true, version: 4, data: persisted } : { message: 'VERSION_CONFLICT' } })
+    await expect(edit).toBeEnabled()
+    await edit.click()
+    await expect(description).toHaveValue('第一笔已提交的编辑')
+    await description.fill('第二笔尚未提交的编辑')
+    await expect(description).toHaveValue('第二笔尚未提交的编辑')
+    expect(await page.evaluate(() => [sessionStorage.tripPlanVersion, sessionStorage.getItem('tripUnsaved')]))
+      .toEqual(status === 200 ? ['4', null] : ['3', 'true'])
+  })
+}

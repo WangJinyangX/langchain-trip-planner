@@ -1,9 +1,9 @@
 <template>
   <div id="app">
     <a-config-provider :theme="{ token: { colorPrimary: '#08695e' } }">
-      <router-view v-slot="{ Component }">
+      <router-view v-slot="{ Component, route }">
         <transition name="page" mode="out-in">
-          <component :is="Component" />
+          <component :is="Component" :key="route.params.id?.toString()" />
         </transition>
       </router-view>
     </a-config-provider>

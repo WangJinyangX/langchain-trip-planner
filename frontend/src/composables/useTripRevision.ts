@@ -62,16 +62,22 @@ export function useTripRevision({
       message.warning('请填写具体的改排要求')
       return
     }
+    const id = historyRecordId.value
     revisionLoading.value = true
     try {
-      const response = await previewRevision(historyRecordId.value, revisionDayIndex.value, instruction, recordVersion.value, revisionScope.value, planningRevision.value)
-      if (response.id) { historyRecordId.value = response.id; sessionStorage.setItem("tripPlanId", String(response.id)) }
+      const response = await previewRevision(id, revisionDayIndex.value, instruction, recordVersion.value, revisionScope.value, planningRevision.value)
+      if (id !== historyRecordId.value) return
       if (!response.success || !response.data) throw new Error(response.message || '改排失败')
+      if (response.id) {
+        historyRecordId.value = response.id
+        sessionStorage.setItem('tripPlanId', String(response.id))
+      }
       acceptVersion(response)
       tripPlan.value = response.data
-      await loadProposalDetails()
       sessionStorage.setItem('tripPlan', JSON.stringify(response.data))
       revisionOpen.value = false
+      await loadProposalDetails()
+      if (historyRecordId.value !== (response.id || id)) return
       message.success(response.message || '改排提案已生成，请预览并确认')
       await nextTick()
       loadAttractionPhotos()
