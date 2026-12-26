@@ -78,7 +78,7 @@ v0.4.0 已发布四套镜像，含 PostgreSQL。发布窗口内应避免其他�
    运行前将独立验签回执的已审 SHA-256 赋给 `$approvedSignature`。核对 PostgreSQL 镜像内 Gosu 的实际工具链、源码和证书。保留候选材料的独立审批记录。发布时由仓库所有者手动填写 `approved_source_dossier_sha256` 和 `approved_release_checksums_sha256`，分别对应已审的 `candidate-dossier.json` 和最终 `SHA256SUMS`。工作流在推送前匿名下载源码包并与已审核的附件比对，推送后另行核对公开下载和四个镜像。
 
    收集器按 Git 跟踪清单选取项目材料，核对归档配置、全部有序层和解压层摘要。历史层的 APK 或 dpkg 数据库中已被替换或移除的组件也在收集范围内。收集步骤不传 `--version`。由许可补充步骤补齐 wheel 通知、Rust 源码锁对应的来源和许可，并生成最终 ZIP 与完整摘要清单。下载不完整、摘要不符或来源缺失时停止。
-   对当前 PostgreSQL 17.12 官方基础镜像，`.postgresql-rundeps` 是由官方 Dockerfile 创建的无文件虚拟包。主线采集器将它保留在最终与历史清单中，逐层核对首次出现的层、原始记录、官方配方以及 22 个依赖的实际提供者。来源包的 `runtime-provenance/postgres/rundeps-*.json` 分别记录最终状态和相关层。换基础镜像需重新审核来源，不能直接沿用这些身份或跳过缺少 aports 提交的包。
+   对当前 PostgreSQL 17.12 官方基础镜像，`.postgresql-rundeps` 是由官方 Dockerfile 创建的无文件虚拟包。主线采集器将它保留在最终与历史清单中，逐层核对首次出现的层、原始记录、官方配方以及 22 个依赖的实际提供者。来源包的 `runtime-provenance/postgres/rundeps-*.json` 分别记录最终状态和相关层。依赖 `nss_wrapper` 的对应配方位于 Alpine 的 [community 目录](https://github.com/alpinelinux/aports/tree/44ce39a091100c59a3bd90df6c0312d302be3171/community/nss_wrapper)，采集时核对该提交的 `APKBUILD`、补丁和上游源码摘要。换基础镜像需重新审核来源，不能直接沿用这些身份或跳过缺少 aports 提交的包。
 
 3. **验证封装结果。** 按清单核对最终 ZIP 全部成员的类型和摘要，逐镜像核对 `/licenses`、来源、配置和有序层。对封装后的镜像再验启动、业务、浏览器、恢复和安全检查。生成 `SHA256SUMS`，覆盖镜像归档、源码 ZIP 和 `container-manifest.json`，另存校验文件本身的摘要。
 4. **创建正式发布。** 复查最终提交和版本占用情况。创建指向该提交的 Tag，使用已校验的正文创建草稿 Release，上传上述四份文件。逐项复核名称、大小和摘要。正文变动后重新运行版本校验。确认 Tag、草稿、正文和附件一致后发布正式版，使对应源码先于 GHCR 镜像公开可取。

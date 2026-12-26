@@ -194,7 +194,7 @@
     "docs/evidence/runtime-support-security-20261110/gate-review/public-signing-fingerprint-review.json": "5d68f59e59b9c297ebc36201c72f86d94cbf264a0f287c1c8afd46c5c2bcf256",
     "docs/evidence/native-security-20261110/budget-source-e81765b/source-delta-review.json": "45cf4b1500069701ef5c8102b49aae45557770e1176b4c11c72bde3d62d3f079",
     "docs/evidence/native-security-20261110/budget-source-e81765b/budget-source.patch": "55e96861556f19e57097ed7552e1996c2a556cd29542416b018972c7f618783f",
-    "tools/release/container_sources.py": "428c706905c3a08ed47a6c843525ca831867e78ddad7d0df6c0e0a399b862d3a",
+    "tools/release/container_sources.py": "f3dafe2f85f1dbf9784caf28290bc5d7ed205dab3a7712678dab0a1cd9feeace",
     "backend/tests/runtime/test_openssl_security_backport.py": "97c87362aa7c8c020d637194954233048cfa74e9831387cd2243ae577c400133",
     "backend/security/openssl-backport/adapt_aad_regression.py": "8a3659bead4b7bb6bc0e4a1b1859eee052e4b7f21bae3a7742b01705f2c6f427",
     "backend/security/openssl-backport/build-inputs.sh": "cc78312a1964b49ea4274fe2860021c0861b78f512231df277daf07a8ba16c92",
@@ -6840,7 +6840,7 @@
   },
   "postgres_apk_source_review": {
     "baseline": "049efbc58b0fa00888fae433f829cc854245e0a4",
-    "change": "The collector now binds the no-files PostgreSQL virtual APK to its reviewed Dockerfile, exact database layer and package record. It verifies the dependency providers in each inventory. The package remains inventoried.",
+    "change": "The collector now binds the no-files PostgreSQL virtual APK to its reviewed Dockerfile, exact database layer and package record. It verifies the dependency providers in each inventory. The package remains inventoried. For its nss_wrapper dependency the official community recipe and patch are bound to the same bytes as the reviewed mirror at the exact APK commit.",
     "unchanged": "No changes to Agent packages, resolver settings, executable paths, entry points, advisory classifications or image verification. Ordinary APKs still require their source provenance."
   }
 }

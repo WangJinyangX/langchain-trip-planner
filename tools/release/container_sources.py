@@ -554,7 +554,11 @@ def apt_sources(collector, image, distribution, suites, *, additional_packages=(
 
 
 def alpine_recipe_sources(collector, origin, commit, recipe_sha256=None, recipe_archive=None):
-    url = f'https://gitlab.alpinelinux.org/alpine/aports/-/archive/{commit}/aports-{commit}.tar.gz?path=main/{origin}'
+    # PostgreSQL 17.12 uses this community APK. Its official GitLab archive
+    # and the reviewed GitHub mirror tar have identical files, different headers.
+    nss_wrapper = (origin, commit) == ('nss_wrapper', '44ce39a091100c59a3bd90df6c0312d302be3171')
+    section = 'community' if nss_wrapper else 'main'
+    url = f'https://gitlab.alpinelinux.org/alpine/aports/-/archive/{commit}/aports-{commit}.tar.gz?path={section}/{origin}'
     relative = f'alpine/recipes/{origin}-{commit}.tar.gz'
     raw = collector.fetch(recipe_archive.as_uri() if recipe_archive else url,
                           relative, recipe_sha256, immutable=True)
@@ -562,7 +566,16 @@ def alpine_recipe_sources(collector, origin, commit, recipe_sha256=None, recipe_
         collector.downloads[relative].update(url=url, acquisition='vendored_project_input',
                                              project_path='deploy/images/busybox-backport/' + recipe_archive.name)
     with tarfile.open(raw) as archive:
-        files = {Path(member.name).name: archive.extractfile(member).read() for member in archive.getmembers() if member.isfile()}
+        members = [member for member in archive if not member.isdir()]
+        if nss_wrapper and (len(members) != 2 or any(not member.isfile() for member in members)
+                            or {Path(member.name).name for member in members} != {'APKBUILD', 'tests.patch'}):
+            raise RuntimeError('Unexpected nss_wrapper recipe members')
+        files = {Path(member.name).name: archive.extractfile(member).read() for member in members if member.isfile()}
+    if nss_wrapper and {name: hashlib.sha256(data).hexdigest() for name, data in files.items()} != {
+        'APKBUILD': 'e8b205ec6039c6e11ef60281f8b44365f27aee655c9af514daf80e84fc05a39a',
+        'tests.patch': '51c4c5aa0fc987599fb728c2734bc6e0579c8af3a631f774a5268d6a806a2e94',
+    }:
+        raise RuntimeError('Unreviewed nss_wrapper recipe or patch')
     recipe = files['APKBUILD'].decode()
     sums = re.search(r'sha512sums="(.*?)"', recipe, re.S)
     if not sums:
