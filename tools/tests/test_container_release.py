@@ -430,6 +430,62 @@ class ReleaseVersionChecks(unittest.TestCase):
             (self.root / name).parent.mkdir(parents=True, exist_ok=True)
             shutil.copyfile(ROOT / name, self.root / name)
 
+    def prepare_config_fixture(self):
+        runtime = self.root / 'deploy/runtime'
+        runtime.mkdir()
+        for name in ('business.env', 'agent.env', 'postgres.env', 'agent-db-provision.env',
+                     'agent-db-runtime.dsn', 'agent-db-migration.dsn', 'agent-db-embedding.json'):
+            (runtime / name).touch()
+
+    def test_config_only_render_does_not_need_or_read_daily_runtime(self):
+        # Some supported Compose builds still stat env_files with
+        # --no-env-resolution. Reproduce that precondition even on newer CLIs.
+        original = release.subprocess.check_output
+        names = ('postgres.env', 'business.env', 'agent.env', 'agent-db-provision.env')
+        daily = self.root / 'deploy/runtime'
+        daily.mkdir()
+        sentinel = b'invalid synthetic daily input, must not be read or rewritten\n'
+        (daily / 'business.env').write_bytes(sentinel)
+        renders = []
+
+        def check(command, **kwargs):
+            directory = Path(kwargs['cwd'])
+            self.assertNotEqual(directory.resolve(), self.root.resolve())
+            for name in names:
+                # The synthetic copies must not contain any runtime secrets.
+                self.assertEqual((directory / 'deploy/runtime' / name).read_bytes(), b'')
+            for name in ('docker-compose.yml', 'deploy/compose/images.yml'):
+                self.assertEqual((directory / name).read_bytes(), (self.root / name).read_bytes())
+            renders.append(directory)
+            return original(command, **kwargs)
+
+        with patch.object(release.subprocess, 'check_output', side_effect=check):
+            verify_release_version(self.root, self.version, self.notes,
+                                   profile=release.container_sources.PGVECTOR_PYTHON_PROFILE)
+        self.assertEqual(len(renders), 1)
+        self.assertFalse(renders[0].exists())
+        self.assertEqual({p.name for p in daily.iterdir()}, {'business.env'})
+        self.assertEqual((daily / 'business.env').read_bytes(), sentinel)
+
+    def test_isolated_compose_preserves_prepared_checkout_relative_model(self):
+        # Compare the entire merged model rather than only the image map.
+        # Do not compare absolute checkout-specific host paths.
+        self.prepare_config_fixture()
+        original = release.subprocess.check_output
+        checked = []
+
+        def check(command, **kwargs):
+            relative = [*command, '--no-path-resolution']
+            self.assertEqual(json.loads(original(relative, cwd=self.root, env=kwargs['env'])),
+                             json.loads(original(relative, **kwargs)))
+            checked.append(True)
+            return original(command, **kwargs)
+
+        with patch.object(release.subprocess, 'check_output', side_effect=check):
+            verify_release_version(self.root, self.version, self.notes,
+                                   profile=release.container_sources.PGVECTOR_PYTHON_PROFILE)
+        self.assertEqual(checked, [True])
+
     def test_rejects_only_provisioner_using_previous_agent(self):
         path = self.root / 'deploy/compose/images.yml'
         before, marker, after = path.read_text(encoding='utf-8').partition('  agent-storage-provision:')
@@ -461,6 +517,7 @@ class ReleaseVersionChecks(unittest.TestCase):
             verify_release_version(self.root,self.version,self.notes,profile=profile)
 
     def test_browser_map_key_is_runtime_only_in_both_compose_routes(self):
+        self.prepare_config_fixture()
         env = {**os.environ, 'COMPOSE_DISABLE_ENV_FILE': '1', 'TRIP_VERSION': self.version}
         env.pop('COMPOSE_ENV_FILES', None)
         for overlay in ([], ['-f', 'deploy/compose/images.yml']):

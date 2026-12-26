@@ -13,6 +13,7 @@ import re
 import shutil
 import subprocess
 import tarfile
+from tempfile import TemporaryDirectory
 from urllib.error import HTTPError
 from urllib.request import Request, urlopen
 
@@ -85,7 +86,24 @@ def verify_release_version(root, version, notes, *, profile=container_sources.LE
     services = services_for_profile(profile)
     if 'postgres' in services:
         compose[2:2] = ['--profile', 'storage-setup']
-    config = json.loads(subprocess.check_output(compose, cwd=root, env=env))
+    # This is a config-only version gate, not a deployment. Compose builds can
+    # still require env_file paths to exist with --no-env-resolution. Render
+    # the exact two public Compose inputs with their original relative layout;
+    # never open, copy, create or alter credentials in the user's checkout.
+    with TemporaryDirectory(prefix='trip-release-compose-') as tmp:
+        render = Path(tmp)
+        for name in ('docker-compose.yml', 'deploy/compose/images.yml'):
+            (render / name).parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(root / name, render / name)
+        runtime = render / 'deploy/runtime'
+        runtime.mkdir()
+        for name in ('postgres.env', 'business.env', 'agent.env', 'agent-db-provision.env',
+                     'agent-db-runtime.dsn', 'agent-db-migration.dsn', 'agent-db-embedding.json'):
+            (runtime / name).touch()
+        config = json.loads(subprocess.check_output(compose, cwd=render, env=env))
+        missing_env = env.copy()
+        del missing_env['TRIP_VERSION']
+        missing = subprocess.run(compose, cwd=render, env=missing_env, capture_output=True, text=True)
     # A caller cannot omit the newly required PG image by relabeling a
     # current four-role Compose release as an old profile.
     actual = {service: data.get('image') for service, data in config['services'].items()
@@ -99,8 +117,6 @@ def verify_release_version(root, version, notes, *, profile=container_sources.LE
         if provision.get('image') != expected['agent']:
             raise RuntimeError('Storage provisioning must use the release Agent image')
 
-    del env['TRIP_VERSION']
-    missing = subprocess.run(compose, cwd=root, env=env, capture_output=True, text=True)
     if missing.returncode == 0 or 'TRIP_VERSION' not in missing.stderr:
         raise RuntimeError('Compose must reject a missing TRIP_VERSION')
     print(f'{version}: README.md, Release notes and all {len(services)} Compose application images match')
