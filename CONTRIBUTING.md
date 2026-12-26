@@ -6,7 +6,7 @@
 
 ## 开发环境
 
-仓库使用 Java 21 和 Node.js 22；Agent 镜像及 CI 使用 Python 3.13.18，宿主开发建议使用同一 Python 3.13 系列。仅运行首次部署配置生成器时支持 Python 3.11+。Docker Compose 用于 PostgreSQL、Mailpit、S3Mock 及完整浏览器集成测试。CI 的准确版本与执行顺序见 [ci.yml](.github/workflows/ci.yml)。
+仓库使用 Java 21 和 Node.js 22；Agent 镜像及 CI 使用 Python 3.13.18，宿主开发建议使用同一 Python 3.13 系列。仅运行首次部署配置生成器时支持 Python 3.11+。Docker Compose 用于 PostgreSQL、Mailpit、S3Mock 及完整浏览器集成测试。Agent 的 PostgreSQL/pgvector 存储测试使用实际 PostgreSQL 17.12、pgvector 1.0.0 和明确的独立合成数据库、角色，普通纯单测与真实 SQL 往返需区别报告。CI 的准确版本与执行顺序见 [ci.yml](.github/workflows/ci.yml)。
 
 以下命令在 Windows 的 PowerShell 7 中从仓库根目录执行。Agent 依赖请安装到新的 Python 3.13 虚拟环境。按改动安装对应依赖，浏览器回归需要同时安装 Python 和前端依赖。
 
@@ -23,7 +23,7 @@ if ($LASTEXITCODE) { throw '前端依赖安装失败' }
 在独立开发目录使用三个终端。先用 `docker compose -p trip-dev -f deploy/compose/validation/public-validation.yml up -d --wait` 启动开发依赖，其中 PostgreSQL 地址为 `localhost:15439`，库名和用户均为 `trip`。不要复用日常数据库、上传或向量目录。测试环境使用的 `TEST_*` 变量不会配置应用进程。
 
 1. **Java**　在开发终端设置 `JDBC_DATABASE_URL=jdbc:postgresql://localhost:15439/trip`、`POSTGRES_USER=trip`、`POSTGRES_PASSWORD=isolated-test-only`、`AGENT_URL=http://127.0.0.1:9001`。为 `JWT_SECRET_KEY` 和 `INTERNAL_SERVICE_KEY` 分别生成至少 32 字节的随机值，`UPLOAD_DIR` 指向独立空目录。进入 `business-backend` 执行 `.\mvnw.cmd spring-boot:run`，等待 `http://127.0.0.1:9000/readyz` 就绪。
-2. **Agent**　在另一终端只共享上述 `INTERNAL_SERVICE_KEY`，设置 `BUSINESS_URL=http://127.0.0.1:9000`、独立的 `DATA_DIR` 和 `CHROMA_DIR`。不要传入数据库凭据。需要真实调用时在开发用 `backend/.env` 配置模型和 Agent 直接读取的 `AMAP_API_KEY`，Java 的 REST Key 在 Java 进程配置。进入 `backend` 执行 `python -m uvicorn app.agent_api.main:app --host 127.0.0.1 --port 9001 --workers 1`，检查 `http://127.0.0.1:9001/readyz`。
+2. **Agent**　在另一终端只共享上述 `INTERNAL_SERVICE_KEY`，设置 `BUSINESS_URL=http://127.0.0.1:9000`、独立的 `DATA_DIR` 和旧目录身份保护所需的 `CHROMA_DIR`。仅使用离线不含检索的流程时显式设置 `RAG_ENABLED=false`；真实 PostgreSQL/pgvector 检索须先按 [Agent 存储手册](docs/operations/agent-postgresql-storage.md) 建立独立数据集、运行 DSN 与活动索引，不传入管理/迁移凭据或日常业务凭据。需要真实调用时在开发用 `backend/.env` 配置模型和 Agent 直接读取的 `AMAP_API_KEY`，Java 的 REST Key 在 Java 进程配置。进入 `backend` 执行 `python -m uvicorn app.agent_api.main:app --host 127.0.0.1 --port 9001 --workers 1`，检查 `http://127.0.0.1:9001/readyz`。
 3. **Vue**　在 `frontend` 执行 `npm run dev`，打开 `http://localhost:5173`。留空 `VITE_API_BASE_URL` 时，Vite 将 `/api` 代理到本机 Java。地图 Key 使用 `frontend/.env` 中的 `VITE_AMAP_WEB_JS_KEY`。
 
 结束后逐个停止开发进程，再停止自己启动的测试依赖。需要离线验证完整旅程时，使用下方浏览器回归栈。
@@ -42,7 +42,7 @@ python backend/scripts/check_public_contract.py
 if ($LASTEXITCODE) { throw '公开契约检查失败' }
 ```
 
-pytest 配置会替换模型和地图凭据、隔离运行目录，默认不调用付费供应商。部分 Docker、restic 等集成用例按环境条件跳过，报告中需列出跳过项及原因。
+pytest 配置会替换模型和地图凭据、隔离运行目录，默认不调用付费供应商。部分 Docker、restic、真实 PostgreSQL 集成用例按环境条件跳过，报告中需列出跳过项及原因。真实 PG 合成测试必须具备精确独立 nonce/data marker/role/loopback 专用库（包括初始、历史导入与最终激活），不从日常数据库获得连接或表数据。
 
 ### Java 和 PostgreSQL
 
@@ -84,7 +84,7 @@ if ($LASTEXITCODE) { throw '前端构建失败' }
 
 按 [CI](.github/workflows/ci.yml) 分两组运行。普通栈在 `18080` 验证编辑、恢复、权限及管理员流程，`public-operations.spec.ts` 会跳过。第二组在 `18881` 运行该文件，用独立 PostgreSQL 和 `18026` 的 Mailpit 验证公开注册及邮件流程。分别核对两组结果，跳过的用例不计入通过。
 
-使用独立的开发 Docker 环境和支持 `include`、`!override` 的 Compose。确认 15432、19000、18080、15441、19001、18881、18026 端口空闲，`trip-validation-*:latest` 和 `trip-planner-postgres:17.12-security1` 仅供本机测试构建覆盖。首次安装 Chromium 和构建会联网下载依赖。模型和地图使用离线夹具，无需复制 CI 的 `backend/.env` 配置步骤或启动日常项目。
+使用独立的开发 Docker 环境和支持 `include`、`!override` 的 Compose。确认 15432、19000、18080、15441、19001、18881、18026 端口空闲，`trip-validation-*:latest` 和 `trip-planner-postgres:17.12-pgvector1.0.0` 仅供本机测试构建覆盖。首次安装 Chromium 和构建会联网下载依赖。模型和地图使用离线夹具，无需复制 CI 的 `backend/.env` 配置步骤或启动日常项目。
 
 在新终端激活上述虚拟环境，执行整个代码块。第一组生成合成管理员并将凭据仅注入对应的测试进程，单独运行裸 `npx playwright test` 会缺少管理员。第二组直接使用第一组构建的三份应用镜像。
 

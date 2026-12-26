@@ -16,6 +16,7 @@ import tarfile
 import time
 from uuid import uuid4
 from dotenv import dotenv_values
+from backup_database import private_directory
 from deployment_assets import validate_manifest, extract_safe, docker, database_summary, sql
 from enroll_dataset import tar_inventory
 
@@ -216,6 +217,104 @@ def restore(backup,output,candidate_image=None,network_subnet=None,object_config
     print(json.dumps(report))
 
 
+def restore_clone_roles(output, postgres, container_id, agent_image, owner_password, dataset_id):
+    """Run the same role and login checks inside the new server's network namespace."""
+    if (not re.fullmatch(r"trip-final-restore-pg-[a-f0-9]{12}", postgres)
+            or not re.fullmatch(r"[a-f0-9]{64}", container_id)
+            or not re.fullmatch(r"sha256:[a-f0-9]{64}", agent_image)):
+        raise ValueError("Expected immutable clone and Agent identities")
+    current = docker("container", "inspect", "--format", "{{.Id}}", postgres).decode().strip()
+    if current != container_id:
+        raise RuntimeError("Isolated PostgreSQL identity changed before role restoration")
+    directory = output / "agent-roles"
+    private_directory(directory)
+    if "," in str(directory):
+        raise ValueError("Unsupported clone mount path")
+    # Bind only a dedicated output directory. A non-root Linux operator may
+    # have a different UID from the image's appuser.
+    user = "appuser"
+    grant_reader = None
+    if os.name == "posix":
+        uid = int(docker("run", "--rm", "--network=none", "--pull=never", "--user", "appuser",
+                         "--entrypoint", "id", agent_image, "-u"))
+        if uid <= 0:
+            raise RuntimeError("Expected a non-root Agent account")
+        if os.getuid() == 0:
+            os.chown(directory, uid, -1)
+        elif os.getuid() != uid:
+            import shutil
+            if not shutil.which("setfacl"):
+                raise RuntimeError("Different Agent and host UIDs require setfacl for restricted runtime access")
+            user = f"{os.getuid()}:{os.getgid()}"
+            grant_reader = uid
+    script = """
+import json, sys
+from pathlib import Path
+sys.path.insert(0, "/app/scripts")
+from backup_agent_database import restore_roles
+import os
+if os.getuid() == 0 or not os.access("/restore", os.W_OK):
+    raise RuntimeError("Private clone directory is not writable by a non-root manager")
+password, dataset = json.load(sys.stdin)
+result = restore_roles(Path("/restore"), 5432, "trip", password, sys.argv[1], dataset)
+print(json.dumps(result))
+"""
+    result = subprocess.run([
+        "docker", "run", "--rm", "-i", "--pull=never", "--log-driver=none",
+        "--network", "container:" + container_id, "--user", user, "--read-only",
+        "--cap-drop=ALL", "--security-opt=no-new-privileges", "--pids-limit=64",
+        "--memory=256m", "--cpus=0.5", "--mount", f"type=bind,source={directory},target=/restore",
+        "--entrypoint", "python", agent_image, "-B", "-c", script, postgres,
+    ], input=json.dumps([owner_password, dataset_id]).encode(), capture_output=True, timeout=180)
+    if result.returncode:
+        raise RuntimeError("Isolated Agent role setup or login verification failed")
+    receipt = json.loads(result.stdout)
+    if (receipt != {"new_roles_created": True, "actual_runtime_and_migration_readonly_verified": True,
+                    "runtime_cannot_change_enrollment_receipt": True, "private_clone_credentials_only": True,
+                    "agent_service_startup_verified": False}
+            or not all((directory / f"agent-restored-{kind}.dsn").is_file()
+                       for kind in ("runtime", "migration"))):
+        raise RuntimeError("Missing isolated Agent credentials or role verification")
+    from psycopg.conninfo import conninfo_to_dict
+    passwords = {owner_password}
+    for kind, role in (("runtime", "trip_agent_runtime"), ("migration", "trip_agent_migrator")):
+        path = directory / f"agent-restored-{kind}.dsn"
+        if path.is_symlink() or path.stat().st_size > 16384:
+            raise RuntimeError("Unsafe restored role file")
+        try:
+            params = conninfo_to_dict(path.read_text(encoding="utf-8").strip())
+        except Exception:
+            raise RuntimeError("Invalid restored role file") from None
+        password = params.pop("password", "")
+        if (not password or password in passwords
+                or params != {"user": role, "dbname": "trip_agent", "host": postgres, "port": "5432"}):
+            raise RuntimeError("Restored role does not match the isolated destination")
+        passwords.add(password)
+    runtime = directory / "agent-restored-runtime.dsn"
+    if grant_reader is not None:
+        subprocess.run(["setfacl", "-m", f"u:{grant_reader}:r--", str(runtime)], check=True)
+    probe = """
+import sys
+from pathlib import Path
+from app.storage.database import DatabaseSettings, PostgresDatabase
+settings = DatabaseSettings(Path("/run/secrets/agent_runtime_dsn"), sys.stdin.read(),
+                            sys.argv[1], 5432, "trip_agent", "trip_agent_runtime")
+with PostgresDatabase(settings).transaction(read_only=True):
+    pass
+"""
+    verification = subprocess.run([
+        "docker", "run", "--rm", "-i", "--pull=never", "--log-driver=none",
+        "--network", "trip-final-restore-" + postgres.rsplit("-", 1)[1], "--user", "appuser",
+        "--read-only", "--cap-drop=ALL", "--security-opt=no-new-privileges", "--pids-limit=64",
+        "--memory=256m", "--cpus=0.5", "--mount",
+        f"type=bind,source={runtime},target=/run/secrets/agent_runtime_dsn,readonly",
+        "--entrypoint", "python", agent_image, "-B", "-c", probe, postgres,
+    ], input=dataset_id.encode(), capture_output=True, timeout=45)
+    if verification.returncode:
+        raise RuntimeError("Restored runtime login via isolated clone network failed")
+    return receipt
+
+
 def restore_v2(backup,output,candidate_image=None,network_subnet=None,object_config=None,postgres_image=None):
     manifest=validate_manifest(backup)
     if postgres_image is not None:
@@ -287,10 +386,10 @@ def restore_v2(backup,output,candidate_image=None,network_subnet=None,object_con
             fd=os.open(envfile,os.O_WRONLY|os.O_CREAT|os.O_EXCL,0o600)
             with os.fdopen(fd,"w",encoding="utf-8") as stream:
                 stream.write("POSTGRES_USER=trip\nPOSTGRES_PASSWORD="+owner_password+"\nPOSTGRES_DB=trip_restore\n")
-            pg_options=["--env-file",str(envfile),"-p","127.0.0.1::5432"]
+            pg_options=["--env-file",str(envfile)]
         else:
             pg_options=["-e","POSTGRES_USER=trip","-e","POSTGRES_PASSWORD=restore-isolated-only","-e","POSTGRES_DB=trip_restore"]
-        docker("run","-d","--name",postgres,"--label",label,"--label","com.docker.compose.project=trip-final-restore",
+        created_pg=docker("run","-d","--name",postgres,"--label",label,"--label","com.docker.compose.project=trip-final-restore",
                "--label","com.docker.compose.service=restore-postgres","--network",network,"--mount",f"type=volume,source={postgres_volume},target=/var/lib/postgresql/data",
                "--memory","768m","--cpus","1","--pids-limit","128",*pg_options,selected_postgres)
         database_resource["created"]=True;report["containers"].append(postgres)
@@ -301,20 +400,12 @@ def restore_v2(backup,output,candidate_image=None,network_subnet=None,object_con
             if ready.returncode==0:break
             time.sleep(.5)
         else:raise RuntimeError("Isolated PostgreSQL did not become ready")
-        clone_port=None
         if private_pg:
-            # Exact newly created clone server; unique loopback access for
-            # authorized migration/restore tools. No original service port.
-            value=docker("port",postgres,"5432/tcp").decode().strip()
-            match=re.fullmatch(r"127\.0\.0\.1:([0-9]{1,5})",value)
-            if not match or not 1<=int(match.group(1))<=65535:
-                raise RuntimeError("Expected one private clone PostgreSQL loopback port")
-            clone_port=int(match.group(1))
             from psycopg.conninfo import make_conninfo
             from backup_agent_database import _write_secret
-            _write_secret(output/"isolated-postgres-owner.dsn",make_conninfo(host="127.0.0.1",port=clone_port,
+            _write_secret(output/"isolated-postgres-owner.dsn",make_conninfo(host=postgres,port=5432,
                        dbname="postgres",user="trip",password=owner_password))
-            report["isolated_postgres_loopback_port"]=clone_port
+            report["isolated_postgres_host"]=postgres
         stage("restore_original_database")
         with (backup/"database.dump").open("rb") as stream:
             subprocess.run(["docker","exec","-i",postgres,"pg_restore","-U","trip","-d","trip_restore",
@@ -325,15 +416,16 @@ def restore_v2(backup,output,candidate_image=None,network_subnet=None,object_con
         report.update(tables_verified=len(expected),rows_verified=sum(int(v.split(':')[0]) for v in expected.values()))
         if has_agent:
             stage("restore_independent_agent_database")
-            from backup_agent_database import restore_data,restore_roles
+            from backup_agent_database import restore_data
             report["agent_database"]=restore_data(backup,manifest,postgres,"trip")
             stage("verify_restored_joint_maintenance_point")
             from joint_backup_point import verify_restored_point
             report["joint_recovery"]=verify_restored_point(backup,manifest,postgres,"trip_restore","trip")
             agent_summary=json.loads((backup/"agent-database-summary.json").read_text(encoding="utf-8"))
             stage("restore_dedicated_agent_roles")
-            report["agent_database"]["roles"]=restore_roles(output,clone_port,"trip",owner_password,postgres,
-                                                           agent_summary["marker"]["dataset_id"])
+            report["agent_database"]["roles"]=restore_clone_roles(
+                output, postgres, created_pg.decode().strip(), manifest["images"]["agent"],
+                owner_password, agent_summary["marker"]["dataset_id"])
             report["agent_database"]["role_grants_and_agent_startup_pending"]=False
             report["agent_database"]["agent_service_startup_pending"]=True
             report["agent_runtime_ready"]=False

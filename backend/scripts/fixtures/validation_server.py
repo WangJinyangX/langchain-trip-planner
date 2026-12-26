@@ -148,6 +148,7 @@ if os.environ.get("VALIDATION_AGENT_ONLY") == "yes":
     extraction.extract = lambda body: {"pages": [f"## {body['title']}\n来源页: 1\n摘要: 离线资料解析夹具\n- 开放时间请向官方确认"]}
     fixture_index=FixtureIndex()
     indexing.get_rag_service = lambda: fixture_index
+    indexing.get_agent_index_repository = lambda: fixture_index.repository
     rag_service.get_rag_service = lambda: fixture_index
     research.get_rag_service = lambda: fixture_index
     research_answer.get_llm = llm_service.get_llm

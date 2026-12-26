@@ -262,3 +262,11 @@ targetRules = ["generic-api-key"]
 paths = ['''(^|/)docs/evidence/security-v0\.3\.3/codeql-(retrieval|layout)-review\.json$''', '''(^|/)docs/evidence/security-20261224/codeql-dependency-review\.json$''', '''(^|/)docs/evidence/security-20261224/codeql-agent-package-review\.json$''', '''(^|/)docs/evidence/security-20261224/codeql-privacy-scope-review\.json$''']
 regexTarget = "secret"
 regexes = ['''^f0fda988393a3704b49ad25638e48aa6212bb0b053b4a0f7bf9e6add95b1c95a$''']
+
+[[allowlists]]
+description = "Verified Gosu 1.20 signing certificate fingerprint in the release source collector"
+condition = "AND"
+targetRules = ["generic-api-key"]
+paths = ['''^(\.[\\/]|.*[\\/]\.cache[\\/]security-source-exports[\\/]tracked-[a-z0-9_]+[\\/])?tools[\\/]release[\\/]container_sources\.py$''']
+regexTarget = "match"
+regexes = ['''^GOSU_KEY_FINGERPRINT = 'B42F6819007F00F88E364FD4036A9C25BF357DD4'$''']

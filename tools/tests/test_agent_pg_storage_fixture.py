@@ -20,6 +20,16 @@ class StandardPgFixtureContracts(unittest.TestCase):
                     "GITHUB_REF":"refs/heads/main","GITHUB_SHA":self.rev,
                     "GITHUB_RUN_ID":"100","GITHUB_RUN_ATTEMPT":"1"}
 
+    def test_postgres_password_is_only_passed_via_child_environment(self):
+        with patch.dict(os.environ, {"POSTGRES_PASSWORD": "outer"}), patch.object(fixture, "run") as docker:
+            fixture.start_postgres(["-d"], "image", "trip", "synthetic-value")
+            argv = docker.call_args.args[0]
+            self.assertEqual(argv[-3:], ["--env", "POSTGRES_PASSWORD", "image"])
+            self.assertNotIn("synthetic-value", " ".join(argv))
+            self.assertNotIn("--env-file", argv)
+            self.assertEqual(docker.call_args.kwargs["env"]["POSTGRES_PASSWORD"], "synthetic-value")
+            self.assertEqual(os.environ["POSTGRES_PASSWORD"], "outer")
+
     def test_standard_current_source_only_and_pr_merge_source(self):
         for event in ({}, {"GITHUB_EVENT_NAME":"pull_request","GITHUB_BASE_REF":"main","GITHUB_REF":"refs/pull/99/merge"}):
             with self.subTest(event=event), patch.dict(os.environ,{**self.env,**event},clear=True), \

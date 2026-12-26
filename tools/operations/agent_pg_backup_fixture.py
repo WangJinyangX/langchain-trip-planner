@@ -214,7 +214,7 @@ def label_args(resources):
     return [part for key, value in resources.labels.items() for part in ("--label", key + "=" + value)]
 
 
-def create_one(standard, resources, image_id, envfile):
+def create_one(standard, resources, image_id, password):
     labels = label_args(resources)
     resources.network_attempted = True
     network_id = standard.run(["docker", "network", "create", "--internal", *labels, resources.network],
@@ -230,12 +230,11 @@ def create_one(standard, resources, image_id, envfile):
     require(own_volume(run_json(standard, ["docker", "volume", "inspect", name]), resources),
             "New fixture volume ownership differs")
     resources.container_attempted = True
-    observation = standard.run([
-        "docker", "run", "-d", "--pull=never", "--name", resources.name,
+    observation = standard.start_postgres([
+        "-d", "--pull=never", "--name", resources.name,
         "--network", resources.network, *labels, "--memory", "768m", "--cpus", "1.5",
         "--mount", "type=volume,source=" + resources.volume + ",target=/var/lib/postgresql/data",
-        "--env-file", str(envfile), image_id,
-    ], timeout=90, check=False)
+    ], image_id, "trip", password)
     if resource_exists(standard, "container", resources.name):
         observed = run_json(standard, ["docker", "container", "inspect", resources.name])
         require(own_container(observed, resources, image_id), "New fixture container ownership differs")
@@ -358,14 +357,10 @@ def fixture(standard, head, runid, folder, summary):
         credentials = [secrets.token_urlsafe(48) for _ in range(4)]
         require(len(set(credentials)) == 4, "Expected distinct generated isolated credentials")
         owner_source, owner_target, runtime_password, migration_password = credentials
-        source_env = standard.secret_file(private / "source-bootstrap.env",
-            "POSTGRES_USER=trip\nPOSTGRES_DB=postgres\nPOSTGRES_PASSWORD=" + owner_source)
-        target_env = standard.secret_file(private / "target-bootstrap.env",
-            "POSTGRES_USER=trip\nPOSTGRES_DB=postgres\nPOSTGRES_PASSWORD=" + owner_target)
         summary["stage"] = "source_fixture"
-        source_port = create_one(standard, source, image_id, source_env)
+        source_port = create_one(standard, source, image_id, owner_source)
         summary["stage"] = "target_fixture"
-        target_port = create_one(standard, target, image_id, target_env)
+        target_port = create_one(standard, target, image_id, owner_target)
         require(source_port != target_port and source.container_id != target.container_id
                 and source.network_id != target.network_id and source.volume != target.volume,
                 "Fixture clusters must not share identities or local connections")

@@ -2,11 +2,11 @@
 
 给国内自由行做计划的单机应用。填入出行日期、预算、必去景点和固定预约，AI 帮你排出每天的路线。计划有变时，可以只调整某一天，先查看方案，确认后再更新原行程。
 
-当前正式版本：以 [最新正式发布](https://github.com/WangJinyangX/langchain-trip-planner/releases/latest) 为准。本页的安装命令对应 [**v0.3.4 发布入口**](https://github.com/WangJinyangX/langchain-trip-planner/releases/tag/v0.3.4) · [容器包](https://github.com/WangJinyangX?tab=packages&repo_name=langchain-trip-planner) · [镜像分发手册](docs/operations/container-distribution.md)。只有该入口列出四个附件、三个同版本 GHCR 镜像均可拉取时，才按下文安装；否则请使用最新已发布标签内的 README。
+当前正式版本：以 [最新正式发布](https://github.com/WangJinyangX/langchain-trip-planner/releases/latest) 为准。本页的安装命令对应 [**v0.4.0 发布入口**](https://github.com/WangJinyangX/langchain-trip-planner/releases/tag/v0.4.0) · [容器包](https://github.com/WangJinyangX?tab=packages&repo_name=langchain-trip-planner) · [镜像分发手册](docs/operations/container-distribution.md)。只有该入口列出四个附件、四个同版本 GHCR 镜像均可拉取时，才按下文安装；否则请使用最新已发布标签内的 README。
 
 [界面预览](#界面预览) · [安装与启动](#选择启动方式) · [首次使用](#4-首次使用) · [架构与目录](#架构与目录) · [验收记录](docs/evidence/README.md)
 
-> **已有部署**　先看 [从 v0.3.3 升级到 v0.3.4](docs/operations/container-distribution.md#v034-升级与回退)。本次没有数据库迁移或向量索引格式变更。沿用原项目名、私有配置和数据，跳过首次配置。
+> **已有部署**　先看 [Agent PostgreSQL 存储迁移](docs/operations/agent-postgresql-storage.md)。本次改变 Agent 的持久化架构。先验证独立恢复和旧数据完整转换，不能直接以空数据库替换原索引与账本。旧版本的回退必须使用完整旧版数据副本。
 
 ## 界面预览
 
@@ -57,7 +57,7 @@
 | 创建行程 | 按日期、人数、预算、景点偏好、每日时窗与固定预约整理候选，生成逐日安排和费用说明 |
 | 继续调整 | 保存后在行程工作台修改需求、预览并确认改排；刷新或重新登录后继续查看历史记录 |
 | 检查与分享 | 展示事实来源、时间轴和待核验项。支持只读分享、同行建议及 PNG、PDF、离线 HTML 导出 |
-| 使用旅行资料 | 上传资料、审核事实、攻略问答和可选 RAG；Chroma/关键词召回在本地，向量与图文解析依赖外部模型 |
+| 使用旅行资料 | 上传资料、审核事实、攻略问答和可选 RAG；PostgreSQL/pgvector 向量与关键词召回在本地，向量与图文解析依赖外部模型 |
 | 管理个人数据 | 账号与权限、配额、反馈、数据导出及注销；邮件、S3、公网 HTTPS 需另配相应外部服务 |
 
 **已发布验收 · v0.3.3**　主线 CI 4/4、安全检查 14/14 通过，正式四附件及三个应用镜像已验证匿名获取；完成四服务全新安装与七服务已有环境升级验收，包含真实模型、高德、规划改排、历史与分享流程。部分事实仍需核实；真实静态向量评测为独立 8 题，并非全部 40 题真实召回。
@@ -93,18 +93,18 @@ flowchart LR
     J --> R[高德 Web 服务]
     A --> M[文本 / 视觉 / Embedding 模型]
     A --> T[高德 MCP]
-    A --> C[(Chroma / 本地检索)]
+    A --> C[(PostgreSQL / pgvector 独立数据库)]
     U -. 可选 JS Key .-> S[高德浏览器 SDK]
 ```
 
-Java 管理账号、行程、任务、权限和持久化；Agent 处理规划、时间求解、工具调用与资料检索。外部模型和高德提供的数据仍受权限、额度、时效及覆盖范围约束。
+Java 管理账号、行程、任务、权限和业务数据；Agent 处理规划、时间求解、工具调用与资料检索。Agent 使用独立数据库保存 3072 维原向量、索引代次、删除版本、召回元数据及显式评测计量账本。运行账号只获得所需权限，不接收数据库管理或迁移凭据。外部模型和高德提供的数据仍受权限、额度、时效及覆盖范围约束。
 
 | Compose 服务 | 目录 | 源码构建 | 职责 |
 | --- | --- | --- | --- |
 | `frontend` | [frontend/](frontend/) | [Dockerfile](frontend/Dockerfile) | 页面、行程工作台、导出与浏览器地图 |
 | `backend` | [business-backend/](business-backend/) | [Dockerfile](business-backend/Dockerfile) | Java 业务服务、Flyway 迁移与任务调度 |
 | `agent` | [backend/](backend/) | [Dockerfile](backend/Dockerfile) | Python Agent、LangGraph、高德工具和 RAG |
-| `postgres` | [deploy/images/](deploy/images/) | [postgres.Dockerfile](deploy/images/postgres.Dockerfile) | 本地 PostgreSQL 镜像配方与业务数据 |
+| `postgres` | [deploy/images/](deploy/images/) | [postgres.Dockerfile](deploy/images/postgres.Dockerfile) | 固定 PostgreSQL 17.12 + pgvector 1.0.0 镜像与独立业务、Agent 数据库 |
 
 [接口契约](contracts/README.md)区分公开运营 API 与 Java 调用 Agent 的内部协议。[开发指南](AGENTS.md)介绍各模块的调用关系和测试入口。[脚本索引](docs/operations/scripts.md)列出服务脚本和仓库维护工具。
 
@@ -116,7 +116,7 @@ Java 管理账号、行程、任务、权限和持久化；Agent 处理规划、
 | --- | --- |
 | 本地四服务 | [docker-compose.yml](docker-compose.yml) 从源码构建。使用已发布应用时再叠加 [images.yml](deploy/compose/images.yml) |
 | 新建单机环境 | [production.yml](deploy/compose/production.yml) 独立使用，可选 `--profile monitoring`。已有部署保留原编排和挂载 |
-| 公开入口与外部数据库 | 在 production.yml 后追加 [public.yml](deploy/compose/public.yml)。新装使用外部 PostgreSQL 时再追加 [cloud-db.yml](deploy/compose/cloud-db.yml)，见[公开部署手册](docs/operations/public-deployment.md) |
+| 公开入口与外部数据库 | 在 production.yml 后追加 [public.yml](deploy/compose/public.yml)。[cloud-db.yml](deploy/compose/cloud-db.yml) 只覆盖原 Java 外部数据库配置。使用外部数据库前请查阅[双库部署限制](docs/operations/public-deployment.md) |
 | 离线迁移与整栈回归 | [migration.yml](deploy/compose/validation/migration.yml) 验证迁移，[validation.yml](deploy/compose/validation/validation.yml) 包含监控与通知验证 |
 | 开发和公开功能测试 | [public-validation.yml](deploy/compose/validation/public-validation.yml) 提供测试依赖，[public-e2e.yml](deploy/compose/validation/public-e2e.yml) 用于浏览器回归，[public-edge-validation.yml](deploy/compose/validation/public-edge-validation.yml) 用于代理和通知验证，其[专用配置](deploy/edge/validation/)与生产边缘入口放在一起 |
 
@@ -126,11 +126,11 @@ Java 管理账号、行程、任务、权限和持久化；Agent 处理规划、
 
 ## 选择启动方式
 
-以下命令在项目根目录使用 **PowerShell** 执行，面向**全新四服务安装**。已有七服务环境请查看[日常启动方式](docs/operations/single-host.md#现有七服务部署操作)和 [升级步骤](docs/operations/container-distribution.md#v033-升级与回退)。
+以下命令在项目根目录使用 **PowerShell** 执行，面向**全新四服务安装**。已有七服务环境请查看[日常启动方式](docs/operations/single-host.md#现有七服务部署操作)和 [升级步骤](docs/operations/agent-postgresql-storage.md)。
 
 | 路线 | 使用场景 | 实际构建范围 |
 | --- | --- | --- |
-| 预构建应用镜像 | 使用 Release 对应的三个应用镜像 | 拉取 Agent、Java、前端；配套 PostgreSQL 仍需本地构建 |
+| 预构建应用镜像 | 使用 Release 对应的四个核心镜像 | 拉取 Agent、Java、前端和固定 PostgreSQL |
 | 源码 Docker 构建 | 修改应用或复查构建 | 从对应源码构建四个核心服务，包含原生安全回补 |
 | 宿主源码开发 | 调试某个模块 | 见[贡献指南](CONTRIBUTING.md)，需要对应 Java、Python、Node 环境 |
 
@@ -141,7 +141,7 @@ Java 管理账号、行程、任务、权限和持久化；Agent 处理规划、
 预构建镜像和源码构建都使用以下发布标签。已有检出请先核对版本和本地修改。
 
 ```powershell
-git clone --branch v0.3.4 https://github.com/WangJinyangX/langchain-trip-planner.git
+git clone --branch v0.4.0 https://github.com/WangJinyangX/langchain-trip-planner.git
 cd langchain-trip-planner
 Copy-Item backend/.env.example backend/.env
 python -m pip install -c backend/requirements-lock.txt python-dotenv
@@ -169,19 +169,23 @@ python backend/scripts/prepare_java_deployment.py
 $env:BUILD_REVISION = (git rev-parse HEAD).Trim()
 ```
 
-生成器创建私有 `deploy/runtime/{postgres,business,agent}.env` 及随机数据库、JWT、内部服务凭据；已有目录会拒绝覆盖。不要删除旧目录后重生成，也不要提交这些文件。默认普通部署不要改 `--output`，Compose 使用固定的 `deploy/runtime/` 路径。
+生成器创建私有 `deploy/runtime/` 下的环境文件与独立 Agent 数据库运行、迁移、管理 DSN 文件以及随机数据库、JWT、内部服务凭据；已有目录会拒绝覆盖。不要删除旧目录后重生成，也不要提交这些文件。默认普通部署不要改 `--output`，Compose 使用固定的 `deploy/runtime/` 路径。
 
 首次在原生 Linux 上使用本文的四服务 Compose 时，请在启动前用 Linux shell 准备三个空的持久目录。Java 镜像使用 UID/GID `999:999`，Agent 镜像使用 `1000:1000`。这些命令用于全新目录，已有数据应沿用原挂载及权限。Windows Docker Desktop 按上面的 PowerShell 流程操作。
 
 ```bash
 sudo install -d -m 0750 -o 999 -g 999 backend/data/knowledge_uploads
 sudo install -d -m 0750 -o 1000 -g 1000 backend/data/chroma backend/data/agent-runtime
+# 仅限 Linux 全新配置。宿主与容器 UID 不同时，用文件 ACL 单独授予读取权限。
+if [ "$(id -u)" != 1000 ]; then
+  setfacl -m u:1000:r-- deploy/runtime/agent-db-{admin,migration,runtime}.dsn deploy/runtime/agent-db-embedding.json
+fi
 ```
 
 在项目根新建 `.env`；已有文件只补充所需项，不覆盖其他配置：
 
 ```dotenv
-TRIP_VERSION=v0.3.4
+TRIP_VERSION=v0.4.0
 APP_PORT=8380
 AMAP_WEB_JS_KEY=
 ```
@@ -195,22 +199,26 @@ AMAP_WEB_JS_KEY=
 ```powershell
 $imageCompose = @('-f', 'docker-compose.yml', '-f', 'deploy/compose/images.yml')
 docker compose @imageCompose config --quiet
-docker compose @imageCompose build postgres
-docker compose @imageCompose pull backend agent frontend
+docker compose @imageCompose pull postgres backend agent frontend
+docker compose @imageCompose up -d --no-build --wait postgres backend
+docker compose @imageCompose --profile storage-setup run --rm --no-deps agent-storage-provision
 docker compose @imageCompose up -d --no-build --wait
 docker compose @imageCompose ps
 ```
 
-必须先准备 PostgreSQL 镜像；三个 GHCR 应用镜像不包含数据库、私有配置、真实上传或向量索引。`--no-build` 防止启动时重新构建应用。固定版本和验证来源见[核对镜像与附件](docs/operations/container-distribution.md#核对镜像与附件)。
+四个 GHCR 核心镜像均不包含用户数据库、私有配置、真实上传或向量索引。首次必须显式执行一次存储初始化；原有部署需要完整旧数据迁移而不是这条全新安装路线。`--no-build` 防止启动时重新构建应用。固定版本和验证来源见[核对镜像与附件](docs/operations/container-distribution.md#核对镜像与附件)。
 
 ### 2B. 从源码构建
 
-三个服务都应从干净源码构建。Agent 的 `backend/evals/results/` 是评测输出，不会进入当前镜像；评测程序和用例仍保留。普通构建不需要恢复旧评测文件。要单独核实历史验收，可在带 v0.3.3 历史的完整 Git 检出中运行 `python tools/verify_historical_build_inputs.py`。
+四个核心服务都应从干净源码构建。Agent 的 `backend/evals/results/` 是评测输出，不会进入当前镜像；评测程序和用例仍保留。普通构建不需要恢复旧评测文件。要单独核实历史验收，可在带 v0.3.3 历史的完整 Git 检出中运行 `python tools/verify_historical_build_inputs.py`。
 
 ```powershell
 $env:BUILD_REVISION = (git rev-parse HEAD).Trim()
 docker compose config --quiet
-docker compose up -d --build --wait
+docker compose build postgres backend agent frontend
+docker compose up -d --no-build --wait postgres backend
+docker compose --profile storage-setup run --rm --no-deps agent-storage-provision
+docker compose up -d --no-build --wait
 docker compose ps
 ```
 
@@ -218,9 +226,9 @@ docker compose ps
 
 ### 3. 访问
 
-两条路线的 `up --wait` 都会按依赖等待 PostgreSQL 和 Java `backend` 先后就绪，再启动 Agent 和前端。Agent 会向 Java 核对数据集身份。若遇到失败，先按[单机手册](docs/operations/single-host.md#常用操作与配置更新)检查服务状态和日志。
+两条路线的 `up --wait` 都会按依赖等待 PostgreSQL 和 Java `backend` 先后就绪，再启动 Agent 和前端。Agent 会向 Java 核对数据集身份，同时核对独立数据库、运行角色、版本以及相应初始化或完整迁移凭据。未完成初始化或旧数据迁移时拒绝启动，不自动创建空索引。若遇到失败，先按[单机手册](docs/operations/single-host.md#常用操作与配置更新)检查服务状态和日志。
 
-打开 [http://127.0.0.1:8380](http://127.0.0.1:8380)，注册自己的账号并登录；没有默认账号密码。数据库由 Flyway 初始化。模板仅把前端端口绑定到本机，Java、Agent 和 PostgreSQL 不开放宿主端口。
+打开 [http://127.0.0.1:8380](http://127.0.0.1:8380)，注册自己的账号并登录；没有默认账号密码。Java 业务数据库由 Flyway 初始化；Agent 独立数据库仅由显式的一次性存储初始化或历史迁移流程建立。模板仅把前端端口绑定到本机，Java、Agent 和 PostgreSQL 不开放宿主端口。
 
 ### 4. 首次使用
 
@@ -241,7 +249,7 @@ docker compose @imageCompose stop
 ### 5. 常见问题
 
 - **端口占用**。在根目录 `.env` 把 `APP_PORT` 改为未使用的端口，例如 `8381`，并用同一端口访问。并行运行多个安装目录时，每套还需要独立的 Compose 项目名和数据目录。
-- **数据库构建下载失败**。两条 Docker 路线都需要 Alpine 软件源。看到 APK 索引 I/O 错误时，确认 Docker Desktop 的网络或代理能访问报错的仓库，重新执行启动路线的构建步骤。
+- **数据库构建下载失败**。源码 Docker 构建需要 Alpine 等正式软件源。看到 APK 索引 I/O 错误时，确认正常访问对应官方源后才重试。预构建路线不需要重新编译数据库镜像。
 - **GHCR 镜像层拉取失败**。可从 Release 下载同版本应用镜像归档，校验 SHA-256 后导入。[归档导入步骤](docs/operations/container-distribution.md#从发布归档导入镜像)
 - **模型报错或地图不可用**。生成任务依赖服务端模型和高德 MCP，可从任务详情查看失败原因。底图依赖单独的浏览器 JS Key，修改后按[单机手册](docs/operations/single-host.md#常用操作与配置更新)重建前端容器。地图不可用时仍可查看、编辑和导出行程。
 

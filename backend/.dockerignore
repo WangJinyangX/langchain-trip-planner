@@ -4,6 +4,7 @@ runtime/
 __pycache__/
 *.py[cod]
 .pytest_cache/
+.pytest-runtime-tmp/
 .codex-*/
 .venv/
 tests/

@@ -65,6 +65,13 @@ def guard():
         raise RuntimeError("Unexpected runner identity")
     return revision
 
+def start_postgres(options, image_id, user, password):
+    # Let the Docker client inherit the synthetic password without an env file or argv value.
+    return run(["docker", "run", *options, "--env", "POSTGRES_USER=" + user,
+                "--env", "POSTGRES_DB=postgres", "--env", "POSTGRES_PASSWORD", image_id],
+               env={**os.environ, "POSTGRES_PASSWORD": password}, check=False, timeout=90)
+
+
 def secret_file(path,value):
     with path.open("x",encoding="utf-8") as output:
         os.fchmod(output.fileno(),0o600)
@@ -261,12 +268,11 @@ def docker_fixture(folder,head,summary):
                 ownership.run_json(standard,["docker","volume","inspect",volume]),resources):
             raise RuntimeError("Created fixture volume ownership differs")
         admin_password=secrets.token_urlsafe(48)
-        envfile=secret_file(folder/"postgres.env","POSTGRES_USER=postgres\nPOSTGRES_DB=postgres\nPOSTGRES_PASSWORD="+admin_password)
         summary["stage"]="fixture_container"
         resources.container_attempted=True
-        start=run(["docker","run","-d","--pull=never","--name",name,"--network",network,*labels,"--memory","768m","--cpus","1.5",
-                   "--mount","type=volume,source="+volume+",target=/var/lib/postgresql/data",
-                   "--env-file",str(envfile),image_id],check=False,timeout=90)
+        start=start_postgres(["-d","--pull=never","--name",name,"--network",network,*labels,"--memory","768m","--cpus","1.5",
+                   "--mount","type=volume,source="+volume+",target=/var/lib/postgresql/data"],
+                   image_id, "postgres", admin_password)
         summary["container_run_exit"]=start.returncode
         if ownership.resource_exists(standard,"container",name):
             observed=ownership.run_json(standard,["docker","container","inspect",name])

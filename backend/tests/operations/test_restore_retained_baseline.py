@@ -245,3 +245,76 @@ def test_known_v16_checksum_matches_the_published_sql():
         checksum=zlib.crc32(line.encode("utf-8"),checksum)
     if checksum>=2**31:checksum-=2**32
     assert checksum==restore.V16_WATERMARK_MIGRATION["checksum"]==-2146005944
+
+@pytest.mark.parametrize("defect", [None, "replaced", "failed_login", "missing_file", "wrong_grants", "empty", "wrong_host", "wrong_role", "shared", "runtime_unreadable", "root", "cross_uid", "no_acl"])
+def test_role_recovery_is_confined_to_new_pg_namespace(tmp_path, monkeypatch, defect):
+    name = "trip-final-restore-pg-" + "a" * 12
+    identity = "b" * 64
+    image = "sha256:" + "a" * 64
+    password = "synthetic-owner"
+    from types import SimpleNamespace
+    import shutil
+    calls = []
+    owners = []
+    acl = []
+    def inspect(*args):
+        if args[0] == "run":
+            assert "--network=none" in args and args[-1] == "-u"
+            return b"1000"
+        assert args == ("container", "inspect", "--format", "{{.Id}}", name)
+        return ("c" * 64 if defect == "replaced" else identity).encode()
+    def execute(command, **kwargs):
+        if command[0] == "setfacl":
+            assert kwargs == {"check": True} and len(calls) == 1
+            acl.append(command[1:])
+            return subprocess.CompletedProcess(command, 0)
+        calls.append(command)
+        if len(calls) == 2:
+            assert command[command.index("--network") + 1] == "trip-final-restore-" + "a" * 12
+            assert command[command.index("--user") + 1] == "appuser"
+            assert command[command.index("--mount") + 1].endswith("agent-restored-runtime.dsn,target=/run/secrets/agent_runtime_dsn,readonly")
+            assert kwargs["input"] == b"synthetic-dataset"
+            return subprocess.CompletedProcess(command, int(defect == "runtime_unreadable"))
+        assert command[command.index("--user") + 1] == ("1001:1002" if defect == "cross_uid" else "appuser")
+        assert command[command.index("--network") + 1] == "container:" + identity
+        assert command[command.index("--entrypoint") + 2] == image
+        assert password not in " ".join(command)
+        assert json.loads(kwargs["input"]) == [password, "synthetic-dataset"]
+        assert "--log-driver=none" in command and "--read-only" in command
+        assert "-p" not in command and "--publish" not in command
+        assert command[command.index("--mount") + 1] == f"type=bind,source={tmp_path/'agent-roles'},target=/restore"
+        receipt = {"new_roles_created": True, "actual_runtime_and_migration_readonly_verified": True,
+                   "runtime_cannot_change_enrollment_receipt": defect != "wrong_grants",
+                   "private_clone_credentials_only": True, "agent_service_startup_verified": False}
+        if defect != "missing_file":
+            for kind in ("runtime", "migration"):
+                role = "trip_agent_runtime" if kind == "runtime" else "trip_agent_migrator"
+                host = "unexpected" if defect == "wrong_host" else name
+                if defect == "wrong_role":
+                    role = "trip"
+                value = "same" if defect == "shared" else kind
+                dsn = f"host={host} port=5432 user={role} password={value} dbname=trip_agent"
+                (tmp_path / "agent-roles" / f"agent-restored-{kind}.dsn").write_text("" if defect == "empty" else dsn)
+        return subprocess.CompletedProcess(command, int(defect == "failed_login"),
+                                           json.dumps(receipt).encode(), password.encode())
+    if defect in ("root", "cross_uid", "no_acl"):
+        monkeypatch.setattr(restore, "os", SimpleNamespace(
+            name="posix", getuid=lambda: 0 if defect == "root" else 1001, getgid=lambda: 1002,
+            chown=lambda *args: owners.append(args)))
+        monkeypatch.setattr(shutil, "which", lambda name: None if defect == "no_acl" else "/usr/bin/setfacl")
+    elif restore.os.name == "posix":
+        monkeypatch.setattr(restore.os, "getuid", lambda: 1000)
+    monkeypatch.setattr(restore, "docker", inspect)
+    monkeypatch.setattr(restore.subprocess, "run", execute)
+    args = (tmp_path, name, identity, image, password, "synthetic-dataset")
+    success = defect in (None, "root", "cross_uid")
+    if not success:
+        with pytest.raises(RuntimeError) as failure:
+            restore.restore_clone_roles(*args)
+        assert password not in str(failure.value)
+    else:
+        assert restore.restore_clone_roles(*args)["agent_service_startup_verified"] is False
+    directory = tmp_path / "agent-roles"
+    assert owners == ([(directory, 1000, -1)] if defect == "root" else [])
+    assert acl == ([["-m", "u:1000:r--", str(directory / "agent-restored-runtime.dsn")]] if defect == "cross_uid" else [])
+    assert len(calls) == (0 if defect in ("replaced", "no_acl") else 2 if success or defect == "runtime_unreadable" else 1)

@@ -6,8 +6,8 @@
 
 - `frontend/` 是 Vue 客户端。浏览器通过 Java API 读写业务数据，不直接连接 Agent。改动分享、改排、替换或日期导航前查看[结果页边界](docs/architecture/result.md)。修改接口时同步契约、前端类型和调用方。
 - `business-backend/` 是 Compose 的 `backend`。Spring Boot 负责认证、资源归属、任务生命周期和 PostgreSQL 事务。表结构用新增 Flyway 迁移演进，保留既有迁移。
-- `backend/` 是 Compose 的 `agent`。从 `app/agent_api/` 进入 LangGraph，规划节点在 `app/agents/`，排程和检索在 `app/services/`。通过内部服务接口访问业务数据，禁止向 Agent 传数据库凭据。保持检索范围、嵌入身份和索引兼容。
-- 根 `docker-compose.yml` 提供四服务入口。服务 Dockerfile 跟随各应用，配套镜像及回补材料在 `deploy/images/`。先查 [构建与编排索引](README.md#构建与编排索引)确定构建上下文和覆盖顺序。发布、生产与[隔离验证](deploy/compose/validation/)配置见 [deploy/compose/](deploy/compose/)，从仓库根目录运行命令。已有数据先按[单机手册](docs/operations/single-host.md)备份并演练恢复，保留项目名、数据卷和挂载。不要在已有环境运行首次配置流程。
+- `backend/` 是 Compose 的 `agent`。从 `app/agent_api/` 进入 LangGraph，规划节点在 `app/agents/`，排程和检索在 `app/services/`。通过内部服务接口访问业务数据，Java 业务库凭据不传给 Agent。服务进程只挂载自身数据库的低权限运行 DSN，管理和迁移凭据仅用于显式的存储准备与恢复。保持检索范围、嵌入身份和索引兼容。
+- 根 `docker-compose.yml` 提供四服务入口。服务 Dockerfile 跟随各应用，配套镜像及回补材料在 `deploy/images/`。先查 [构建与编排索引](README.md#构建与编排索引)确定构建上下文和覆盖顺序。发布、生产与[隔离验证](deploy/compose/validation/)配置见 [deploy/compose/](deploy/compose/)，从仓库根目录运行命令。新装先按 [Agent 存储手册](docs/operations/agent-postgresql-storage.md)显式初始化。已有数据先按[单机手册](docs/operations/single-host.md)备份并演练恢复，保留项目名、数据卷和挂载。不要在已有环境运行首次配置流程。
 
 ## 验证与交付
 

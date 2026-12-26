@@ -39,7 +39,8 @@ class HistoricalInputsTests(unittest.TestCase):
             'files': entries}))
         # Local disposable Git repository only. No network, signing or ambient worktree.
         env = {k: v for k, v in os.environ.items() if not k.startswith('GIT_')}
-        env.update(GIT_AUTHOR_NAME='Fixture', GIT_AUTHOR_EMAIL='fixture@example.invalid',
+        env.update(GIT_CONFIG_GLOBAL=os.devnull, GIT_CONFIG_NOSYSTEM='1',
+                   GIT_AUTHOR_NAME='Fixture', GIT_AUTHOR_EMAIL='fixture@example.invalid',
                    GIT_COMMITTER_NAME='Fixture', GIT_COMMITTER_EMAIL='fixture@example.invalid')
         def git(*args):
             return subprocess.check_output(['git', '-c', 'core.autocrlf=false', '-c', 'commit.gpgsign=false',

@@ -10,6 +10,9 @@ import sys
 import tempfile
 import textwrap
 import unittest
+from unittest.mock import patch
+
+from tools.tests.git_fixture import isolated_git
 import zipfile
 
 
@@ -38,6 +41,55 @@ PRIVATE_PATHS = (
     'security-reports/report.json', 'frontend/node_modules/pkg', 'frontend/playwright-report/index.html',
     'frontend/test-results/trace.zip',
 )
+
+
+class CurrentSourceDossierAdapterTests(unittest.TestCase):
+    @isolated_git()
+    def test_embedded_original_git_zip_is_verified_against_actual_git_and_source_core(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder).resolve()
+            env = os.environ.copy()
+            def git(*args):
+                return subprocess.check_output(['git','-c','core.autocrlf=false',
+                    '-c','user.name=source-fixture','-c','user.email=source@example.invalid',
+                    '-c','commit.gpgsign=false',*args],cwd=root,env=env,stderr=subprocess.PIPE)
+            git('init','--quiet')
+            (root/'LICENSE').write_bytes(b'public fixture license\n')
+            (root/'app.py').write_bytes(b'print(1)\n')
+            git('add','LICENSE','app.py');git('commit','--quiet','-m','source fixture')
+            revision = git('rev-parse','HEAD').decode().strip()
+            tree = git('rev-parse','HEAD^{tree}').decode().strip()
+            raw = git('archive','--format=zip',revision)
+            original = root/'canonical.zip'; original.write_bytes(raw)
+            actual = consumer.container_sources.verify_full_git_source_archive(original,revision,tree,root=root)
+            nested = 'runtime-provenance/current/canonical-git-source.zip'
+            signed = 'runtime-provenance/postgres/gosu-signature-receipt.json'
+            signature = b'only a synthetic signature-receipt fixture'
+            def digest(value):return hashlib.sha256(value).hexdigest()
+            rows = {nested:{'bytes':len(raw),'sha256':digest(raw)},
+                    signed:{'bytes':len(signature),'sha256':digest(signature)}}
+            candidate = {'source':actual}
+            source = {'final_source_dossier':candidate}
+            manifest = {'source':revision,'images':{},'source_dossier_sha256':digest(
+                consumer.container_sources.canonical_dossier_bytes(candidate))}
+            result = {'public_integrity_binding_verified':True,
+                      'preseal_archive_reverified_by_public_consumer':False,'publication_authorized':False}
+            with zipfile.ZipFile(io.BytesIO(archive_bytes({nested:raw,signed:signature}))) as bundle, \
+                patch.object(consumer.container_sources,'source_core_identity_from_rows',return_value={'fixture':1}) as core, \
+                patch.object(consumer.container_sources,'verify_public_dossier_binding',return_value=result) as binding:
+                self.assertEqual(consumer.verify_current_source_dossier(bundle,source,manifest,rows,root=root),result)
+                core.assert_called_once_with(rows,source)
+                self.assertEqual(binding.call_args.kwargs['current_source'],actual)
+                self.assertEqual(binding.call_args.kwargs['signature_receipt_raw'],signature)
+                self.assertFalse(result['publication_authorized'])
+                for invalid in ({**manifest,'source_dossier_sha256':'0' * 64},
+                                {**manifest,'source':'0' * 40}):
+                    with self.assertRaises((RuntimeError,subprocess.CalledProcessError)):
+                        consumer.verify_current_source_dossier(bundle,source,invalid,rows,root=root)
+                for invalid in ({signed:rows[signed]},{**rows,nested:{**rows[nested],'sha256':'0' * 64}}):
+                    with self.assertRaisesRegex(RuntimeError,'canonical full Git source archive'):
+                        consumer.verify_current_source_dossier(bundle,source,manifest,invalid,root=root)
+                self.assertEqual(binding.call_count,1)
 
 
 class PublicConsumerTests(unittest.TestCase):
@@ -244,6 +296,7 @@ class PublicConsumerTests(unittest.TestCase):
         self.assertIn('fetch-depth: 0', job)
         self.assertIn('--source "$GITHUB_SHA"', job)
 
+    @isolated_git()
     def test_standalone_consumer_uses_exact_verifier_and_immutable_tag_source(self):
         workflow = (ROOT / '.github/workflows/consume-published-containers.yml').read_text(encoding='utf-8')
         self.assertIn('workflow_dispatch:', workflow)
@@ -263,7 +316,7 @@ class PublicConsumerTests(unittest.TestCase):
         resolver = textwrap.dedent(workflow.split("          python - <<'PY'\n", 1)[1].split('\n          PY', 1)[0])
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
-            env = {**os.environ, 'GIT_CONFIG_GLOBAL': os.devnull, 'GIT_CONFIG_NOSYSTEM': '1'}
+            env = os.environ.copy()
             def git(*args):
                 return subprocess.check_output(['git', '-c', 'user.name=consumer-fixture',
                     '-c', 'user.email=consumer@example.invalid', '-c', 'commit.gpgsign=false',

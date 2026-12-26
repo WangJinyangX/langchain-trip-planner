@@ -218,12 +218,12 @@ jobs:
               raise SystemExit("PostgreSQL build/source identity differs")
           ' "$postgres_tag"
           }
-          postgres_identity() {
-            docker image inspect "$postgres_tag" | python -c '
+          standalone_identity() {
+            docker image inspect "$1" | python -c '
           import hashlib, json, os, re, sys
           rows = json.load(sys.stdin)
           if not isinstance(rows, list) or len(rows) != 1:
-              raise SystemExit("Expected one built PostgreSQL role")
+              raise SystemExit("Expected one built standalone role")
           image = rows[0]
           labels = image.get("Config", {}).get("Labels") or {}
           layers = image.get("RootFS", {}).get("Layers") or []
@@ -234,19 +234,36 @@ jobs:
               labels.get("org.opencontainers.image.revision") != os.environ["BUILD_REVISION"] or
               labels.get("org.opencontainers.image.source") != "https://github.com/WangJinyangX/langchain-trip-planner" or
               labels.get("com.docker.compose.project") or labels.get("com.docker.compose.service")):
-              raise SystemExit("Built PostgreSQL role provenance or standalone labels differ")
+              raise SystemExit("Built standalone role provenance or standalone labels differ")
           print(identity, hashlib.sha256(json.dumps(layers, separators=(",", ":")).encode()).hexdigest())
           '
           }
           docker compose -p langchain-trip-planner --env-file backend/.env config --format json postgres | check_postgres_config
           docker compose -p trip-validation -f deploy/compose/validation/validation.yml config --format json postgres | check_postgres_config
-          # Build the exact ordinary PostgreSQL role outside Compose so disposable standalone fixtures
-          # do not inherit Compose-managed project labels; never edit labels or guards afterwards.
+          # Both roles run standalone for recovery tests. Compose build labels would
+          # make ownership checks reject them as members of another deployment.
+          agent_tag=langchain-trip-planner-agent:latest
+          check_agent_config() {
+            python -c '
+          import json, os, pathlib, sys
+          build = json.load(sys.stdin)["services"]["agent"]["build"]
+          if (pathlib.Path(build.pop("context")).resolve() != pathlib.Path("backend").resolve()
+              or build.pop("dockerfile", "Dockerfile") != "Dockerfile"
+              or build != {"args": {"VCS_REF": os.environ["BUILD_REVISION"]}}):
+              raise SystemExit("Agent build inputs differ from the standalone role")
+          '
+          }
+          docker compose -p langchain-trip-planner --env-file backend/.env config --format json agent | check_agent_config
+          docker compose -p trip-validation -f deploy/compose/validation/validation.yml config --format json agent | check_agent_config
           docker build --file deploy/images/postgres.Dockerfile --tag "$postgres_tag" --build-arg "VCS_REF=$BUILD_REVISION" deploy/images
-          postgres_before="$(postgres_identity)"
-          docker compose -p langchain-trip-planner --env-file backend/.env build backend agent frontend
-          test "$(postgres_identity)" = "$postgres_before"
+          postgres_before="$(standalone_identity "$postgres_tag")"
+          docker build --file backend/Dockerfile --tag "$agent_tag" --build-arg "VCS_REF=$BUILD_REVISION" backend
+          agent_before="$(standalone_identity "$agent_tag")"
+          docker compose -p langchain-trip-planner --env-file backend/.env build backend frontend
+          test "$(standalone_identity "$postgres_tag")" = "$postgres_before"
+          test "$(standalone_identity "$agent_tag")" = "$agent_before"
           printf 'TRIP_STANDARD_PG_IMAGE_ID=%s\n' "${postgres_before%% *}" >> "$GITHUB_ENV"
+          printf 'TRIP_STANDARD_AGENT_IMAGE_ID=%s\n' "${agent_before%% *}" >> "$GITHUB_ENV"
           docker tag langchain-trip-planner-backend:latest trip-validation-backend:latest
           docker tag langchain-trip-planner-agent:latest trip-validation-agent:latest
           docker tag langchain-trip-planner-agent:latest trip-validation-amap-fixture:latest
@@ -433,6 +450,12 @@ jobs:
           set -euo pipefail
           python -B tools/operations/agent_pg_backup_fixture.py | python -B "$RUNNER_TEMP/trip-pg-fixture-receipt-capture.py" backup
 
+      - name: Validate isolated Agent management and role restoration
+        if: github.actor == 'WangJinyangX' && github.triggering_actor == 'WangJinyangX' && github.run_attempt == 1
+        env:
+          PSYCOPG_IMPL: python
+        run: python -B tools/operations/agent_pg_management_fixture.py
+
       - name: Start isolated validation stack
         id: validation_start
         run: |
@@ -441,6 +464,9 @@ jobs:
           echo "VALIDATION_ACCOUNT_SECURITY_ENCRYPTION_KEY=$validation_mfa_key" >> "$GITHUB_ENV"
           export VALIDATION_ACCOUNT_SECURITY_ENCRYPTION_KEY="$validation_mfa_key"
           docker compose -p trip-validation -f deploy/compose/validation/validation.yml up -d --no-build --wait postgres backend agent frontend
+          agent_runtime_container="$(docker compose -p trip-validation -f deploy/compose/validation/validation.yml ps -q agent)"
+          test -n "$agent_runtime_container"
+          test "$(docker container inspect --format '{{.Image}}' "$agent_runtime_container")" = "$TRIP_STANDARD_AGENT_IMAGE_ID"
           pg_runtime_container="$(docker compose -p trip-validation -f deploy/compose/validation/validation.yml ps -q postgres)"
           test -n "$pg_runtime_container"
           test "$(docker container inspect --format '{{.Image}}' "$pg_runtime_container")" = "$TRIP_STANDARD_PG_IMAGE_ID"
@@ -498,6 +524,9 @@ jobs:
           TEST_MAILPIT_URL: http://127.0.0.1:18026
         run: |
           docker compose -p trip-public-ci -f deploy/compose/validation/public-e2e.yml up -d --no-build --wait --wait-timeout 120
+          agent_runtime_container="$(docker compose -p trip-public-ci -f deploy/compose/validation/public-e2e.yml ps -q agent)"
+          test -n "$agent_runtime_container"
+          test "$(docker container inspect --format '{{.Image}}' "$agent_runtime_container")" = "$TRIP_STANDARD_AGENT_IMAGE_ID"
           pg_runtime_container="$(docker compose -p trip-public-ci -f deploy/compose/validation/public-e2e.yml ps -q postgres)"
           test -n "$pg_runtime_container"
           test "$(docker container inspect --format '{{.Image}}' "$pg_runtime_container")" = "$TRIP_STANDARD_PG_IMAGE_ID"
@@ -533,6 +562,9 @@ jobs:
           docker compose -p trip-public-edge -f deploy/compose/validation/public-edge-validation.yml config --quiet
           docker compose -p trip-public-edge -f deploy/compose/validation/public-edge-validation.yml build edge alertmanager prometheus
           docker compose -p trip-public-edge -f deploy/compose/validation/public-edge-validation.yml up -d --no-build --wait --wait-timeout 150 postgres backend agent amap-fixture frontend webhook edge mailpit
+          agent_runtime_container="$(docker compose -p trip-public-edge -f deploy/compose/validation/public-edge-validation.yml ps -q agent)"
+          test -n "$agent_runtime_container"
+          test "$(docker container inspect --format '{{.Image}}' "$agent_runtime_container")" = "$TRIP_STANDARD_AGENT_IMAGE_ID"
           pg_runtime_container="$(docker compose -p trip-public-edge -f deploy/compose/validation/public-edge-validation.yml ps -q postgres)"
           test -n "$pg_runtime_container"
           test "$(docker container inspect --format '{{.Image}}' "$pg_runtime_container")" = "$TRIP_STANDARD_PG_IMAGE_ID"

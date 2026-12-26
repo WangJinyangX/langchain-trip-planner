@@ -7,6 +7,14 @@ on:
         description: Validated published Release version (vX.Y.Z)
         required: true
         type: string
+      approved_source_dossier_sha256:
+        description: Independently approved current-profile source dossier SHA256
+        required: false
+        type: string
+      approved_release_checksums_sha256:
+        description: Independently approved current-profile release SHA256SUMS file SHA256
+        required: false
+        type: string
 
 permissions:
   contents: read
@@ -43,7 +51,9 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           VERSION: ${{ inputs.version }}
-        run: python tools/release/container_release.py --version "$VERSION" promote --directory candidate
+          APPROVED_DOSSIER: ${{ inputs.approved_source_dossier_sha256 }}
+          APPROVED_CHECKSUMS: ${{ inputs.approved_release_checksums_sha256 }}
+        run: python tools/release/container_release.py --version "$VERSION" promote --directory candidate --approved-source-dossier-sha256 "$APPROVED_DOSSIER" --approved-release-checksums-sha256 "$APPROVED_CHECKSUMS"
       - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
         if: always()
         with:

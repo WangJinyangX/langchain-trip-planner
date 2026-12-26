@@ -52,6 +52,8 @@ Caddy 自动申请和续期证书，证书卷需持久化。只有 Caddy 公开�
 
 ## S3 与云 PostgreSQL
 
+以下外部数据库配置为 Java 原外部服务支持范围。Agent 使用独立 PG/pgvector 后，本机新建流程还需单独显式初始化；外部库必须先实际确认两逻辑数据库、Agent 专用角色、证书与完整迁移/双库恢复，不能直接套用下方旧外部库启动命令。未完成实际外部平台验收时应继续使用原已验证版本，参见 [Agent 存储迁移](agent-postgresql-storage.md)。
+
 对象服务配置及原文件迁移见 [对象存储手册](object-storage.md)。S3 凭据只授予指定 Bucket／前缀的读写、列举和删除权限；Bucket 保持私有。上传、下载、解析、删除和恢复均走同一适配层，不能仅通过配置修改旧文件所属端点。
 
 云数据库沿用私有 `business.env` 的 `JDBC_DATABASE_URL`、`POSTGRES_USER`、`POSTGRES_PASSWORD`，连接池使用 `DB_POOL_MAX_SIZE`（默认 12）、`DB_POOL_MIN_IDLE`（默认 4）。例如 TLS 地址为 `jdbc:postgresql://db.example.com:5432/trip?sslmode=verify-full&sslrootcert=/run/certs/postgres/ca.crt`。将供应商 CA 放入专用目录，并设置 `TRIP_POSTGRES_CA_DIR` 为该目录的绝对路径。
