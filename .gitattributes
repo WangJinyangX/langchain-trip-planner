@@ -112,3 +112,8 @@ docs/evidence/security-20261224/codeql-privacy-scope-review.json -text
 **/curl-maintenance/source.lock text eol=lf
 **/curl-maintenance/*.sh text eol=lf
 **/curl-maintenance/*.c text eol=lf
+
+# These reviewed byte streams must match Git blobs on Windows as well as Linux.
+backend/requirements-lock.txt text eol=lf
+deploy/images/postgres.Dockerfile text eol=lf
+docs/evidence/security-v0.4.0/codeql-storage-review.json text eol=lf

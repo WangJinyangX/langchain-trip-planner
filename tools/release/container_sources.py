@@ -554,7 +554,11 @@ def apt_sources(collector, image, distribution, suites, *, additional_packages=(
 
 
 def alpine_recipe_sources(collector, origin, commit, recipe_sha256=None, recipe_archive=None):
-    url = f'https://gitlab.alpinelinux.org/alpine/aports/-/archive/{commit}/aports-{commit}.tar.gz?path=main/{origin}'
+    # PostgreSQL 17.12 uses this community APK. Its official GitLab archive
+    # and the reviewed GitHub mirror tar have identical files, different headers.
+    nss_wrapper = (origin, commit) == ('nss_wrapper', '44ce39a091100c59a3bd90df6c0312d302be3171')
+    section = 'community' if nss_wrapper else 'main'
+    url = f'https://gitlab.alpinelinux.org/alpine/aports/-/archive/{commit}/aports-{commit}.tar.gz?path={section}/{origin}'
     relative = f'alpine/recipes/{origin}-{commit}.tar.gz'
     raw = collector.fetch(recipe_archive.as_uri() if recipe_archive else url,
                           relative, recipe_sha256, immutable=True)
@@ -562,7 +566,16 @@ def alpine_recipe_sources(collector, origin, commit, recipe_sha256=None, recipe_
         collector.downloads[relative].update(url=url, acquisition='vendored_project_input',
                                              project_path='deploy/images/busybox-backport/' + recipe_archive.name)
     with tarfile.open(raw) as archive:
-        files = {Path(member.name).name: archive.extractfile(member).read() for member in archive.getmembers() if member.isfile()}
+        members = [member for member in archive if not member.isdir()]
+        if nss_wrapper and (len(members) != 2 or any(not member.isfile() for member in members)
+                            or {Path(member.name).name for member in members} != {'APKBUILD', 'tests.patch'}):
+            raise RuntimeError('Unexpected nss_wrapper recipe members')
+        files = {Path(member.name).name: archive.extractfile(member).read() for member in members if member.isfile()}
+    if nss_wrapper and {name: hashlib.sha256(data).hexdigest() for name, data in files.items()} != {
+        'APKBUILD': 'e8b205ec6039c6e11ef60281f8b44365f27aee655c9af514daf80e84fc05a39a',
+        'tests.patch': '51c4c5aa0fc987599fb728c2734bc6e0579c8af3a631f774a5268d6a806a2e94',
+    }:
+        raise RuntimeError('Unreviewed nss_wrapper recipe or patch')
     recipe = files['APKBUILD'].decode()
     sums = re.search(r'sha512sums="(.*?)"', recipe, re.S)
     if not sums:
@@ -924,11 +937,59 @@ def official_nginx_sources(collector, image, service, packages):
     (destination / 'nginx-V.txt').write_bytes(docker(image, 'sh', '-c', 'nginx -V 2>&1'))
 
 
+POSTGRES_RUNDEPS = '.postgresql-rundeps'
+POSTGRES_RUNDEPS_RECORD = '91dc20a3ebb665090fd732650ee8f61d0600f57d1189316b97c744b5c6f61264'
+POSTGRES_RUNDEPS_DATABASE = '9f01bf33d5c68cb8747f8aaf7e9e06600d26037138533960f8d9e499a43db821'
+POSTGRES_RUNDEPS_LAYER = 4
+
+
+def apk_inventory(collector, raw, service, database=None):
+    """Keep the no-files runtime meta package and prove its origin outside aports."""
+    rows = list(paragraphs(raw.decode().replace('\r\n', '\n')))
+    packages = [row for row in rows if row['P'] == POSTGRES_RUNDEPS]
+    if service != 'postgres' or (database is not None and database['layer_index'] < POSTGRES_RUNDEPS_LAYER):
+        if packages:
+            raise RuntimeError('PostgreSQL meta package outside its origin')
+        return rows
+
+    records = [record for record in raw.split(b'\n\n') if b'P:.postgresql-rundeps\n' in record]
+    if len(packages) != 1 or len(records) != 1 or hashlib.sha256(records[0]).hexdigest() != POSTGRES_RUNDEPS_RECORD:
+        raise RuntimeError('Unexpected PostgreSQL runtime meta package')
+    recipe_path = 'postgres-source/recipe/Dockerfile'
+    recipe = (collector.root / recipe_path).read_bytes()
+    recipe_sha = POSTGRES_REVIEWED_PUBLIC_OBJECTS['postgres-recipe/Dockerfile'][1]
+    if hashlib.sha256(recipe).hexdigest() != recipe_sha or recipe.count(b'apk add --no-cache --virtual .postgresql-rundeps ') != 1:
+        raise RuntimeError('Unexpected Docker Official Image recipe')
+    origin = POSTGRES_BASE_ORDERED_DIFFIDS[POSTGRES_RUNDEPS_LAYER]
+    sha = hashlib.sha256(raw).hexdigest()
+    if database is not None:
+        if sha != database['sha256']:
+            raise RuntimeError('Historical database changed')
+        if database['layer_index'] == POSTGRES_RUNDEPS_LAYER and (
+                database['diff_id'] != origin or sha != POSTGRES_RUNDEPS_DATABASE):
+            raise RuntimeError('Missing original PostgreSQL meta package source layer')
+
+    providers = {}
+    for dependency in packages[0]['D'].split():
+        matches = [p for p in rows if p['P'] == dependency or any(
+            item.split('=', 1)[0] == dependency for item in p.get('p', '').split())]
+        if not matches or any(p['P'] == POSTGRES_RUNDEPS for p in matches):
+            raise RuntimeError('Missing PostgreSQL runtime dependency: ' + dependency)
+        providers[dependency] = sorted(p['P'] + '=' + p['V'] for p in matches)
+    proof = {'package': packages[0], 'record_sha256': POSTGRES_RUNDEPS_RECORD, 'providers': providers,
+             'dockerfile': recipe_path, 'sha256': recipe_sha, 'revision': POSTGRES_RECIPE_REVISION,
+             'source_layer': origin, 'database_sha256': sha}
+    name = 'final' if database is None else str(database['layer_index'])
+    with (collector.root / f'runtime-provenance/postgres/rundeps-{name}.json').open('x', encoding='utf-8', newline='\n') as out:
+        json.dump(proof, out, indent=2, sort_keys=True)
+    return rows
+
+
 def alpine_sources(collector, image, service, *, profile=LEGACY_PYTHON_PROFILE):
     profile = source_profile(profile)
     if service == 'postgres' and profile != PGVECTOR_PYTHON_PROFILE:
         raise RuntimeError('PostgreSQL source collection requires the explicit current four-role profile')
-    packages = list(paragraphs(docker(image, 'cat', '/lib/apk/db/installed').decode()))
+    packages = apk_inventory(collector, docker(image, 'cat', '/lib/apk/db/installed'), service)
     packages = [{k: row.get(k) for k in ('P', 'V', 'L', 'o', 'c', 'm', 'U', 'A', 'C')} for row in packages]
     lock, provenance = busybox_provenance(collector, image, service, packages)
     downstream = alpine_openssl_provenance(collector, image, service, packages)
@@ -947,7 +1008,7 @@ def alpine_sources(collector, image, service, *, profile=LEGACY_PYTHON_PROFILE):
     else:
         downstream |= alpine_curl_provenance(collector, image, service, packages)
     upstream = [row for row in packages if row['P'] not in downstream and row['o'] != 'busybox']
-    missing = [row for row in upstream if not row['c']]
+    missing = [row for row in upstream if not row['c'] and row['P'] != POSTGRES_RUNDEPS]
     unknown = [row for row in missing if row['P'] not in NGINX_PACKAGES]
     if unknown:
         raise RuntimeError('Alpine package lacks an immutable source recipe: '
@@ -2148,8 +2209,12 @@ def historical_alpine_sources(collector, archive_path, images):
     curl_lock = dict(line.split('=', 1) for line in curl_lock_path.read_text().splitlines())
     for service, row in result.items():
         versions = {}
+        if service == 'postgres' and sum(
+                db['layer_index'] == POSTGRES_RUNDEPS_LAYER for db in row['databases']) != 1:
+            raise RuntimeError('Missing unique PostgreSQL meta package source layer')
         for database in row['databases']:
-            for package in paragraphs((collector.root / database['path']).read_text(encoding='utf-8')):
+            raw = (collector.root / database['path']).read_bytes()
+            for package in apk_inventory(collector, raw, service, database):
                 identity = package['P'] + '=' + package['V']
                 package = {key: package.get(key) for key in ('P', 'V', 'L', 'o', 'c', 'm', 'U', 'A', 'C')}
                 if identity in versions and versions[identity] != package:
@@ -2173,7 +2238,7 @@ def historical_alpine_sources(collector, archive_path, images):
             elif package['o'] == 'busybox' and package['P'] in {'busybox', 'busybox-binsh', 'ssl_client'}:
                 if package['V'] != busybox_lock['PACKAGE_VERSION'] + '-r0':
                     raise RuntimeError('Unknown historical downstream BusyBox: ' + package['P'] + '=' + package['V'])
-            else:
+            elif package['P'] != POSTGRES_RUNDEPS:
                 missing.append(package)
         if missing:
             unknown = [package for package in missing if package['P'] not in NGINX_PACKAGES]

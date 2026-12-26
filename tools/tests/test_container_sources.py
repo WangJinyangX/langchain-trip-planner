@@ -117,6 +117,50 @@ class SourceCollectionTests(unittest.TestCase):
                     busybox_provenance(collector, 'immutable-image', 'fixture', packages)
             self.assertFalse((collector.root / 'runtime-provenance').exists())
 
+    def test_only_reviewed_nss_wrapper_uses_community_and_checks_recipe_bytes(self):
+        commit = '44ce39a091100c59a3bd90df6c0312d302be3171'
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            source = root / 'substitute.tar.gz'
+            with tarfile.open(source, 'w:gz') as archive:
+                for name, data in {'APKBUILD': b'pkgname=nss_wrapper\n', 'tests.patch': b'changed'}.items():
+                    member = tarfile.TarInfo('aports/community/nss_wrapper/' + name)
+                    member.size = len(data)
+                    archive.addfile(member, io.BytesIO(data))
+            for origin, revision, section in [('nss_wrapper', commit, 'community'),
+                                               ('nss_wrapper', 'b' * 40, 'main'),
+                                               ('other', commit, 'main')]:
+                with self.subTest(origin=origin, revision=revision):
+                    collector = Collector(root / origin / revision)
+                    with patch('tools.release.container_sources.urlopen', side_effect=lambda request, **kw: urlopen(source.as_uri())) as remote:
+                        if section == 'community':
+                            with self.assertRaisesRegex(RuntimeError, 'Unreviewed nss_wrapper'):
+                                alpine_recipe_sources(collector, origin, revision)
+                        else:
+                            alpine_recipe_sources(collector, origin, revision)
+                    expected = f'https://gitlab.alpinelinux.org/alpine/aports/-/archive/{revision}/aports-{revision}.tar.gz'
+                    self.assertEqual(remote.call_args.args[0].full_url, expected + f'?path={section}/{origin}')
+
+    def test_nss_wrapper_rejects_duplicate_names_and_special_members(self):
+        commit = '44ce39a091100c59a3bd90df6c0312d302be3171'
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            source = root / 'duplicate.tar.gz'
+            for case, entries in enumerate([('APKBUILD', 'tests.patch', 'another/APKBUILD'),
+                            ('APKBUILD', 'another/APKBUILD'), ('APKBUILD', 'link')]):
+                with self.subTest(entries=entries), patch('tools.release.container_sources.urlopen',
+                        side_effect=lambda request, **kw: urlopen(source.as_uri())):
+                    with tarfile.open(source, 'w:gz') as archive:
+                        for name in entries:
+                            member = tarfile.TarInfo('community/nss_wrapper/' + name)
+                            if name == 'link':
+                                member.name = 'community/nss_wrapper/tests.patch'
+                                member.type = tarfile.SYMTYPE
+                                member.linkname = 'APKBUILD'
+                            archive.addfile(member)
+                    with self.assertRaisesRegex(RuntimeError, 'Unexpected nss_wrapper recipe members'):
+                        alpine_recipe_sources(Collector(root / str(case)), 'nss_wrapper', commit)
+
     def test_vendored_alpine_recipe_collection_uses_local_bytes_and_preserves_origin(self):
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)

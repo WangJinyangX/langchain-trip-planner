@@ -2,27 +2,50 @@
 
 输入日期、预算、必去景点和固定预约，生成一份带路线、时间轴和费用说明的国内自由行计划。计划有变时，在 **我的行程** 里选一天改排。先看方案，确认后才更新原行程。
 
-当前正式版本：以 [最新 Release](https://github.com/WangJinyangX/langchain-trip-planner/releases/latest) 为准。下文安装命令对应 [v0.4.0](https://github.com/WangJinyangX/langchain-trip-planner/releases/tag/v0.4.0) · [GHCR 镜像](https://github.com/WangJinyangX?tab=packages&repo_name=langchain-trip-planner) · [校验与离线导入](docs/operations/container-distribution.md)
+当前正式版本：[v0.4.0](https://github.com/WangJinyangX/langchain-trip-planner/releases/tag/v0.4.0) · [安装与启动](#选择启动方式) · [首次规划](#4-首次使用) · [系统架构](#架构与目录) · [真实调用与验收](docs/evidence/README.md) · [开发指南](CONTRIBUTING.md)
 
-[安装与启动](#选择启动方式) · [首次规划](#4-首次使用) · [架构](#架构与目录) · [开发指南](CONTRIBUTING.md) · [验收记录](docs/evidence/README.md)
+![杭州一日游，高德地图上标出 1-1 和 1-2 两个景点，左侧列出门票、餐饮和交通等预算共 175 元](docs/screenshots/v0.3.0/hangzhou-map.png)
 
-> **从旧版升级**　v0.4.0 将 Agent 索引与计量账本迁入独立的 PostgreSQL 数据库。请先按[迁移手册](docs/operations/agent-postgresql-storage.md)验证备份、隔离恢复和原向量转换。保留旧版完整回退副本，已有数据集禁止执行首次初始化。
+[杭州实拍 · v0.3.0](docs/evidence/README.md#杭州一日游运行实拍)　隔离环境使用真实模型和高德服务。数字标记对应当天的景点，虚线表示游览顺序，不能当作导航路线。预计 **175 元** 包含 80 元门票预留、65 元餐费和 30 元交通费，实际票价仍要核实。
+
+<details>
+<summary>查看杭州景点卡片、每日时间轴和手机首页</summary>
+
+杭州案例在自由文本里提到了花港观鱼和雷峰塔，实际排入的是湖滨公园和千年银杏。不能错过的地点请填入 **必去景点**。此次结果标为部分条件待核实。
+
+![杭州行程的景点卡片](docs/screenshots/v0.3.0/hangzhou-attractions.png)
+
+![杭州一日游时间轴](docs/screenshots/v0.3.0/hangzhou-timeline.png)
+
+<img src="docs/screenshots/v0.3.0/mobile-home.png" width="293" alt="v0.3.0 手机端规划首页">
+
+</details>
 
 ## 界面预览
 
 ### 北京一日游 · 从规划到改排
 
-在 **必去景点** 填入故宫博物院，要求避开八达岭长城。首次规划安排了故宫和中国国家博物馆。随后在 **AI 问答与改排** 中输入“调整第1天，少走路，保留故宫博物院”。
+[另一次隔离验收](docs/evidence/README.md#北京一日游与改排)使用 v0.4.0 开发期间的候选代码和合成账号。旅行者要求必去故宫、避开八达岭，得到计划后又问「调整第 1 天，少走路，保留故宫博物院」。
 
-| 确认前 | 确认后 |
+| 操作 | 再次打开原行程时看到的内容 |
 | --- | --- |
-| 原行程仍为第 1 版，可以继续查看或放弃提案 | 第 2 版上午去恭王府，下午去故宫，重新打开行程可查看新安排 |
+| 生成待确认方案 | 第 1 版仍安排故宫和中国国家博物馆，可以放弃提案 |
+| 确认改排 | 第 2 版上午去恭王府，下午去故宫，重复确认会被拒绝 |
+
+![北京改排确认后重新打开的第 2 版时间轴](docs/screenshots/v0.4.0/beijing-timeline.png)
+
+**问答与引用**　问「故宫博物院的地址在哪？」时，首次生成未通过原文校验，系统回退到资料摘录。再要求保留完整地址行，回答中的第 2 条引用可在高德资料里核对到「地址: 景山前街4号」。引用能帮助读者核对原文，资料的时效仍需自行确认。
+
+### 如何判断方案是否可靠
+
+北京两次结果均为 **部分条件待核实**。高德地点查询和公交查询取得了结果，但一次步行线路请求返回 HTTP 503，景区内步行量也缺少可靠数据，无法断言改排后走得更少。应用不代订、不付款。请核实餐饮、开放时间、票价和预约后再出发。
+
+<details>
+<summary>查看北京行程的待核实事项</summary>
 
 ![北京行程工作台中需要核对的营业时间和预约事项](docs/screenshots/v0.4.0/beijing-summary.png)
 
-[查看完整时间轴](docs/screenshots/v0.4.0/beijing-timeline.png) · [真实调用、引用和降级记录](docs/evidence/README.md#北京一日游与改排) · [v0.3.0 杭州地图实拍](docs/screenshots/v0.3.0/hangzhou-map.png) · [v0.3.0 手机首页](docs/screenshots/v0.3.0/mobile-home.png)
-
-北京示例来自本版开发期间的隔离安装，使用合成账号、真实模型和高德。两次结果均标为 **部分条件待核实**。景区内步行量没有可靠数据，无法断言改排后走得更少。应用不代订、不付款，出发前请核实营业时间、票价和预约。
+</details>
 
 ### 怎样让助手改行程
 
@@ -36,7 +59,9 @@
 
 以下命令在项目根目录使用 **PowerShell** 执行，面向**全新四服务安装**。已有七服务环境请查看[日常启动方式](docs/operations/single-host.md#现有七服务部署操作)和 [升级步骤](docs/operations/agent-postgresql-storage.md)。
 
-选 **2A** 拉取四个核心镜像，或选 **2B** 从源码构建。安装前请确认对应 Release 已提供四个附件，镜像与标签一致。若该版本尚未发布，请使用[最新发布标签](https://github.com/WangJinyangX/langchain-trip-planner/releases/latest)中的说明。宿主源码开发见[贡献指南](CONTRIBUTING.md)。
+选 **2A** 从 [GHCR](https://github.com/WangJinyangX?tab=packages&repo_name=langchain-trip-planner) 拉取四个核心镜像，或选 **2B** 从源码构建。下方命令对应 v0.4.0。使用其他版本请按[对应版本](https://github.com/WangJinyangX/langchain-trip-planner/releases)的说明操作。另见[校验与离线导入](docs/operations/container-distribution.md)和[宿主开发](CONTRIBUTING.md)。
+
+> **从旧版升级**　v0.4.0 将 Agent 索引与计量账本迁入独立的 PostgreSQL 数据库。请先按[迁移手册](docs/operations/agent-postgresql-storage.md)验证备份、隔离恢复和原向量转换。保留旧版完整回退副本，已有数据集禁止执行首次初始化。
 
 发布目标为 **Linux/amd64**。Windows 可使用 Docker Desktop 的 Linux 容器模式。两条 Docker 路线都需要 Docker Compose、Git、用于配置生成的 Python 3.11+ 与 pip；无需在宿主安装 JDK 或 Node。源码冷构建还会下载编译工具和依赖，时间及资源需求明显高于拉取应用镜像。
 
