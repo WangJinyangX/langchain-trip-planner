@@ -6,8 +6,8 @@ import subprocess
 import tarfile
 
 
-def docker(*args, data=None):
-    result = subprocess.run(["docker", *map(str, args)], input=data, capture_output=True)
+def docker(*args, data=None, env=None):
+    result = subprocess.run(["docker", *map(str, args)], input=data, capture_output=True, env=env)
     if result.returncode:
         # Docker arguments may include paths, but provider credentials are never arguments.
         raise RuntimeError("Docker operation failed: " + result.stderr.decode("utf-8", errors="replace")[-2000:])

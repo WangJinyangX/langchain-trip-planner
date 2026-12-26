@@ -38,6 +38,7 @@ Get-ScheduledTask -TaskName TripPlanner-AutomatedBackup | Select-Object TaskName
 
 ```powershell
 python backend/scripts/prepare_java_deployment.py --output deploy/runtime-production
+# 首次启动前，在 deploy/runtime-production/business.env 填写 AMAP_REST_API_KEY，保留自动生成的 JWT。
 $stack = @('-f', 'deploy/compose/production.yml', '--profile', 'monitoring')
 docker compose @stack config --quiet
 docker compose @stack build

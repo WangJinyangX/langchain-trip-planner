@@ -1,18 +1,18 @@
 {
   "schema_version": 3,
   "review_policy": "source_and_trace_bound",
-  "sarif_source_revision": "50eef5fe667e68e6872f2fc02ff76e2c7db8a1a4",
-  "workflow_run": 51896689439,
-  "sarif_sha256": "f9b9a61ad96f73329b98b4a9b90c9355e2aa38de3b11e8aa7f5b6063aebf8b4e",
+  "sarif_source_revision": "d018d2f0fee032989427580f5d03d22719865548",
+  "workflow_run": 51914179590,
+  "sarif_sha256": "a88034d1a7e365bb01a0f71c204557e3521a9fe33b2aa31f67125ab25e26a250",
   "all_sarif_sha256": {
-    "actions.sarif": "128314453f0be36ae9fa4f72647a8ba1ea13b50fc7e76f9f4c303505976252fb",
-    "java.sarif": "f9b9a61ad96f73329b98b4a9b90c9355e2aa38de3b11e8aa7f5b6063aebf8b4e",
-    "javascript.sarif": "3e7026102d748e58f98598c7ca0811b74bf803b82be265771076e05ecea5e66a",
-    "python.sarif": "1f645b67d6f8b1cf4ab575a083938afeb094f7152c8b761e7374dc5afe95a1d5"
+    "actions.sarif": "fd8cfa04bc26d58cdb7aba5b7282e282439a36f3b5f8b202007702877cfc2579",
+    "java.sarif": "a88034d1a7e365bb01a0f71c204557e3521a9fe33b2aa31f67125ab25e26a250",
+    "javascript.sarif": "7472d4d8de5a87a8dc90e8759ebfc8674990c2e7db0f15a0e3f05be4059d3b65",
+    "python.sarif": "5254763d1a91426d3473d11592873d77b742e78f8834b3a49e5cd9d4974b0b39"
   },
   "predecessor_review": "docs/evidence/security-20261224/codeql-privacy-scope-review.json",
   "business_tree_bindings": {
-    "backend": "91d9d8cb6e92635f28a3bbc3b1242e4a0b87899e",
+    "backend": "cd11bf36c3b6cc86beb5e75d501cc6a5922fc555",
     "business-backend": "334a24581150530dfbc73a7014b3b5d25731138e",
     "frontend": "a5011839f0181674dc73125075b396eb11fadbc4",
     "deploy": "adb63191bf11d7de525c48cfd2c68b40f245356c",
@@ -56,7 +56,7 @@
     "backend/scripts/install_runtime_security_patches.py": "baeb2da646e81c22368b007128b9557b435568016feabb260d368217277bc626",
     "backend/scripts/operational_alert_receiver.py": "823d6f65f52de27737cd1f8e8331dd4b7c3924575970fec2f03ce0c4446accfd",
     "backend/scripts/optimization_seed_admin.py": "0b504502d5df93bb0b42319b584291ec8458eb904a0e7ea65b850d2b11c73f5b",
-    "backend/scripts/prepare_java_deployment.py": "74fc87d32d5d4949e4e242ecb1a0b6df60ad4b9676827fb301d1b02b2b20ae55",
+    "backend/scripts/prepare_java_deployment.py": "a4c72d128aa741adfb417b35d7322db27d2b656a84a4b8fbe7b63a7ff46b9eb4",
     "backend/scripts/fixtures/validation_research_provider.py": "3ccafbc2fec6309a36f820690c7a485243f46d8fcbb7a1a9e56790b603a35c64",
     "backend/security/cpython-backports/CVE-2026-107784.patch": "6398e10d10f712b22622f55f7d6cdf68d2fdfca522332e1a7745f7631d0309e0",
     "backend/security/cpython-backports/README.md": "5514df1a38654bab787e09500ab8c55c1d1dac5a5673c22147064f28fb7403e8",
@@ -219,7 +219,7 @@
     "frontend/src/composables/useTripDayNavigation.ts": "96406e2e7364384b63630d30e93929ae0d0a8465e1013a3a83cbc08481151254",
     "frontend/src/composables/useTripRevision.ts": "1fd26494e5ad15920f04481fe4d6d6db8029d47f6fd81c97ec802f788133c1e4",
     "frontend/src/views/TripWorkspace.vue": "41283a779e476fb81c3537bb8b0a68b8851fac29edc61432d54797f8b262fdf6",
-    "backend/.env.example": "f1ff3d8687c4275ffb8f80ff6bfb8809ee8a910ee8b59d017652cb7ea13eed32",
+    "backend/.env.example": "76341fb512ef7e86103921f594b705507c567156a992a46403a7561cf44879f9",
     "backend/scripts/java_fault_smoke.py": "90558f3e3fce1da30a7a4963a166242071c3d912531fcee09947d06cbbf5819c",
     "backend/scripts/java_knowledge_smoke.py": "64d1887ee6b85cf59ea5e60c8b691fa3722e55cc19c69173294394ab7cd00ff2",
     "backend/scripts/java_recovery_drill.py": "c7f737ddf0db01b01b33247a0cdb8d2413245fba95f6ecf18eb50d9f444685f8",
@@ -254,15 +254,15 @@
     "backend/app/storage/legacy_import.py": "8c6c7c6ffb3ee2fcc6c8880e4a2f51c1c3475160421725e387a413e4fce9f1d5",
     "backend/app/storage/postgres_index.py": "cc9aa0ff4379a0508a478b26bd3705f9054c408c0752289cfaf3e8df2af00e51",
     "backend/scripts/backup_agent_database.py": "0d220847ce5a23f5e9c05803952c8ee8b9cffdb93bf3a2e6e68aac7e89f106da",
-    "backend/scripts/backup_java_deployment.py": "11a36f7a59388eb571e845cd95aeb148800e409acbdb879c9d7600f31f64168d",
+    "backend/scripts/backup_java_deployment.py": "3944881ef78fd6b337df741ddc257a027a971eb1eecc657e73b852a854bbeb49",
     "backend/scripts/initialize_agent_storage.py": "12cdc2e148cc90ce6b1b825747dd42ec05ad7f69b721f90d028c7e2b0d394583",
     "backend/scripts/joint_backup_point.py": "83e040622e5b5979a17256c1a0416ce3f42dc68bcd2210f1873df76c2598862e",
     "backend/scripts/provision_agent_database.py": "b28f4fee1b0bb5094907189f6f3c8f470490e9241763283f76eea5171005364c",
     "backend/scripts/restore_java_backup.py": "8f5c37f8eb1ec4e8d38258ed3c578432c39f7888c70d9321b55490183919f6ea",
     "deploy/images/postgres.Dockerfile": "c20b0f257a82d6c236df6c1e7daeddbfe4356012ca1f78496f2bbba1d20519e6"
   },
-  "reviewed_delta": "The Agent moved its index, erase commands and budget ledger to PostgreSQL. Deployment inputs, validation providers, runtime checks, curl packaging and recovery changed. The Java application sources, Maven project, frontend sources and contracts match the prior review byte for byte. The actual pull request merge tree matches the new branch anchor. All four rule and result collection fingerprints match the prior independent review. The previous run reported the additional PostgreSQL administration DSN file in the Python provisioner. The current provisioner reads the existing PostgreSQL configuration for initial setup and no longer writes that duplicate. The new Python result set is empty. The gate rejected the previous source binding. No image, release or gate success follows from this review.",
-  "raw_trace_hash_input": "The eleven Java results and 44 flows were compared to archived raw analyses by exact normalized rule and result collection and individual trace-bound checks. Per-finding raw hashes describe the archived traces. Only aggregate receipts were exported from this run.",
+  "reviewed_delta": "The first complete main scan (51912357801) reported two Python credential writes. The backup client now accepts an exact database password file via stdin on tmpfs, adding the Agent database only after verification. Java JWT and REST configuration stay in the private business file. Upgrades preserve both values and reject conflicting inputs. The full branch scan reports no Python, Actions or JavaScript results. Java, frontend, contracts and deployment trees match the reviewed PR source. The Java rule set (120) matches the complete main scan. The exported Java results match individually across both full scans. No new classification or exception was added. This source review is not a gate pass.",
+  "raw_trace_hash_input": "Per-finding raw trace digests refer to the retained reviewed traces. The full-branch Java result collection has a different raw digest from both main and the earlier PR. The cause of the raw digest difference is not inferred from the exports. Compared explicit URIs, messages, ordered flow steps and regions in both official full-analysis exports against the retained traces for all 11 findings, 44 flows and 639 locations. Both GitHub exports include alert metadata. All 88 related locations in each export have an artifact index inconsistent with the explicit URI. This comparison uses explicit URI fields only. The exports cannot replace the original analyzer input or establish a gate pass. The unchanged gate still requires each original semantic flow hash, severity, source hash and exact location.",
   "findings": [
     {
       "query": "java/csrf-unprotected-request-type",
@@ -442,9 +442,8 @@
     }
   ],
   "analyzer_measurement": {
-    "test_merge_revision": "1d13109703b3015354c0693f271910d00ff0d6f6",
-    "source_tree": "d69576079961652579f5bc7ceb6f38820eac4ee7",
-    "method": "GitHub CodeQL summaries from the first workflow attempt. Each Actions artifact was verified against its SHA-256 and exact merge revision before the result and rule collections were compared.",
+    "source_tree": "bc5688395314e8404618f5a9f24dac0c5f82222b",
+    "method": "GitHub CodeQL security-extended, first workflow_dispatch attempt on the exact branch commit. Each summary archive was verified against its Actions digest, source commit and tree. The prior policy rejected the changed source binding.",
     "collections": {
       "actions": {
         "resultCount": 0,
@@ -454,7 +453,7 @@
       },
       "java-kotlin": {
         "resultCount": 11,
-        "resultSetSha256": "cb51b48ce49590bc1bbd4d7cbc8f20cce9ff78a3a3dbcecd86bf88507f2b66f9",
+        "resultSetSha256": "8af6f3fba7ce45239ac214f63d0aecc8b6f7bdca8bacec9f652ccd685eddd0e8",
         "ruleCount": 120,
         "ruleSetSha256": "65566db70d674628481ecc6e570310344deb6df3254381083bd3fc586da7b044"
       },
@@ -473,40 +472,51 @@
     },
     "source_receipts": {
       "java-kotlin": {
-        "artifact_id": 17892376348,
-        "archive_sha256": "8a36bc8273d1cde055a305a7d6d06d0ac510c8a826cf2c86d787058398b01e64",
-        "summary_file_sha256": "669a74bc9d422121940784fb551f3ed14e58892cca2088625afc4a466daa56d1",
+        "artifact_id": 17899021426,
+        "archive_sha256": "9f14cde56bbca8745b0c31fc1c5b6344b613a9efe619ab4312d951f92cc2ca4b",
+        "summary_file_sha256": "5438b9c895c7a382a08cff06c77bdb6dd825d2ca6838f3fe044ae76dcce3a7d1",
         "summary_file_bytes": 688
       },
       "javascript-typescript": {
-        "artifact_id": 17891788630,
-        "archive_sha256": "c6baaba8d0c7efb6ee7967c89aa521feea7803c70eb1f5c53e1428c7011d0bfd",
-        "summary_file_sha256": "cd00b6e223d04abacf6d1b95c8364cc53d3dee285d1dc544d50d806675a40e0f",
+        "artifact_id": 17899131643,
+        "archive_sha256": "8378071be29d9d70a43cc0addd0a11ac90d588a5f9fc4a1e4d5cb8289fcbb138",
+        "summary_file_sha256": "23496fc927dd40946e41420703d7543e2dbdc3fb28b9a9999909ad8e238e0644",
         "summary_file_bytes": 697
       },
       "actions": {
-        "artifact_id": 17891459516,
-        "archive_sha256": "47bed0cdcd9dfcc9fa19685ea0b8ee48e3eb7339d4b5ff0e0aad113cd034c6c9",
-        "summary_file_sha256": "5cb26aeb4ebe7ff9a47d2cbdad855e99b0b01663d45df0363d5d3866c59d154c",
+        "artifact_id": 17898997315,
+        "archive_sha256": "c367f0a2f0d8de16bbc0e8cb6279956d7776a7b6bc5b406eca6b182a67ad2b95",
+        "summary_file_sha256": "f351f58a19a6a2a1e866aa1903346fef27c635738de4007175f614a5f48831d1",
         "summary_file_bytes": 682
       },
       "python": {
-        "artifact_id": 17891218660,
-        "archive_sha256": "8d2847d1fc6aa001ecbd7c43d70171f73fedd4d667b819166a6576c1ed93eda5",
-        "summary_file_sha256": "720e7c37f0afd59c016992d43dd47b5cc99083fc6355bb6fc4170b68614f2aed",
+        "artifact_id": 17897789640,
+        "archive_sha256": "219b880207274a6a21adbe0c4e1094ce6070fa89bca94bf69d39f9484e3c70f9",
+        "summary_file_sha256": "38d3e2b67d91d989d94ac63aca1dc7a93c15a7aca80f68ca925fdcd6965c714c",
         "summary_file_bytes": 681
       }
     },
     "workflow_attempt": 1,
     "observed_gate_outcome": "failure",
     "measurement": "gate-error",
-    "promotion_allowed": false
+    "promotion_allowed": false,
+    "measured_branch_revision": "d018d2f0fee032989427580f5d03d22719865548",
+    "java_export_checks": {
+      "main_run": 51912357801,
+      "main_analysis": 2489152845,
+      "branch_analysis": 2489208645,
+      "results": 11,
+      "flows": 44,
+      "locations": 639,
+      "main_raw_result_set_matches_branch": false,
+      "main_result_set_sha256": "7d95c55776fd2778afb0af0a7709fdf0241f65ff33f6bf4d01cc61cb6fc0fcc6",
+      "exported_results_match": true
+    }
   },
   "source_revision_field_semantics": {
-    "original_sarif_revision": "1d13109703b3015354c0693f271910d00ff0d6f6",
-    "measured_test_merge_revision": "1d13109703b3015354c0693f271910d00ff0d6f6",
-    "sarif_source_revision": "50eef5fe667e68e6872f2fc02ff76e2c7db8a1a4",
-    "reviewed_business_revision": "50eef5fe667e68e6872f2fc02ff76e2c7db8a1a4",
-    "boundary": "CodeQL analyzed the temporary merge revision. The retained PR commit names its identical full tree for future Git object lookups. The original analyzer identity is the merge revision."
+    "original_sarif_revision": "d018d2f0fee032989427580f5d03d22719865548",
+    "sarif_source_revision": "d018d2f0fee032989427580f5d03d22719865548",
+    "reviewed_business_revision": "d018d2f0fee032989427580f5d03d22719865548",
+    "boundary": "The full branch scan analyzed this exact retained commit. The policy-only follow-up must have identical business trees. The gate must validate the final PR and main separately."
   }
 }

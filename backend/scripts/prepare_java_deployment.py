@@ -40,7 +40,7 @@ def _validate(values):
 def _write(path, values):
     _validate(values)
     temporary = path.with_suffix(path.suffix + ".tmp")
-    with temporary.open("w", encoding="utf-8") as stream:
+    with temporary.open("x", encoding="utf-8") as stream:
         if os.name != "nt":
             os.fchmod(stream.fileno(), 0o600)
         stream.write("".join(f"{key}='{value}'\n" for key,value in values.items()))
@@ -139,15 +139,15 @@ def _storage_files(output,postgres,business,agent,mode):
 def prepare(output, public=False):
     source = dotenv_values(ROOT / "backend/.env")
     source = {key: value for key, value in source.items() if value is not None}
-    secret = source.get("JWT_SECRET_KEY") or secrets.token_urlsafe(48)
-    if len(secret.encode()) < 32:
-        raise RuntimeError("JWT_SECRET_KEY must contain at least 32 bytes; leave it empty for a new random key")
+    if any(source.get(key) for key in ("JWT_SECRET_KEY", "AMAP_REST_API_KEY", "AMAP_API_KEY")):
+        raise ValueError("Use AMAP_MCP_API_KEY in backend/.env. Set Java REST and custom JWT keys "
+                         "only in the private business.env after preparation and before first startup.")
     internal = secrets.token_urlsafe(48)
     postgres = {"POSTGRES_USER": "trip", "POSTGRES_PASSWORD": secrets.token_urlsafe(32), "POSTGRES_DB": "trip_java"}
-    business = {**postgres, "JWT_SECRET_KEY": secret, "INTERNAL_SERVICE_KEY": internal,
+    business = {**postgres, "JWT_SECRET_KEY": secrets.token_urlsafe(48), "INTERNAL_SERVICE_KEY": internal,
         "JDBC_DATABASE_URL": "jdbc:postgresql://postgres:5432/trip_java", "AGENT_URL": "http://agent:9000",
         "UPLOAD_DIR": "/data/uploads", "WORKERS_ENABLED": "true", "APP_ENV": "development",
-        "AMAP_REST_API_KEY": source.get("AMAP_REST_API_KEY") or source.get("AMAP_API_KEY", "")}
+        "AMAP_REST_API_KEY": ""}
     dataset = secrets.token_hex(16)
     business.update(DATASET_ID=dataset, DATASET_ENROLL_NEW="true", ACCESS_TOKEN_EXPIRE_MINUTES="120",
                     ACCOUNT_SECURITY_ENCRYPTION_KEY=base64.b64encode(secrets.token_bytes(32)).decode("ascii"))
@@ -159,7 +159,7 @@ def prepare(output, public=False):
             business[key] = source[key]
     business.update({key:source[key] for key in BUSINESS_SETTINGS if key in source})
     agent = model_settings(source)
-    agent.update(AMAP_API_KEY=source.get("AMAP_MCP_API_KEY") or source.get("AMAP_API_KEY", ""),
+    agent.update(AMAP_API_KEY=source.get("AMAP_MCP_API_KEY", ""),
         AMAP_TRANSPORT="mcp", AMAP_MCP_URL=source.get("AMAP_MCP_URL", "https://mcp.amap.com/mcp"))
     agent.update(INTERNAL_SERVICE_KEY=internal, BUSINESS_URL="http://backend:9000", DATA_DIR="/app/runtime",
         CHROMA_DIR="/app/data/chroma", APP_ENV="development")
@@ -213,9 +213,13 @@ def upgrade(output):
     if agent.get("INTERNAL_SERVICE_KEY") != business["INTERNAL_SERVICE_KEY"]:
         raise RuntimeError("Existing Java and Agent internal credentials do not match")
 
-    rest_key = source.get("AMAP_REST_API_KEY") or source.get("AMAP_API_KEY") or business.get("AMAP_REST_API_KEY", "")
-    mcp_key = source.get("AMAP_MCP_API_KEY") or source.get("AMAP_API_KEY") or agent.get("AMAP_API_KEY", "")
-    business["AMAP_REST_API_KEY"] = rest_key
+    # Existing deployments may still have matching legacy inputs. Never import or rotate Java keys here.
+    for key in ("JWT_SECRET_KEY", "AMAP_REST_API_KEY"):
+        if source.get(key) and source[key] != business.get(key):
+            raise ValueError("Java credentials must be managed in the existing private business.env")
+    if source.get("AMAP_API_KEY") and not source.get("AMAP_REST_API_KEY") and source["AMAP_API_KEY"] != business.get("AMAP_REST_API_KEY"):
+        raise ValueError("Replace the legacy AMAP_API_KEY with AMAP_MCP_API_KEY and keep Java REST in business.env")
+    mcp_key = source.get("AMAP_MCP_API_KEY") or agent.get("AMAP_API_KEY") or source.get("AMAP_API_KEY", "")
     business.setdefault("ACCOUNT_SECURITY_ENCRYPTION_KEY",base64.b64encode(secrets.token_bytes(32)).decode("ascii"))
     business["ACCESS_TOKEN_EXPIRE_MINUTES"]=str(max(5,min(int(business.get("ACCESS_TOKEN_EXPIRE_MINUTES") or "120"),120)))
     business.update({key:source[key] for key in BUSINESS_SETTINGS if key in source})
@@ -240,6 +244,11 @@ def upgrade(output):
     if forbidden.intersection(agent):
         raise RuntimeError("Agent runtime config contains business database credentials")
     _embedding_config(agent)
+    for name in ("business.env.tmp", "agent.env.tmp"):
+        if os.path.lexists(output / name):
+            raise FileExistsError(f"Resolve unfinished configuration file {name} before upgrading")
+    _validate(business)
+    _validate(agent)
     _storage_files(output,postgres,business,agent,"legacy")
     if os.name != "nt":
         output.chmod(0o700)

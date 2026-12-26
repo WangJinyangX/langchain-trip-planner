@@ -36,6 +36,7 @@ SMTP_FROM=no-reply@example.com
 
 ```powershell
 python backend/scripts/prepare_java_deployment.py --public --output deploy/runtime-production
+# 首次启动前，在 deploy/runtime-production/business.env 填写 AMAP_REST_API_KEY，保留自动生成的 JWT。
 $stack = @('--env-file', 'deploy/runtime-production/public.env', '-f', 'deploy/compose/production.yml', '-f', 'deploy/compose/public.yml')
 docker compose @stack config --quiet
 docker compose @stack build

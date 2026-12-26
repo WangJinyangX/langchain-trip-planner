@@ -88,7 +88,7 @@ def target(backend: dict, postgres: dict | None = None) -> dict:
         raise ValueError("Client TLS certificate and key must be configured together")
     password = values.get("POSTGRES_PASSWORD", "")
     if any(c in password for c in "\r\n\x00"):
-        raise ValueError("Multiline PostgreSQL credentials cannot be projected into a Docker env file")
+        raise ValueError("PostgreSQL password files require a single-line value")
     timeout = options.get("connectTimeout", "10")
     if not timeout.isdecimal() or not 1 <= int(timeout) <= 300:
         raise ValueError("Backup connectTimeout must be1..300 seconds")
@@ -123,6 +123,7 @@ class DatabaseClient:
         self.directory = directory
         self.name = "trip-backup-pg-client-" + uuid4().hex[:12]
         self.container = None
+        self.include_agent = False
 
     def __enter__(self):
         private_directory(self.directory)
@@ -130,7 +131,7 @@ class DatabaseClient:
         private_directory(tls)
         value = self.target
         environment = {"PGHOST": value["host"], "PGPORT": str(value["port"]), "PGDATABASE": value["database"],
-                       "PGUSER": value["user"], "PGPASSWORD": value["password"], "PGSSLMODE": value["sslmode"],
+                       "PGUSER": value["user"], "PGPASSFILE": "/var/lib/postgresql/data/pgpass", "PGSSLMODE": value["sslmode"],
                        "PGCONNECT_TIMEOUT": value["connect_timeout"], "PGAPPNAME": value["options"].get("ApplicationName", "trip-maintenance-backup"),
                        "PGOPTIONS": "-c default_transaction_read_only=on", "PGGSSENCMODE": "disable"}
         key = None
@@ -155,16 +156,25 @@ class DatabaseClient:
                 name = option + ".pem"
                 (tls / name).write_bytes(content)
                 environment[variable] = "/run/pg-backup-tls/" + name
-        private_env = self.directory / "postgres-client.env"
-        private_env.write_text("".join(f"{k}={v}\n" for k, v in environment.items()), encoding="utf-8")
-        private_env.chmod(0o600)
+        # Keep the client password out of the host archive, command line and stopped container metadata.
+        databases = [value["database"]]
+        if self.include_agent:
+            databases.append("trip_agent")
+        passfile = ""
+        for database in databases:
+            fields = (value["host"], str(value["port"]), database, value["user"], value["password"])
+            passfile += ":".join(field.replace("\\", "\\\\").replace(":", "\\:") for field in fields) + "\n"
+        connection = [arg for name in environment for arg in ("--env", name)]
         try:
             self.container = docker("run", "-d", "--name", self.name, "--network", self.network,
-                                    "--label", "codex.task=trip-pg-backup-client", "--env-file", private_env,
+                                    "--label", "codex.task=trip-pg-backup-client", *connection,
                                     "--mount", f"type=bind,source={tls.resolve()},target=/run/pg-backup-tls,readonly",
                                     "--tmpfs", "/var/lib/postgresql/data:rw,size=16m,mode=0700",
                                     "--cap-drop", "ALL", "--security-opt", "no-new-privileges:true",
-                                    "--entrypoint", "sleep", CLIENT_IMAGE, "infinity").decode().strip()
+                                    "--entrypoint", "sleep", CLIENT_IMAGE, "infinity",
+                                    env={**os.environ, **environment}).decode().strip()
+            docker("exec", "-i", self.container, "sh", "-ec", 'umask 077; set -C; cat > "$PGPASSFILE"',
+                   data=passfile.encode("utf-8"))
             if key:
                 docker("cp", key, f"{self.container}:/tmp/trip-pg-client.key")
                 docker("exec", self.container, "chmod", "600", "/tmp/trip-pg-client.key")
@@ -178,7 +188,7 @@ class DatabaseClient:
                                "host": value["host"], "port": value["port"], "database": value["database"], "user": value["user"],
                                "sslmode": value["sslmode"], "server_version_num": actual["version"], "server_ssl": actual["ssl"],
                                "client_container": self.name, "client_image": self.image, "client_image_reference": CLIENT_IMAGE,
-                               "network": self.network, "credential_projection": "PG connection settings only; private env; no JWT/model keys",
+                               "network": self.network, "credential_projection": "PG connection settings only; password via stdin to client tmpfs; no JWT/model keys",
                                "tls_backend_paths": {k: v for k, v in value["options"].items() if k.startswith("ssl") and k != "sslmode"}}
             return self
         except BaseException:

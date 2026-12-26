@@ -39,7 +39,7 @@
 - 监控配置：`deploy/monitoring/prometheus.yml`、`deploy/monitoring/alerts.yml`、`deploy/monitoring/alertmanager.yml`；沿用既有只读挂载。
 - 监控数据卷：`langchain-trip-planner_daily_prometheus`、`langchain-trip-planner_daily_alerts`、`langchain-trip-planner_daily_alert_inbox`；指标、告警状态与收件箱独立持久化。
 
-首次安装时，`prepare_java_deployment.py` 只创建新目录，默认开启 workers、关闭验收预算模式。已有环境沿用私有配置，勿随意更换 JWT Key。确需批量同步时，先核对[升级脚本的覆盖范围](openai-migration.md#已有环境更新配置)。`--upgrade-existing` 只能按当前 [Agent 存储升级手册](agent-postgresql-storage.md)在已验证的隔离副本上使用，不能替代实际存储迁移、角色和回退验收。原配置不得覆盖或重生成。
+首次安装时，`prepare_java_deployment.py` 只创建新目录，默认开启 workers、关闭验收预算模式。生成配置后、首次启动前，在私有 `business.env` 中填写 `AMAP_REST_API_KEY`。生成脚本只从 `backend/.env` 获取高德 MCP 密钥 `AMAP_MCP_API_KEY`。已有环境沿用私有配置，勿随意更换 JWT Key。确需批量同步时，先核对[升级脚本的覆盖范围](openai-migration.md#已有环境更新配置)。`--upgrade-existing` 只能按当前 [Agent 存储升级手册](agent-postgresql-storage.md)在已验证的隔离副本上使用，不能替代实际存储迁移、角色和回退验收。原配置不得覆盖或重生成。
 
 ## 现有七服务部署操作
 

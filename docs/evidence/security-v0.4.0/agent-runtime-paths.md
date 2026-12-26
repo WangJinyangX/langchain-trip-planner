@@ -20,3 +20,25 @@ The scope is the default single-worker Uvicorn Agent, its readiness check and in
 - **Logs.** For CVE-2023-31437, CVE-2023-31438 and CVE-2023-31439 the service does not read, seal or verify system journals. The application's execution journal is business state. Container logging does not use journal files as a source of authority. The systemd source-package matches are constrained to the actual installed libsystemd0 and libudev1 versions.
 
 The per-advisory Debian tracker links are in the policy. These findings are classified for the reviewed execution paths only. No upstream fix is claimed for these nine advisories.
+
+## SQLite fixed versions, 2026-12-26
+
+Grype 0.121.0 with the 06:18 UTC database reported 16 additional matches for
+`libsqlite3-0` in the Linux amd64 build of d018d2f0fee032989427580f5d03d22719865548.
+The local scan had 287 raw matches, including 100 high or critical. The hosted
+scan reported 268 and 94 respectively. Both reported 16 blocking findings.
+The hosted summary only exposes totals. It cannot establish individual IDs.
+
+For each of CVE-2026-159445 through CVE-2026-159460 the
+[Debian tracker](https://security-tracker.debian.org/tracker/source-package/sqlite3)
+records the fix in 3.55.0-1. The [source and rebuild record](../../../backend/security/sqlite-backport/README.md)
+identifies the Debian source, its packaging and the two additional patches.
+The installed package is the project rebuild of that fixed revision. This
+conclusion applies only to the verified library, not every Debian 13 package.
+
+The [distribution policy](../../../.github/security-vendor-remediated.json)
+lists the 16 advisory links individually. It requires the exact match and
+installed package versions (3.55.0-1+trip1), Debian 13 amd64 and the previously
+verified shared library digest. Keep all raw results and check each image
+independently. This fixed-version assessment is separate from the execution
+path review above.

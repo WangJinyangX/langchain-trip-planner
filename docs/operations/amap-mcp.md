@@ -20,7 +20,7 @@ MCP 用于统一发现和调用地图工具。当前工作流仍确定性地执�
 
 ## 配置和启动
 
-首次部署在 `backend/.env` 分别填写 `AMAP_MCP_API_KEY` 和 `AMAP_REST_API_KEY`。下列示例用于独立 Python 探针或生成后的 `agent.env`，不要把示例中的 `AMAP_API_KEY` 当作两个服务共用的新安装配置。
+首次部署在 `backend/.env` 填写 `AMAP_MCP_API_KEY`。生成配置后，在私有运行目录的 `business.env` 填写 `AMAP_REST_API_KEY`，然后启动服务。下列示例用于独立 Python 探针或生成后的 `agent.env`，不要把示例中的 `AMAP_API_KEY` 当作两个服务共用的新安装配置。
 
 ```dotenv
 AMAP_TRANSPORT=mcp
@@ -32,7 +32,7 @@ AMAP_MCP_SEARCH_LIMIT=10
 
 Key 单独配置，不需要写进 URL；客户端会在连接时添加。URL 要求 HTTPS，本机协议测试允许 localhost HTTP。不要将带 Key 的连接 URL 写进文档或截图。常规应用日志使用已有脱敏格式器；公共异常不附带上游原始文本。
 
-公开入口由 Java 鉴权：Python Agent 的 MCP 提供工作流地图事实与公开 POI 搜索／详情；Java `AmapGateway` 仍通过高德 REST 提供公开天气／路线、手工行程组装及事实／风险核验。两者都使用高德。生成配置时，`AMAP_MCP_API_KEY` 写入 `agent.env` 的 `AMAP_API_KEY`，`AMAP_REST_API_KEY` 写入 `business.env`；前端底图另用高德 JS Key。首次部署按根 README 生成私有配置；已有部署修改实际运行目录的对应配置，再用原部署的 Compose 参数重建相关服务，公网参数见[部署手册](public-deployment.md)。不需要重建业务数据库。
+公开入口由 Java 鉴权：Python Agent 的 MCP 提供工作流地图事实与公开 POI 搜索／详情；Java `AmapGateway` 仍通过高德 REST 提供公开天气／路线、手工行程组装及事实／风险核验。两者都使用高德。生成配置时，`AMAP_MCP_API_KEY` 写入 `agent.env` 的 `AMAP_API_KEY`。前端底图另用高德 JS Key。首次部署按根 README 生成私有配置；已有部署修改实际运行目录的对应配置，再用原部署的 Compose 参数重建相关服务，公网参数见[部署手册](public-deployment.md)。不需要重建业务数据库。
 
 离线回归从项目根目录运行：
 
@@ -40,7 +40,7 @@ Key 单独配置，不需要写进 URL；客户端会在连接时添加。URL �
 docker compose -p trip-validation -f deploy/compose/validation/validation.yml run --rm tests
 ```
 
-`backend/scripts/check_amap_mcp.py` 是另行授权的真实探针。它直接读取 `backend/.env` 的 `AMAP_API_KEY` 或进程中的同名变量，不执行部署映射。请单独提供 MCP Key，并准备私有目录及已验收的独立 Agent PG 运行库。先按 [Agent 账本与存储](agent-postgresql-storage.md) 配置该隔离数据集对应的 `DATASET_ID`、`AGENT_DB_HOST`、`AGENT_DB_PORT`、`AGENT_DB_NAME`、`AGENT_DB_ROLE` 和明确的私有 `AGENT_DB_DSN_FILE`（不是日常配置）。运行前确认独立预算允许；以下 campaign 标识只能对应本次获准额度，重复运行沿用同一标识。
+`backend/scripts/check_amap_mcp.py` 是另行授权的真实探针。它直接读取 `backend/.env` 的 `AMAP_API_KEY` 或进程中的同名变量，不执行部署映射。新部署运行探针时请通过进程环境单独提供 MCP Key，并准备私有目录及已验收的独立 Agent PG 运行库。先按 [Agent 账本与存储](agent-postgresql-storage.md) 配置该隔离数据集对应的 `DATASET_ID`、`AGENT_DB_HOST`、`AGENT_DB_PORT`、`AGENT_DB_NAME`、`AGENT_DB_ROLE` 和明确的私有 `AGENT_DB_DSN_FILE`（不是日常配置）。运行前确认独立预算允许；以下 campaign 标识只能对应本次获准额度，重复运行沿用同一标识。
 
 ```powershell
 python backend/install_requirements.py
