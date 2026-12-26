@@ -47,7 +47,7 @@ def trip(client, owner, offset):
     if (stored["quality"].get("outcome") == "draft" or len(stored["plan"]["days"]) != 3
             or not all(day["attractions"] for day in stored["plan"]["days"])):
         raise ValueError("Synthetic trip not persisted")
-    return {"record_id": identity, "user_id": owner, "version": stored["version"]}
+    return {"record_id": identity, "user_id": owner, "version": stored["version"], "start": str(start)}
 
 
 def publish(submitter, reviewer):

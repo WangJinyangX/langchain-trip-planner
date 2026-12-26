@@ -119,6 +119,7 @@ def prepare(root, project, dataset, images):
                 settings[key] = "${" + name + ":?missing isolated value}"
     path = root / "compose.json"
     path.write_text(json.dumps(spec), encoding="utf-8")
+
     def compose(*args):
         return run("docker", "compose", "-p", project, "-f", path, *args, env={**os.environ, **environment})
     return compose
@@ -174,6 +175,7 @@ def populate(agent, database, receipt):
             receipt["stage"] = "three_persisted_trips"
             trips = receive(330)["before_delete"]
             require(len(trips) == 3)
+            dates = [trip.pop("start") for trip in trips]
             receipt["stage"] = "three_current_indexes"
             wait_for(lambda: observe_history(sql, database, trips))
             acknowledge(b"indexed")
@@ -183,11 +185,12 @@ def populate(agent, database, receipt):
         finally:
             if client.poll() is None:
                 client.terminate()
+    receipt["stage"] = "verify_delete_job"
     deleted = {k: trips[2][k] for k in ("user_id", "record_id")}
     query = (f"SELECT id FROM rag_sync_jobs WHERE record_id={deleted['record_id']} "
              f"AND user_id={deleted['user_id']} AND operation='delete' AND status='succeeded'")
     deleted["job_id"] = int(wait_for(lambda: sql(database, "trip", query)))
-    return dict(retained=trips[0], other_owner=trips[1], deleted=deleted, document=document)
+    return dict(retained=trips[0], other_owner=trips[1], deleted=deleted, document=document), dates
 
 
 def peer(database_id, writers, network, image):
@@ -246,6 +249,71 @@ def readback(parent, work, spec):
             (folder / role).rename(work / role)
 
 
+def restored_application(work, images, network, target, backend, dataset, business, dates, receipt):
+    # The independent SQL readback has finished with all writers stopped.
+    # Only now start the clone's Java authority and the real Agent lifespan.
+    from deployment_assets import sql
+    folder = work / "restored"
+    current = inspect("network", network)
+    require(current["Internal"] and set(current["Containers"]) == {target["Id"]})
+    key, = [value.partition("=")[2] for value in backend["Config"]["Env"]
+            if value.startswith("INTERNAL_SERVICE_KEY=")]
+    require(len(key) >= 32)
+    uid = int(docker("run", "--rm", "--network=none", "--pull=never", "--user", "appuser",
+                     "--entrypoint", "id", images["agent"], "-u"))
+    require(uid > 0)
+    mounts = []
+    for name, dest in (("agent-runtime", "/app/runtime"), ("chroma", "/app/data/chroma")):
+        directory = folder / name
+        marker = directory / ".dataset-id"
+        require(marker.resolve(strict=True) == marker and marker.read_text().strip() == dataset)
+        if uid != os.getuid():
+            run("setfacl", "-m", f"u:{uid}:r--", marker)
+            run("setfacl", "-m", f"u:{uid}:" + ("rwx" if name == "agent-runtime" else "r-x"), directory)
+            lock = directory / "agent-instance.lock"
+            if name == "agent-runtime" and lock.exists():
+                require(lock.resolve(strict=True) == lock and lock.is_file())
+                run("setfacl", "-m", f"u:{uid}:rw-", lock)
+        mounts.extend(["--mount", f"type=bind,source={directory},target={dest}" + (",readonly" if name == "chroma" else "")])
+    runtime = folder / "agent-roles/agent-restored-runtime.dsn"
+    require(runtime.resolve(strict=True) == runtime and runtime.is_file())
+    mounts.extend(["--mount", f"type=bind,source={runtime},target=/run/secrets/agent_runtime_dsn,readonly"])
+    common = ["docker", "run", "--rm", "--network", network, "--pull=never", "--log-driver=none",
+              "--cap-drop=ALL", "--security-opt=no-new-privileges", "--read-only", "--tmpfs", "/tmp:rw,size=96m",
+              "-e", "APP_ENV=validation", "-e", "VALIDATION_ALLOW_FIXTURES=yes", "-e", "LOG_DIR=/tmp/logs",
+              "-e", "AMAP_API_KEY=fixture", "-e", "LLM_API_KEY=fixture", "-e", "LLM_BASE_URL=http://127.0.0.1:1"]
+    query = "SELECT count(*) FROM outbound_reservations WHERE kind='embedding'"
+    before = int(sql(target["Id"], "trip_restore", query))
+    docker("start", backend["Id"])
+    try:
+        mock = run(*common, "-d", "--network-alias", "amap-fixture", "-e", "VALIDATION_AMAP_ONLY=yes",
+                   "-e", "VALIDATION_JOINT_PG=yes", images["agent"], "python", "-B",
+                   "scripts/fixtures/validation_server.py").decode().strip()
+        require(re.fullmatch("[a-f0-9]{64}", mock))
+        try:
+            require(inspect("container", mock)["Image"] == images["agent"])
+            receipt["stage"] = "restored_agent_lifespan"
+            settings = dict(INTERNAL_SERVICE_KEY=key, OUTBOUND_LEDGER_REQUIRED="true",
+                            BUSINESS_URL="http://" + backend["Name"][1:] + ":9000",
+                            DATASET_ID=dataset, DATASET_ENROLL_NEW="false", DATA_DIR="/app/runtime",
+                            CHROMA_DIR="/app/data/chroma", AGENT_DB_HOST=target["Name"][1:],
+                            AGENT_DB_DSN_FILE="/run/secrets/agent_runtime_dsn", RAG_ENABLED="true",
+                            EMBEDDING_BASE_URL="http://amap-fixture:9000/v1", EMBEDDING_MODEL="synthetic-3072",
+                            EMBEDDING_API_KEY="fixture", EMBEDDING_DIMENSIONS="3072")
+            script = Path(__file__).with_name("joint_restored_agent.py").read_text(encoding="utf-8")
+            result = subprocess.run([*common, "-i", *mounts, *(arg for name in settings for arg in ("-e", name)),
+                                     images["agent"], "python", "-B", "-c", script],
+                                    env={**os.environ, **settings}, capture_output=True, check=True, timeout=150,
+                                    input=json.dumps({"business": business, "dates": dates}).encode())
+            require(result.stdout.splitlines()[-1:] == [b"joint-application-readback-ok"])
+            require(int(sql(target["Id"], "trip_restore", query)) == before + 2)
+            receipt.update(restored_agent_application_verified=True, restored_embedding_reservations=2)
+        finally:
+            docker("stop", "-t", "10", mock)
+    finally:
+        docker("stop", "-t", "30", backend["Id"])
+
+
 def execute(parent, work, revision, receipt):
     sys.path[:0] = [str(SCRIPTS), str(BACKEND)]
     from deployment_assets import services, sql
@@ -262,7 +330,9 @@ def execute(parent, work, revision, receipt):
         require(not docker(*args, "--filter", "label=com.docker.compose.project=" + project).strip())
     receipt["stage"] = "disposable_source"
     compose = prepare(work, project, dataset, images)
+    receipt["stage"] = "start_source_java"
     compose("up", "-d", "--no-build", "--pull", "never", "--wait", "postgres", "backend")
+    receipt["stage"] = "verify_source_database"
     pg = inspect("container", project + "-postgres-1")
     require(pg["Image"] == images["postgres"] and inspect("network", network)["Internal"]
             and not pg["HostConfig"]["PortBindings"] and pg["Mounts"][0]["Name"] == project + "_migration_database")
@@ -271,11 +341,13 @@ def execute(parent, work, revision, receipt):
     receipt["stage"] = "authorized_storage_setup"
     compose("run", "--no-deps", "--rm", "-T", "setup")
     # Frontend metadata belongs in the supported four-service backup. No published port is required.
+    receipt["stage"] = "start_source_agent"
     compose("up", "-d", "--no-build", "--pull", "never", "--wait", "agent", "frontend")
+    receipt["stage"] = "verify_live_images"
     actual = services(project)
     require({name: row["Image"] for name, row in actual.items()} == images)
     receipt["stage"] = "synthetic_accounts"
-    business = populate(actual["agent"]["Id"], pg["Id"], receipt)
+    business, dates = populate(actual["agent"]["Id"], pg["Id"], receipt)
     receipt["stage"] = "stop_all_source_writers"
     compose("stop", "-t", "30", "frontend", "backend", "agent", "amap-fixture")
     source = peer(pg["Id"], {k: actual[k]["Id"] for k in ("backend", "agent")}, network, images["postgres"])
@@ -284,6 +356,7 @@ def execute(parent, work, revision, receipt):
     with contextlib.redirect_stdout(None):
         manifest = backup(work / "backup", project=project, private_config_dir=work / "private")
     require(manifest["schema"] == "Java/Flyway-AgentPG-v3" and manifest["images"] == images)
+    receipt["stage"] = "verify_upload_archive"
     doc = business["document"]
     doc["upload_member"] = document_member(work / "backup/knowledge_uploads.tar", doc["upload_sha256"])
     receipt["stage"] = "isolated_restore"
@@ -306,7 +379,9 @@ def execute(parent, work, revision, receipt):
     uploads, = [item for item in backend["Mounts"] if item["Destination"] == "/data/uploads"]
     require(Path(uploads["Source"]) == (work / "restored/knowledge_uploads").resolve(strict=True)
             and uploads["RW"] is False and (work / "restored/restore-report.json").is_file())
-    require(verify_images(revision) == images)
+    receipt["stage"] = "restored_application_setup"
+    restored_application(work, images, network, target, backend, dataset, business, dates, receipt)
+    require(receipt["restored_agent_application_verified"] and verify_images(revision) == images)
     receipt.update(stage="passed", passed=True, source_revision=revision, images=images,
                    agent_tables=13, actual_readback_tests=1, owners=2, retained=2, deleted=1, documents=1)
 

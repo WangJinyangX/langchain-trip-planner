@@ -41,7 +41,7 @@ class PythonScopeTests(unittest.TestCase):
                 'profile': source.PGVECTOR_PYTHON_PROFILE, 'lock_sha256': source.PGVECTOR_LOCK_SHA256,
                 'platform': self.platform, 'image_id': image['id'], 'ordered_layers': image['layers'],
                 'installed_distributions': self.inventory, 'libpq_package': self.fields,
-                'driver': self.driver, 'libpq_original_copyright_sha256': 'c' * 64,
+                'driver': self.driver, 'libpq_original_copyright_sha256': source.LIBPQ_DEBIAN_NOTICE_SHA256,
                 'installed_driver_notice_sha256': {name: item[3] for name, item in source.PGVECTOR_PYTHON_SOURCE.items()}}},
             'downloads': {'python/' + item[1]: {'sha256': item[2]} for item in source.PGVECTOR_PYTHON_SOURCE.values()},
             'materials': {f'licenses/python/{name}-{item[0]}/UPSTREAM-LICENSE.txt': item[3]
@@ -149,7 +149,7 @@ class PythonScopeTests(unittest.TestCase):
             folder = base / 'debian'
             folder.mkdir()
             collector = source.Collector(base)
-            members = {'postgresql-17_17.12.orig.tar.gz': b'ordinary upstream source fixture',
+            members = {'postgresql-17_17.12.orig.tar.bz2': b'ordinary upstream source fixture',
                        'postgresql-17_17.12-0+deb13u1.debian.tar.xz': b'ordinary packaging fixture'}
             for name, content in members.items():
                 (folder / name).write_bytes(content)
@@ -164,7 +164,17 @@ class PythonScopeTests(unittest.TestCase):
                      'source': 'postgresql-17', 'source_version': source.LIBPQ_DEBIAN_VERSION}]
             with self.assertRaises(RuntimeError):
                 source.verify_libpq_corresponding_source(collector, [dict(rows[0], version=source.LIBPQ_DEBIAN_VERSION)])
+            # The descriptor and downloads agree with each other but are synthetic.
+            with self.assertRaisesRegex(RuntimeError, 'pinned build inputs'):
+                source.verify_libpq_corresponding_source(collector, rows)
+            pins = {descriptor: sha(raw), **{name: sha(value) for name, value in members.items()}}
+            self.enterContext(patch.object(source, 'libpq_source_pins', return_value=pins))
             proof = source.verify_libpq_corresponding_source(collector, rows)
+            for invalid in (dict(pins, extra='a' * 64), {**pins, descriptor: 'f' * 64},
+                            {**pins, next(iter(members)): 'f' * 64}):
+                with patch.object(source, 'libpq_source_pins', return_value=invalid), self.assertRaisesRegex(
+                        RuntimeError, 'pinned build inputs'):
+                    source.verify_libpq_corresponding_source(collector, rows)
             self.assertTrue(proof['descriptor_members_verified'])
             self.assertFalse(proof['independent_source_signature_verified'])
             (folder / next(iter(members))).write_bytes(b'changed')
@@ -552,6 +562,10 @@ class PythonScopeTests(unittest.TestCase):
         metadata['libpq_corresponding_source']={'source':'postgresql-17','version':source.LIBPQ_DEBIAN_VERSION,
             'descriptor_sha256':'e'*64,'descriptor_members_verified':True,
             'members':{'fixture.tar.gz':{'sha256':'d'*64,'bytes':2}}}
+        with self.assertRaisesRegex(RuntimeError, 'pinned build inputs'):
+            source.derive_source_system_binding(metadata,actual['actual_candidate'])
+        self.enterContext(patch.object(source, 'libpq_source_pins', return_value={
+            Path(descriptor).name: 'e'*64, 'fixture.tar.gz': 'd'*64}))
         actual['actual_system']=source.derive_source_system_binding(metadata,actual['actual_candidate'])
         context={key:actual[key] for key in ('actual_source','actual_candidate','actual_postgres','actual_extension',
                                               'actual_official','approved_signature_sha256')}

@@ -82,6 +82,10 @@ glibc、libstdc++ 和 util-linux 的项目修改见源码包 `project/backend/se
 4. **创建正式发布。** 复查最终提交和版本占用情况。创建指向该提交的 Tag，使用已校验的正文创建草稿 Release，上传上述四份文件。逐项复核名称、大小和摘要。正文变动后重新运行版本校验。确认 Tag、草稿、正文和附件一致后发布正式版，使对应源码先于 GHCR 镜像公开可取。
 5. **推广并核验。** 手动运行 `Publish validated application images`。工作流的 `ref` 选版本标签，`version` 输入同一标签。工作流复核主线检查、标签、正式 Release、四附件和文档版本，直接加载已验证的镜像。若只完成部分上传，恢复时先核对全部目标，每次写入前复查该包。仅在远端摘要、候选配置、层及来源一致时复用同名镜像。工作流没有仓库内容写权限，不部署生产。完成匿名下载、拉取和实际安装验证后，再升级日常环境。
 
+仅在首次创建 PostgreSQL 包时，仓库所有者须在 GitHub Packages 的全部可见性清单中确认该包尚不存在。选择 `v0.4.0` 标签并在 `approved_initial_postgres` 填入 `ghcr.io/wangjinyangx/langchain-trip-planner-postgres:v0.4.0`。工作流先核对三个已有包，再在创建前复查新包。只有首次运行且两次指定包元数据查询都返回 404 时才执行创建。随后读取版本并拉取校验，确认无误后才推送其他镜像。
+
+如果推送后回读失败，空回执无法证明远端没有写入。重新核对全部可见性清单、版本和镜像身份。已有该包时，重新手动发起并留空 `approved_initial_postgres`。其余版本也始终留空。新包须单独确认公开可见，并通过匿名拉取验证。
+
 Packages 列表读取、指定版本读取、推送及公开可见性分别验收。403 或列表为空不能代替这些结果。发布后的事实和限制写入该批次交付记录，历史失败日志保留。
 
 ## v0.4.0 升级与回退
@@ -173,7 +177,7 @@ Agent 的 Debian 软件源由构建参数 `DEBIAN_MIRROR` 指定。默认沿用�
 
 ## 单独复核已发布版本
 
-[Anonymous published container consumer](../../.github/workflows/consume-published-containers.yml) 是只读手动工作流。在 `main` 选择它并提供版本（例如 `v0.3.1`）。工具与应用源码分别绑定工作流提交和版本标签。它会匿名校验附件、拉取三个不可变镜像并执行断网探测。整栈和真实供应商验收另行执行。请勿重跑发布流程验证已有版本。
+[Anonymous published container consumer](../../.github/workflows/consume-published-containers.yml) 是只读手动工作流。在 `main` 选择它并提供版本（例如 `v0.3.1`）。工具与应用源码分别绑定工作流提交和版本标签。它会匿名校验附件、按发布清单拉取不可变镜像并执行断网探测。旧版清单包含三个镜像，pgvector 版还包含 PostgreSQL。整栈和真实供应商验收另行执行。请勿重跑发布流程验证已有版本。
 
 ## 历史版本
 

@@ -65,3 +65,39 @@ class JointControls(unittest.TestCase):
                         fixture.peer(*args)
                 else:
                     self.assertEqual(fixture.peer(*args)["network_members"], ["db"])
+
+
+class RestoredChecks(unittest.TestCase):
+    def setUp(self):
+        self.dates = ["2031-01-03", "2031-01-09", "2031-01-15"]
+        self.business = {"retained": {"user_id": 1, "record_id": 10, "version": 3},
+                         "other_owner": {"user_id": 2, "record_id": 20, "version": 1},
+                         "deleted": {"user_id": 1, "record_id": 30}, "document": {"document_id": 11}}
+
+    def test_rejects_all_or_no_authorization_and_cross_owner(self):
+        from tools.operations.joint_restored_agent import check_authority
+        for invalid in (lambda rows, uid: rows, lambda rows, uid: [],
+                        lambda rows, uid: [rows[0]], lambda rows, uid: [rows[1]]):
+            with self.assertRaises(RuntimeError):
+                check_authority(invalid, self.business)
+
+    def test_rejects_deletion_leak_wrong_owner_and_unattributed_evidence(self):
+        from unittest.mock import Mock
+        from tools.operations.joint_restored_agent import check_retrieval
+        rag = Mock(enabled=True)
+        evidence = dict(chunk_id="submission:11:1:0", page=1, source="联合恢复验证",
+                        source_tier="reviewed", content="出发前请核对景区官方公告。")
+        a, b, deleted = self.dates
+        for first, second, anonymous, citation in (
+                ([a, deleted], [b], [], evidence), ([b], [a], [], evidence),
+                ([a], [b], [a], evidence), ([], [b], [], evidence),
+                ([a], [b], [], dict(evidence, chunk_id="submission:12:1:0")),
+                ([a], [b], [], dict(evidence, source_tier="unreviewed")),
+                ([a], [b], [], dict(evidence, page=2)), ([a], [b], [], dict(evidence, content="old"))):
+            rag.retrieve.side_effect = [first, second, anonymous]
+            rag.retrieve_research_evidence.return_value = [citation]
+            with self.assertRaises(RuntimeError):
+                check_retrieval(rag, self.business, self.dates)
+        rag.retrieve.side_effect = [[a], [b], []]
+        rag.retrieve_research_evidence.return_value = [evidence]
+        check_retrieval(rag, self.business, self.dates)

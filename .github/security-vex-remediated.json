@@ -9,7 +9,7 @@
     "backend/install_requirements.py": "5389189e46f79993b74b26760c0a4637b8745377f3fdbe20c3d884d7ea609757",
     "backend/requirements-no-orjson.txt": "dea4f2423601891291ff93c93e682910bb98b9b189f50af063a89080d493a600",
     "backend/requirements.txt": "bcfccfd0418e7082b6ecf402f980b9e8c485eb09f189af90d483b9a9f3f69426",
-    "backend/scripts/install_runtime_security_patches.py": "e89ce46f9233bd20526765aa85d3f60801c9d37ef7cc39241c5de23523f30f37",
+    "backend/scripts/install_runtime_security_patches.py": "baeb2da646e81c22368b007128b9557b435568016feabb260d368217277bc626",
     "backend/security/native-backports/glibc-compatibility.sha256": "e2c55bf85d261ae51cf7403eec5d052c9244bae25ad538f33d78761380fa7ed8",
     "backend/security/native-backports/patches/glibc-146837.patch": "f77e52cbe5c2f1834c79df7cf978ad5817114e3423ac24d343810d39ff6a2f8c",
     "backend/security/native-backports/patches/glibc-146838.patch": "31779e6ceb1cb94fc4a142d05bf80e50a970c158f8a2edef200303eb6d881e66",
@@ -68,7 +68,7 @@
     "backend/app/services/time_planner.py": "649ca3fdeb52476baf6b050449fce9a1c4c60405038fdad6fd30c1369552e6f9",
     "backend/app/services/travel_facts.py": "3737af75556438efd900dac9d859f794adb58fd0b66ccea1a6f6e76ca5678b4f",
     "backend/app/services/__init__.py": "94339787272cfe40a2821c9839506698136d95861fc221d9213ff73e96963e3b",
-    "backend/Dockerfile": "b2919a33f593809539c6bbd48ee9d01446602b805780edfdef0896dd29ed88a5",
+    "backend/Dockerfile": "5359efc5fbb9647a4f8155487001685ea2713553a772a0febeead3d05fcc6d35",
     "backend/scripts/restrict_runtime_tools.py": "81a7c044062c51dafe3bf5862df253d395f54a39692c8d43387e91f340290858",
     "backend/runtime-security-packages.json": "4208d20a130e8783eb4152fb9d63e111613830fab9f63177b12b2bd5a347dfb4",
     "backend/requirements-lock.txt": "407143ceb905e2cdb80a530741d300e79d3235e174e5a08ef55831a9cae1e975",
@@ -213,7 +213,7 @@
     "docs/evidence/security-20261220/runtime-review.md": "c0062c7223a8226cfb6737a79b0b0880591711539740a07286f0db5e8ced0820",
     "backend/security/sqlite-backport/fts5-december.patch": "7628c0dc1a1d23d327ee2ad18ad75dc5a3a7782d20866b941ba5f7961b084692",
     "backend/security/sqlite-backport/README.md": "a3a1c656f8e1bc604b454e488cbb48215c5537e57676a4ac2eeb1d374fef236c",
-    "backend/tests/runtime/test_runtime_security_abi.py": "fa335ac3df36fe8959b51bbee04c38d0024ac6380dfa05740a60c0903a5b0b47",
+    "backend/tests/runtime/test_runtime_security_abi.py": "82270ed8c9011f9c3f8a8032294db274a089dcd660967b2049ccc653d824889c",
     "backend/app/agents/day_completion.py": "f961f457c44a475459da03deb056fe65a7b72bcb4a7ad67b8daf1dc41e59c693",
     "backend/app/agents/day_generation.py": "06b81d69cf3809146f0b1c9c0ec3801b301c0b95000a30263a4303daed742b1d",
     "backend/app/agents/graph.py": "4e942d7f42cb6de47a0e2d81d2dd99e13d0cf131a3c94ae9a85632172a99a429",
@@ -245,7 +245,9 @@
     "backend/app/storage/postgres_index.py": "cc9aa0ff4379a0508a478b26bd3705f9054c408c0752289cfaf3e8df2af00e51",
     "backend/scripts/backup_agent_database.py": "83f7a4382d14ab51cad50e72a7332adedbf30706455ca207b6e891d86a4dbcb7",
     "backend/scripts/provision_agent_database.py": "27c34d0f7de39f2cdf0ebb50d9e5e6a96aefaca243ec4f7462cb7bc7b5fb1ef3",
-    "backend/scripts/restore_java_backup.py": "d0dc64ae8bd91ae1c01fef82c0bbb4dc24458ca875e6e3856c7a0b2b5fb4c62d"
+    "backend/scripts/restore_java_backup.py": "8f5c37f8eb1ec4e8d38258ed3c578432c39f7888c70d9321b55490183919f6ea",
+    "backend/security/libpq/build.sh": "9885a49012b3d37158ea4a1142a53296b43daa768670ca54401b1e74841445c6",
+    "backend/security/libpq/inputs.sha256": "0a18f5d30f6070734cb301f3da902baaf886f0001207d813a0d64c1456db5310"
   },
   "assumptions_tests": [
     "backend/tests/api/test_agent_extraction.py::test_real_image_decoder_then_one_vision_call",

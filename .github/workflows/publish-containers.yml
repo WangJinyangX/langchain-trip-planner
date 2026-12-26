@@ -16,6 +16,11 @@ on:
         required: false
         type: string
 
+      approved_initial_postgres:
+        description: Only for first creation after owner confirms absence across all visibilities. Enter full postgres image tag
+        required: false
+        type: string
+
 permissions:
   contents: read
 
@@ -52,8 +57,9 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           VERSION: ${{ inputs.version }}
           APPROVED_DOSSIER: ${{ inputs.approved_source_dossier_sha256 }}
+          APPROVED_INITIAL_POSTGRES: ${{ inputs.approved_initial_postgres }}
           APPROVED_CHECKSUMS: ${{ inputs.approved_release_checksums_sha256 }}
-        run: python tools/release/container_release.py --version "$VERSION" promote --directory candidate --approved-source-dossier-sha256 "$APPROVED_DOSSIER" --approved-release-checksums-sha256 "$APPROVED_CHECKSUMS"
+        run: python tools/release/container_release.py --version "$VERSION" promote --directory candidate --approved-source-dossier-sha256 "$APPROVED_DOSSIER" --approved-release-checksums-sha256 "$APPROVED_CHECKSUMS" --approved-initial-postgres "$APPROVED_INITIAL_POSTGRES"
       - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
         if: always()
         with:

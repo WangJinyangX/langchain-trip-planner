@@ -9,7 +9,7 @@
     "backend/install_requirements.py": "5389189e46f79993b74b26760c0a4637b8745377f3fdbe20c3d884d7ea609757",
     "backend/requirements-no-orjson.txt": "dea4f2423601891291ff93c93e682910bb98b9b189f50af063a89080d493a600",
     "backend/requirements.txt": "bcfccfd0418e7082b6ecf402f980b9e8c485eb09f189af90d483b9a9f3f69426",
-    "backend/scripts/install_runtime_security_patches.py": "e89ce46f9233bd20526765aa85d3f60801c9d37ef7cc39241c5de23523f30f37",
+    "backend/scripts/install_runtime_security_patches.py": "baeb2da646e81c22368b007128b9557b435568016feabb260d368217277bc626",
     "backend/security/native-backports/glibc-compatibility.sha256": "e2c55bf85d261ae51cf7403eec5d052c9244bae25ad538f33d78761380fa7ed8",
     "backend/security/native-backports/patches/glibc-146837.patch": "f77e52cbe5c2f1834c79df7cf978ad5817114e3423ac24d343810d39ff6a2f8c",
     "backend/security/native-backports/patches/glibc-146838.patch": "31779e6ceb1cb94fc4a142d05bf80e50a970c158f8a2edef200303eb6d881e66",
@@ -69,7 +69,7 @@
     "backend/app/services/time_planner.py": "649ca3fdeb52476baf6b050449fce9a1c4c60405038fdad6fd30c1369552e6f9",
     "backend/app/services/travel_facts.py": "3737af75556438efd900dac9d859f794adb58fd0b66ccea1a6f6e76ca5678b4f",
     "backend/app/services/__init__.py": "94339787272cfe40a2821c9839506698136d95861fc221d9213ff73e96963e3b",
-    "backend/Dockerfile": "b2919a33f593809539c6bbd48ee9d01446602b805780edfdef0896dd29ed88a5",
+    "backend/Dockerfile": "5359efc5fbb9647a4f8155487001685ea2713553a772a0febeead3d05fcc6d35",
     "backend/scripts/restrict_runtime_tools.py": "81a7c044062c51dafe3bf5862df253d395f54a39692c8d43387e91f340290858",
     "backend/runtime-security-packages.json": "4208d20a130e8783eb4152fb9d63e111613830fab9f63177b12b2bd5a347dfb4",
     "backend/requirements-lock.txt": "407143ceb905e2cdb80a530741d300e79d3235e174e5a08ef55831a9cae1e975",
@@ -193,7 +193,7 @@
     "docs/evidence/runtime-support-security-20261110/gate-review/public-signing-fingerprint-review.json": "5d68f59e59b9c297ebc36201c72f86d94cbf264a0f287c1c8afd46c5c2bcf256",
     "docs/evidence/native-security-20261110/budget-source-e81765b/source-delta-review.json": "45cf4b1500069701ef5c8102b49aae45557770e1176b4c11c72bde3d62d3f079",
     "docs/evidence/native-security-20261110/budget-source-e81765b/budget-source.patch": "55e96861556f19e57097ed7552e1996c2a556cd29542416b018972c7f618783f",
-    "tools/release/container_sources.py": "d36ef43b23622c03bc85a21a5da6c1db45778adcf3036571cd41de9386142ba9",
+    "tools/release/container_sources.py": "e4c526d995ca166ca6d0526db24fba4c1e1395fe27764e6bb0c31b40d2edf656",
     "backend/tests/runtime/test_openssl_security_backport.py": "97c87362aa7c8c020d637194954233048cfa74e9831387cd2243ae577c400133",
     "backend/security/openssl-backport/adapt_aad_regression.py": "8a3659bead4b7bb6bc0e4a1b1859eee052e4b7f21bae3a7742b01705f2c6f427",
     "backend/security/openssl-backport/build-inputs.sh": "cc78312a1964b49ea4274fe2860021c0861b78f512231df277daf07a8ba16c92",
@@ -259,7 +259,7 @@
     "docs/evidence/security-v0.2.3/agent-glibc-runtime-review.json": "3a8e0cea6856507159d99b9e415c03dec247d26d1f5953c132a5e33731ed8577",
     "docs/evidence/security-v0.2.3/agent-glibc-posix-regex-review.json": "0febeeecee795827a61d917e6a23f128925ddc197bd246699c001f47e18507da",
     "docs/evidence/security-v0.2.4/agent-perl-yaml-package-review.json": "3d775e09a27afff7021b7e7ff3dbb9e484fe6fe31e07caf2b9006edc51056a36",
-    "backend/tests/runtime/test_runtime_security_abi.py": "fa335ac3df36fe8959b51bbee04c38d0024ac6380dfa05740a60c0903a5b0b47",
+    "backend/tests/runtime/test_runtime_security_abi.py": "82270ed8c9011f9c3f8a8032294db274a089dcd660967b2049ccc653d824889c",
     "docs/evidence/security-20261218/runtime-review.md": "cafb19c72a756d35e80f07bd69a4c0b72325ef8b3861efe19d287bd9b06daad1",
     "backend/security/sqlite-backport/fts5-production.patch": "02c7d87dd48d7c3de4309d27a03ceec3657ff1de6519d82b4715d45ced92e9fc",
     "backend/security/sqlite-backport/README.md": "a3a1c656f8e1bc604b454e488cbb48215c5537e57676a4ac2eeb1d374fef236c",
@@ -283,6 +283,7 @@
     "docs/evidence/security-v0.3.3/agent-manifest-review.md": "fb6a97dd2564d81b7754881ed8a2ad237a27ca6b01f31268aca5d0890222f35a",
     "backend/security/openssl-backport/patches/0020-CVE-2026-120664.patch": "25dd46f37a9fb8a67df235d36a2d1a21c16c4da36401461fa6627470f0777f2e",
     "docs/evidence/security-20261224/agent-trip7-package-review.json": "a14b36d2b5e4322ff903f72f48996332e3b1c2f7d67ffdef647d7418563accd8",
+    "docs/evidence/security-v0.4.0/agent-pg-inventory.md": "81201a83733291630c3b86d8e878b720fc7a89f2875cbd05350c317a4d87cfb5",
     "docs/evidence/security-20261224/agent-trip7-manifest-review.md": "fc924763f93ad4d717cbd387fd1ae61f2f07f4ae2f49bfb101e2e53c73ec32eb",
     "backend/.dockerignore": "606cb99669fa2306952c43c7d284c571172972798e091f53b0bf9c986b9d9a31",
     "backend/app/evals/agent_benchmark.py": "fc8bc12328b0c335e095606304c8ddc7e8fb31903e959a58b1069ff05c50f91d",
@@ -300,7 +301,9 @@
     "backend/app/storage/postgres_index.py": "cc9aa0ff4379a0508a478b26bd3705f9054c408c0752289cfaf3e8df2af00e51",
     "backend/scripts/backup_agent_database.py": "83f7a4382d14ab51cad50e72a7332adedbf30706455ca207b6e891d86a4dbcb7",
     "backend/scripts/provision_agent_database.py": "27c34d0f7de39f2cdf0ebb50d9e5e6a96aefaca243ec4f7462cb7bc7b5fb1ef3",
-    "backend/scripts/restore_java_backup.py": "d0dc64ae8bd91ae1c01fef82c0bbb4dc24458ca875e6e3856c7a0b2b5fb4c62d"
+    "backend/scripts/restore_java_backup.py": "8f5c37f8eb1ec4e8d38258ed3c578432c39f7888c70d9321b55490183919f6ea",
+    "backend/security/libpq/build.sh": "9885a49012b3d37158ea4a1142a53296b43daa768670ca54401b1e74841445c6",
+    "backend/security/libpq/inputs.sha256": "0a18f5d30f6070734cb301f3da902baaf886f0001207d813a0d64c1456db5310"
   },
   "assessments": [
     {
@@ -330,7 +333,7 @@
       ],
       "review_record": "docs/evidence/security-v0.2.4/agent-perl-yaml-package-review.json",
       "file_sha256": {
-        "/usr/local/share/tripplanner/restricted-runtime-tools.json": "3e3151ddcffae211882da7eb067bfa60133871c8170e57f39caf35d3a8df36fc",
+        "/usr/local/share/tripplanner/restricted-runtime-tools.json": "6f138d16714bb36883468f6171652865bdfad418252176f51db2c7e5c7f2c77b",
         "/var/lib/dpkg/info/perl-base.list": "4bd6abff4e3c6268ab8541d8f335e7899506dd6522f41db5d549caa6eb7d44de"
       },
       "absent_paths": [
@@ -342,7 +345,7 @@
         "/usr/share/perl5/CPAN/Meta/YAML.pm"
       ],
       "requires_architecture": "amd64",
-      "manifest_delta_review": "docs/evidence/security-20261224/agent-trip7-manifest-review.md"
+      "manifest_delta_review": "docs/evidence/security-v0.4.0/agent-pg-inventory.md"
     },
     {
       "distribution": "debian",
@@ -391,13 +394,13 @@
       ],
       "review_record": "docs/evidence/security-20261121/README.md",
       "file_sha256": {
-        "/usr/local/share/tripplanner/restricted-runtime-tools.json": "3e3151ddcffae211882da7eb067bfa60133871c8170e57f39caf35d3a8df36fc"
+        "/usr/local/share/tripplanner/restricted-runtime-tools.json": "6f138d16714bb36883468f6171652865bdfad418252176f51db2c7e5c7f2c77b"
       },
       "absent_paths": [
         "/usr/bin/perl",
         "/usr/bin/perl5.40.1"
       ],
-      "manifest_delta_review": "docs/evidence/security-20261224/agent-trip7-manifest-review.md",
+      "manifest_delta_review": "docs/evidence/security-v0.4.0/agent-pg-inventory.md",
       "artifact_delta_review": "docs/evidence/security-v0.2.3/agent-glibc-runtime-review.json"
     },
     {
@@ -420,7 +423,7 @@
       ],
       "review_record": "docs/evidence/security-20261127/agent-remediation.json",
       "file_sha256": {
-        "/usr/local/share/tripplanner/restricted-runtime-tools.json": "3e3151ddcffae211882da7eb067bfa60133871c8170e57f39caf35d3a8df36fc"
+        "/usr/local/share/tripplanner/restricted-runtime-tools.json": "6f138d16714bb36883468f6171652865bdfad418252176f51db2c7e5c7f2c77b"
       },
       "absent_paths": [
         "/usr/bin/perl",
@@ -431,7 +434,7 @@
         "/usr/lib/x86_64-linux-gnu/perl-base/Net/FTP.pm",
         "/usr/lib/x86_64-linux-gnu/perl/5.40.1/Net/FTP.pm"
       ],
-      "manifest_delta_review": "docs/evidence/security-20261224/agent-trip7-manifest-review.md",
+      "manifest_delta_review": "docs/evidence/security-v0.4.0/agent-pg-inventory.md",
       "artifact_delta_review": "docs/evidence/security-v0.2.3/agent-glibc-runtime-review.json"
     },
     {
@@ -454,13 +457,13 @@
       ],
       "review_record": "docs/evidence/security-20261121/README.md",
       "file_sha256": {
-        "/usr/local/share/tripplanner/restricted-runtime-tools.json": "3e3151ddcffae211882da7eb067bfa60133871c8170e57f39caf35d3a8df36fc"
+        "/usr/local/share/tripplanner/restricted-runtime-tools.json": "6f138d16714bb36883468f6171652865bdfad418252176f51db2c7e5c7f2c77b"
       },
       "absent_paths": [
         "/usr/bin/perl",
         "/usr/bin/perl5.40.1"
       ],
-      "manifest_delta_review": "docs/evidence/security-20261224/agent-trip7-manifest-review.md",
+      "manifest_delta_review": "docs/evidence/security-v0.4.0/agent-pg-inventory.md",
       "artifact_delta_review": "docs/evidence/security-v0.2.3/agent-glibc-runtime-review.json"
     },
     {
@@ -483,14 +486,14 @@
       ],
       "review_record": "docs/evidence/security-20261121/README.md",
       "file_sha256": {
-        "/usr/local/share/tripplanner/restricted-runtime-tools.json": "3e3151ddcffae211882da7eb067bfa60133871c8170e57f39caf35d3a8df36fc",
+        "/usr/local/share/tripplanner/restricted-runtime-tools.json": "6f138d16714bb36883468f6171652865bdfad418252176f51db2c7e5c7f2c77b",
         "/usr/lib/x86_64-linux-gnu/libtinfo.so.6.5": "4013e7651ac68f547d8333517def25b2366c97eec7de7f06e105dbf3444ffebf",
         "/usr/lib/x86_64-linux-gnu/libncursesw.so.6.5": "ea1e3fea29b3d3f35e240f626e5e783885d1d17f7915e7840f2a1542058c154c"
       },
       "absent_paths": [
         "/usr/bin/infocmp"
       ],
-      "manifest_delta_review": "docs/evidence/security-20261224/agent-trip7-manifest-review.md",
+      "manifest_delta_review": "docs/evidence/security-v0.4.0/agent-pg-inventory.md",
       "artifact_delta_review": "docs/evidence/security-v0.2.3/agent-glibc-runtime-review.json"
     },
     {
@@ -513,14 +516,14 @@
       ],
       "review_record": "docs/evidence/security-20261121/README.md",
       "file_sha256": {
-        "/usr/local/share/tripplanner/restricted-runtime-tools.json": "3e3151ddcffae211882da7eb067bfa60133871c8170e57f39caf35d3a8df36fc",
+        "/usr/local/share/tripplanner/restricted-runtime-tools.json": "6f138d16714bb36883468f6171652865bdfad418252176f51db2c7e5c7f2c77b",
         "/usr/lib/x86_64-linux-gnu/libtinfo.so.6.5": "4013e7651ac68f547d8333517def25b2366c97eec7de7f06e105dbf3444ffebf",
         "/usr/lib/x86_64-linux-gnu/libncursesw.so.6.5": "ea1e3fea29b3d3f35e240f626e5e783885d1d17f7915e7840f2a1542058c154c"
       },
       "absent_paths": [
         "/usr/bin/infocmp"
       ],
-      "manifest_delta_review": "docs/evidence/security-20261224/agent-trip7-manifest-review.md",
+      "manifest_delta_review": "docs/evidence/security-v0.4.0/agent-pg-inventory.md",
       "artifact_delta_review": "docs/evidence/security-v0.2.3/agent-glibc-runtime-review.json"
     },
     {
@@ -543,14 +546,14 @@
       ],
       "review_record": "docs/evidence/security-20261121/README.md",
       "file_sha256": {
-        "/usr/local/share/tripplanner/restricted-runtime-tools.json": "3e3151ddcffae211882da7eb067bfa60133871c8170e57f39caf35d3a8df36fc",
+        "/usr/local/share/tripplanner/restricted-runtime-tools.json": "6f138d16714bb36883468f6171652865bdfad418252176f51db2c7e5c7f2c77b",
         "/usr/lib/x86_64-linux-gnu/libtinfo.so.6.5": "4013e7651ac68f547d8333517def25b2366c97eec7de7f06e105dbf3444ffebf",
         "/usr/lib/x86_64-linux-gnu/libncursesw.so.6.5": "ea1e3fea29b3d3f35e240f626e5e783885d1d17f7915e7840f2a1542058c154c"
       },
       "absent_paths": [
         "/usr/bin/infocmp"
       ],
-      "manifest_delta_review": "docs/evidence/security-20261224/agent-trip7-manifest-review.md",
+      "manifest_delta_review": "docs/evidence/security-v0.4.0/agent-pg-inventory.md",
       "artifact_delta_review": "docs/evidence/security-v0.2.3/agent-glibc-runtime-review.json"
     },
     {
@@ -573,14 +576,14 @@
       ],
       "review_record": "docs/evidence/security-20261121/README.md",
       "file_sha256": {
-        "/usr/local/share/tripplanner/restricted-runtime-tools.json": "3e3151ddcffae211882da7eb067bfa60133871c8170e57f39caf35d3a8df36fc",
+        "/usr/local/share/tripplanner/restricted-runtime-tools.json": "6f138d16714bb36883468f6171652865bdfad418252176f51db2c7e5c7f2c77b",
         "/usr/lib/x86_64-linux-gnu/libtinfo.so.6.5": "4013e7651ac68f547d8333517def25b2366c97eec7de7f06e105dbf3444ffebf",
         "/usr/lib/x86_64-linux-gnu/libncursesw.so.6.5": "ea1e3fea29b3d3f35e240f626e5e783885d1d17f7915e7840f2a1542058c154c"
       },
       "absent_paths": [
         "/usr/bin/infocmp"
       ],
-      "manifest_delta_review": "docs/evidence/security-20261224/agent-trip7-manifest-review.md",
+      "manifest_delta_review": "docs/evidence/security-v0.4.0/agent-pg-inventory.md",
       "artifact_delta_review": "docs/evidence/security-v0.2.3/agent-glibc-runtime-review.json"
     },
     {
@@ -795,12 +798,12 @@
       ],
       "review_record": "docs/evidence/security-20261121/README.md",
       "file_sha256": {
-        "/usr/local/share/tripplanner/restricted-runtime-tools.json": "3e3151ddcffae211882da7eb067bfa60133871c8170e57f39caf35d3a8df36fc"
+        "/usr/local/share/tripplanner/restricted-runtime-tools.json": "6f138d16714bb36883468f6171652865bdfad418252176f51db2c7e5c7f2c77b"
       },
       "absent_paths": [
         "/usr/bin/tar"
       ],
-      "manifest_delta_review": "docs/evidence/security-20261224/agent-trip7-manifest-review.md",
+      "manifest_delta_review": "docs/evidence/security-v0.4.0/agent-pg-inventory.md",
       "artifact_delta_review": "docs/evidence/security-v0.2.3/agent-glibc-runtime-review.json"
     },
     {
@@ -823,12 +826,12 @@
       ],
       "review_record": "docs/evidence/security-20261121/README.md",
       "file_sha256": {
-        "/usr/local/share/tripplanner/restricted-runtime-tools.json": "3e3151ddcffae211882da7eb067bfa60133871c8170e57f39caf35d3a8df36fc"
+        "/usr/local/share/tripplanner/restricted-runtime-tools.json": "6f138d16714bb36883468f6171652865bdfad418252176f51db2c7e5c7f2c77b"
       },
       "absent_paths": [
         "/usr/bin/login"
       ],
-      "manifest_delta_review": "docs/evidence/security-20261224/agent-trip7-manifest-review.md",
+      "manifest_delta_review": "docs/evidence/security-v0.4.0/agent-pg-inventory.md",
       "artifact_delta_review": "docs/evidence/security-v0.2.3/agent-glibc-runtime-review.json"
     },
     {
@@ -851,12 +854,12 @@
       ],
       "review_record": "docs/evidence/security-20261121/README.md",
       "file_sha256": {
-        "/usr/local/share/tripplanner/restricted-runtime-tools.json": "3e3151ddcffae211882da7eb067bfa60133871c8170e57f39caf35d3a8df36fc"
+        "/usr/local/share/tripplanner/restricted-runtime-tools.json": "6f138d16714bb36883468f6171652865bdfad418252176f51db2c7e5c7f2c77b"
       },
       "absent_paths": [
         "/usr/bin/login"
       ],
-      "manifest_delta_review": "docs/evidence/security-20261224/agent-trip7-manifest-review.md",
+      "manifest_delta_review": "docs/evidence/security-v0.4.0/agent-pg-inventory.md",
       "artifact_delta_review": "docs/evidence/security-v0.2.3/agent-glibc-runtime-review.json"
     },
     {
@@ -879,12 +882,12 @@
       ],
       "review_record": "docs/evidence/security-20261121/README.md",
       "file_sha256": {
-        "/usr/local/share/tripplanner/restricted-runtime-tools.json": "3e3151ddcffae211882da7eb067bfa60133871c8170e57f39caf35d3a8df36fc"
+        "/usr/local/share/tripplanner/restricted-runtime-tools.json": "6f138d16714bb36883468f6171652865bdfad418252176f51db2c7e5c7f2c77b"
       },
       "absent_paths": [
         "/usr/bin/login"
       ],
-      "manifest_delta_review": "docs/evidence/security-20261224/agent-trip7-manifest-review.md",
+      "manifest_delta_review": "docs/evidence/security-v0.4.0/agent-pg-inventory.md",
       "artifact_delta_review": "docs/evidence/security-v0.2.3/agent-glibc-runtime-review.json"
     },
     {
@@ -907,12 +910,12 @@
       ],
       "review_record": "docs/evidence/security-20261121/README.md",
       "file_sha256": {
-        "/usr/local/share/tripplanner/restricted-runtime-tools.json": "3e3151ddcffae211882da7eb067bfa60133871c8170e57f39caf35d3a8df36fc"
+        "/usr/local/share/tripplanner/restricted-runtime-tools.json": "6f138d16714bb36883468f6171652865bdfad418252176f51db2c7e5c7f2c77b"
       },
       "absent_paths": [
         "/usr/bin/login"
       ],
-      "manifest_delta_review": "docs/evidence/security-20261224/agent-trip7-manifest-review.md",
+      "manifest_delta_review": "docs/evidence/security-v0.4.0/agent-pg-inventory.md",
       "artifact_delta_review": "docs/evidence/security-v0.2.3/agent-glibc-runtime-review.json"
     },
     {
@@ -935,12 +938,12 @@
       ],
       "review_record": "docs/evidence/security-20261121/README.md",
       "file_sha256": {
-        "/usr/local/share/tripplanner/restricted-runtime-tools.json": "3e3151ddcffae211882da7eb067bfa60133871c8170e57f39caf35d3a8df36fc"
+        "/usr/local/share/tripplanner/restricted-runtime-tools.json": "6f138d16714bb36883468f6171652865bdfad418252176f51db2c7e5c7f2c77b"
       },
       "absent_paths": [
         "/usr/bin/login"
       ],
-      "manifest_delta_review": "docs/evidence/security-20261224/agent-trip7-manifest-review.md",
+      "manifest_delta_review": "docs/evidence/security-v0.4.0/agent-pg-inventory.md",
       "artifact_delta_review": "docs/evidence/security-v0.2.3/agent-glibc-runtime-review.json"
     },
     {
@@ -963,12 +966,12 @@
       ],
       "review_record": "docs/evidence/security-20261121/README.md",
       "file_sha256": {
-        "/usr/local/share/tripplanner/restricted-runtime-tools.json": "3e3151ddcffae211882da7eb067bfa60133871c8170e57f39caf35d3a8df36fc"
+        "/usr/local/share/tripplanner/restricted-runtime-tools.json": "6f138d16714bb36883468f6171652865bdfad418252176f51db2c7e5c7f2c77b"
       },
       "absent_paths": [
         "/usr/bin/login"
       ],
-      "manifest_delta_review": "docs/evidence/security-20261224/agent-trip7-manifest-review.md",
+      "manifest_delta_review": "docs/evidence/security-v0.4.0/agent-pg-inventory.md",
       "artifact_delta_review": "docs/evidence/security-v0.2.3/agent-glibc-runtime-review.json"
     },
     {
@@ -991,12 +994,12 @@
       ],
       "review_record": "docs/evidence/security-20261121/README.md",
       "file_sha256": {
-        "/usr/local/share/tripplanner/restricted-runtime-tools.json": "3e3151ddcffae211882da7eb067bfa60133871c8170e57f39caf35d3a8df36fc"
+        "/usr/local/share/tripplanner/restricted-runtime-tools.json": "6f138d16714bb36883468f6171652865bdfad418252176f51db2c7e5c7f2c77b"
       },
       "absent_paths": [
         "/usr/bin/login"
       ],
-      "manifest_delta_review": "docs/evidence/security-20261224/agent-trip7-manifest-review.md",
+      "manifest_delta_review": "docs/evidence/security-v0.4.0/agent-pg-inventory.md",
       "artifact_delta_review": "docs/evidence/security-v0.2.3/agent-glibc-runtime-review.json"
     },
     {
@@ -1019,12 +1022,12 @@
       ],
       "review_record": "docs/evidence/security-20261121/README.md",
       "file_sha256": {
-        "/usr/local/share/tripplanner/restricted-runtime-tools.json": "3e3151ddcffae211882da7eb067bfa60133871c8170e57f39caf35d3a8df36fc"
+        "/usr/local/share/tripplanner/restricted-runtime-tools.json": "6f138d16714bb36883468f6171652865bdfad418252176f51db2c7e5c7f2c77b"
       },
       "absent_paths": [
         "/usr/bin/login"
       ],
-      "manifest_delta_review": "docs/evidence/security-20261224/agent-trip7-manifest-review.md",
+      "manifest_delta_review": "docs/evidence/security-v0.4.0/agent-pg-inventory.md",
       "artifact_delta_review": "docs/evidence/security-v0.2.3/agent-glibc-runtime-review.json"
     },
     {
@@ -1047,12 +1050,12 @@
       ],
       "review_record": "docs/evidence/security-20261121/README.md",
       "file_sha256": {
-        "/usr/local/share/tripplanner/restricted-runtime-tools.json": "3e3151ddcffae211882da7eb067bfa60133871c8170e57f39caf35d3a8df36fc"
+        "/usr/local/share/tripplanner/restricted-runtime-tools.json": "6f138d16714bb36883468f6171652865bdfad418252176f51db2c7e5c7f2c77b"
       },
       "absent_paths": [
         "/usr/bin/login"
       ],
-      "manifest_delta_review": "docs/evidence/security-20261224/agent-trip7-manifest-review.md",
+      "manifest_delta_review": "docs/evidence/security-v0.4.0/agent-pg-inventory.md",
       "artifact_delta_review": "docs/evidence/security-v0.2.3/agent-glibc-runtime-review.json"
     },
     {
@@ -1383,12 +1386,12 @@
       ],
       "review_record": "docs/evidence/security-20261121/README.md",
       "file_sha256": {
-        "/usr/local/share/tripplanner/restricted-runtime-tools.json": "3e3151ddcffae211882da7eb067bfa60133871c8170e57f39caf35d3a8df36fc"
+        "/usr/local/share/tripplanner/restricted-runtime-tools.json": "6f138d16714bb36883468f6171652865bdfad418252176f51db2c7e5c7f2c77b"
       },
       "absent_paths": [
         "/usr/bin/tar"
       ],
-      "manifest_delta_review": "docs/evidence/security-20261224/agent-trip7-manifest-review.md",
+      "manifest_delta_review": "docs/evidence/security-v0.4.0/agent-pg-inventory.md",
       "artifact_delta_review": "docs/evidence/security-v0.2.3/agent-glibc-runtime-review.json"
     },
     {
@@ -1633,9 +1636,9 @@
       "review_record": "docs/evidence/security-20261121/README.md",
       "file_sha256": {
         "/usr/lib/x86_64-linux-gnu/libmount.so.1.1.0": "b5eafad43fc4813c82a904590a4988d41c533c747631cadceb62b74daf1e2f99",
-        "/usr/local/share/tripplanner/restricted-runtime-tools.json": "3e3151ddcffae211882da7eb067bfa60133871c8170e57f39caf35d3a8df36fc"
+        "/usr/local/share/tripplanner/restricted-runtime-tools.json": "6f138d16714bb36883468f6171652865bdfad418252176f51db2c7e5c7f2c77b"
       },
-      "manifest_delta_review": "docs/evidence/security-20261224/agent-trip7-manifest-review.md",
+      "manifest_delta_review": "docs/evidence/security-v0.4.0/agent-pg-inventory.md",
       "artifact_delta_review": "docs/evidence/security-v0.2.3/agent-glibc-runtime-review.json"
     },
     {
@@ -1659,9 +1662,9 @@
       "review_record": "docs/evidence/security-20261121/README.md",
       "file_sha256": {
         "/usr/lib/x86_64-linux-gnu/libmount.so.1.1.0": "b5eafad43fc4813c82a904590a4988d41c533c747631cadceb62b74daf1e2f99",
-        "/usr/local/share/tripplanner/restricted-runtime-tools.json": "3e3151ddcffae211882da7eb067bfa60133871c8170e57f39caf35d3a8df36fc"
+        "/usr/local/share/tripplanner/restricted-runtime-tools.json": "6f138d16714bb36883468f6171652865bdfad418252176f51db2c7e5c7f2c77b"
       },
-      "manifest_delta_review": "docs/evidence/security-20261224/agent-trip7-manifest-review.md",
+      "manifest_delta_review": "docs/evidence/security-v0.4.0/agent-pg-inventory.md",
       "artifact_delta_review": "docs/evidence/security-v0.2.3/agent-glibc-runtime-review.json"
     },
     {
@@ -1685,9 +1688,9 @@
       "review_record": "docs/evidence/security-20261121/README.md",
       "file_sha256": {
         "/usr/lib/x86_64-linux-gnu/libmount.so.1.1.0": "b5eafad43fc4813c82a904590a4988d41c533c747631cadceb62b74daf1e2f99",
-        "/usr/local/share/tripplanner/restricted-runtime-tools.json": "3e3151ddcffae211882da7eb067bfa60133871c8170e57f39caf35d3a8df36fc"
+        "/usr/local/share/tripplanner/restricted-runtime-tools.json": "6f138d16714bb36883468f6171652865bdfad418252176f51db2c7e5c7f2c77b"
       },
-      "manifest_delta_review": "docs/evidence/security-20261224/agent-trip7-manifest-review.md",
+      "manifest_delta_review": "docs/evidence/security-v0.4.0/agent-pg-inventory.md",
       "artifact_delta_review": "docs/evidence/security-v0.2.3/agent-glibc-runtime-review.json"
     },
     {
@@ -1734,9 +1737,9 @@
       "review_record": "docs/evidence/security-20261121/README.md",
       "file_sha256": {
         "/usr/lib/x86_64-linux-gnu/libmount.so.1.1.0": "b5eafad43fc4813c82a904590a4988d41c533c747631cadceb62b74daf1e2f99",
-        "/usr/local/share/tripplanner/restricted-runtime-tools.json": "3e3151ddcffae211882da7eb067bfa60133871c8170e57f39caf35d3a8df36fc"
+        "/usr/local/share/tripplanner/restricted-runtime-tools.json": "6f138d16714bb36883468f6171652865bdfad418252176f51db2c7e5c7f2c77b"
       },
-      "manifest_delta_review": "docs/evidence/security-20261224/agent-trip7-manifest-review.md",
+      "manifest_delta_review": "docs/evidence/security-v0.4.0/agent-pg-inventory.md",
       "artifact_delta_review": "docs/evidence/security-v0.2.3/agent-glibc-runtime-review.json"
     },
     {
@@ -1760,9 +1763,9 @@
       "review_record": "docs/evidence/security-20261121/README.md",
       "file_sha256": {
         "/usr/lib/x86_64-linux-gnu/libmount.so.1.1.0": "b5eafad43fc4813c82a904590a4988d41c533c747631cadceb62b74daf1e2f99",
-        "/usr/local/share/tripplanner/restricted-runtime-tools.json": "3e3151ddcffae211882da7eb067bfa60133871c8170e57f39caf35d3a8df36fc"
+        "/usr/local/share/tripplanner/restricted-runtime-tools.json": "6f138d16714bb36883468f6171652865bdfad418252176f51db2c7e5c7f2c77b"
       },
-      "manifest_delta_review": "docs/evidence/security-20261224/agent-trip7-manifest-review.md",
+      "manifest_delta_review": "docs/evidence/security-v0.4.0/agent-pg-inventory.md",
       "artifact_delta_review": "docs/evidence/security-v0.2.3/agent-glibc-runtime-review.json"
     },
     {
@@ -1786,9 +1789,9 @@
       "review_record": "docs/evidence/security-20261121/README.md",
       "file_sha256": {
         "/usr/lib/x86_64-linux-gnu/libmount.so.1.1.0": "b5eafad43fc4813c82a904590a4988d41c533c747631cadceb62b74daf1e2f99",
-        "/usr/local/share/tripplanner/restricted-runtime-tools.json": "3e3151ddcffae211882da7eb067bfa60133871c8170e57f39caf35d3a8df36fc"
+        "/usr/local/share/tripplanner/restricted-runtime-tools.json": "6f138d16714bb36883468f6171652865bdfad418252176f51db2c7e5c7f2c77b"
       },
-      "manifest_delta_review": "docs/evidence/security-20261224/agent-trip7-manifest-review.md",
+      "manifest_delta_review": "docs/evidence/security-v0.4.0/agent-pg-inventory.md",
       "artifact_delta_review": "docs/evidence/security-v0.2.3/agent-glibc-runtime-review.json"
     },
     {
@@ -1812,9 +1815,9 @@
       "review_record": "docs/evidence/security-20261121/README.md",
       "file_sha256": {
         "/usr/lib/x86_64-linux-gnu/libmount.so.1.1.0": "b5eafad43fc4813c82a904590a4988d41c533c747631cadceb62b74daf1e2f99",
-        "/usr/local/share/tripplanner/restricted-runtime-tools.json": "3e3151ddcffae211882da7eb067bfa60133871c8170e57f39caf35d3a8df36fc"
+        "/usr/local/share/tripplanner/restricted-runtime-tools.json": "6f138d16714bb36883468f6171652865bdfad418252176f51db2c7e5c7f2c77b"
       },
-      "manifest_delta_review": "docs/evidence/security-20261224/agent-trip7-manifest-review.md",
+      "manifest_delta_review": "docs/evidence/security-v0.4.0/agent-pg-inventory.md",
       "artifact_delta_review": "docs/evidence/security-v0.2.3/agent-glibc-runtime-review.json"
     },
     {
@@ -1913,9 +1916,9 @@
       "review_record": "docs/evidence/security-20261121/README.md",
       "file_sha256": {
         "/usr/lib/x86_64-linux-gnu/libmount.so.1.1.0": "b5eafad43fc4813c82a904590a4988d41c533c747631cadceb62b74daf1e2f99",
-        "/usr/local/share/tripplanner/restricted-runtime-tools.json": "3e3151ddcffae211882da7eb067bfa60133871c8170e57f39caf35d3a8df36fc"
+        "/usr/local/share/tripplanner/restricted-runtime-tools.json": "6f138d16714bb36883468f6171652865bdfad418252176f51db2c7e5c7f2c77b"
       },
-      "manifest_delta_review": "docs/evidence/security-20261224/agent-trip7-manifest-review.md",
+      "manifest_delta_review": "docs/evidence/security-v0.4.0/agent-pg-inventory.md",
       "artifact_delta_review": "docs/evidence/security-v0.2.3/agent-glibc-runtime-review.json"
     },
     {
@@ -1939,9 +1942,9 @@
       "review_record": "docs/evidence/security-20261121/README.md",
       "file_sha256": {
         "/usr/lib/x86_64-linux-gnu/libmount.so.1.1.0": "b5eafad43fc4813c82a904590a4988d41c533c747631cadceb62b74daf1e2f99",
-        "/usr/local/share/tripplanner/restricted-runtime-tools.json": "3e3151ddcffae211882da7eb067bfa60133871c8170e57f39caf35d3a8df36fc"
+        "/usr/local/share/tripplanner/restricted-runtime-tools.json": "6f138d16714bb36883468f6171652865bdfad418252176f51db2c7e5c7f2c77b"
       },
-      "manifest_delta_review": "docs/evidence/security-20261224/agent-trip7-manifest-review.md",
+      "manifest_delta_review": "docs/evidence/security-v0.4.0/agent-pg-inventory.md",
       "artifact_delta_review": "docs/evidence/security-v0.2.3/agent-glibc-runtime-review.json"
     },
     {
@@ -1965,9 +1968,9 @@
       "review_record": "docs/evidence/security-20261121/README.md",
       "file_sha256": {
         "/usr/lib/x86_64-linux-gnu/libmount.so.1.1.0": "b5eafad43fc4813c82a904590a4988d41c533c747631cadceb62b74daf1e2f99",
-        "/usr/local/share/tripplanner/restricted-runtime-tools.json": "3e3151ddcffae211882da7eb067bfa60133871c8170e57f39caf35d3a8df36fc"
+        "/usr/local/share/tripplanner/restricted-runtime-tools.json": "6f138d16714bb36883468f6171652865bdfad418252176f51db2c7e5c7f2c77b"
       },
-      "manifest_delta_review": "docs/evidence/security-20261224/agent-trip7-manifest-review.md",
+      "manifest_delta_review": "docs/evidence/security-v0.4.0/agent-pg-inventory.md",
       "artifact_delta_review": "docs/evidence/security-v0.2.3/agent-glibc-runtime-review.json"
     },
     {
@@ -2014,9 +2017,9 @@
       "review_record": "docs/evidence/security-20261121/README.md",
       "file_sha256": {
         "/usr/lib/x86_64-linux-gnu/libmount.so.1.1.0": "b5eafad43fc4813c82a904590a4988d41c533c747631cadceb62b74daf1e2f99",
-        "/usr/local/share/tripplanner/restricted-runtime-tools.json": "3e3151ddcffae211882da7eb067bfa60133871c8170e57f39caf35d3a8df36fc"
+        "/usr/local/share/tripplanner/restricted-runtime-tools.json": "6f138d16714bb36883468f6171652865bdfad418252176f51db2c7e5c7f2c77b"
       },
-      "manifest_delta_review": "docs/evidence/security-20261224/agent-trip7-manifest-review.md",
+      "manifest_delta_review": "docs/evidence/security-v0.4.0/agent-pg-inventory.md",
       "artifact_delta_review": "docs/evidence/security-v0.2.3/agent-glibc-runtime-review.json"
     },
     {
@@ -2040,9 +2043,9 @@
       "review_record": "docs/evidence/security-20261121/README.md",
       "file_sha256": {
         "/usr/lib/x86_64-linux-gnu/libmount.so.1.1.0": "b5eafad43fc4813c82a904590a4988d41c533c747631cadceb62b74daf1e2f99",
-        "/usr/local/share/tripplanner/restricted-runtime-tools.json": "3e3151ddcffae211882da7eb067bfa60133871c8170e57f39caf35d3a8df36fc"
+        "/usr/local/share/tripplanner/restricted-runtime-tools.json": "6f138d16714bb36883468f6171652865bdfad418252176f51db2c7e5c7f2c77b"
       },
-      "manifest_delta_review": "docs/evidence/security-20261224/agent-trip7-manifest-review.md",
+      "manifest_delta_review": "docs/evidence/security-v0.4.0/agent-pg-inventory.md",
       "artifact_delta_review": "docs/evidence/security-v0.2.3/agent-glibc-runtime-review.json"
     },
     {
@@ -2066,9 +2069,9 @@
       "review_record": "docs/evidence/security-20261121/README.md",
       "file_sha256": {
         "/usr/lib/x86_64-linux-gnu/libmount.so.1.1.0": "b5eafad43fc4813c82a904590a4988d41c533c747631cadceb62b74daf1e2f99",
-        "/usr/local/share/tripplanner/restricted-runtime-tools.json": "3e3151ddcffae211882da7eb067bfa60133871c8170e57f39caf35d3a8df36fc"
+        "/usr/local/share/tripplanner/restricted-runtime-tools.json": "6f138d16714bb36883468f6171652865bdfad418252176f51db2c7e5c7f2c77b"
       },
-      "manifest_delta_review": "docs/evidence/security-20261224/agent-trip7-manifest-review.md",
+      "manifest_delta_review": "docs/evidence/security-v0.4.0/agent-pg-inventory.md",
       "artifact_delta_review": "docs/evidence/security-v0.2.3/agent-glibc-runtime-review.json"
     },
     {
@@ -2092,9 +2095,9 @@
       "review_record": "docs/evidence/security-20261121/README.md",
       "file_sha256": {
         "/usr/lib/x86_64-linux-gnu/libmount.so.1.1.0": "b5eafad43fc4813c82a904590a4988d41c533c747631cadceb62b74daf1e2f99",
-        "/usr/local/share/tripplanner/restricted-runtime-tools.json": "3e3151ddcffae211882da7eb067bfa60133871c8170e57f39caf35d3a8df36fc"
+        "/usr/local/share/tripplanner/restricted-runtime-tools.json": "6f138d16714bb36883468f6171652865bdfad418252176f51db2c7e5c7f2c77b"
       },
-      "manifest_delta_review": "docs/evidence/security-20261224/agent-trip7-manifest-review.md",
+      "manifest_delta_review": "docs/evidence/security-v0.4.0/agent-pg-inventory.md",
       "artifact_delta_review": "docs/evidence/security-v0.2.3/agent-glibc-runtime-review.json"
     },
     {
@@ -2289,9 +2292,9 @@
       "review_record": "docs/evidence/security-20261121/README.md",
       "file_sha256": {
         "/usr/lib/x86_64-linux-gnu/libmount.so.1.1.0": "b5eafad43fc4813c82a904590a4988d41c533c747631cadceb62b74daf1e2f99",
-        "/usr/local/share/tripplanner/restricted-runtime-tools.json": "3e3151ddcffae211882da7eb067bfa60133871c8170e57f39caf35d3a8df36fc"
+        "/usr/local/share/tripplanner/restricted-runtime-tools.json": "6f138d16714bb36883468f6171652865bdfad418252176f51db2c7e5c7f2c77b"
       },
-      "manifest_delta_review": "docs/evidence/security-20261224/agent-trip7-manifest-review.md",
+      "manifest_delta_review": "docs/evidence/security-v0.4.0/agent-pg-inventory.md",
       "artifact_delta_review": "docs/evidence/security-v0.2.3/agent-glibc-runtime-review.json"
     },
     {
@@ -2315,9 +2318,9 @@
       "review_record": "docs/evidence/security-20261121/README.md",
       "file_sha256": {
         "/usr/lib/x86_64-linux-gnu/libmount.so.1.1.0": "b5eafad43fc4813c82a904590a4988d41c533c747631cadceb62b74daf1e2f99",
-        "/usr/local/share/tripplanner/restricted-runtime-tools.json": "3e3151ddcffae211882da7eb067bfa60133871c8170e57f39caf35d3a8df36fc"
+        "/usr/local/share/tripplanner/restricted-runtime-tools.json": "6f138d16714bb36883468f6171652865bdfad418252176f51db2c7e5c7f2c77b"
       },
-      "manifest_delta_review": "docs/evidence/security-20261224/agent-trip7-manifest-review.md",
+      "manifest_delta_review": "docs/evidence/security-v0.4.0/agent-pg-inventory.md",
       "artifact_delta_review": "docs/evidence/security-v0.2.3/agent-glibc-runtime-review.json"
     },
     {
@@ -2341,9 +2344,9 @@
       "review_record": "docs/evidence/security-20261121/README.md",
       "file_sha256": {
         "/usr/lib/x86_64-linux-gnu/libmount.so.1.1.0": "b5eafad43fc4813c82a904590a4988d41c533c747631cadceb62b74daf1e2f99",
-        "/usr/local/share/tripplanner/restricted-runtime-tools.json": "3e3151ddcffae211882da7eb067bfa60133871c8170e57f39caf35d3a8df36fc"
+        "/usr/local/share/tripplanner/restricted-runtime-tools.json": "6f138d16714bb36883468f6171652865bdfad418252176f51db2c7e5c7f2c77b"
       },
-      "manifest_delta_review": "docs/evidence/security-20261224/agent-trip7-manifest-review.md",
+      "manifest_delta_review": "docs/evidence/security-v0.4.0/agent-pg-inventory.md",
       "artifact_delta_review": "docs/evidence/security-v0.2.3/agent-glibc-runtime-review.json"
     },
     {
@@ -2390,9 +2393,9 @@
       "review_record": "docs/evidence/security-20261121/README.md",
       "file_sha256": {
         "/usr/lib/x86_64-linux-gnu/libmount.so.1.1.0": "b5eafad43fc4813c82a904590a4988d41c533c747631cadceb62b74daf1e2f99",
-        "/usr/local/share/tripplanner/restricted-runtime-tools.json": "3e3151ddcffae211882da7eb067bfa60133871c8170e57f39caf35d3a8df36fc"
+        "/usr/local/share/tripplanner/restricted-runtime-tools.json": "6f138d16714bb36883468f6171652865bdfad418252176f51db2c7e5c7f2c77b"
       },
-      "manifest_delta_review": "docs/evidence/security-20261224/agent-trip7-manifest-review.md",
+      "manifest_delta_review": "docs/evidence/security-v0.4.0/agent-pg-inventory.md",
       "artifact_delta_review": "docs/evidence/security-v0.2.3/agent-glibc-runtime-review.json"
     },
     {
@@ -2416,9 +2419,9 @@
       "review_record": "docs/evidence/security-20261121/README.md",
       "file_sha256": {
         "/usr/lib/x86_64-linux-gnu/libmount.so.1.1.0": "b5eafad43fc4813c82a904590a4988d41c533c747631cadceb62b74daf1e2f99",
-        "/usr/local/share/tripplanner/restricted-runtime-tools.json": "3e3151ddcffae211882da7eb067bfa60133871c8170e57f39caf35d3a8df36fc"
+        "/usr/local/share/tripplanner/restricted-runtime-tools.json": "6f138d16714bb36883468f6171652865bdfad418252176f51db2c7e5c7f2c77b"
       },
-      "manifest_delta_review": "docs/evidence/security-20261224/agent-trip7-manifest-review.md",
+      "manifest_delta_review": "docs/evidence/security-v0.4.0/agent-pg-inventory.md",
       "artifact_delta_review": "docs/evidence/security-v0.2.3/agent-glibc-runtime-review.json"
     },
     {
@@ -2442,9 +2445,9 @@
       "review_record": "docs/evidence/security-20261121/README.md",
       "file_sha256": {
         "/usr/lib/x86_64-linux-gnu/libmount.so.1.1.0": "b5eafad43fc4813c82a904590a4988d41c533c747631cadceb62b74daf1e2f99",
-        "/usr/local/share/tripplanner/restricted-runtime-tools.json": "3e3151ddcffae211882da7eb067bfa60133871c8170e57f39caf35d3a8df36fc"
+        "/usr/local/share/tripplanner/restricted-runtime-tools.json": "6f138d16714bb36883468f6171652865bdfad418252176f51db2c7e5c7f2c77b"
       },
-      "manifest_delta_review": "docs/evidence/security-20261224/agent-trip7-manifest-review.md",
+      "manifest_delta_review": "docs/evidence/security-v0.4.0/agent-pg-inventory.md",
       "artifact_delta_review": "docs/evidence/security-v0.2.3/agent-glibc-runtime-review.json"
     },
     {
@@ -2468,9 +2471,9 @@
       "review_record": "docs/evidence/security-20261121/README.md",
       "file_sha256": {
         "/usr/lib/x86_64-linux-gnu/libmount.so.1.1.0": "b5eafad43fc4813c82a904590a4988d41c533c747631cadceb62b74daf1e2f99",
-        "/usr/local/share/tripplanner/restricted-runtime-tools.json": "3e3151ddcffae211882da7eb067bfa60133871c8170e57f39caf35d3a8df36fc"
+        "/usr/local/share/tripplanner/restricted-runtime-tools.json": "6f138d16714bb36883468f6171652865bdfad418252176f51db2c7e5c7f2c77b"
       },
-      "manifest_delta_review": "docs/evidence/security-20261224/agent-trip7-manifest-review.md",
+      "manifest_delta_review": "docs/evidence/security-v0.4.0/agent-pg-inventory.md",
       "artifact_delta_review": "docs/evidence/security-v0.2.3/agent-glibc-runtime-review.json"
     },
     {
@@ -2543,7 +2546,7 @@
       "file_sha256": {
         "/etc/subuid": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
         "/etc/subgid": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-        "/usr/local/share/tripplanner/restricted-runtime-tools.json": "3e3151ddcffae211882da7eb067bfa60133871c8170e57f39caf35d3a8df36fc"
+        "/usr/local/share/tripplanner/restricted-runtime-tools.json": "6f138d16714bb36883468f6171652865bdfad418252176f51db2c7e5c7f2c77b"
       },
       "absent_paths": [
         "/usr/sbin/useradd",
@@ -2552,7 +2555,7 @@
         "/usr/bin/newgidmap"
       ],
       "requires_architecture": "amd64",
-      "manifest_delta_review": "docs/evidence/security-20261224/agent-trip7-manifest-review.md",
+      "manifest_delta_review": "docs/evidence/security-v0.4.0/agent-pg-inventory.md",
       "artifact_delta_review": "docs/evidence/security-v0.2.3/agent-glibc-runtime-review.json"
     },
     {
@@ -2577,7 +2580,7 @@
       "file_sha256": {
         "/etc/subuid": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
         "/etc/subgid": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-        "/usr/local/share/tripplanner/restricted-runtime-tools.json": "3e3151ddcffae211882da7eb067bfa60133871c8170e57f39caf35d3a8df36fc"
+        "/usr/local/share/tripplanner/restricted-runtime-tools.json": "6f138d16714bb36883468f6171652865bdfad418252176f51db2c7e5c7f2c77b"
       },
       "absent_paths": [
         "/usr/sbin/useradd",
@@ -2586,7 +2589,7 @@
         "/usr/bin/newgidmap"
       ],
       "requires_architecture": "amd64",
-      "manifest_delta_review": "docs/evidence/security-20261224/agent-trip7-manifest-review.md",
+      "manifest_delta_review": "docs/evidence/security-v0.4.0/agent-pg-inventory.md",
       "artifact_delta_review": "docs/evidence/security-v0.2.3/agent-glibc-runtime-review.json"
     },
     {
@@ -3205,7 +3208,7 @@
       ],
       "review_record": "docs/evidence/security-20261121/README.md",
       "file_sha256": {
-        "/usr/local/share/tripplanner/restricted-runtime-tools.json": "3e3151ddcffae211882da7eb067bfa60133871c8170e57f39caf35d3a8df36fc",
+        "/usr/local/share/tripplanner/restricted-runtime-tools.json": "6f138d16714bb36883468f6171652865bdfad418252176f51db2c7e5c7f2c77b",
         "/usr/lib/x86_64-linux-gnu/libtinfo.so.6.5": "4013e7651ac68f547d8333517def25b2366c97eec7de7f06e105dbf3444ffebf",
         "/usr/lib/x86_64-linux-gnu/libncursesw.so.6.5": "ea1e3fea29b3d3f35e240f626e5e783885d1d17f7915e7840f2a1542058c154c"
       },
@@ -3215,7 +3218,7 @@
         "/usr/lib/x86_64-linux-gnu/libtic.so.6.5",
         "/usr/lib/x86_64-linux-gnu/libtic.so.6"
       ],
-      "manifest_delta_review": "docs/evidence/security-20261224/agent-trip7-manifest-review.md",
+      "manifest_delta_review": "docs/evidence/security-v0.4.0/agent-pg-inventory.md",
       "artifact_delta_review": "docs/evidence/security-v0.2.3/agent-glibc-runtime-review.json"
     },
     {
@@ -3238,7 +3241,7 @@
       ],
       "review_record": "docs/evidence/security-20261121/README.md",
       "file_sha256": {
-        "/usr/local/share/tripplanner/restricted-runtime-tools.json": "3e3151ddcffae211882da7eb067bfa60133871c8170e57f39caf35d3a8df36fc",
+        "/usr/local/share/tripplanner/restricted-runtime-tools.json": "6f138d16714bb36883468f6171652865bdfad418252176f51db2c7e5c7f2c77b",
         "/usr/lib/x86_64-linux-gnu/libtinfo.so.6.5": "4013e7651ac68f547d8333517def25b2366c97eec7de7f06e105dbf3444ffebf",
         "/usr/lib/x86_64-linux-gnu/libncursesw.so.6.5": "ea1e3fea29b3d3f35e240f626e5e783885d1d17f7915e7840f2a1542058c154c"
       },
@@ -3248,7 +3251,7 @@
         "/usr/lib/x86_64-linux-gnu/libtic.so.6.5",
         "/usr/lib/x86_64-linux-gnu/libtic.so.6"
       ],
-      "manifest_delta_review": "docs/evidence/security-20261224/agent-trip7-manifest-review.md",
+      "manifest_delta_review": "docs/evidence/security-v0.4.0/agent-pg-inventory.md",
       "artifact_delta_review": "docs/evidence/security-v0.2.3/agent-glibc-runtime-review.json"
     },
     {
@@ -3271,7 +3274,7 @@
       ],
       "review_record": "docs/evidence/security-20261121/README.md",
       "file_sha256": {
-        "/usr/local/share/tripplanner/restricted-runtime-tools.json": "3e3151ddcffae211882da7eb067bfa60133871c8170e57f39caf35d3a8df36fc",
+        "/usr/local/share/tripplanner/restricted-runtime-tools.json": "6f138d16714bb36883468f6171652865bdfad418252176f51db2c7e5c7f2c77b",
         "/usr/lib/x86_64-linux-gnu/libtinfo.so.6.5": "4013e7651ac68f547d8333517def25b2366c97eec7de7f06e105dbf3444ffebf",
         "/usr/lib/x86_64-linux-gnu/libncursesw.so.6.5": "ea1e3fea29b3d3f35e240f626e5e783885d1d17f7915e7840f2a1542058c154c"
       },
@@ -3281,7 +3284,7 @@
         "/usr/lib/x86_64-linux-gnu/libtic.so.6.5",
         "/usr/lib/x86_64-linux-gnu/libtic.so.6"
       ],
-      "manifest_delta_review": "docs/evidence/security-20261224/agent-trip7-manifest-review.md",
+      "manifest_delta_review": "docs/evidence/security-v0.4.0/agent-pg-inventory.md",
       "artifact_delta_review": "docs/evidence/security-v0.2.3/agent-glibc-runtime-review.json"
     },
     {
@@ -3304,7 +3307,7 @@
       ],
       "review_record": "docs/evidence/security-20261121/README.md",
       "file_sha256": {
-        "/usr/local/share/tripplanner/restricted-runtime-tools.json": "3e3151ddcffae211882da7eb067bfa60133871c8170e57f39caf35d3a8df36fc",
+        "/usr/local/share/tripplanner/restricted-runtime-tools.json": "6f138d16714bb36883468f6171652865bdfad418252176f51db2c7e5c7f2c77b",
         "/usr/lib/x86_64-linux-gnu/libtinfo.so.6.5": "4013e7651ac68f547d8333517def25b2366c97eec7de7f06e105dbf3444ffebf",
         "/usr/lib/x86_64-linux-gnu/libncursesw.so.6.5": "ea1e3fea29b3d3f35e240f626e5e783885d1d17f7915e7840f2a1542058c154c"
       },
@@ -3314,7 +3317,7 @@
         "/usr/lib/x86_64-linux-gnu/libtic.so.6.5",
         "/usr/lib/x86_64-linux-gnu/libtic.so.6"
       ],
-      "manifest_delta_review": "docs/evidence/security-20261224/agent-trip7-manifest-review.md",
+      "manifest_delta_review": "docs/evidence/security-v0.4.0/agent-pg-inventory.md",
       "artifact_delta_review": "docs/evidence/security-v0.2.3/agent-glibc-runtime-review.json"
     },
     {
@@ -3418,13 +3421,13 @@
       ],
       "review_record": "docs/evidence/security-20261121/README.md",
       "file_sha256": {
-        "/usr/local/share/tripplanner/restricted-runtime-tools.json": "3e3151ddcffae211882da7eb067bfa60133871c8170e57f39caf35d3a8df36fc"
+        "/usr/local/share/tripplanner/restricted-runtime-tools.json": "6f138d16714bb36883468f6171652865bdfad418252176f51db2c7e5c7f2c77b"
       },
       "absent_paths": [
         "/usr/bin/perl",
         "/usr/bin/perl5.40.1"
       ],
-      "manifest_delta_review": "docs/evidence/security-20261224/agent-trip7-manifest-review.md",
+      "manifest_delta_review": "docs/evidence/security-v0.4.0/agent-pg-inventory.md",
       "artifact_delta_review": "docs/evidence/security-v0.2.3/agent-glibc-runtime-review.json"
     },
     {
@@ -3773,12 +3776,12 @@
       ],
       "review_record": "docs/evidence/security-20261121/README.md",
       "file_sha256": {
-        "/usr/local/share/tripplanner/restricted-runtime-tools.json": "3e3151ddcffae211882da7eb067bfa60133871c8170e57f39caf35d3a8df36fc"
+        "/usr/local/share/tripplanner/restricted-runtime-tools.json": "6f138d16714bb36883468f6171652865bdfad418252176f51db2c7e5c7f2c77b"
       },
       "absent_paths": [
         "/usr/bin/tar"
       ],
-      "manifest_delta_review": "docs/evidence/security-20261224/agent-trip7-manifest-review.md",
+      "manifest_delta_review": "docs/evidence/security-v0.4.0/agent-pg-inventory.md",
       "artifact_delta_review": "docs/evidence/security-v0.2.3/agent-glibc-runtime-review.json"
     },
     {
@@ -3949,12 +3952,12 @@
       ],
       "review_record": "docs/evidence/security-20261121/README.md",
       "file_sha256": {
-        "/usr/local/share/tripplanner/restricted-runtime-tools.json": "3e3151ddcffae211882da7eb067bfa60133871c8170e57f39caf35d3a8df36fc"
+        "/usr/local/share/tripplanner/restricted-runtime-tools.json": "6f138d16714bb36883468f6171652865bdfad418252176f51db2c7e5c7f2c77b"
       },
       "absent_paths": [
         "/usr/bin/apt-key"
       ],
-      "manifest_delta_review": "docs/evidence/security-20261224/agent-trip7-manifest-review.md",
+      "manifest_delta_review": "docs/evidence/security-v0.4.0/agent-pg-inventory.md",
       "artifact_delta_review": "docs/evidence/security-v0.2.3/agent-glibc-runtime-review.json"
     },
     {
@@ -3977,12 +3980,12 @@
       ],
       "review_record": "docs/evidence/security-20261121/README.md",
       "file_sha256": {
-        "/usr/local/share/tripplanner/restricted-runtime-tools.json": "3e3151ddcffae211882da7eb067bfa60133871c8170e57f39caf35d3a8df36fc"
+        "/usr/local/share/tripplanner/restricted-runtime-tools.json": "6f138d16714bb36883468f6171652865bdfad418252176f51db2c7e5c7f2c77b"
       },
       "absent_paths": [
         "/usr/bin/apt-key"
       ],
-      "manifest_delta_review": "docs/evidence/security-20261224/agent-trip7-manifest-review.md",
+      "manifest_delta_review": "docs/evidence/security-v0.4.0/agent-pg-inventory.md",
       "artifact_delta_review": "docs/evidence/security-v0.2.3/agent-glibc-runtime-review.json"
     },
     {
@@ -4136,12 +4139,12 @@
       ],
       "review_record": "docs/evidence/security-20261121/README.md",
       "file_sha256": {
-        "/usr/local/share/tripplanner/restricted-runtime-tools.json": "3e3151ddcffae211882da7eb067bfa60133871c8170e57f39caf35d3a8df36fc"
+        "/usr/local/share/tripplanner/restricted-runtime-tools.json": "6f138d16714bb36883468f6171652865bdfad418252176f51db2c7e5c7f2c77b"
       },
       "absent_paths": [
         "/usr/bin/tar"
       ],
-      "manifest_delta_review": "docs/evidence/security-20261224/agent-trip7-manifest-review.md",
+      "manifest_delta_review": "docs/evidence/security-v0.4.0/agent-pg-inventory.md",
       "artifact_delta_review": "docs/evidence/security-v0.2.3/agent-glibc-runtime-review.json"
     },
     {
@@ -4434,13 +4437,13 @@
       ],
       "review_record": "docs/evidence/security-20261121/README.md",
       "file_sha256": {
-        "/usr/local/share/tripplanner/restricted-runtime-tools.json": "3e3151ddcffae211882da7eb067bfa60133871c8170e57f39caf35d3a8df36fc"
+        "/usr/local/share/tripplanner/restricted-runtime-tools.json": "6f138d16714bb36883468f6171652865bdfad418252176f51db2c7e5c7f2c77b"
       },
       "absent_paths": [
         "/usr/bin/perl",
         "/usr/bin/perl5.40.1"
       ],
-      "manifest_delta_review": "docs/evidence/security-20261224/agent-trip7-manifest-review.md",
+      "manifest_delta_review": "docs/evidence/security-v0.4.0/agent-pg-inventory.md",
       "artifact_delta_review": "docs/evidence/security-v0.2.3/agent-glibc-runtime-review.json"
     },
     {
@@ -4567,13 +4570,13 @@
       ],
       "review_record": "docs/evidence/security-20261121/README.md",
       "file_sha256": {
-        "/usr/local/share/tripplanner/restricted-runtime-tools.json": "3e3151ddcffae211882da7eb067bfa60133871c8170e57f39caf35d3a8df36fc"
+        "/usr/local/share/tripplanner/restricted-runtime-tools.json": "6f138d16714bb36883468f6171652865bdfad418252176f51db2c7e5c7f2c77b"
       },
       "absent_paths": [
         "/usr/bin/chfn",
         "/usr/bin/chsh"
       ],
-      "manifest_delta_review": "docs/evidence/security-20261224/agent-trip7-manifest-review.md",
+      "manifest_delta_review": "docs/evidence/security-v0.4.0/agent-pg-inventory.md",
       "artifact_delta_review": "docs/evidence/security-v0.2.3/agent-glibc-runtime-review.json"
     },
     {
@@ -4596,13 +4599,13 @@
       ],
       "review_record": "docs/evidence/security-20261121/README.md",
       "file_sha256": {
-        "/usr/local/share/tripplanner/restricted-runtime-tools.json": "3e3151ddcffae211882da7eb067bfa60133871c8170e57f39caf35d3a8df36fc"
+        "/usr/local/share/tripplanner/restricted-runtime-tools.json": "6f138d16714bb36883468f6171652865bdfad418252176f51db2c7e5c7f2c77b"
       },
       "absent_paths": [
         "/usr/bin/chfn",
         "/usr/bin/chsh"
       ],
-      "manifest_delta_review": "docs/evidence/security-20261224/agent-trip7-manifest-review.md",
+      "manifest_delta_review": "docs/evidence/security-v0.4.0/agent-pg-inventory.md",
       "artifact_delta_review": "docs/evidence/security-v0.2.3/agent-glibc-runtime-review.json"
     },
     {
@@ -4625,13 +4628,13 @@
       ],
       "review_record": "docs/evidence/security-20261121/README.md",
       "file_sha256": {
-        "/usr/local/share/tripplanner/restricted-runtime-tools.json": "3e3151ddcffae211882da7eb067bfa60133871c8170e57f39caf35d3a8df36fc"
+        "/usr/local/share/tripplanner/restricted-runtime-tools.json": "6f138d16714bb36883468f6171652865bdfad418252176f51db2c7e5c7f2c77b"
       },
       "absent_paths": [
         "/usr/bin/chfn",
         "/usr/bin/chsh"
       ],
-      "manifest_delta_review": "docs/evidence/security-20261224/agent-trip7-manifest-review.md",
+      "manifest_delta_review": "docs/evidence/security-v0.4.0/agent-pg-inventory.md",
       "artifact_delta_review": "docs/evidence/security-v0.2.3/agent-glibc-runtime-review.json"
     },
     {
@@ -4654,13 +4657,13 @@
       ],
       "review_record": "docs/evidence/security-20261121/README.md",
       "file_sha256": {
-        "/usr/local/share/tripplanner/restricted-runtime-tools.json": "3e3151ddcffae211882da7eb067bfa60133871c8170e57f39caf35d3a8df36fc"
+        "/usr/local/share/tripplanner/restricted-runtime-tools.json": "6f138d16714bb36883468f6171652865bdfad418252176f51db2c7e5c7f2c77b"
       },
       "absent_paths": [
         "/usr/bin/chfn",
         "/usr/bin/chsh"
       ],
-      "manifest_delta_review": "docs/evidence/security-20261224/agent-trip7-manifest-review.md",
+      "manifest_delta_review": "docs/evidence/security-v0.4.0/agent-pg-inventory.md",
       "artifact_delta_review": "docs/evidence/security-v0.2.3/agent-glibc-runtime-review.json"
     },
     {
@@ -4683,13 +4686,13 @@
       ],
       "review_record": "docs/evidence/security-20261121/README.md",
       "file_sha256": {
-        "/usr/local/share/tripplanner/restricted-runtime-tools.json": "3e3151ddcffae211882da7eb067bfa60133871c8170e57f39caf35d3a8df36fc"
+        "/usr/local/share/tripplanner/restricted-runtime-tools.json": "6f138d16714bb36883468f6171652865bdfad418252176f51db2c7e5c7f2c77b"
       },
       "absent_paths": [
         "/usr/bin/chfn",
         "/usr/bin/chsh"
       ],
-      "manifest_delta_review": "docs/evidence/security-20261224/agent-trip7-manifest-review.md",
+      "manifest_delta_review": "docs/evidence/security-v0.4.0/agent-pg-inventory.md",
       "artifact_delta_review": "docs/evidence/security-v0.2.3/agent-glibc-runtime-review.json"
     },
     {
@@ -4712,13 +4715,13 @@
       ],
       "review_record": "docs/evidence/security-20261121/README.md",
       "file_sha256": {
-        "/usr/local/share/tripplanner/restricted-runtime-tools.json": "3e3151ddcffae211882da7eb067bfa60133871c8170e57f39caf35d3a8df36fc"
+        "/usr/local/share/tripplanner/restricted-runtime-tools.json": "6f138d16714bb36883468f6171652865bdfad418252176f51db2c7e5c7f2c77b"
       },
       "absent_paths": [
         "/usr/bin/chfn",
         "/usr/bin/chsh"
       ],
-      "manifest_delta_review": "docs/evidence/security-20261224/agent-trip7-manifest-review.md",
+      "manifest_delta_review": "docs/evidence/security-v0.4.0/agent-pg-inventory.md",
       "artifact_delta_review": "docs/evidence/security-v0.2.3/agent-glibc-runtime-review.json"
     },
     {
@@ -4741,13 +4744,13 @@
       ],
       "review_record": "docs/evidence/security-20261121/README.md",
       "file_sha256": {
-        "/usr/local/share/tripplanner/restricted-runtime-tools.json": "3e3151ddcffae211882da7eb067bfa60133871c8170e57f39caf35d3a8df36fc"
+        "/usr/local/share/tripplanner/restricted-runtime-tools.json": "6f138d16714bb36883468f6171652865bdfad418252176f51db2c7e5c7f2c77b"
       },
       "absent_paths": [
         "/usr/bin/chfn",
         "/usr/bin/chsh"
       ],
-      "manifest_delta_review": "docs/evidence/security-20261224/agent-trip7-manifest-review.md",
+      "manifest_delta_review": "docs/evidence/security-v0.4.0/agent-pg-inventory.md",
       "artifact_delta_review": "docs/evidence/security-v0.2.3/agent-glibc-runtime-review.json"
     },
     {
@@ -4770,13 +4773,13 @@
       ],
       "review_record": "docs/evidence/security-20261121/README.md",
       "file_sha256": {
-        "/usr/local/share/tripplanner/restricted-runtime-tools.json": "3e3151ddcffae211882da7eb067bfa60133871c8170e57f39caf35d3a8df36fc"
+        "/usr/local/share/tripplanner/restricted-runtime-tools.json": "6f138d16714bb36883468f6171652865bdfad418252176f51db2c7e5c7f2c77b"
       },
       "absent_paths": [
         "/usr/bin/chfn",
         "/usr/bin/chsh"
       ],
-      "manifest_delta_review": "docs/evidence/security-20261224/agent-trip7-manifest-review.md",
+      "manifest_delta_review": "docs/evidence/security-v0.4.0/agent-pg-inventory.md",
       "artifact_delta_review": "docs/evidence/security-v0.2.3/agent-glibc-runtime-review.json"
     },
     {
@@ -4799,13 +4802,13 @@
       ],
       "review_record": "docs/evidence/security-20261121/README.md",
       "file_sha256": {
-        "/usr/local/share/tripplanner/restricted-runtime-tools.json": "3e3151ddcffae211882da7eb067bfa60133871c8170e57f39caf35d3a8df36fc"
+        "/usr/local/share/tripplanner/restricted-runtime-tools.json": "6f138d16714bb36883468f6171652865bdfad418252176f51db2c7e5c7f2c77b"
       },
       "absent_paths": [
         "/usr/bin/chfn",
         "/usr/bin/chsh"
       ],
-      "manifest_delta_review": "docs/evidence/security-20261224/agent-trip7-manifest-review.md",
+      "manifest_delta_review": "docs/evidence/security-v0.4.0/agent-pg-inventory.md",
       "artifact_delta_review": "docs/evidence/security-v0.2.3/agent-glibc-runtime-review.json"
     },
     {
@@ -4851,13 +4854,13 @@
       ],
       "review_record": "docs/evidence/security-20261121/README.md",
       "file_sha256": {
-        "/usr/local/share/tripplanner/restricted-runtime-tools.json": "3e3151ddcffae211882da7eb067bfa60133871c8170e57f39caf35d3a8df36fc"
+        "/usr/local/share/tripplanner/restricted-runtime-tools.json": "6f138d16714bb36883468f6171652865bdfad418252176f51db2c7e5c7f2c77b"
       },
       "absent_paths": [
         "/usr/bin/chown",
         "/usr/bin/chgrp"
       ],
-      "manifest_delta_review": "docs/evidence/security-20261224/agent-trip7-manifest-review.md",
+      "manifest_delta_review": "docs/evidence/security-v0.4.0/agent-pg-inventory.md",
       "artifact_delta_review": "docs/evidence/security-v0.2.3/agent-glibc-runtime-review.json"
     },
     {
@@ -5025,12 +5028,12 @@
       ],
       "review_record": "docs/evidence/security-20261121/README.md",
       "file_sha256": {
-        "/usr/local/share/tripplanner/restricted-runtime-tools.json": "3e3151ddcffae211882da7eb067bfa60133871c8170e57f39caf35d3a8df36fc"
+        "/usr/local/share/tripplanner/restricted-runtime-tools.json": "6f138d16714bb36883468f6171652865bdfad418252176f51db2c7e5c7f2c77b"
       },
       "absent_paths": [
         "/usr/bin/sort"
       ],
-      "manifest_delta_review": "docs/evidence/security-20261224/agent-trip7-manifest-review.md",
+      "manifest_delta_review": "docs/evidence/security-v0.4.0/agent-pg-inventory.md",
       "artifact_delta_review": "docs/evidence/security-v0.2.3/agent-glibc-runtime-review.json"
     },
     {
@@ -5053,12 +5056,12 @@
       ],
       "review_record": "docs/evidence/security-20261121/README.md",
       "file_sha256": {
-        "/usr/local/share/tripplanner/restricted-runtime-tools.json": "3e3151ddcffae211882da7eb067bfa60133871c8170e57f39caf35d3a8df36fc"
+        "/usr/local/share/tripplanner/restricted-runtime-tools.json": "6f138d16714bb36883468f6171652865bdfad418252176f51db2c7e5c7f2c77b"
       },
       "absent_paths": [
         "/usr/bin/diff3"
       ],
-      "manifest_delta_review": "docs/evidence/security-20261224/agent-trip7-manifest-review.md",
+      "manifest_delta_review": "docs/evidence/security-v0.4.0/agent-pg-inventory.md",
       "artifact_delta_review": "docs/evidence/security-v0.2.3/agent-glibc-runtime-review.json"
     },
     {
@@ -5081,12 +5084,12 @@
       ],
       "review_record": "docs/evidence/security-20261121/README.md",
       "file_sha256": {
-        "/usr/local/share/tripplanner/restricted-runtime-tools.json": "3e3151ddcffae211882da7eb067bfa60133871c8170e57f39caf35d3a8df36fc"
+        "/usr/local/share/tripplanner/restricted-runtime-tools.json": "6f138d16714bb36883468f6171652865bdfad418252176f51db2c7e5c7f2c77b"
       },
       "absent_paths": [
         "/usr/bin/unexpand"
       ],
-      "manifest_delta_review": "docs/evidence/security-20261224/agent-trip7-manifest-review.md",
+      "manifest_delta_review": "docs/evidence/security-v0.4.0/agent-pg-inventory.md",
       "artifact_delta_review": "docs/evidence/security-v0.2.3/agent-glibc-runtime-review.json"
     },
     {
@@ -5109,12 +5112,12 @@
       ],
       "review_record": "docs/evidence/security-20261121/README.md",
       "file_sha256": {
-        "/usr/local/share/tripplanner/restricted-runtime-tools.json": "3e3151ddcffae211882da7eb067bfa60133871c8170e57f39caf35d3a8df36fc"
+        "/usr/local/share/tripplanner/restricted-runtime-tools.json": "6f138d16714bb36883468f6171652865bdfad418252176f51db2c7e5c7f2c77b"
       },
       "absent_paths": [
         "/usr/bin/uniq"
       ],
-      "manifest_delta_review": "docs/evidence/security-20261224/agent-trip7-manifest-review.md",
+      "manifest_delta_review": "docs/evidence/security-v0.4.0/agent-pg-inventory.md",
       "artifact_delta_review": "docs/evidence/security-v0.2.3/agent-glibc-runtime-review.json"
     },
     {
@@ -5790,7 +5793,7 @@
       ],
       "review_record": "docs/evidence/security-20261218/runtime-review.md",
       "file_sha256": {
-        "/usr/local/share/tripplanner/restricted-runtime-tools.json": "3e3151ddcffae211882da7eb067bfa60133871c8170e57f39caf35d3a8df36fc",
+        "/usr/local/share/tripplanner/restricted-runtime-tools.json": "6f138d16714bb36883468f6171652865bdfad418252176f51db2c7e5c7f2c77b",
         "/var/lib/dpkg/info/perl-base.list": "4bd6abff4e3c6268ab8541d8f335e7899506dd6522f41db5d549caa6eb7d44de"
       },
       "absent_paths": [
@@ -5802,7 +5805,7 @@
         "/usr/share/perl5/Module/Load.pm"
       ],
       "requires_architecture": "amd64",
-      "manifest_delta_review": "docs/evidence/security-20261224/agent-trip7-manifest-review.md"
+      "manifest_delta_review": "docs/evidence/security-v0.4.0/agent-pg-inventory.md"
     },
     {
       "distribution": "debian",
@@ -5835,7 +5838,7 @@
       ],
       "review_record": "docs/evidence/security-20261218/runtime-review.md",
       "file_sha256": {
-        "/usr/local/share/tripplanner/restricted-runtime-tools.json": "3e3151ddcffae211882da7eb067bfa60133871c8170e57f39caf35d3a8df36fc",
+        "/usr/local/share/tripplanner/restricted-runtime-tools.json": "6f138d16714bb36883468f6171652865bdfad418252176f51db2c7e5c7f2c77b",
         "/var/lib/dpkg/info/perl-base.list": "4bd6abff4e3c6268ab8541d8f335e7899506dd6522f41db5d549caa6eb7d44de"
       },
       "absent_paths": [
@@ -5847,7 +5850,7 @@
         "/usr/share/perl5/File/Path.pm"
       ],
       "requires_architecture": "amd64",
-      "manifest_delta_review": "docs/evidence/security-20261224/agent-trip7-manifest-review.md"
+      "manifest_delta_review": "docs/evidence/security-v0.4.0/agent-pg-inventory.md"
     },
     {
       "distribution": "debian",
@@ -5959,6 +5962,35 @@
       },
       "artifact_delta_review": "backend/security/sqlite-backport/README.md",
       "requires_architecture": "amd64"
+    },
+    {
+      "distribution": "debian",
+      "release": "13",
+      "artifact_type": "deb",
+      "artifact_versions": {
+        "libsqlite3-0": "3.55.0-1+trip1"
+      },
+      "requires_dpkg": {
+        "libsqlite3-0": "3.55.0-1+trip1"
+      },
+      "requires_architecture": "amd64",
+      "ids": [
+        "CVE-2026-159502",
+        "CVE-2026-159503",
+        "CVE-2026-159504"
+      ],
+      "classification": "fixed_by_pinned_security_upgrade",
+      "reason": "The Debian tracker records this fix in the pinned 3.55.0-1 source. Require the exact downstream version and installed ELF with the additional FTS5 changes.",
+      "references": [
+        "https://security-tracker.debian.org/tracker/CVE-2026-159502",
+        "https://security-tracker.debian.org/tracker/CVE-2026-159503",
+        "https://security-tracker.debian.org/tracker/CVE-2026-159504"
+      ],
+      "review_record": "backend/security/sqlite-backport/README.md",
+      "file_sha256": {
+        "/usr/lib/x86_64-linux-gnu/libsqlite3.so.3.55.0": "68135083a8018d23af81891e1bf39f4947d2a920704d9c47796abc39093643f2"
+      },
+      "artifact_delta_review": "backend/security/sqlite-backport/README.md"
     }
   ],
   "documentation_binding_delta": {

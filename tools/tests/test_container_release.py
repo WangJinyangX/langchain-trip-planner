@@ -345,6 +345,71 @@ class RegistryPublicationTests(unittest.TestCase):
             run.assert_not_called()
 
 
+class InitialPostgresTests(unittest.TestCase):
+    def setUp(self):
+        self.version = 'v0.4.0'
+        self.digest = 'sha256:' + '4' * 64
+        self.images = {role: {'tag': f'{release.IMAGE_PREFIX}{role}:{self.version}', 'config_digest': self.digest}
+                       for role in release.PGVECTOR_SERVICES}
+        self.manifest = dict(version=self.version, profile=release.container_sources.PGVECTOR_PYTHON_PROFILE,
+                             images=self.images)
+        self.target = self.images['postgres']['tag']
+        self.path = 'https://api.github.com/users/WangJinyangX/packages/container/langchain-trip-planner-postgres'
+        self.absent = HTTPError(self.path, 404, 'not found', {}, None)
+        self.occupied = [{'name': self.digest, 'metadata': {'container': {'tags': [self.version]}}}]
+        self.available = [{'name': self.digest, 'metadata': {'container': {'tags': ['another']}}}]
+
+    def test_owner_confirmation_must_be_exact_and_single_attempt(self):
+        env = dict(GITHUB_REF='refs/tags/v0.4.0', GITHUB_RUN_ATTEMPT='1')
+        with patch.dict(os.environ, env):
+            self.assertFalse(release.initial_postgres_approved(self.manifest, ''))
+            self.assertTrue(release.initial_postgres_approved(self.manifest, self.target))
+            for target in (self.target + ' ', self.target.replace('postgres', 'backend')):
+                with self.assertRaises(RuntimeError):
+                    release.initial_postgres_approved(self.manifest, target)
+            for change in (dict(GITHUB_REF='refs/heads/main'), dict(GITHUB_RUN_ATTEMPT='2')):
+                with patch.dict(os.environ, change), self.assertRaises(RuntimeError):
+                    release.initial_postgres_approved(self.manifest, self.target)
+            with self.assertRaises(RuntimeError):
+                release.initial_postgres_approved(dict(self.manifest, version='v0.4.1'), self.target)
+            legacy = dict(version=self.version, images={k: self.images[k] for k in release.SERVICES})
+            with self.assertRaises(RuntimeError):
+                release.initial_postgres_approved(legacy, self.target)
+
+    def publish(self, responses, *, initial=True):
+        receipts = {}
+        with patch.object(release, 'api', side_effect=responses), \
+                patch.object(release, 'verify_remote_image', return_value=self.digest) as verify:
+            release.publish_images(self.manifest, receipts, initial_postgres=initial)
+        self.assertEqual(verify.call_count, 7 if initial else 8)
+        return receipts
+
+    def test_unreadable_existing_inventory_or_ambiguous_first_package_blocks_all_writes(self):
+        for results in ([self.available * 100, self.absent], [self.available] * 3 + [[]],
+                        [self.available] * 3 + [self.absent, {}],
+                        [self.available] * 3 + [HTTPError(self.path, 403, 'denied', {}, None)],
+                        [self.available] * 3 + [HTTPError(self.path + '/versions', 404, 'unknown', {}, None)]):
+            with patch.object(release.subprocess, 'run') as run, self.assertRaises((RuntimeError, HTTPError)):
+                self.publish(results)
+            run.assert_not_called()
+
+    def test_only_create_new_target_then_recheck_and_reuse(self):
+        with patch.object(release.subprocess, 'run') as run:
+            receipts = self.publish([self.occupied] * 3 + [self.absent, self.absent] + [self.occupied] * 4)
+            run.assert_called_once_with(['docker', 'push', self.target], check=True)
+            self.assertFalse(receipts['postgres']['reused'])
+            self.assertEqual(receipts['postgres']['digest'], self.digest)
+            run.reset_mock()
+            self.assertTrue(all(v['reused'] for v in self.publish([self.occupied] * 8, initial=False).values()))
+            run.assert_not_called()
+
+    def test_unreadable_new_target_stops_before_other_writes(self):
+        for post in ([], self.available, self.absent):
+            with patch.object(release.subprocess, 'run') as run, self.assertRaises((RuntimeError, HTTPError)):
+                self.publish([self.available] * 3 + [self.absent, self.absent, post])
+            run.assert_called_once_with(['docker', 'push', self.target], check=True)
+
+
 class ReleaseVersionChecks(unittest.TestCase):
     version = 'v2.3.4'
     notes = (

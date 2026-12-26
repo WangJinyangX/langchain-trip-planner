@@ -111,8 +111,10 @@ def test_pgvector_runtime_uses_exact_pure_driver_and_downstream_system_libpq():
     dependencies = subprocess.check_output(
         ["ldd", "/usr/lib/x86_64-linux-gnu/libpq.so.5"], text=True)
     assert "not found" not in dependencies
+    # readelf checks libpq's four direct dependencies at build time. ldd also
+    # resolves the two compression libraries loaded through Debian libcrypto.
     assert {line.split()[0] for line in dependencies.splitlines() if "=>" in line} == {
-        "libc.so.6", "libcrypto.so.3", "libm.so.6", "libssl.so.3"}
+        "libc.so.6", "libcrypto.so.3", "libm.so.6", "libssl.so.3", "libz.so.1", "libzstd.so.1"}
 
     library=ctypes.CDLL("libpq.so.5")
     library.PQlibVersion.restype=ctypes.c_int

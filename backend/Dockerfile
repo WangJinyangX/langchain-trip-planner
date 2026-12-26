@@ -233,6 +233,9 @@ RUN test "$(dpkg-query -W -f='${Version}' libpq5)" = '17.12-0+deb13u1+trip1'
 ENV PSYCOPG_IMPL=python
 RUN python -c "import psycopg, pgvector; from psycopg import pq; assert psycopg.__version__ == '3.3.10' and pq.__impl__ == 'python' and pq.version() == 170012" \
     && python -m pip check
+# Debian slim only keeps /usr/share/doc/*/copyright. Preserve the complete
+# upstream text independently of dpkg's optional documentation filtering.
+COPY --from=libpq-client /build/libpq/source/COPYRIGHT /usr/local/share/tripplanner/libpq/COPYRIGHT
 COPY --from=pam-backport /out/provenance/ /usr/local/share/tripplanner/pam-backport/
 COPY --from=dash-backport /out/provenance/ /usr/local/share/tripplanner/dash-backport/
 COPY --from=openssl-backport /out/provenance/ /usr/local/share/tripplanner/openssl-backport/

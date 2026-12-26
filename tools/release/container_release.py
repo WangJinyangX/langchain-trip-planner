@@ -13,6 +13,7 @@ import re
 import shutil
 import subprocess
 import tarfile
+from urllib.error import HTTPError
 from urllib.request import Request, urlopen
 
 if __package__:
@@ -340,15 +341,57 @@ def verify_remote_image(image, manifest, digest):
     return reference[len(prefix):]
 
 
-def publish_images(manifest, receipts):
+def initial_postgres_approved(manifest, target):
+    if not target:
+        return False
+    # Only after the normal owner, source, Release and dual-digest checks.
+    if (manifest_profile(manifest) != container_sources.PGVECTOR_PYTHON_PROFILE
+            or manifest['version'] != 'v0.4.0'
+            or target != IMAGE_PREFIX + 'postgres:v0.4.0'
+            or target != manifest['images']['postgres']['tag']
+            or os.environ.get('GITHUB_REF') != 'refs/tags/v0.4.0'
+            or os.environ.get('GITHUB_RUN_ATTEMPT') != '1'):
+        raise RuntimeError('Initial PostgreSQL publication requires exact owner confirmation on the first tag run')
+    return True
+
+
+def require_uncreated_postgres():
+    # The explicit owner confirmation covers *all* package visibilities.
+    # Only the exact metadata endpoint may return 404, never a versions page.
+    path = 'users/WangJinyangX/packages/container/langchain-trip-planner-postgres'
+    try:
+        api(path)
+    except HTTPError as exc:
+        if exc.code == 404 and exc.url == 'https://api.github.com/' + path:
+            return
+        raise
+    raise RuntimeError('PostgreSQL package exists. Verify inventory and use normal publication')
+
+
+def publish_images(manifest, receipts, *, initial_postgres=False):
     version = manifest['version']
     profile=manifest_profile(manifest)
-    destinations = verify_registry_destinations(version,profile=profile)
+    if initial_postgres:
+        destinations = verify_registry_destinations(version)
+        require_uncreated_postgres()
+    else:
+        destinations = verify_registry_destinations(version, profile=profile)
     # A conflict at the last destination must stop publication before the first write.
     for service, digest in destinations.items():
         if digest is not None:
             verify_remote_image(manifest['images'][service], manifest, digest)
-    for service, image in manifest['images'].items():
+    if initial_postgres:
+        image = manifest['images']['postgres']
+        require_uncreated_postgres()
+        subprocess.run(['docker', 'push', image['tag']], check=True)
+        digest = registry_digest('postgres', version)
+        if digest is None:
+            raise RuntimeError('Missing newly published PostgreSQL package version')
+        verify_remote_image(image, manifest, digest)
+        receipts['postgres'] = {'tag': image['tag'], 'digest': digest, 'config_digest': image['config_digest'],
+                                'reused': False}
+    for service in destinations:
+        image = manifest['images'][service]
         current = registry_digest(service, version)
         if destinations[service] is not None and current != destinations[service]:
             raise RuntimeError('Registry target changed during publication: ' + service)
@@ -405,6 +448,8 @@ def promote(args):
             os.environ.get('GITHUB_ACTOR') != REPOSITORY.split('/')[0] or
             os.environ.get('GITHUB_TRIGGERING_ACTOR') != REPOSITORY.split('/')[0]):
         raise RuntimeError('Current-profile promotion requires an explicit repository-owner workflow dispatch')
+    target = getattr(args, 'approved_initial_postgres', None)
+    initial = initial_postgres_approved(manifest, target)
     if manifest['archive']['name'] != 'application-images-' + args.version + '.tar.gz':
         raise RuntimeError('Unexpected image archive name')
     verify_main_runs(source, require_pg_management=profile == container_sources.PGVECTOR_PYTHON_PROFILE)
@@ -444,7 +489,9 @@ def promote(args):
     subprocess.run(['docker', 'login', 'ghcr.io', '-u', os.environ['GITHUB_ACTOR'], '--password-stdin'], input=os.environ['GH_TOKEN'].encode(), check=True)
     receipts = {'source': source, 'version': args.version, 'images': {}}
     try:
-        publish_images(manifest, receipts['images'])
+        if initial:
+            receipts.update(approved_initial_postgres=target, run_id=os.environ['GITHUB_RUN_ID'])
+        publish_images(manifest, receipts['images'], initial_postgres=initial)
     finally:
         (args.directory / 'publication.json').write_text(json.dumps(receipts, indent=2) + '\n', encoding='utf-8')
         subprocess.run(['docker', 'logout', 'ghcr.io'], check=True)
@@ -471,6 +518,7 @@ def main():
     publish.add_argument('--directory', type=Path, required=True)
     publish.add_argument('--approved-source-dossier-sha256')
     publish.add_argument('--approved-release-checksums-sha256')
+    publish.add_argument('--approved-initial-postgres')
     args = parser.parse_args()
     if not re.fullmatch(r'v\d+\.\d+\.\d+', args.version):
         parser.error('version must be vX.Y.Z')

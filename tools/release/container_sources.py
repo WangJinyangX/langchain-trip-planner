@@ -96,6 +96,7 @@ PGVECTOR_EXTENSION = {
 }
 LIBPQ_DEBIAN_VERSION = '17.12-0+deb13u1'
 LIBPQ_BINARY_VERSION = LIBPQ_DEBIAN_VERSION + '+trip1'
+LIBPQ_DEBIAN_NOTICE_SHA256 = 'afcc052a946b4117667527211b4ca303f07044f5585222f4c8f577e0764b2123'
 
 POSTGRES_REVIEWED_PUBLIC_OBJECTS = {'actual-base-small-layers/layer-2.tar.gz': (901100,
                                              '329a9259bb1903d3224c730e87dbbb6963f5980d2021a5b243fb7dde4203cd5c'),
@@ -306,11 +307,16 @@ print(json.dumps(result))
     if installed_notices != {name: row[3] for name, row in PGVECTOR_PYTHON_SOURCE.items()}:
         raise RuntimeError('Actual installed Python driver original license bytes differ')
     notice = docker(image, 'cat', '/usr/share/doc/libpq5/copyright')
-    if not notice:
-        raise RuntimeError('Installed system libpq original copyright is unavailable')
+    if hashlib.sha256(notice).hexdigest() != LIBPQ_DEBIAN_NOTICE_SHA256:
+        raise RuntimeError('Installed libpq Debian notice differs')
+    upstream = docker(image, 'cat', '/usr/local/share/tripplanner/libpq/COPYRIGHT')
+    if (len(upstream), hashlib.sha256(upstream).hexdigest()) != POSTGRES_REVIEWED_PUBLIC_OBJECTS[
+            'large-official-sources/postgresql-17.12-original-notices/COPYRIGHT']:
+        raise RuntimeError('Installed libpq PostgreSQL notice differs')
     destination = collector.root / 'runtime-provenance/agent/postgres-python'
     destination.mkdir(parents=True, exist_ok=True)
     (destination / 'libpq-original-copyright.txt').write_bytes(notice)
+    (destination / 'postgresql-COPYRIGHT').write_bytes(upstream)
     scope = {'profile': PGVECTOR_PYTHON_PROFILE, 'lock_sha256': PGVECTOR_LOCK_SHA256,
              'platform': platform_identity, 'image_id': image, 'ordered_layers': layers,
              'installed_distributions': actual, 'libpq_package': fields, 'driver': runtime,
@@ -341,7 +347,7 @@ def verify_python_source_profile(source, raw=None):
     validate_libpq_identity(scope['libpq_package'], scope['driver'])
     if scope['installed_driver_notice_sha256'] != {name: row[3] for name, row in PGVECTOR_PYTHON_SOURCE.items()}:
         raise RuntimeError('Missing exact installed Python driver notice identities')
-    if not re.fullmatch(r'[a-f0-9]{64}', scope['libpq_original_copyright_sha256']):
+    if scope['libpq_original_copyright_sha256'] != LIBPQ_DEBIAN_NOTICE_SHA256:
         raise RuntimeError('Missing system libpq original copyright identity')
     for name, (version, filename, digest, notice_sha) in PGVECTOR_PYTHON_SOURCE.items():
         if source['downloads'].get('python/' + filename, {}).get('sha256') != digest:
@@ -974,11 +980,22 @@ def alpine_images_sources(collector, images, *, profile=LEGACY_PYTHON_PROFILE):
 
 
 
+def libpq_source_pins():
+    return sha256_entries((ROOT / 'backend/security/libpq/inputs.sha256').read_bytes(), 'libpq build inputs')
+
+
+def check_libpq_build_inputs(descriptor_sha256, members):
+    descriptor = f'postgresql-17_{LIBPQ_DEBIAN_VERSION}.dsc'
+    actual = {name: row['sha256'] for name, row in members.items()}
+    if descriptor in actual or {descriptor: descriptor_sha256, **actual} != libpq_source_pins():
+        raise RuntimeError('libpq corresponding source differs from the pinned build inputs')
+
+
 def verify_libpq_corresponding_source(collector, packages):
     """Cross-check the source package's complete descriptor member set.
 
-    This complements the actual signed APT install and original collector.
-    It does not assert independent OpenPGP verification of the source index.
+    The downstream build checks the Debian source files against the signed APT index.
+    It does not assert independent OpenPGP verification of the descriptor.
     """
     selected = [row for row in packages if row['package'] in {'libpq5', 'libpq5:amd64'}]
     if (len(selected) != 1 or selected[0] != {
@@ -1011,6 +1028,7 @@ def verify_libpq_corresponding_source(collector, packages):
     if not (any('.orig.tar.' in name for name in members) and
             any('.debian.tar.' in name for name in members)):
         raise RuntimeError('Complete original and Debian packaging sources are required')
+    check_libpq_build_inputs(checksum(path), members)
     return {'source': 'postgresql-17', 'version': LIBPQ_DEBIAN_VERSION,
             'descriptor_sha256': checksum(path), 'members': members,
             'descriptor_members_verified': True, 'independent_source_signature_verified': False}
@@ -1874,6 +1892,7 @@ def derive_source_system_binding(source, candidate):
         download = source['downloads'].get('debian/' + name, {})
         if (download.get('sha256') != row['sha256'] or download.get('bytes') != row['bytes']):
             raise RuntimeError('Actual libpq source member identity differs')
+    check_libpq_build_inputs(libpq['descriptor_sha256'], libpq['members'])
     result['libpq_source'] = libpq
     return result
 
