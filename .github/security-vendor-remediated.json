@@ -3,6 +3,7 @@
   "review_policy": "source_and_artifact_bound",
   "reviewed_on": "2026-11-12",
   "scope": "Distribution and native-file assessments for the exact Agent runtime. Recheck package revisions, installed files and source predicates on the actual image. No general acceptance of unresolved findings.",
+  "v040_deployment_review": "The generator now creates the Java JWT locally and leaves REST configuration to the private Java file. Existing Java keys are retained. Agent MCP, model settings and the runtime DSN remain separate. Backup credentials now use a client-only tmpfs file. No package, image entry point, media processing, or advisory disposition change. Recheck built images.",
   "source_bindings": {
     "tools/runtime_constraint_probe.py": "304ed8a0d3abf84905039c830112bb153935c18703f00c96fb7b76c82377908c",
     "docs/evidence/security-v0.3.0/glibc-resolver-review.md": "bbce8d26f874665f60829988e12068589702d8d51b43514fc05663c0976e71f4",
@@ -305,8 +306,8 @@
     "backend/security/libpq/build.sh": "9885a49012b3d37158ea4a1142a53296b43daa768670ca54401b1e74841445c6",
     "backend/security/libpq/inputs.sha256": "0a18f5d30f6070734cb301f3da902baaf886f0001207d813a0d64c1456db5310",
     "backend/scripts/initialize_agent_storage.py": "12cdc2e148cc90ce6b1b825747dd42ec05ad7f69b721f90d028c7e2b0d394583",
-    "backend/scripts/prepare_java_deployment.py": "74fc87d32d5d4949e4e242ecb1a0b6df60ad4b9676827fb301d1b02b2b20ae55",
-    "backend/scripts/backup_java_deployment.py": "11a36f7a59388eb571e845cd95aeb148800e409acbdb879c9d7600f31f64168d",
+    "backend/scripts/prepare_java_deployment.py": "a4c72d128aa741adfb417b35d7322db27d2b656a84a4b8fbe7b63a7ff46b9eb4",
+    "backend/scripts/backup_java_deployment.py": "3944881ef78fd6b337df741ddc257a027a971eb1eecc657e73b852a854bbeb49",
     "docs/evidence/security-v0.4.0/agent-runtime-paths.md": "b2c4e1d6e7cfdadded65ca05734f2d05b56ffbd10e1a94bb55ed17a5218b4930",
     "backend/run.py": "0a201098dabeed66227c6199e6dc654212bd661a6a25609a80968cac8484736f",
     "backend/app/storage/migrations/001_agent_storage.sql": "1dd6d93cb4d5e932b7148875794c4ea695d30c08a967fc0a832a6522ffd8b73f",

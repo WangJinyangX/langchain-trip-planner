@@ -54,20 +54,67 @@ def test_tls_file_requires_actual_read_only_mount_and_refuses_symlinks(monkeypat
     with pytest.raises(ValueError,match="regular"):client.mounted_certificate(source,"/run/certs/ca.pem")
 
 
-def test_client_projects_only_database_secrets_and_stops_on_failure(tmp_path,monkeypatch):
-    calls=[]
-    def docker(*args):calls.append(tuple(map(str,args)));return b"client-container"
-    monkeypatch.setattr(client,"docker",docker)
-    monkeypatch.setattr(client,"mounted_certificate",lambda *_:b"public certificate")
-    monkeypatch.setattr(client,"sql",lambda *_:json.dumps({"database":"actual","user":"actual_user","version":180001,"ssl":True}))
-    with pytest.raises(ValueError,match="PostgreSQL17"):
-        with client.DatabaseClient({"backend":backend()},tmp_path/"private"):pass
-    env=(tmp_path/"private/postgres-client.env").read_text()
-    assert "PGHOST=db.example.test\n" in env and "PGDATABASE=actual\n" in env and "PGUSER=actual_user\n" in env
-    assert "PGPASSWORD=private-fixture\n" in env and "JWT" not in env and "LLM" not in env
-    assert calls[-1]==("stop","client-container")
-    run=calls[0];assert "--network" in run and "owned-backend" in run and "--publish" not in run and "--rm" not in run
-    if os.name!="nt":assert (tmp_path/"private").stat().st_mode&0o777==0o700
+@pytest.mark.parametrize("version", [170012, 180001])
+def test_client_projects_only_database_settings_and_stops(tmp_path, monkeypatch, version):
+    calls = []
+    def docker(*args, data=None, env=None):
+        calls.append((args, data, env))
+        return b"client-container"
+    monkeypatch.setattr(client, "docker", docker)
+    monkeypatch.setattr(client, "mounted_certificate", lambda *_: b"public certificate")
+    monkeypatch.setattr(client, "sql", lambda *_: json.dumps({
+        "database":"actual", "user":"actual_user", "version":version, "ssl":True}))
+    monkeypatch.setattr(client, "inspect", lambda _: {"Image":"client-image"})
+    monkeypatch.setenv("PGHOST", "unrelated")
+    monkeypatch.setenv("PGPASSWORD", "not-for-client")
+    source = backend()
+    source["Config"]["Env"][2] = r"POSTGRES_PASSWORD=private:fixture\with spaces"
+    backup = client.DatabaseClient({"backend":source}, tmp_path/"private")
+    if version == 180001:
+        with pytest.raises(ValueError, match="PostgreSQL17"):
+            with backup:
+                pytest.fail("wrong server accepted")
+    else:
+        with backup:
+            assert backup.image == "client-image"
+    assert calls[-1][0] == ("stop", "client-container")
+    run, stdin, env = calls[0]
+    assert stdin is None and "--network" in run and "owned-backend" in run
+    assert "--publish" not in run and "--rm" not in run and "--env-file" not in run
+    names = {run[i+1] for i, arg in enumerate(run) if arg == "--env"}
+    assert names == {"PGHOST","PGPORT","PGDATABASE","PGUSER","PGPASSFILE","PGSSLMODE","PGSSLROOTCERT",
+                     "PGCONNECT_TIMEOUT","PGAPPNAME","PGOPTIONS","PGGSSENCMODE"}
+    assert (env["PGHOST"],env["PGDATABASE"],env["PGUSER"]) == ("db.example.test","actual","actual_user")
+    assert os.environ["PGHOST"] == "unrelated"
+    assert env["PGPASSFILE"] == "/var/lib/postgresql/data/pgpass"
+    assert any(str(v).startswith("/var/lib/postgresql/data:") and "mode=0700" in v for v in run)
+    command, payload, _ = calls[1]
+    assert command[:3] == ("exec", "-i", "client-container")
+    assert payload == b"db.example.test:5433:actual:actual_user:private\\:fixture\\\\with spaces\n"
+    assert all("private:fixture" not in str(args) for args, _, _ in calls)
+    assert not (tmp_path/"private/postgres-client.env").exists()
+    assert not any(b"private:fixture" in f.read_bytes() for f in tmp_path.rglob("*") if f.is_file())
+    if os.name != "nt":
+        assert (tmp_path/"private").stat().st_mode & 0o777 == 0o700
+
+
+def test_verified_local_pair_only_projects_the_two_databases(tmp_path, monkeypatch):
+    writes = []
+    def docker(*args, data=None, env=None):
+        if data is not None:
+            writes.append(data)
+        return b"client-container"
+    monkeypatch.setattr(client, "docker", docker)
+    monkeypatch.setattr(client, "sql", lambda *_: json.dumps({
+        "database":"trip_java", "user":"actual_user", "version":170012, "ssl":False}))
+    monkeypatch.setattr(client, "inspect", lambda _: {"Image":"client-image"})
+    source = backend("jdbc:postgresql://postgres/trip_java")
+    deployed = {"backend":source,"postgres":{"Name":"/postgres"}}
+    backup = client.DatabaseClient(deployed, tmp_path/"private")
+    backup.include_agent = True
+    with backup:
+        assert writes == [b"postgres:5432:trip_java:actual_user:private-fixture\n"
+                          b"postgres:5432:trip_agent:actual_user:private-fixture\n"]
 
 
 def test_optional_postgres_does_not_change_default_service_contract(monkeypatch):

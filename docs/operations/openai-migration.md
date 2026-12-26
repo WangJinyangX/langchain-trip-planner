@@ -27,7 +27,7 @@ EMBEDDING_DIMENSIONS=3072
 
 1. 备份 `backend/.env`，只让待同步的字段参与本次更新。省略的模型字段会保留原值。不要直接用完整的 `.env.example` 升级，模板中的默认值和空值也会写入运行配置。
 2. v0.3.1 的 `--upgrade-existing` 遇到已有非空的 `LLM_API_KEY`、`OPENAI_API_KEY`、`VISION_API_KEY` 或 `EMBEDDING_API_KEY` 被设为空白时，会在写入前报错。要保留密钥就省略该行，要轮换则填写新值。要恢复视觉或向量密钥继承，请明确编辑运行目录的 `agent.env`。**v0.3.0 标签脚本会直接写入空值**，使用旧脚本前务必核对。
-3. 从项目根目录运行 `python backend/scripts/prepare_java_deployment.py --upgrade-existing --output deploy/runtime`（四服务示例）。脚本重写 `business.env` 和 `agent.env`，保留数据库密码、JWT 和内部服务密钥，也会同步业务配置并将地图通道设为 MCP。核对变更后用原 Compose 参数[重建受影响服务](single-host.md#常用操作与配置更新)。
+3. 从项目根目录运行 `python backend/scripts/prepare_java_deployment.py --upgrade-existing --output deploy/runtime`（四服务示例）。脚本重写 `business.env` 和 `agent.env`，保留数据库密码、JWT、高德 REST Key 和内部服务密钥，也会同步业务配置并将地图通道设为 MCP。若旧输入中的 JWT 或高德 REST 配置与私有 `business.env` 冲突，脚本会停止。请保留原值，将 Java 密钥只放在 `business.env`，并用 `AMAP_MCP_API_KEY` 明确指定 Agent 的地图密钥。核对变更后用原 Compose 参数[重建受影响服务](single-host.md#常用操作与配置更新)。
 
 即使只同步模型名，脚本也会处理其他配置。运行前后请逐项对照私有备份。
 

@@ -26,6 +26,7 @@ def test_new_config_is_normal_mode_and_private(tmp_path, monkeypatch):
     monkeypatch.setattr(module, "dotenv_values", dotenv_values)
     assert len(business["JWT_SECRET_KEY"]) >= 32
     assert business["WORKERS_ENABLED"] == "true"
+    assert business["AMAP_REST_API_KEY"] == ""
     assert agent["ACCEPTANCE_BUDGET_CAMPAIGN"] == ""
     assert agent["TRIP_EVAL_USAGE_CAMPAIGN"] == ""
     assert "ACCEPTANCE_BUDGET_FILE" not in agent
@@ -58,7 +59,10 @@ def test_new_config_is_normal_mode_and_private(tmp_path, monkeypatch):
     assert dotenv_values(output/"agent-db-provision.env")["AGENT_DB_INIT_MODE"]=="fresh"
 
 
-@pytest.mark.parametrize("config", [{"JWT_SECRET_KEY": "weak"}, {"LLM_API_KEY": "bad'quote"}])
+@pytest.mark.parametrize("config", [
+    {"JWT_SECRET_KEY":"weak"}, {"JWT_SECRET_KEY":"x"*48}, {"LLM_API_KEY":"bad'quote"},
+    {"AMAP_REST_API_KEY":"rest-fixture"}, {"AMAP_API_KEY":"ambiguous-fixture"},
+])
 def test_invalid_config_writes_nothing(tmp_path, monkeypatch, config):
     monkeypatch.setattr(module, "dotenv_values", lambda _: config)
     output = tmp_path / "runtime"
@@ -106,19 +110,19 @@ def test_upgrade_refuses_pre_release_duplicate_or_owner_drift(tmp_path, monkeypa
     assert duplicate.read_text() == "stale" and owner.read_bytes() == original
 
 
-def test_upgrade_preserves_credentials_and_adds_split_amap_keys(tmp_path, monkeypatch):
+def test_upgrade_preserves_java_credentials_and_updates_agent_key(tmp_path, monkeypatch):
     output = tmp_path / "runtime"
     output.mkdir()
     monkeypatch.setenv("DB_SUFFIX", "must-not-expand")
     owner = "POSTGRES_PASSWORD='existing-${DB_SUFFIX}'\nPOSTGRES_USER='trip'\n"
     (output / "postgres.env").write_text(owner, encoding="utf-8")
     (output / "business.env").write_text(owner +
-        "JWT_SECRET_KEY='existing-jwt-secret-with-more-than-32-bytes'\n"
+        "JWT_SECRET_KEY='existing-jwt-secret-with-more-than-32-bytes'\nAMAP_REST_API_KEY='rest-key'\n"
         "INTERNAL_SERVICE_KEY='existing-internal'\nJDBC_DATABASE_URL='jdbc:existing'\nDATASET_ID='synthetic-enrolled'\n", encoding="utf-8")
     (output / "agent.env").write_text(
         "INTERNAL_SERVICE_KEY='existing-internal'\nLLM_API_KEY='existing-model'\nDATASET_ID='synthetic-enrolled'\nBUSINESS_URL='http://backend:9000'\n", encoding="utf-8")
     monkeypatch.setattr(module, "dotenv_values", lambda path, **kwargs: (
-        {"AMAP_REST_API_KEY": "rest-key", "AMAP_MCP_API_KEY": "mcp-key"}
+        {"AMAP_MCP_API_KEY": "mcp-key"}
         if path.name == ".env" else dotenv_values(path, **kwargs)))
     module.upgrade(output)
 
@@ -158,7 +162,7 @@ def test_upgrade_rejects_accidental_key_removal_before_writing(tmp_path, monkeyp
     module.prepare(runtime)
     before = {p.name: p.read_bytes() for p in runtime.iterdir()}
 
-    source.write_text(f"{key}=\nAMAP_REST_API_KEY=changed\n", encoding="utf-8")
+    source.write_text(f"{key}=\nAMAP_MCP_API_KEY=changed\n", encoding="utf-8")
     with pytest.raises(ValueError, match=key):
         module.upgrade(runtime)
     assert {p.name: p.read_bytes() for p in runtime.iterdir()} == before
@@ -166,6 +170,53 @@ def test_upgrade_rejects_accidental_key_removal_before_writing(tmp_path, monkeyp
     source.write_text(f"{key}=rotated\n", encoding="utf-8")
     module.upgrade(runtime)
     assert dotenv_values(runtime / "agent.env")[key] == "rotated"
+
+@pytest.mark.parametrize("key", ["JWT_SECRET_KEY", "AMAP_REST_API_KEY", "AMAP_API_KEY"])
+def test_upgrade_rejects_conflicting_java_credentials_before_writing(tmp_path, monkeypatch, key):
+    monkeypatch.setattr(module, "ROOT", tmp_path)
+    source = tmp_path/"backend/.env"
+    source.parent.mkdir()
+    source.write_text("AMAP_MCP_API_KEY=mcp-fixture\n")
+    runtime = tmp_path/"runtime"
+    module.prepare(runtime)
+    before = {p.name:p.read_bytes() for p in runtime.iterdir()}
+    source.write_text(f"{key}=unexpected\n")
+    with pytest.raises(ValueError, match="business.env"):
+        module.upgrade(runtime)
+    assert {p.name:p.read_bytes() for p in runtime.iterdir()} == before
+
+
+def test_matching_legacy_inputs_preserve_dedicated_mcp_and_java_values(tmp_path, monkeypatch):
+    monkeypatch.setattr(module, "ROOT", tmp_path)
+    source = tmp_path/"backend/.env"
+    source.parent.mkdir()
+    source.write_text("AMAP_MCP_API_KEY=private-mcp\n")
+    runtime = tmp_path/"runtime"
+    module.prepare(runtime)
+    business = runtime/"business.env"
+    business.write_text(business.read_text().replace("AMAP_REST_API_KEY=''","AMAP_REST_API_KEY='old-rest'"))
+    jwt = dotenv_values(business)["JWT_SECRET_KEY"]
+    source.write_text(f"JWT_SECRET_KEY={jwt}\nAMAP_API_KEY=old-rest\n")
+    module.upgrade(runtime)
+    assert dotenv_values(business)["JWT_SECRET_KEY"] == jwt
+    assert dotenv_values(business)["AMAP_REST_API_KEY"] == "old-rest"
+    assert dotenv_values(runtime/"agent.env")["AMAP_API_KEY"] == "private-mcp"
+
+
+def test_stale_temp_file_prevents_partial_config_upgrade(tmp_path, monkeypatch):
+    monkeypatch.setattr(module, "ROOT", tmp_path)
+    source = tmp_path/"backend/.env"
+    source.parent.mkdir()
+    source.write_text("AMAP_MCP_API_KEY=private-mcp\n")
+    runtime = tmp_path/"runtime"
+    module.prepare(runtime)
+    (runtime/"agent.env.tmp").write_text("unfinished")
+    before = {p.name:p.read_bytes() for p in runtime.iterdir()}
+    source.write_text("DB_POOL_MAX_SIZE=5\n")
+    with pytest.raises(FileExistsError):
+        module.upgrade(runtime)
+    assert {p.name:p.read_bytes() for p in runtime.iterdir()} == before
+
 
 def test_partial_storage_secret_cannot_reset(tmp_path,monkeypatch):
     monkeypatch.setattr(module,"dotenv_values",lambda _: {"LLM_API_KEY":"synthetic"})

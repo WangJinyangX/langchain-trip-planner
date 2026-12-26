@@ -160,7 +160,8 @@ jobs:
   docker-compose-check:
     name: Docker Compose config and build
     runs-on: ubuntu-latest
-    timeout-minutes: 90
+    # A verified cold build plus the isolated browser and recovery jobs took 89 minutes.
+    timeout-minutes: 120
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # verified v6, Node 24
         with:
@@ -190,13 +191,14 @@ jobs:
         run: |
           cp backend/.env.example backend/.env
           cat >> backend/.env <<'EOF'
-          AMAP_API_KEY=test_amap_key
+          AMAP_MCP_API_KEY=test_amap_key
           LLM_API_KEY=test_llm_key
           LLM_BASE_URL=http://localhost:9999/v1
           LLM_MODEL_ID=test-model
-          JWT_SECRET_KEY=test-jwt-secret-for-ci-only-0123456789
           EOF
           python backend/scripts/prepare_java_deployment.py
+          sed -i "s/^AMAP_REST_API_KEY=''$/AMAP_REST_API_KEY='test_amap_key'/" deploy/runtime/business.env
+          grep -qx "AMAP_REST_API_KEY='test_amap_key'" deploy/runtime/business.env
 
       - name: Validate Compose configuration
         run: docker compose --env-file backend/.env config --quiet

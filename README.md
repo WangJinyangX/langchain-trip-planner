@@ -53,12 +53,12 @@ python -m pip install -c backend/requirements-lock.txt python-dotenv
 
 完整 clone 保留维护工具需要的历史对象，不加 `--depth`。GitHub 自动源码 ZIP 可以阅读源码，但不代替完整安全复核环境。
 
-要生成真实行程，请在复制的 [后端配置模板](backend/.env.example) 中填写文本模型和两种服务端高德配置。请求会向供应商发送相关输入，可能产生费用。单机默认使用本地上传和普通注册，无需另配 S3、SMTP 或公网域名。
+要生成真实行程，请先在复制的[后端配置模板](backend/.env.example)中填写文本模型和高德 MCP 配置。高德 Web 服务 Key 在下一步生成配置后填写。请求会向供应商发送相关输入，可能产生费用。单机默认使用本地上传和普通注册，无需另配 S3、SMTP 或公网域名。
 
 | 文件 / 变量 | 用途 |
 | --- | --- |
 | `backend/.env`：`LLM_API_KEY`、`LLM_BASE_URL`、`LLM_MODEL_ID` | 后端文本模型；模板默认 `https://api.openai.com/v1` 与 `gpt-6.1-sol`，须具备对应模型权限 |
-| `backend/.env`：`AMAP_REST_API_KEY` | Java 使用的高德 Web 服务 Key |
+| `deploy/runtime/business.env` 中的 `AMAP_REST_API_KEY`（生成后填写） | Java 使用的高德 Web 服务 Key |
 | `backend/.env`：`AMAP_MCP_API_KEY` | Agent 使用的高德 MCP Key；生成器映射为 Agent 的 `AMAP_API_KEY` |
 | 项目根 `.env` 的 `AMAP_WEB_JS_KEY` | 2A 发布镜像和 2B 当前源码均在前端容器启动时加载，浏览器可见。宿主 Vite 开发单独使用 `frontend/.env` 中的 `VITE_AMAP_WEB_JS_KEY` |
 
@@ -72,6 +72,8 @@ python -m pip install -c backend/requirements-lock.txt python-dotenv
 python backend/scripts/prepare_java_deployment.py
 $env:BUILD_REVISION = (git rev-parse HEAD).Trim()
 ```
+
+**首次启动前**，打开 `deploy/runtime/business.env`，在已有的 `AMAP_REST_API_KEY` 单引号内填写高德 Web 服务 Key。保留自动生成的 `JWT_SECRET_KEY`。这两项只在该文件中维护。
 
 生成器在私有 `deploy/runtime/` 下创建环境文件、Agent 运行和迁移 DSN，并随机生成数据库、JWT 和内部服务凭据。一次性初始化服务只读挂载已有的 `postgres.env`，在内存中建立管理连接。日常 Agent 只挂载运行 DSN。生成器拒绝覆盖已有目录。不要删除旧目录后重生成，也不要提交这些文件。默认普通部署不要改 `--output`，Compose 使用固定的 `deploy/runtime/` 路径。
 
