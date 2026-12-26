@@ -252,11 +252,13 @@ def verify_main_runs(source, *, require_pg_management=False):
             # A retry can skip this owner-only control. Verify its first attempt explicitly.
             response = api(f"repos/{REPOSITORY}/actions/runs/{latest['id']}/attempts/1/jobs?per_page=100")
             jobs = response['jobs']
+            expected = {'Validate isolated Agent management and role restoration',
+                        'Verify joint Java and Agent PostgreSQL recovery'}
             accepted = [step for job in jobs if job['head_sha'] == source and job['run_attempt'] == 1
-                        for step in job['steps'] if step['name'] == 'Validate isolated Agent management and role restoration']
-            if (len(jobs) != response['total_count'] or len(accepted) != 1
-                    or accepted[0]['conclusion'] != 'success'):
-                raise RuntimeError('First-attempt PostgreSQL management control did not pass')
+                        for step in job['steps'] if step['name'] in expected]
+            if (len(jobs) != response['total_count'] or len(accepted) != len(expected)
+                    or {step['name'] for step in accepted if step['conclusion'] == 'success'} != expected):
+                raise RuntimeError('First-attempt PostgreSQL management control or joint recovery did not pass')
 
 
 

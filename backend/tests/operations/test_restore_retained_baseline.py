@@ -318,3 +318,30 @@ def test_role_recovery_is_confined_to_new_pg_namespace(tmp_path, monkeypatch, de
     assert owners == ([(directory, 1000, -1)] if defect == "root" else [])
     assert acl == ([["-m", "u:1000:r--", str(directory / "agent-restored-runtime.dsn")]] if defect == "cross_uid" else [])
     assert len(calls) == (0 if defect in ("replaced", "no_acl") else 2 if success or defect == "runtime_unreadable" else 1)
+
+
+@pytest.mark.parametrize("uid", [999, 1001, 0])
+def test_only_the_restored_upload_tree_is_readable_by_java(tmp_path, monkeypatch, uid):
+    import shutil
+    from types import SimpleNamespace
+
+    monkeypatch.setattr(restore, "os", SimpleNamespace(name="posix", getuid=lambda: 1001))
+    monkeypatch.setattr(shutil, "which", lambda name: "/usr/bin/setfacl")
+    monkeypatch.setattr(restore, "docker", lambda *args: str(uid).encode())
+    commands = []
+    monkeypatch.setattr(restore.subprocess, "run", lambda args, check: commands.append(tuple(args)) if check else None)
+    folder = tmp_path / "knowledge_uploads"
+    (folder / "nested").mkdir(parents=True)
+    (folder / ".dataset-id").write_text("synthetic")
+    (folder / "nested" / "photo.png").write_bytes(b"image")
+    (tmp_path / "other").write_text("private")
+    image = "sha256:" + "a" * 64
+    if uid == 0:
+        with pytest.raises(RuntimeError, match="non-root"):
+            restore.allow_clone_upload_reads(folder, image)
+    else:
+        restore.allow_clone_upload_reads(folder, image)
+    expected = {("setfacl", "-m", "u:999:" + mode, str(path)) for path, mode in (
+        (folder, "r-x"), (folder / "nested", "r-x"), (folder / ".dataset-id", "r--"),
+        (folder / "nested" / "photo.png", "r--"))}
+    assert set(commands) == (expected if uid == 999 else set())

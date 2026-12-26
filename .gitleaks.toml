@@ -270,3 +270,28 @@ targetRules = ["generic-api-key"]
 paths = ['''^(\.[\\/]|.*[\\/]\.cache[\\/]security-source-exports[\\/]tracked-[a-z0-9_]+[\\/])?tools[\\/]release[\\/]container_sources\.py$''']
 regexTarget = "match"
 regexes = ['''^GOSU_KEY_FINGERPRINT = 'B42F6819007F00F88E364FD4036A9C25BF357DD4'$''']
+
+[[allowlists]]
+description = "Exact public api.ts source checksum in the v0.4.0 CodeQL storage review"
+condition = "AND"
+targetRules = ["generic-api-key"]
+paths = ['''^(\.[\\/]|.*[\\/]\.cache[\\/]security-source-exports[\\/]tracked-[a-z0-9_]+[\\/])?docs[\\/]evidence[\\/]security-v0\.4\.0[\\/]codeql-storage-review\.json$''']
+regexTarget = "line"
+regexes = ['''^(\r?\n)?    "frontend/src/services/api\.ts": "89c614fb9816844dd8f38124047871686b36834b8585455df725630f8118e7a6",\r?$''']
+
+[[allowlists]]
+description = "Exact public auth.ts source checksum in the v0.4.0 CodeQL storage review"
+condition = "AND"
+targetRules = ["generic-api-key"]
+paths = ['''^(\.[\\/]|.*[\\/]\.cache[\\/]security-source-exports[\\/]tracked-[a-z0-9_]+[\\/])?docs[\\/]evidence[\\/]security-v0\.4\.0[\\/]codeql-storage-review\.json$''']
+regexTarget = "line"
+regexes = ['''^(\r?\n)?    "frontend/src/services/auth\.ts": "f0fda988393a3704b49ad25638e48aa6212bb0b053b4a0f7bf9e6add95b1c95a",\r?$''']
+
+[[allowlists]]
+description = "Exact public Gosu certificate subkey in the one-time signature verification commit"
+condition = "AND"
+targetRules = ["generic-api-key"]
+commits = ["df62f4aa40c5788ce150186b71b07087583fb5db"]
+paths = ['''^\.github/workflows/gosu-official-signature-control\.yml$''']
+regexTarget = "match"
+regexes = ['''^SUBKEY = 'C3FDAB60B3036F585005D309C45A64AC769826E6'$''']

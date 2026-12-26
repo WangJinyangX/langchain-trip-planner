@@ -456,6 +456,18 @@ jobs:
           PSYCOPG_IMPL: python
         run: python -B tools/operations/agent_pg_management_fixture.py
 
+      - name: Verify joint Java and Agent PostgreSQL recovery
+        if: github.actor == 'WangJinyangX' && github.triggering_actor == 'WangJinyangX' && github.run_attempt == 1
+        timeout-minutes: 18
+        env:
+          PSYCOPG_IMPL: python
+        run: |
+          if ! command -v setfacl >/dev/null; then
+            sudo apt-get update
+            sudo apt-get install --no-install-recommends -y acl
+          fi
+          python -B tools/operations/agent_pg_joint_fixture.py
+
       - name: Start isolated validation stack
         id: validation_start
         run: |

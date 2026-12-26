@@ -315,6 +315,30 @@ with PostgresDatabase(settings).transaction(read_only=True):
     return receipt
 
 
+def allow_clone_upload_reads(directory, image):
+    """Grant the baseline Java user read access only to this isolated upload copy."""
+    if os.name != "posix":
+        return
+    require_image = re.fullmatch(r"sha256:[a-f0-9]{64}", image)
+    if not require_image or directory.name != "knowledge_uploads" or directory.is_symlink():
+        raise RuntimeError("Expected an isolated upload copy and immutable backend")
+    uid = int(docker("run", "--rm", "--pull=never", "--network=none", "--read-only",
+                     "--cap-drop=ALL", "--entrypoint", "id", image, "-u"))
+    if uid <= 0:
+        raise RuntimeError("Expected a non-root Java user")
+    if uid != os.getuid():
+        # The backup and restore parents remain private. Directory traversal
+        # and file reads are distinct grants, including the dataset marker.
+        import shutil
+        if not shutil.which("setfacl"):
+            raise RuntimeError("Different Java and host UIDs require setfacl for isolated upload reads")
+        for path in [directory, *directory.rglob("*")]:
+            if path.is_symlink() or not (path.is_dir() or path.is_file()):
+                raise RuntimeError("Unexpected restored upload member")
+            mode = "r-x" if path.is_dir() else "r--"
+            subprocess.run(["setfacl", "-m", f"u:{uid}:{mode}", str(path)], check=True)
+
+
 def restore_v2(backup,output,candidate_image=None,network_subnet=None,object_config=None,postgres_image=None):
     manifest=validate_manifest(backup)
     if postgres_image is not None:
@@ -333,7 +357,7 @@ def restore_v2(backup,output,candidate_image=None,network_subnet=None,object_con
         raise ValueError("S3 restore requires --object-config for an explicit isolated target")
     if object_config is not None and not manifest.get("object_snapshot"):
         raise ValueError("This backup has no S3 snapshot")
-    output.mkdir(parents=True,exist_ok=False)
+    private_directory(output)
     suffix=uuid4().hex[:12]
     postgres="trip-final-restore-pg-"+suffix
     postgres_volume="trip-final-restore-data-"+suffix
@@ -360,6 +384,9 @@ def restore_v2(backup,output,candidate_image=None,network_subnet=None,object_con
     try:
         for name, mount in manifest["mounts"].items():
             extract_safe(backup/mount["archive"],output/name)
+        if has_agent:
+            stage("authorize_isolated_upload_reads")
+            allow_clone_upload_reads(output / "knowledge_uploads", manifest["images"]["backend"])
         network_args=[]
         if network_subnet:
             stage("validate_network_subnet")

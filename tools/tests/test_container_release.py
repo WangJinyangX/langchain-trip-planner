@@ -154,16 +154,19 @@ class PublicationInventoryTests(unittest.TestCase):
             dict(id=i, head_branch='main', head_sha=source, event='push', status='completed',
                  conclusion='success', path=f'.github/workflows/{name}.yml')
             for i, name in enumerate(('ci', 'security'), 1)]}
-        for verdict in ('success', 'skipped', 'failure', None):
-            step = dict(name='Validate isolated Agent management and role restoration', conclusion=verdict)
-            jobs = {'total_count': 1, 'jobs': [dict(head_sha=source, run_attempt=1, steps=[step])]}
-            with self.subTest(verdict=verdict), patch.object(release, 'api', side_effect=[runs, jobs]) as get:
-                if verdict == 'success':
-                    release.verify_main_runs(source, require_pg_management=True)
-                else:
-                    with self.assertRaisesRegex(RuntimeError, 'management control'):
+        names = ['Validate isolated Agent management and role restoration',
+                 'Verify joint Java and Agent PostgreSQL recovery']
+        for name in names:
+            for verdict in ('success', 'skipped', 'failure', None):
+                steps = [dict(name=n, conclusion=verdict if n == name else 'success') for n in names]
+                jobs = {'total_count': 1, 'jobs': [dict(head_sha=source, run_attempt=1, steps=steps)]}
+                with self.subTest(name=name, verdict=verdict), patch.object(release, 'api', side_effect=[runs, jobs]) as get:
+                    if verdict == 'success':
                         release.verify_main_runs(source, require_pg_management=True)
-                self.assertIn('/runs/1/attempts/1/jobs?', get.call_args.args[0])
+                    else:
+                        with self.assertRaisesRegex(RuntimeError, 'management control'):
+                            release.verify_main_runs(source, require_pg_management=True)
+                    self.assertIn('/runs/1/attempts/1/jobs?', get.call_args.args[0])
 
     def test_public_source_before_promotion_requires_matching_anonymous_bytes(self):
         with tempfile.TemporaryDirectory() as directory:
