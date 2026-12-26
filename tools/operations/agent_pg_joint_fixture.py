@@ -219,7 +219,26 @@ def document_member(archive, digest):
     return member
 
 
-def readback(parent, work, spec):
+def readback_failure(report):
+    # Never print pytest output or a JUnit message, even on collection errors.
+    if not report.is_file() or report.is_symlink() or report.stat().st_size > 1024 * 1024:
+        return "missing_report"
+    try:
+        cases = ElementTree.parse(report).findall(".//testcase")
+    except ElementTree.ParseError:
+        return "invalid_report"
+    if len(cases) != 1 or cases[0].get("name") != "test_actual_disposable_joint_restore_readback":
+        return "unexpected_cases"
+    failure = cases[0].find("failure")
+    if failure is None:
+        return "no_failure_detail"
+    match = re.match(r"RuntimeError: Joint readback L([1-9][0-9]{0,3}) \("
+                     r"(ValueError|RuntimeError|AssertionError|KeyError|TypeError|FileNotFoundError|PermissionError|"
+                     r"CalledProcessError|TimeoutExpired|ImportError|ModuleNotFoundError)\) at ", failure.get("message", ""))
+    return "L" + match[1] + "_" + match[2] if match else "unclassified_failure"
+
+
+def readback(parent, work, spec, receipt):
     folder = parent / ("trip-joint-test-" + spec["source_nonce"] + "-" + spec["target_nonce"])
     require(not folder.exists() and not folder.is_symlink())
     folder.mkdir(mode=0o700)
@@ -240,9 +259,14 @@ def readback(parent, work, spec):
         for role in ("backup", "restored"):
             (work / role).rename(folder / role)
             moved.append(role)
-        run(sys.executable, "-B", "-m", "pytest", "-q", "-p", "no:cacheprovider",
-            "--basetemp", folder / "pytest", "--confcutdir", "tests/operations", "--junitxml", report,
-            READBACK + "::test_actual_disposable_joint_restore_readback", cwd=BACKEND, env=env, timeout=360)
+        try:
+            run(sys.executable, "-B", "-m", "pytest", "-q", "-p", "no:cacheprovider",
+                "--basetemp", folder / "pytest", "--confcutdir", "tests/operations", "--junitxml", report,
+                READBACK + "::test_actual_disposable_joint_restore_readback", cwd=BACKEND, env=env, timeout=360)
+        except subprocess.CalledProcessError as exc:
+            receipt["readback_exit"] = exc.returncode if exc.returncode in range(1, 7) else "other"
+            receipt["readback_check"] = readback_failure(report)
+            raise
         cases = ElementTree.parse(report).findall(".//testcase")
         require(len(cases) == 1 and cases[0].get("name") == "test_actual_disposable_joint_restore_readback"
                 and all(cases[0].find(key) is None for key in ("failure", "error", "skipped")))
@@ -378,7 +402,7 @@ def execute(parent, work, revision, receipt):
     receipt["stage"] = "actual_joint_readback"
     readback(parent, work, dict(schema="trip-joint-restore-integration-fixture/v1", source_commit=revision,
              run_id=os.environ["GITHUB_RUN_ID"], source_nonce=nonce, target_nonce=suffix,
-             dataset_id=dataset, postgres_image_id=images["postgres"], source=source, target=dest, business=business))
+             dataset_id=dataset, postgres_image_id=images["postgres"], source=source, target=dest, business=business), receipt)
     uploads, = [item for item in backend["Mounts"] if item["Destination"] == "/data/uploads"]
     require(Path(uploads["Source"]) == (work / "restored/knowledge_uploads").resolve(strict=True)
             and uploads["RW"] is False and (work / "restored/restore-report.json").is_file())

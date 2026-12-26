@@ -17,6 +17,7 @@ import re
 import subprocess
 import sys
 import tarfile
+import traceback
 
 import pytest
 
@@ -307,6 +308,27 @@ def readout_clusters(spec, *, sql):
 
 
 
+def restore_predicate(definition):
+    # pg_dump/restore on PostgreSQL 17 can move a varchar array's text[]
+    # cast to each element. Only recognize the two observed literal forms.
+    prefix, separator, body = definition.partition(" = ANY (")
+    if not separator:
+        return definition
+    if re.fullmatch(r"CHECK \([a-z_][a-z_0-9]*::text", prefix):
+        start, end, cast = "ARRAY[", "]::text[]))", "{}::text"
+    elif re.fullmatch(r"CREATE (?:UNIQUE )?INDEX \w+ ON public\.\w+ USING btree "
+                      r"\(\w+(?:, \w+)*\) WHERE \(\(status\)::text", prefix):
+        start, end, cast = "(ARRAY[", "])::text[]))", "({})::text"
+    else:
+        return definition
+    if not body.startswith(start) or not body.endswith(end):
+        return definition
+    values = body[len(start):-len(end)].split(", ")
+    if not all(re.fullmatch(r"'[a-z0-9_]+'::character varying", value) for value in values):
+        return definition
+    return prefix + separator + "ARRAY[" + ", ".join(cast.format(v) for v in values) + "]))"
+
+
 def java_catalog_snapshot(container,database,*,sql):
     # Compare actual table/column types, defaults, constraints, indexes and
     # sequence positions independently of the legacy Java row-summary digest.
@@ -325,6 +347,9 @@ def java_catalog_snapshot(container,database,*,sql):
              FROM pg_sequences WHERE schemaname='public') s))""", OWNER))
     require(exact_keys(value,{"columns","constraints","indexes","sequences"})
             and all(isinstance(value[k],list) and value[k] for k in value), "Expected complete current Java catalog evidence")
+    for key, field in (("constraints", "definition"), ("indexes", "indexdef")):
+        for item in value[key]:
+            item[field] = restore_predicate(item[field])
     sequence_states={}
     for row in value["sequences"]:
         name=row["sequencename"]
@@ -472,14 +497,19 @@ def check_source_manifest_point(point, backup, manifest, *, joint):
 
 
 def test_actual_disposable_joint_restore_readback():
-    spec, root = fixture_from_environment()
-    phase = {"name": "owned disposable resource validation"}
+    phase = {"name": "descriptor"}
     try:
+        spec, root = fixture_from_environment()
+        phase["name"] = "owned disposable resource validation"
         actual_joint_readback(spec, root, phase)
     except Exception as error:
         # Do not surface raw PostgreSQL/Docker diagnostics, descriptor paths,
         # private archive names, or any unexpected credential material.
-        raise RuntimeError(f"Actual synthetic joint readback failed at {phase['name']} ({type(error).__name__})") from None
+        line = 0
+        for frame, number in traceback.walk_tb(error.__traceback__):
+            if frame.f_code.co_filename == __file__ and frame.f_code is not require.__code__:
+                line = number
+        raise RuntimeError(f"Joint readback L{line} ({type(error).__name__}) at {phase['name']}") from None
 
 
 def actual_joint_readback(spec, root, phase):
@@ -553,6 +583,25 @@ def sample_spec():
                         "deleted":{"user_id":7,"record_id":99,"job_id":17},
                         "document":{"document_id":5,"version":4,"upload_member":"fixture/image.png",
                                     "upload_sha256":sha(b"synthetic upload")}}}
+
+
+def test_pure_restored_varchar_array_preserves_predicate_identity():
+    check = "CHECK (kind::text = ANY ("
+    index = "CREATE UNIQUE INDEX job_live ON public.jobs USING btree (user_id, kind) WHERE ((status)::text = ANY ("
+    for before, after in (
+        (check + "ARRAY['queued'::character varying, 'running'::character varying]::text[]))",
+         check + "ARRAY['queued'::character varying::text, 'running'::character varying::text]))"),
+        (index + "(ARRAY['queued'::character varying, 'running'::character varying])::text[]))",
+         index + "ARRAY[('queued'::character varying)::text, ('running'::character varying)::text]))"),
+    ):
+        assert restore_predicate(before) == after == restore_predicate(after)
+        for changed in (
+            before.replace("queued", "other"), before.replace("queued", "running").replace(", 'running'", ", 'queued'"),
+            before.replace(" = ", " <> "), before.replace("character varying", "character"),
+            before.replace("text[]", "varchar[]"), before.replace("'queued'", "lower('queued')"),
+            before.replace("::text =", "::varchar ="), before + " NOT VALID", before.replace("kind", "owner"),
+        ):
+            assert restore_predicate(changed) != after
 
 
 def test_pure_identity_accepts_only_explicit_synthetic_pair():
@@ -687,8 +736,9 @@ def test_pure_role_and_catalog_queries_are_ordinary_readonly():
         "receipt_write":False,"marker_write":False,"legacy_write":r=="trip_agent_migrator"}
         for r in ("trip_agent_migrator","trip_agent_runtime")]
     catalog={"columns":[{"table_name":"trip_records","column_name":"id"}],
-             "constraints":[{"table_name":"trip_records","name":"trip_records_pkey"}],
-             "indexes":[{"tablename":"trip_records","indexname":"trip_records_pkey"}],
+             "constraints":[{"table_name":"trip_records","name":"trip_records_pkey","definition":"PRIMARY KEY (id)"}],
+             "indexes":[{"tablename":"trip_records","indexname":"trip_records_pkey",
+                     "indexdef":"CREATE UNIQUE INDEX trip_records_pkey ON public.trip_records USING btree (id)"}],
              "sequences":[{"sequencename":"trip_records_id_seq"}]}
     seq={"last_value":44,"is_called":True}
     def sql(container,database,query,role):
