@@ -26,17 +26,19 @@ def daily_snapshot(project):
             for name, item in services(project).items()}
 
 
-def preflight(backup, output, candidate_image=None, upgrade_subnet=None, rollback_subnet=None):
+def preflight(backup, output, candidate_image=None, upgrade_subnet=None, rollback_subnet=None, postgres_image=None):
     backup, output = backup.resolve(strict=True), output.resolve()
     if output.exists() or output == ROOT or ROOT in output.parents or output == backup or backup in output.parents:
         raise ValueError("Rehearsal output must be a fresh external directory outside repository and backup")
     if candidate_image and not re.fullmatch(r"sha256:[a-f0-9]{64}", candidate_image):
         raise ValueError("Candidate must be a fixed local sha256 image ID")
+    if postgres_image and not re.fullmatch(r"sha256:[a-f0-9]{64}",postgres_image):
+        raise ValueError("Candidate PostgreSQL must be a fixed local sha256 image ID")
     networks = [ipaddress.ip_network(value, strict=True) for value in (upgrade_subnet, rollback_subnet) if value]
     if len(networks) == 2 and networks[0].overlaps(networks[1]):
         raise ValueError("Upgrade and rollback clones require distinct nonoverlapping subnets")
     manifest = validate_manifest(backup)
-    if manifest.get("schema") != "Java/Flyway-v2":
+    if manifest.get("schema") not in {"Java/Flyway-v2","Java/Flyway-AgentPG-v3"}:
         raise ValueError("This runner refuses the V1 path that creates a database in the daily PostgreSQL")
     required = {"database.dump", "database-summary.json", "database-columns.json", "runtime/backend.json"}
     if not required <= manifest["sha256"].keys():
@@ -57,6 +59,8 @@ def preflight(backup, output, candidate_image=None, upgrade_subnet=None, rollbac
         "ready_to_execute": candidate_image is not None,
         "local_image_availability": "not_checked_in_plan_mode",
         "backup": str(backup), "backup_created_at": manifest.get("created_at"),
+        "candidate_postgres_id":postgres_image,
+        "agent_postgres_data_restore_required":manifest["schema"]=="Java/Flyway-AgentPG-v3",
         "backup_schema": manifest["schema"], "source_project": manifest.get("project"),
         "table_counts": table_counts, "table_count": len(table_counts),
         "baseline_images": {name: manifest["images"][name] for name in ("postgres", "backend")},
@@ -74,7 +78,7 @@ def preflight(backup, output, candidate_image=None, upgrade_subnet=None, rollbac
             "Upgrade clone A restores original columns and checks candidate migrations. Rollback clone B restores the original backup again with the old image, in a separate database and directory.",
             "Before the correct candidate starts, verified clone rows/files are enrolled under one dataset ID; production startup is exercised with deliberately wrong DB/upload IDs and must reject them without overwriting markers.",
             "Starting retained old image A against A's upgraded database is not the rollback proof.",
-            "Only isolated PostgreSQL and workers-disabled Java clones are started. Agent/frontend business flows are separate candidate acceptance gates; extracted Chroma/runtime bytes alone are not runtime-availability proof.",
+            "Only isolated PostgreSQL and workers-disabled Java clones are started. In the v3 profile the dedicated Agent DB and exact scoped roles are also restored and verified. Actual Agent/frontend business flow and startup remain separate gates.",
             "Elapsed clone timings do not include incident detection, a production maintenance window or off-host transfer, and do not prove a production RTO.",
             "No daily service mutation, Docker cleanup, provider call or deployment-window grant is authorized by this runner.",
         ],
@@ -83,15 +87,16 @@ def preflight(backup, output, candidate_image=None, upgrade_subnet=None, rollbac
 
 
 def run(backup, output, candidate_image=None, daily_project="langchain-trip-planner", execute=False,
-        upgrade_subnet=None, rollback_subnet=None):
-    manifest, report = preflight(backup, output, candidate_image, upgrade_subnet, rollback_subnet)
+        upgrade_subnet=None, rollback_subnet=None, postgres_image=None):
+    manifest, report = preflight(backup, output, candidate_image, upgrade_subnet, rollback_subnet,postgres_image)
     if not execute:
         return report
     if not report["ready_to_execute"]:
         raise ValueError("A completed candidate build pinned by sha256 ID is required before execution")
     # Inspect only the selected images; never load/retag/build/remove images here.
-    for role, image in {"postgres": manifest["images"]["postgres"],
-                        "baseline": manifest["images"]["backend"], "candidate": candidate_image}.items():
+    verified_images={"postgres":manifest["images"]["postgres"],"baseline":manifest["images"]["backend"],"candidate":candidate_image}
+    if postgres_image: verified_images["candidate_postgres"]=postgres_image
+    for role,image in verified_images.items():
         actual = json.loads(docker("image", "inspect", image))[0]
         if actual["Id"] != image:
             raise ValueError("Image identity changed before rehearsal")
@@ -115,8 +120,18 @@ def run(backup, output, candidate_image=None, daily_project="langchain-trip-plan
             # Child restore emits a non-sensitive summary, but keep the parent
             # CLI output as one machine-readable report.
             with redirect_stdout(io.StringIO()):
-                child = restore(backup, destination, candidate_image=image, network_subnet=subnet)
+                options={"candidate_image":image,"network_subnet":subnet}
+                if name=="upgrade" and postgres_image:options["postgres_image"]=postgres_image
+                child=restore(backup,destination,**options)
             step["restore_report"] = child
+            if report["agent_postgres_data_restore_required"] and child.get("passed"):
+                from backup_agent_database import observe
+                postgres=next(resource["name"] for resource in child["resources"] if resource["role"]=="isolated_postgres")
+                agent_expected=json.loads((backup/"agent-database-summary.json").read_text(encoding="utf-8"))
+                if not child.get("agent_database",{}).get("roles",{}).get("actual_runtime_and_migration_readonly_verified") or \
+                   observe(postgres,"trip",agent_expected["marker"]["dataset_id"])!=agent_expected:
+                    raise RuntimeError("Restored Agent snapshot or scoped role verification differs after Java readiness")
+                step["agent_postgres_snapshot_and_roles_rechecked"]=True
             if name == "independent_snapshot_rollback" and child.get("passed"):
                 postgres = next(resource["name"] for resource in child["resources"] if resource["role"] == "isolated_postgres")
                 expected = json.loads((backup / "database-summary.json").read_text(encoding="utf-8"))
@@ -153,6 +168,7 @@ def main(argv=None):
     parser.add_argument("--backup", type=Path, required=True)
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--candidate-image")
+    parser.add_argument("--postgres-image",help="Exact candidate PostgreSQL image for isolated upgrade only")
     parser.add_argument("--daily-project", default="langchain-trip-planner")
     parser.add_argument("--upgrade-subnet"); parser.add_argument("--rollback-subnet")
     parser.add_argument("--report", type=Path)
@@ -160,7 +176,7 @@ def main(argv=None):
     args = parser.parse_args(argv)
     try:
         result = run(args.backup, args.output, args.candidate_image, args.daily_project,
-                     args.execute, args.upgrade_subnet, args.rollback_subnet)
+                     args.execute, args.upgrade_subnet, args.rollback_subnet,args.postgres_image)
         code = 0 if not args.execute or result.get("passed") else 1
     except Exception as exception:
         result = {"execute": args.execute, "passed": False, "error_type": type(exception).__name__}

@@ -18,9 +18,18 @@
 | 脚本 | 何时使用、检查或产出什么 |
 |---|---|
 | [prepare_java_deployment.py](../../backend/scripts/prepare_java_deployment.py) | 新安装时拆分服务凭据；升级使用专用参数 |
+| [initialize_agent_storage.py](../../backend/scripts/initialize_agent_storage.py) | 一次性显式初始化新 Agent 独立数据库或准备迁移 pending，不自动重置 |
+| [provision_agent_database.py](../../backend/scripts/provision_agent_database.py) | 明确管理、运行、迁移三份DSN的独立数据库与角色、版本化schema |
+| [inspect_legacy_index_source.py](../../backend/scripts/inspect_legacy_index_source.py) | 旧版驱动离线取证第一份冻结clone、真实原代际身份/完整摘要 |
+| [export_legacy_index.py](../../backend/scripts/export_legacy_index.py) | 旧版驱动在第二份字节相同clone逐集合复核与私有bundle |
+| [import_legacy_index.py](../../backend/scripts/import_legacy_index.py) | 新版明确pending隔离库、Java权威双读、完整原向量和删除版本 |
+| [migrate_agent_ledgers.py](../../backend/scripts/migrate_agent_ledgers.py) | 旧两类SQLite账本只读迁入，核原用量/未知/费率与固定配额 |
+| [finalize_legacy_storage.py](../../backend/scripts/finalize_legacy_storage.py) | 独立完整reconcile inspect/owner批准SHA后原子激活，需再验真实Java |
+| [prepare_agent_campaign.py](../../backend/scripts/prepare_agent_campaign.py) | 仅显式建立/复核隔离PG验收预算或评测campaign，无供应商请求 |
+| [backup_agent_database.py](../../backend/scripts/backup_agent_database.py) | v3成套备份内真实Agent独立库13表二进制/序列/身份/角色复核，不单独自动覆盖日常 |
 | [deployment_assets.py](../../backend/scripts/deployment_assets.py) | 备份工具共用模块，读取 Docker 实际挂载、数据库与清单 |
 | [backup_database.py](../../backend/scripts/backup_database.py) | 备份和恢复共用的 PostgreSQL 客户端模块，按 Java 实际连接配置选择目标 |
-| [backup_java_deployment.py](../../backend/scripts/backup_java_deployment.py) | 维护窗口停止写入后，归档 Java 数据库与文件 |
+| [backup_java_deployment.py](../../backend/scripts/backup_java_deployment.py) | 维护窗口停止写入后，归档实际 Java 与适用新 Agent 数据库、文件和必要私有配置 |
 | [restore_java_backup.py](../../backend/scripts/restore_java_backup.py) | 有成套备份时，恢复到隔离数据库与文件目录 |
 | [check_backup_retention.py](../../backend/scripts/check_backup_retention.py) | 已有备份时检查清单并提出保留建议 |
 | [enroll_dataset.py](../../backend/scripts/enroll_dataset.py) | 既有数据首次登记，核对停止写入的挂载与备份 |

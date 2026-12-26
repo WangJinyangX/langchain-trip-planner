@@ -5,7 +5,8 @@ import re
 from typing import List, Optional
 from langchain_core.documents import Document
 from ...core.rag_metrics import observe_rag_operation
-from .indexing import serialized, _KNOWLEDGE_COLLECTION, _HISTORY_COLLECTION
+from .indexing import serialized
+from ...storage.contracts import IndexFamily, IndexFilter
 
 logger = logging.getLogger(__name__)
 
@@ -21,21 +22,19 @@ class HybridSearch:
             terms.extend(run[index:index + 2] for index in range(max(0, len(run) - 1)))
         return [term for term in terms if term]
 
-    def _lexical_public_search(self, query: str, city: str, k: int) -> List[Document]:
+    def _lexical_public_search(self, query: str, city: str, k: int, *, ref=None) -> List[Document]:
         """对指定城市已入库文档做 BM25 风格的本地关键词召回。"""
-        # Writes increment mutation_version; generation swaps replace the store.
-        # Cache tokenization/statistics only. Callers must still revalidate each
-        # result's publication/version visibility through Java on every request.
-        version = (id(self._knowledge_store), getattr(self, "_mutation_version", 0))
+        # Cache tokenization/statistics only; a persisted generation/mutation
+        # reference is the cache key across all Agent processes.
+        # Java visibility is revalidated on every request.
+        ref = self._active_ref(IndexFamily.KNOWLEDGE) if ref is None else ref
+        version = ref
         if getattr(self, "_lexical_cache_version", None) != version:
             self._lexical_cache_version, self._lexical_cache = version, {}
         if city not in self._lexical_cache:
             with observe_rag_operation("knowledge_lexical_search"):
-                stored = self._knowledge_store.get(where={"city": city}, include=["documents", "metadatas"])
-            if not isinstance(stored, dict):
-                return []
-            contents, metadatas = stored.get("documents") or [], stored.get("metadatas") or []
-            rows = [(content, metadatas[index] if index < len(metadatas) and metadatas[index] else {}) for index,content in enumerate(contents) if content]
+                stored = self.repository.list_scope(ref, IndexFilter(city=city))
+            rows = [(hit.content, hit.metadata) for hit in stored if hit.content]
             tokenized = [self._lexical_terms(content) for content,_ in rows]
             document_frequency = Counter(term for terms in tokenized for term in set(terms))
             average_length = sum(len(terms) for terms in tokenized) / max(1,len(tokenized))
@@ -84,16 +83,21 @@ class HybridSearch:
         ordered = sorted(scores, key=lambda identity: scores[identity], reverse=True)
         return [documents[identity] for identity in ordered[:limit]]
 
+    def _nearest_documents(self, ref, embedding, criteria, limit):
+        return [
+            Document(page_content=hit.content, metadata=hit.metadata)
+            for hit in self.repository.nearest(ref, embedding, criteria, limit=limit)
+        ]
+
     def _hybrid_public_search(
-        self, query: str, city: str, k: int, query_embedding: Optional[List[float]] = None
+        self, query: str, city: str, k: int, query_embedding: Optional[List[float]] = None, *, ref=None
     ) -> List[Document]:
         vector_documents: List[Document] = []
-        lexical_documents = self._lexical_public_search(query, city, max(k * 2, k))
+        ref = self._active_ref(IndexFamily.KNOWLEDGE) if ref is None else ref
+        lexical_documents = self._lexical_public_search(query, city, max(k * 2, k), ref=ref)
         if query_embedding is not None:
             with observe_rag_operation("knowledge_vector_search"):
-                vector_documents = self._knowledge_store.similarity_search_by_vector(
-                    query_embedding, k=max(k * 2, k), filter={"city": city}
-                )
+                vector_documents = self._nearest_documents(ref, query_embedding, IndexFilter(city=city), max(k * 2, k))
         return self._rrf_documents(vector_documents, lexical_documents, limit=k)
 
     @serialized
@@ -105,18 +109,15 @@ class HybridSearch:
             return []
         results: List[str] = []
         try:
-            self._refresh_store("_knowledge_store", _KNOWLEDGE_COLLECTION)
-            self._refresh_store("_history_store", _HISTORY_COLLECTION)
-            # 没有已索引资料时，空结果是正常状态；无需调用远程嵌入或报告故障。
-            has_city_docs = bool(city and self._knowledge_store.get(
-                where={"city": city}, limit=1, include=[]
-            )["ids"])
-            has_history_docs = bool(user_id is not None and self._history_store.get(
-                where={"user_id": user_id}, limit=1, include=[]
-            )["ids"])
+            refs = self._snapshot_refs()
+            public_ref = refs[IndexFamily.KNOWLEDGE]
+            history_ref = refs[IndexFamily.HISTORY]
+            # Empty scoped data must not make a provider request.
+            has_city_docs = bool(city and self.repository.has_scope(public_ref, IndexFilter(city=city)))
+            has_history_docs = bool(user_id is not None and self.repository.has_scope(history_ref, IndexFilter(user_id=user_id)))
             if not has_city_docs and not has_history_docs:
                 return []
-            # 城市知识与个人历史使用同一查询文本；只做一次远程嵌入，再在本地 Chroma
+            # 城市知识与个人历史使用同一查询文本；只做一次远程嵌入，再在PostgreSQL
             # 对两个集合检索，避免一次规划产生两次相同的 embedding HTTP 请求。
             query_embedding = None
             try:
@@ -128,7 +129,7 @@ class HybridSearch:
                 note_rag_degradation("embedding_fallback")
             # 1. 城市知识库 (限定城市, 相关性最高)
             if city:
-                docs = self._hybrid_public_search(query, city, k, query_embedding)
+                docs = self._hybrid_public_search(query, city, k, query_embedding, ref=public_ref)
                 for doc in self._visible_documents(docs):
                     source = doc.metadata.get("source", "未知来源")
                     page = doc.metadata.get("page")
@@ -140,9 +141,7 @@ class HybridSearch:
             # 2. 历史行程（仅限当前用户；旧版无 user_id 的向量不会被命中）
             if user_id is not None and query_embedding is not None:
                 with observe_rag_operation("history_vector_search"):
-                    docs = self._history_store.similarity_search_by_vector(
-                        query_embedding, k=2, filter={"user_id": user_id}
-                    )
+                    docs = self._nearest_documents(history_ref, query_embedding, IndexFilter(user_id=user_id), 2)
                 results.extend(f"[我的历史行程] {doc.page_content}" for doc in self._visible_documents(docs, user_id))
         except Exception as e:
             logger.warning(f"⚠️  RAG 检索失败: {e}")

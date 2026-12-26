@@ -4,7 +4,8 @@ from typing import List
 from langchain_core.documents import Document
 from ...core.rag_metrics import observe_rag_operation
 from ...models.schemas import TripPlan, TripRequest
-from ..rag_runtime import operation, index_lock
+from ..rag_runtime import operation
+from ...storage.contracts import IndexFamily, IndexFilter, IndexDocument, IndexCommand, CommandResult
 from ..knowledge_chunks import sections
 
 logger = logging.getLogger(__name__)
@@ -30,39 +31,45 @@ _HISTORY_COLLECTION = "trip_history"
 
 
 class IndexWriter:
-    def _write_documents(self, attribute, documents, ids=None, replace_where=None):
+    def _write_documents(self, family, documents, ids=None, *, command=None):
         from uuid import uuid4
-        store = getattr(self, attribute)
-        vectors = self._embedding.embed_documents([d.page_content for d in documents])
-        with index_lock():
-            if getattr(self, attribute) is not store:
-                raise RuntimeError("Index generation changed; retry publication")
-            self._mutation_version = getattr(self, "_mutation_version", 0) + 1
-            if replace_where:
-                store.delete(where=replace_where)
-            store._collection.upsert(ids=ids or [uuid4().hex for _ in documents], embeddings=vectors,
-                documents=[d.page_content for d in documents], metadatas=[d.metadata for d in documents])
+        ref = self._active_ref(family)
+        vectors = self._embedding.embed_documents([d.page_content for d in documents]) if documents else []
+        if len(vectors) != len(documents):
+            raise ValueError("Embedding response count differs from documents")
+        identities = list(ids) if ids is not None else [uuid4().hex for _ in documents]
+        if len(identities) != len(documents):
+            raise ValueError("Index identities differ from document count")
+        prepared = [
+            IndexDocument.checked(family, ref.space, identity, doc.page_content, doc.metadata, vector)
+            for identity, doc, vector in zip(identities, documents, vectors, strict=True)
+        ]
+        if command is not None:
+            return self.repository.apply_command_replace(command, ref, prepared)
+        if family is not IndexFamily.KNOWLEDGE or any("document_id" in doc.metadata for doc in prepared):
+            raise ValueError("Java-owned index data requires a versioned command")
+        return self.repository.replace(ref, prepared)
 
     # ============ 历史行程入库 ============
 
     @serialized
     def add_history_plan(
-        self, record_id: int, user_id: int, request: TripRequest, trip_plan: TripPlan, record_version: int = 1
-    ) -> bool:
+        self, record_id: int, user_id: int, request: TripRequest, trip_plan: TripPlan, record_version: int = 1,
+        *, command: IndexCommand,
+    ) -> CommandResult | None:
         """把一份行程计划写入私有历史向量库（检索时必须按 user_id 过滤）。"""
         if not self.enabled:
-            return False
+            return None
         try:
-            self._refresh_store("_history_store", _HISTORY_COLLECTION)
             text = self._plan_to_text(request, trip_plan)
-            self._write_documents("_history_store",
+            result = self._write_documents(IndexFamily.HISTORY,
                 [
                     Document(
                         page_content=text,
                         metadata={"record_id": record_id, "user_id": user_id, "city": request.city, "record_version": record_version},
                     )
                 ],
-                ids=[f"history-{user_id}-{record_id}"],
+                ids=[f"history-{user_id}-{record_id}"], command=command,
             )
             logger.info(
                 "history_index_succeeded record_id=%s user_id=%s record_version=%s",
@@ -70,7 +77,7 @@ class IndexWriter:
                 user_id,
                 record_version,
             )
-            return True
+            return result
         except Exception as e:
             logger.warning(
                 "history_index_failed record_id=%s user_id=%s record_version=%s "
@@ -81,7 +88,7 @@ class IndexWriter:
                 type(e).__name__,
                 e,
             )
-            return False
+            return None
 
     @staticmethod
     def _plan_to_text(request: TripRequest, trip_plan: TripPlan) -> str:
@@ -102,32 +109,6 @@ class IndexWriter:
     # ============ 检索 ============
 
     @serialized
-    def delete_history_plan(self, record_id: int, user_id: int) -> bool:
-        """删除历史记录时同步移除其私有向量，遵守数据删除语义。"""
-        if not self.enabled:
-            return False
-        try:
-            self._refresh_store("_history_store", _HISTORY_COLLECTION)
-            with index_lock():
-                self._mutation_version = getattr(self, "_mutation_version", 0) + 1
-                self._history_store.delete(ids=[f"history-{user_id}-{record_id}"])
-            logger.info(
-                "history_index_deleted record_id=%s user_id=%s",
-                record_id,
-                user_id,
-            )
-            return True
-        except Exception as exc:
-            logger.warning(
-                "history_index_delete_failed record_id=%s user_id=%s error_type=%s error=%r",
-                record_id,
-                user_id,
-                type(exc).__name__,
-                exc,
-            )
-            return False
-
-    @serialized
     def replace_public_knowledge_document(
         self,
         document_id: int,
@@ -136,12 +117,12 @@ class IndexWriter:
         page_texts: List[str],
         source_tier: str = "community",
         document_version: int = 1,
-    ) -> bool:
+        *, command: IndexCommand,
+    ) -> CommandResult | None:
         """以来源文档为单位替换公共图文知识，保留页码与可追溯元数据。"""
         if not self.enabled:
-            return False
+            return None
         try:
-            self._refresh_store("_knowledge_store", _KNOWLEDGE_COLLECTION)
             documents: List[Document] = []
             ids: List[str] = []
             for page, text in enumerate(page_texts, start=1):
@@ -165,27 +146,11 @@ class IndexWriter:
                         },
                     ))
                     ids.append(chunk_id)
-            if documents:
-                with observe_rag_operation("multimodal_knowledge_embedding"):
-                    self._write_documents("_knowledge_store", documents, ids=ids, replace_where={"document_id": document_id})
-            return True
+            with observe_rag_operation("multimodal_knowledge_embedding"):
+                return self._write_documents(IndexFamily.KNOWLEDGE, documents, ids=ids, command=command)
         except Exception as exc:
             logger.warning("公共图文知识写入失败: document_id=%s, error=%s", document_id, exc)
-            return False
-
-    @serialized
-    def delete_public_knowledge_document(self, document_id: int) -> bool:
-        if not self.enabled:
-            return False
-        try:
-            self._refresh_store("_knowledge_store", _KNOWLEDGE_COLLECTION)
-            with index_lock():
-                self._mutation_version = getattr(self, "_mutation_version", 0) + 1
-                self._knowledge_store.delete(where={"document_id": document_id})
-            return True
-        except Exception as exc:
-            logger.warning("公共图文知识删除失败: document_id=%s, error=%s", document_id, exc)
-            return False
+            return None
 
     @serialized
     def ensure_city_index(self, city: str, *, pois=None) -> bool:
@@ -201,10 +166,10 @@ class IndexWriter:
             return False
         supplied = pois is not None
         try:
-            self._refresh_store("_knowledge_store", _KNOWLEDGE_COLLECTION)
+            ref = self._active_ref(IndexFamily.KNOWLEDGE)
             # 幂等: 该城市是否已有高德自动数据(或手写md数据)
-            existing = self._knowledge_store.get(where={"source": f"{_GAODE_SOURCE_PREFIX}{city}"})
-            if not supplied and existing and existing.get("ids"):
+            existing = self.repository.has_scope(ref, IndexFilter(city=city, source=f"{_GAODE_SOURCE_PREFIX}{city}"))
+            if not supplied and existing:
                 return True
 
             from ...services.amap_service import get_amap_service
@@ -246,7 +211,7 @@ class IndexWriter:
             if chunks:
                 with observe_rag_operation("city_index_embedding"):
                     identities = [f"gaode:{city}:poi:{poi.id}" for poi in pois[:_GAODE_CITY_MAX_CHUNKS]] if supplied else [f"gaode:{city}:{i}" for i in range(len(chunks))]
-                    self._write_documents("_knowledge_store", chunks, ids=identities)
+                    self._write_documents(IndexFamily.KNOWLEDGE, chunks, ids=identities)
                 logger.info(f"📍 任意城市增强: 已为「{city}」自动写入 {len(chunks)} 个景点知识块")
             return True
         except Exception as e:

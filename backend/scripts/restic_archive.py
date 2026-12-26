@@ -59,7 +59,7 @@ def run(args):
     candidates=[]
     for path in target.rglob("manifest.json"):
         value=json.loads(path.read_text(encoding="utf-8"))
-        if value.get("schema")=="Java/Flyway-v2":candidates.append(path.parent)
+        if value.get("schema") in {"Java/Flyway-v2","Java/Flyway-AgentPG-v3"}:candidates.append(path.parent)
     if len(candidates)!=1:raise ValueError("Restore must contain exactly one coherent Java backup")
     validate_manifest(candidates[0])
     return {"restored":True,"checksums_verified":True,"backup_directory":str(candidates[0]),"application_restore_completed":False}

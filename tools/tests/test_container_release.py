@@ -1,4 +1,5 @@
 import hashlib
+import io
 import json
 import os
 from pathlib import Path
@@ -69,7 +70,130 @@ class ContainerPublicationGuards(unittest.TestCase):
             self.assertIn('Candidate version/source mismatch', result.stderr)
 
 
+class ExternalCurrentProfileApprovalTests(unittest.TestCase):
+    def test_requires_independent_dossier_and_exact_outer_checksum_inventory(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            checks = root / 'SHA256SUMS'
+            checks.write_bytes(b'synthetic validated three-asset checksum inventory\n')
+            digest = hashlib.sha256(checks.read_bytes()).hexdigest()
+            approval = hashlib.sha256(b'independently approved synthetic dossier').hexdigest()
+            manifest = {'profile': release.container_sources.PGVECTOR_PYTHON_PROFILE,
+                        'images': dict.fromkeys(release.PGVECTOR_SERVICES),
+                        'source_dossier_sha256': approval}
+            def verify(a, b):
+                return release.verify_external_release_approval(root, manifest, a, b)
+            verify(approval, digest)
+            for a, b in ((None, digest), ('', digest), (approval, None), (approval, ''),
+                         (approval.upper(), digest), (approval, 'x' * 64),
+                         ('0' * 64, digest), (approval, '0' * 64)):
+                with self.subTest(a=a, b=b), self.assertRaises(RuntimeError):
+                    verify(a, b)
+            checks.write_bytes(checks.read_bytes() + b'changed')
+            with self.assertRaisesRegex(RuntimeError, 'checksum inventory'):
+                verify(approval, digest)
+
+    def test_historical_profile_is_not_reinterpreted(self):
+        with tempfile.TemporaryDirectory() as directory:
+            manifest = {'images': dict.fromkeys(release.SERVICES)}
+            root = Path(directory)
+            release.verify_external_release_approval(root, manifest, None, None)
+            release.verify_external_release_approval(root, manifest, '', '')
+            with self.assertRaisesRegex(RuntimeError, 'Historical profile'):
+                release.verify_external_release_approval(root, manifest, '0' * 64, '1' * 64)
+
+    def test_new_profile_missing_approval_blocks_before_remote_or_docker_activity(self):
+        source = 'a' * 40
+        manifest = {'version': 'v2.3.4', 'source': source, 'platform': 'linux/amd64',
+                    'profile': release.container_sources.PGVECTOR_PYTHON_PROFILE,
+                    'images': dict.fromkeys(release.PGVECTOR_SERVICES),
+                    'source_dossier_sha256': 'b' * 64}
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root / 'container-manifest.json').write_text(json.dumps(manifest), encoding='utf-8')
+            args = SimpleNamespace(directory=root, version='v2.3.4')
+            environment = {'CI':'true', 'GITHUB_REPOSITORY':release.REPOSITORY,
+                           'GH_TOKEN':'synthetic-never-send', 'GITHUB_SHA':source}
+            with patch.dict(os.environ, environment), patch.object(release, 'api') as api, \
+                    patch.object(release.subprocess, 'run') as run:
+                with self.assertRaisesRegex(RuntimeError, 'independently approved'):
+                    release.promote(args)
+                api.assert_not_called()
+                run.assert_not_called()
+
+
+    def test_current_approved_digests_are_not_enough_without_owner_dispatch(self):
+        source = 'a' * 40
+        approval = hashlib.sha256(b'independently approved synthetic dossier').hexdigest()
+        manifest = {'version': 'v2.3.4', 'source': source, 'platform': 'linux/amd64',
+                    'profile': release.container_sources.PGVECTOR_PYTHON_PROFILE,
+                    'images': dict.fromkeys(release.PGVECTOR_SERVICES),
+                    'source_dossier_sha256': approval}
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root / 'container-manifest.json').write_text(json.dumps(manifest), encoding='utf-8')
+            checks = root / 'SHA256SUMS'; checks.write_bytes(b'validated fixture')
+            args = SimpleNamespace(directory=root, version='v2.3.4',
+                                   approved_source_dossier_sha256=approval,
+                                   approved_release_checksums_sha256=hashlib.sha256(checks.read_bytes()).hexdigest())
+            environment = {'CI':'true', 'GITHUB_REPOSITORY':release.REPOSITORY,
+                           'GH_TOKEN':'synthetic-never-send', 'GITHUB_SHA':source,
+                           'GITHUB_EVENT_NAME':'workflow_dispatch','GITHUB_ACTOR':'synthetic-collaborator',
+                           'GITHUB_TRIGGERING_ACTOR':'synthetic-collaborator'}
+            with patch.dict(os.environ, environment), patch.object(release, 'api') as api, \
+                    patch.object(release.subprocess, 'run') as run:
+                with self.assertRaisesRegex(RuntimeError, 'repository-owner workflow dispatch'):
+                    release.promote(args)
+                api.assert_not_called(); run.assert_not_called()
+
+
 class PublicationInventoryTests(unittest.TestCase):
+    def test_management_requires_the_same_main_source_and_successful_first_attempt(self):
+        source = 'f' * 40
+        runs = {'total_count': 2, 'workflow_runs': [
+            dict(id=i, head_branch='main', head_sha=source, event='push', status='completed',
+                 conclusion='success', path=f'.github/workflows/{name}.yml')
+            for i, name in enumerate(('ci', 'security'), 1)]}
+        names = ['Validate isolated Agent management and role restoration',
+                 'Verify joint Java and Agent PostgreSQL recovery']
+        for name in names:
+            for verdict in ('success', 'skipped', 'failure', None):
+                steps = [dict(name=n, conclusion=verdict if n == name else 'success') for n in names]
+                jobs = {'total_count': 1, 'jobs': [dict(head_sha=source, run_attempt=1, steps=steps)]}
+                with self.subTest(name=name, verdict=verdict), patch.object(release, 'api', side_effect=[runs, jobs]) as get:
+                    if verdict == 'success':
+                        release.verify_main_runs(source, require_pg_management=True)
+                    else:
+                        with self.assertRaisesRegex(RuntimeError, 'management control'):
+                            release.verify_main_runs(source, require_pg_management=True)
+                    self.assertIn('/runs/1/attempts/1/jobs?', get.call_args.args[0])
+
+    def test_public_source_before_promotion_requires_matching_anonymous_bytes(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / 'container-sources-v2.3.4.zip'
+            path.write_bytes(b'approved')
+            with patch('tools.release.public_container_consumer.request',
+                       side_effect=[io.BytesIO(b'approved'), io.BytesIO(b'different'),
+                                    RuntimeError('unavailable')]) as fetch:
+                release.verify_anonymous_source(path, 'v2.3.4')
+                fetch.assert_called_once_with('https://github.com/WangJinyangX/langchain-trip-planner/'
+                                              'releases/download/v2.3.4/container-sources-v2.3.4.zip')
+                with self.assertRaisesRegex(RuntimeError, 'differs'):
+                    release.verify_anonymous_source(path, 'v2.3.4')
+                with self.assertRaisesRegex(RuntimeError, 'unavailable'):
+                    release.verify_anonymous_source(path, 'v2.3.4')
+
+    def test_new_profile_requires_all_four_roles_and_preserves_historic_inventory(self):
+        legacy=dict(images=dict.fromkeys(release.SERVICES))
+        new=dict(profile=release.container_sources.PGVECTOR_PYTHON_PROFILE,
+                 images=dict.fromkeys(release.PGVECTOR_SERVICES))
+        self.assertEqual(release.manifest_profile(legacy),release.container_sources.LEGACY_PYTHON_PROFILE)
+        self.assertEqual(release.manifest_profile(new),new['profile'])
+        for invalid in ({**new,'images':legacy['images']},{'images':new['images']},
+                        {**new,'profile':'unrecognized'}):
+            with self.assertRaises(RuntimeError):
+                release.manifest_profile(invalid)
+
     def test_seal_checks_materials_and_all_base_revisions_before_building(self):
         source = 'a' * 40
         with tempfile.TemporaryDirectory() as directory:
@@ -221,6 +345,71 @@ class RegistryPublicationTests(unittest.TestCase):
             run.assert_not_called()
 
 
+class InitialPostgresTests(unittest.TestCase):
+    def setUp(self):
+        self.version = 'v0.4.0'
+        self.digest = 'sha256:' + '4' * 64
+        self.images = {role: {'tag': f'{release.IMAGE_PREFIX}{role}:{self.version}', 'config_digest': self.digest}
+                       for role in release.PGVECTOR_SERVICES}
+        self.manifest = dict(version=self.version, profile=release.container_sources.PGVECTOR_PYTHON_PROFILE,
+                             images=self.images)
+        self.target = self.images['postgres']['tag']
+        self.path = 'https://api.github.com/users/WangJinyangX/packages/container/langchain-trip-planner-postgres'
+        self.absent = HTTPError(self.path, 404, 'not found', {}, None)
+        self.occupied = [{'name': self.digest, 'metadata': {'container': {'tags': [self.version]}}}]
+        self.available = [{'name': self.digest, 'metadata': {'container': {'tags': ['another']}}}]
+
+    def test_owner_confirmation_must_be_exact_and_single_attempt(self):
+        env = dict(GITHUB_REF='refs/tags/v0.4.0', GITHUB_RUN_ATTEMPT='1')
+        with patch.dict(os.environ, env):
+            self.assertFalse(release.initial_postgres_approved(self.manifest, ''))
+            self.assertTrue(release.initial_postgres_approved(self.manifest, self.target))
+            for target in (self.target + ' ', self.target.replace('postgres', 'backend')):
+                with self.assertRaises(RuntimeError):
+                    release.initial_postgres_approved(self.manifest, target)
+            for change in (dict(GITHUB_REF='refs/heads/main'), dict(GITHUB_RUN_ATTEMPT='2')):
+                with patch.dict(os.environ, change), self.assertRaises(RuntimeError):
+                    release.initial_postgres_approved(self.manifest, self.target)
+            with self.assertRaises(RuntimeError):
+                release.initial_postgres_approved(dict(self.manifest, version='v0.4.1'), self.target)
+            legacy = dict(version=self.version, images={k: self.images[k] for k in release.SERVICES})
+            with self.assertRaises(RuntimeError):
+                release.initial_postgres_approved(legacy, self.target)
+
+    def publish(self, responses, *, initial=True):
+        receipts = {}
+        with patch.object(release, 'api', side_effect=responses), \
+                patch.object(release, 'verify_remote_image', return_value=self.digest) as verify:
+            release.publish_images(self.manifest, receipts, initial_postgres=initial)
+        self.assertEqual(verify.call_count, 7 if initial else 8)
+        return receipts
+
+    def test_unreadable_existing_inventory_or_ambiguous_first_package_blocks_all_writes(self):
+        for results in ([self.available * 100, self.absent], [self.available] * 3 + [[]],
+                        [self.available] * 3 + [self.absent, {}],
+                        [self.available] * 3 + [HTTPError(self.path, 403, 'denied', {}, None)],
+                        [self.available] * 3 + [HTTPError(self.path + '/versions', 404, 'unknown', {}, None)]):
+            with patch.object(release.subprocess, 'run') as run, self.assertRaises((RuntimeError, HTTPError)):
+                self.publish(results)
+            run.assert_not_called()
+
+    def test_only_create_new_target_then_recheck_and_reuse(self):
+        with patch.object(release.subprocess, 'run') as run:
+            receipts = self.publish([self.occupied] * 3 + [self.absent, self.absent] + [self.occupied] * 4)
+            run.assert_called_once_with(['docker', 'push', self.target], check=True)
+            self.assertFalse(receipts['postgres']['reused'])
+            self.assertEqual(receipts['postgres']['digest'], self.digest)
+            run.reset_mock()
+            self.assertTrue(all(v['reused'] for v in self.publish([self.occupied] * 8, initial=False).values()))
+            run.assert_not_called()
+
+    def test_unreadable_new_target_stops_before_other_writes(self):
+        for post in ([], self.available, self.absent):
+            with patch.object(release.subprocess, 'run') as run, self.assertRaises((RuntimeError, HTTPError)):
+                self.publish([self.available] * 3 + [self.absent, self.absent, post])
+            run.assert_called_once_with(['docker', 'push', self.target], check=True)
+
+
 class ReleaseVersionChecks(unittest.TestCase):
     version = 'v2.3.4'
     notes = (
@@ -241,8 +430,35 @@ class ReleaseVersionChecks(unittest.TestCase):
             (self.root / name).parent.mkdir(parents=True, exist_ok=True)
             shutil.copyfile(ROOT / name, self.root / name)
 
-    def test_resolves_all_three_images_with_matching_docs_and_crlf_release_notes(self):
-        verify_release_version(self.root, self.version, self.notes.replace('\n', '\r\n'))
+    def test_rejects_only_provisioner_using_previous_agent(self):
+        path = self.root / 'deploy/compose/images.yml'
+        before, marker, after = path.read_text(encoding='utf-8').partition('  agent-storage-provision:')
+        self.assertTrue(marker)
+        _, newline, rest = after.lstrip('\n').partition('\n')
+        path.write_text(before + marker + '\n    image: ' + release.IMAGE_PREFIX + 'agent:v0.3.3'
+                        + newline + rest, encoding='utf-8')
+        with self.assertRaisesRegex(RuntimeError, 'Storage provisioning'):
+            verify_release_version(self.root, self.version, self.notes,
+                                   profile=release.container_sources.PGVECTOR_PYTHON_PROFILE)
+
+    def test_resolves_all_four_images_with_matching_docs_and_crlf_release_notes(self):
+        profile=release.container_sources.PGVECTOR_PYTHON_PROFILE
+        verify_release_version(self.root,self.version,self.notes.replace('\n','\r\n'),profile=profile)
+        with self.assertRaisesRegex(RuntimeError,'Compose application images must be'):
+            verify_release_version(self.root,self.version,self.notes)
+        # The source/tag of an actual older release had exactly three
+        # distributed image roles. Preserve that historical contract too.
+        path=self.root/'deploy/compose/images.yml'
+        config=path.read_text(encoding='utf-8')
+        for service in ('postgres','agent-storage-provision'):
+            pattern=r'(?m)^  '+service+r':\n    image:[^\n]*\n'
+            import re
+            config,count=re.subn(pattern,'',config)
+            self.assertEqual(count,1)
+        path.write_text(config,encoding='utf-8')
+        verify_release_version(self.root,self.version,self.notes,profile=release.container_sources.LEGACY_PYTHON_PROFILE)
+        with self.assertRaisesRegex(RuntimeError,'Compose application images must be'):
+            verify_release_version(self.root,self.version,self.notes,profile=profile)
 
     def test_browser_map_key_is_runtime_only_in_both_compose_routes(self):
         env = {**os.environ, 'COMPOSE_DISABLE_ENV_FILE': '1', 'TRIP_VERSION': self.version}
@@ -283,7 +499,7 @@ class ReleaseVersionChecks(unittest.TestCase):
                                 agent + 'v2.3.3')
         path.write_text(config, encoding='utf-8')
         with self.assertRaisesRegex(RuntimeError, 'Compose application images must be'):
-            verify_release_version(self.root, self.version, self.notes)
+            verify_release_version(self.root,self.version,self.notes,profile=release.container_sources.PGVECTOR_PYTHON_PROFILE)
 
     def test_rejects_implicit_fallback_to_previous_images(self):
         path = self.root / 'deploy/compose/images.yml'
@@ -291,4 +507,4 @@ class ReleaseVersionChecks(unittest.TestCase):
             '${TRIP_VERSION:?Set TRIP_VERSION to the matching release tag}', '${TRIP_VERSION:-v2.3.3}')
         path.write_text(config, encoding='utf-8')
         with self.assertRaisesRegex(RuntimeError, 'Compose must reject a missing TRIP_VERSION'):
-            verify_release_version(self.root, self.version, self.notes)
+            verify_release_version(self.root,self.version,self.notes,profile=release.container_sources.PGVECTOR_PYTHON_PROFILE)

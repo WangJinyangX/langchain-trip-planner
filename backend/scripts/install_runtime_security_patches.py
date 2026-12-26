@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import argparse
 import hashlib
+from http.client import IncompleteRead
 import io
 import json
 import os
@@ -47,6 +48,23 @@ def validate_base(lock, before):
             raise RuntimeError('Base package changed; re-evaluate the patch instead of forcing a downgrade: ' + name)
 
 
+def download_package(name, entry):
+    # A truncated snapshot response is unusable. Fetch the same immutable
+    # object once more, never a different version or an unchecked partial.
+    for attempt in range(2):
+        try:
+            with urlopen(entry['source'], timeout=60) as response:
+                data = response.read()
+            break
+        except IncompleteRead:
+            if attempt:
+                raise
+            print(f'Incomplete archive for {name}. Retrying the same snapshot once.', file=sys.stderr)
+    if hashlib.sha256(data).hexdigest() != entry['sha256']:
+        raise RuntimeError('Downloaded package failed reviewed signed-index SHA256: ' + name)
+    return data
+
+
 def apply(lock_path):
     if os.name != 'posix' or os.geteuid() != 0 or os.environ.get('TRIP_SECURITY_IMAGE_BUILD') != '1':
         raise RuntimeError('Only the explicitly selected root Docker build step may apply these updates')
@@ -65,10 +83,7 @@ def apply(lock_path):
         for name, entry in packages.items():
             # A moving suite index can drop the reviewed version while Debian
             # Snapshot retains the exact archive.
-            with urlopen(entry['source'], timeout=60) as response:
-                package_bytes = response.read()
-            if hashlib.sha256(package_bytes).hexdigest() != entry['sha256']:
-                raise RuntimeError('Downloaded package failed reviewed signed-index SHA256: ' + name)
+            package_bytes = download_package(name, entry)
             archive = str(Path(folder) / f'{name}.deb')
             Path(archive).write_bytes(package_bytes)
             fields = run('dpkg-deb', '--field', archive, 'Package', 'Version', 'Architecture').splitlines()

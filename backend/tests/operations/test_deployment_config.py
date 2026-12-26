@@ -23,9 +23,13 @@ def test_new_config_is_normal_mode_and_private(tmp_path, monkeypatch):
     business = dotenv_values(output / "business.env")
     agent = dotenv_values(output / "agent.env")
     assert sources == [".env"]
+    monkeypatch.setattr(module, "dotenv_values", dotenv_values)
     assert len(business["JWT_SECRET_KEY"]) >= 32
     assert business["WORKERS_ENABLED"] == "true"
-    assert agent["ACCEPTANCE_BUDGET_FILE"] == ""
+    assert agent["ACCEPTANCE_BUDGET_CAMPAIGN"] == ""
+    assert agent["TRIP_EVAL_USAGE_CAMPAIGN"] == ""
+    assert "ACCEPTANCE_BUDGET_FILE" not in agent
+    assert agent["AGENT_DB_DSN_FILE"] == "/run/secrets/agent_runtime_dsn"
     assert agent["INTERNAL_SERVICE_KEY"] == business["INTERNAL_SERVICE_KEY"]
     assert agent["DATASET_ID"] == business["DATASET_ID"]
     assert agent["DATA_DIR"] == "/app/runtime"
@@ -40,6 +44,18 @@ def test_new_config_is_normal_mode_and_private(tmp_path, monkeypatch):
     with pytest.raises(FileExistsError):
         module.prepare(output)
     assert (output / "business.env").read_bytes() == before
+    from psycopg.conninfo import conninfo_to_dict
+    rt=conninfo_to_dict((output/"agent-db-runtime.dsn").read_text().strip())
+    mg=conninfo_to_dict((output/"agent-db-migration.dsn").read_text().strip())
+    assert not (output/"agent-db-admin.dsn").exists()
+    admin=conninfo_to_dict(module.compose_owner_dsn(output/"postgres.env"))
+    assert admin["host"] == "postgres" and admin["port"] == "5432"
+    assert admin["user"] == business["POSTGRES_USER"] and admin["password"] == business["POSTGRES_PASSWORD"]
+    assert rt["dbname"]==mg["dbname"]=="trip_agent" and admin["dbname"]=="postgres"
+    assert rt["user"]=="trip_agent_runtime" and mg["user"]=="trip_agent_migrator"
+    assert len({rt["password"],mg["password"],admin["password"]})==3
+    assert all(secret not in (output/"agent.env").read_text() for secret in (rt["password"],mg["password"],admin["password"]))
+    assert dotenv_values(output/"agent-db-provision.env")["AGENT_DB_INIT_MODE"]=="fresh"
 
 
 @pytest.mark.parametrize("config", [{"JWT_SECRET_KEY": "weak"}, {"LLM_API_KEY": "bad'quote"}])
@@ -51,28 +67,78 @@ def test_invalid_config_writes_nothing(tmp_path, monkeypatch, config):
     assert not output.exists()
 
 
+@pytest.mark.parametrize("text", ["", "POSTGRES_USER=trip", "POSTGRES_PASSWORD=test"])
+def test_owner_configuration_must_be_complete(tmp_path, text):
+    path = tmp_path / "postgres.env"
+    path.write_text(text, encoding="utf-8")
+    with pytest.raises(ValueError):
+        module.compose_owner_dsn(path)
+
+
+@pytest.mark.parametrize("key", ["POSTGRES_USER", "POSTGRES_PASSWORD"])
+def test_upgrade_requires_explicit_business_identity(tmp_path, monkeypatch, key):
+    monkeypatch.setattr(module, "ROOT", tmp_path)
+    output = tmp_path / "runtime"
+    module.prepare(output)
+    business = dotenv_values(output / "business.env", interpolate=False)
+    del business[key]
+    module._write(output / "business.env", business)
+    before = {p.name: p.read_bytes() for p in output.iterdir()}
+    with pytest.raises(ValueError, match="identities differ"):
+        module.upgrade(output)
+    assert {p.name: p.read_bytes() for p in output.iterdir()} == before
+
+
+def test_upgrade_refuses_pre_release_duplicate_or_owner_drift(tmp_path, monkeypatch):
+    monkeypatch.setattr(module, "ROOT", tmp_path)
+    output = tmp_path / "runtime"
+    module.prepare(output)
+    owner = output / "postgres.env"
+    original = owner.read_bytes()
+    owner.write_text("POSTGRES_USER=trip\nPOSTGRES_PASSWORD=other\n", encoding="utf-8")
+    with pytest.raises(ValueError, match="identities differ"):
+        module.upgrade(output)
+    owner.write_bytes(original)
+    duplicate = output / "agent-db-admin.dsn"
+    duplicate.write_text("stale", encoding="utf-8")
+    with pytest.raises(RuntimeError, match="duplicate"):
+        module.upgrade(output)
+    assert duplicate.read_text() == "stale" and owner.read_bytes() == original
+
+
 def test_upgrade_preserves_credentials_and_adds_split_amap_keys(tmp_path, monkeypatch):
     output = tmp_path / "runtime"
     output.mkdir()
-    (output / "postgres.env").write_text("POSTGRES_PASSWORD='existing-db'\n", encoding="utf-8")
-    (output / "business.env").write_text(
+    monkeypatch.setenv("DB_SUFFIX", "must-not-expand")
+    owner = "POSTGRES_PASSWORD='existing-${DB_SUFFIX}'\nPOSTGRES_USER='trip'\n"
+    (output / "postgres.env").write_text(owner, encoding="utf-8")
+    (output / "business.env").write_text(owner +
         "JWT_SECRET_KEY='existing-jwt-secret-with-more-than-32-bytes'\n"
-        "INTERNAL_SERVICE_KEY='existing-internal'\nJDBC_DATABASE_URL='jdbc:existing'\n", encoding="utf-8")
+        "INTERNAL_SERVICE_KEY='existing-internal'\nJDBC_DATABASE_URL='jdbc:existing'\nDATASET_ID='synthetic-enrolled'\n", encoding="utf-8")
     (output / "agent.env").write_text(
-        "INTERNAL_SERVICE_KEY='existing-internal'\nLLM_API_KEY='existing-model'\n", encoding="utf-8")
-    monkeypatch.setattr(module, "dotenv_values", lambda path: (
+        "INTERNAL_SERVICE_KEY='existing-internal'\nLLM_API_KEY='existing-model'\nDATASET_ID='synthetic-enrolled'\nBUSINESS_URL='http://backend:9000'\n", encoding="utf-8")
+    monkeypatch.setattr(module, "dotenv_values", lambda path, **kwargs: (
         {"AMAP_REST_API_KEY": "rest-key", "AMAP_MCP_API_KEY": "mcp-key"}
-        if path.name == ".env" else dotenv_values(path)))
+        if path.name == ".env" else dotenv_values(path, **kwargs)))
     module.upgrade(output)
 
     business = dotenv_values(output / "business.env")
     agent = dotenv_values(output / "agent.env")
+    from psycopg.conninfo import conninfo_to_dict
+    canonical = conninfo_to_dict(module.compose_owner_dsn(output / "postgres.env"))
+    assert canonical["password"] == "existing-${DB_SUFFIX}"
+    assert dotenv_values(output / "business.env", interpolate=False)["POSTGRES_PASSWORD"] == canonical["password"]
     assert business["JWT_SECRET_KEY"] == "existing-jwt-secret-with-more-than-32-bytes"
     assert business["JDBC_DATABASE_URL"] == "jdbc:existing"
     assert business["AMAP_REST_API_KEY"] == "rest-key"
     assert agent["INTERNAL_SERVICE_KEY"] == "existing-internal"
     assert agent["LLM_API_KEY"] == "existing-model"
     assert agent["AMAP_API_KEY"] == "mcp-key"
+    assert dotenv_values(output/"agent-db-provision.env")["AGENT_DB_INIT_MODE"]=="legacy"
+    previous={name:(output/name).read_bytes() for name in module.AGENT_STORAGE_FILES}
+    module.upgrade(output)
+    assert {name:(output/name).read_bytes() for name in module.AGENT_STORAGE_FILES}==previous
+
     assert business["ACCESS_TOKEN_EXPIRE_MINUTES"] == "120"
     import base64
     assert len(base64.b64decode(business["ACCOUNT_SECURITY_ENCRYPTION_KEY"])) == 32
@@ -100,3 +166,15 @@ def test_upgrade_rejects_accidental_key_removal_before_writing(tmp_path, monkeyp
     source.write_text(f"{key}=rotated\n", encoding="utf-8")
     module.upgrade(runtime)
     assert dotenv_values(runtime / "agent.env")[key] == "rotated"
+
+def test_partial_storage_secret_cannot_reset(tmp_path,monkeypatch):
+    monkeypatch.setattr(module,"dotenv_values",lambda _: {"LLM_API_KEY":"synthetic"})
+    output=tmp_path/"runtime"
+    module.prepare(output)
+    business=dotenv_values(output/"business.env");agent=dotenv_values(output/"agent.env");postgres=dotenv_values(output/"postgres.env")
+    # Missing one file must not silently generate new credentials for the rest.
+    (output/"agent-db-migration.dsn").unlink()
+    preserved=(output/"agent-db-runtime.dsn").read_bytes()
+    with pytest.raises(RuntimeError,match="Partial Agent"):
+        module._storage_files(output,postgres,business,agent,"fresh")
+    assert (output/"agent-db-runtime.dsn").read_bytes()==preserved

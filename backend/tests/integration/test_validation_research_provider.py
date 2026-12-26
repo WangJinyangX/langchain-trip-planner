@@ -26,15 +26,29 @@ def test_offline_index_retains_java_visibility_metadata_and_never_embeds(monkeyp
         seen.extend(doc.metadata for doc in documents)
         return documents if published else []
     monkeypatch.setattr(module,"visible",visibility)
-    index.replace_public_knowledge_document(9,"北京","review-title",["### unique-marker\n出发前请核对景区官方公告。"],source_tier="community",document_version=3)
+    from app.agent_api import indexing, main
+    monkeypatch.setattr(indexing, "get_rag_service", lambda: index)
+    monkeypatch.setattr(indexing, "get_agent_index_repository", lambda: index.repository)
+    body = {"operation": "upsert", "document_id": 9, "document_version": 3, "document": {
+        "id": 9, "city": "北京", "title": "review-title", "source_tier": "community", "version": 3,
+        "extracted_pages_json": '["### unique-marker\\n出发前请核对景区官方公告。"]',
+    }}
+    assert main.index("document", body) == {"success": True}
+    assert main.index("document", body) == {"success": True, "ignored": True}
     assert index.retrieve_research_evidence("unique-marker","北京",local_only=True)==[]
     published=True
     evidence=index.retrieve_research_evidence("unique-marker","北京",local_only=True)
     assert evidence[0]["document_id"]==9 and evidence[0]["document_version"]==3
     assert seen and all(meta["source_type"]=="multimodal" for meta in seen)
     assert index.embedding_calls==0
-    index.delete_public_knowledge_document(9)
+    assert main.index("history", {"operation": "delete", "user_id": 1, "record_id": 9, "job_id": 7}) == {"success": True}
+    assert index.retrieve_research_evidence("unique-marker", "北京") == evidence
+    assert main.index("document", {"operation": "delete", "document_id": 9, "document_version": 4}) == {"success": True}
+    assert main.index("document", body) == {"success": True, "ignored": True}
     assert index.retrieve_research_evidence("unique-marker","北京")==[]
+    body["document_version"] = body["document"]["version"] = 5
+    assert main.index("document", body) == {"success": True}
+    assert index.retrieve_research_evidence("unique-marker", "北京")[0]["document_version"] == 5
 
 
 def test_offline_answer_is_an_actual_supported_excerpt_not_an_unchecked_fixture_conclusion(monkeypatch):

@@ -37,5 +37,11 @@ os.environ["BOOTSTRAP_ADMIN_USERNAME"] = ""
 os.environ["JWT_SECRET_KEY"] = "test-secret-only-01234567890123456789"
 os.environ["APP_ENV"] = "development"
 os.environ["RAG_ENABLED"] = "false"
+# Offline tests must not consume an inherited paid campaign or actual DB.
+# Dedicated real-PG tests provision their own explicit AGENT_DB_TEST_* identities.
+for name in ("AGENT_DB_DSN","AGENT_DB_DSN_FILE","DATASET_ID",
+             "ACCEPTANCE_BUDGET_FILE","ACCEPTANCE_BUDGET_CAMPAIGN",
+             "TRIP_EVAL_USAGE_LEDGER","TRIP_EVAL_USAGE_CAMPAIGN"):
+    os.environ.pop(name,None)
 
 from rag_fixtures import rag

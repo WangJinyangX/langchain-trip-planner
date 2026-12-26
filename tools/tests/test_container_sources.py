@@ -12,6 +12,7 @@ import zipfile
 from unittest.mock import patch
 from urllib.request import urlopen
 
+from tools.tests.git_fixture import isolated_git
 from tools.release.container_sources import Collector, PROJECT_SOURCE_PATHS, alpine_recipe_sources, busybox_provenance, copy_project_sources, rebuild_materials, material_inventory, verify_collected_materials, write_source_bundle, glibc_hardening_provenance, paragraphs, verify_busybox_recipe
 
 
@@ -259,6 +260,7 @@ class SourceCollectionTests(unittest.TestCase):
                     with self.assertRaisesRegex(RuntimeError, message):
                         glibc_hardening_provenance(Collector(root / 'bundle'), 'immutable-image', root)
 
+    @isolated_git()
     def test_hardening_bundle_copies_new_build_inputs_and_nested_tests_dynamically(self):
         relative = 'backend/security/glibc-hardening'
         self.assertIn(relative, PROJECT_SOURCE_PATHS)

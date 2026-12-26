@@ -181,20 +181,20 @@ def _offline_rankings(cases: list[dict]) -> dict[str, list[RetrievalResult]]:
 
 def _live_rankings(cases: list[dict], k: int) -> tuple[dict[str, list[RetrievalResult]], dict]:
     from app.services.rag_service import get_rag_service
+    from app.storage.contracts import IndexFamily, IndexFilter
 
     rag = get_rag_service()
     if not rag.enabled:
         raise RuntimeError("RAG 未启用，无法生成真实向量基线")
     # 评测不得触发管理员重建流程，后者还会读取和重建用户历史。
     corpus = _static_corpus(cases)
-    indexed = rag._knowledge_store.get(where={"source_type": "markdown"}, include=["documents", "metadatas"])
-    stored = {
-        meta.get("chunk_id"): (text, meta.get("source"), meta.get("city"))
-        for meta, text in zip(indexed["metadatas"], indexed["documents"], strict=True)
-    }
+    ref=rag._active_ref(IndexFamily.KNOWLEDGE)
+    indexed=rag.repository.static_knowledge(ref)
+    stored={hit.metadata.get("chunk_id"):(hit.content,hit.metadata.get("source"),hit.metadata.get("city"))
+            for hit in indexed}
     expected = {key: (doc.page_content, doc.metadata["source"], doc.metadata["city"])
                 for key, doc in corpus.items()}
-    if not expected or len(indexed["ids"]) != len(expected) or stored != expected:
+    if not expected or len(indexed) != len(expected) or stored != expected:
         raise RuntimeError("静态知识索引缺失或过期，请先在隔离环境准备匹配的索引")
     rankings: dict[str, list[RetrievalResult]] = {}
     embedding_latencies: list[float] = []
@@ -207,9 +207,7 @@ def _live_rankings(cases: list[dict], k: int) -> tuple[dict[str, list[RetrievalR
         embedding_latencies.append(perf_counter() - embedding_started_at)
 
         search_started_at = perf_counter()
-        docs = rag._knowledge_store.similarity_search_by_vector(
-            query_embedding, k=k, filter={"$and": [{"city": case["city"]}, {"source_type": "markdown"}]}
-        )
+        docs=rag._nearest_documents(ref,query_embedding,IndexFilter(city=case["city"],source_type="markdown"),k)
         vector_search_latencies.append(perf_counter() - search_started_at)
         end_to_end_latencies.append(perf_counter() - started_at)
         rankings[case["id"]] = [
@@ -222,7 +220,7 @@ def _live_rankings(cases: list[dict], k: int) -> tuple[dict[str, list[RetrievalR
             for doc in docs
         ]
     return rankings, {
-        "scope": "仅查询 embedding 与公共知识 Chroma 检索；不包含动态建库、历史检索、上下文拼接或 LLM 生成",
+        "scope": "仅查询 embedding 与公共知识 PostgreSQL 精确向量检索；不包含动态建库、历史检索、上下文拼接或 LLM 生成",
         "embedding_model": getattr(rag._embedding, "model", "unknown"),
         "query_embedding": summarize_latencies(embedding_latencies),
         "knowledge_vector_search": summarize_latencies(vector_search_latencies),
@@ -308,7 +306,7 @@ def main() -> int:
     parser.add_argument("--markdown-output", type=Path)
     parser.add_argument("--baseline", type=Path, help="同一数据快照的既有 JSON 报告，用于生成指标差异")
     parser.add_argument("--top-k", type=int, default=5)
-    parser.add_argument("--variant", default="dense_chroma", help="本次只改变一个检索因素时的配置名称")
+    parser.add_argument("--variant", default="exact_pgvector", help="本次只改变一个检索因素时的配置名称")
     args = parser.parse_args()
     if args.top_k < 1:
         raise ValueError("top-k 必须大于 0")

@@ -34,3 +34,31 @@ def test_simulation_rejects_unreviewed_changes(lock):
         validate_simulation(proposed + "Remv unrelated\n" + counts, names)
     with pytest.raises(RuntimeError, match="count"):
         validate_simulation(proposed + counts.replace("0 newly", "1 newly"), names)
+
+
+@pytest.mark.parametrize("defect", ["interrupted", "repeated", "mismatch"])
+def test_snapshot_retries_only_a_truncated_transfer(defect, monkeypatch):
+    import hashlib
+    from http.client import IncompleteRead
+    import io
+    from scripts import install_runtime_security_patches as installer
+
+    body = b"complete package fixture"
+    entry = {"source": "https://snapshot.invalid/one.deb", "sha256": hashlib.sha256(body).hexdigest()}
+    calls = []
+
+    def fetch(url, timeout):
+        calls.append((url, timeout))
+        if defect == "mismatch":
+            return io.BytesIO(b"changed bytes")
+        if defect == "repeated" or len(calls) == 1:
+            raise IncompleteRead(b"complete", 16)
+        return io.BytesIO(body)
+
+    monkeypatch.setattr(installer, "urlopen", fetch)
+    if defect == "interrupted":
+        assert installer.download_package("fixture", entry) == body
+    else:
+        with pytest.raises(RuntimeError if defect == "mismatch" else IncompleteRead):
+            installer.download_package("fixture", entry)
+    assert calls == [(entry["source"], 60)] * (1 if defect == "mismatch" else 2)

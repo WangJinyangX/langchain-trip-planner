@@ -1,15 +1,15 @@
 {
   "schema_version": 2,
   "review_policy": "source_and_execution_path_bound",
-  "assessment_date": "2026-11-12",
-  "product": "langchain-trip-planner internal Agent embedded index and document extraction",
+  "assessment_date": "2026-12-26",
+  "product": "langchain-trip-planner Agent document extraction",
   "assessment_kind": "contextual_not_affected_not_upstream_fixed",
-  "application": "The Agent uses Chroma as an embedded client only. Document extraction verifies supported image formats and converts PDFium output to PNG. The findings remain upstream. Require a new assessment on source, package, image entry point or execution-path changes.",
+  "application": "Pillow 13.0.0 is used for format and size validation, PNG encoding of PDFium output and diagnostic drawing. The reviewed paths do not evaluate ImageMath expressions. Upstream remains affected. The storage runtime now uses psycopg and pgvector. All four former embedded Chroma assessments have been retired.",
   "source_bindings": {
-    "backend/install_requirements.py": "d9c8722278082f52dfb0e76bb216b0cf6af56884ffcbbc5f6ba451c0b81865df",
+    "backend/install_requirements.py": "5389189e46f79993b74b26760c0a4637b8745377f3fdbe20c3d884d7ea609757",
     "backend/requirements-no-orjson.txt": "dea4f2423601891291ff93c93e682910bb98b9b189f50af063a89080d493a600",
     "backend/requirements.txt": "bcfccfd0418e7082b6ecf402f980b9e8c485eb09f189af90d483b9a9f3f69426",
-    "backend/scripts/install_runtime_security_patches.py": "e89ce46f9233bd20526765aa85d3f60801c9d37ef7cc39241c5de23523f30f37",
+    "backend/scripts/install_runtime_security_patches.py": "baeb2da646e81c22368b007128b9557b435568016feabb260d368217277bc626",
     "backend/security/native-backports/glibc-compatibility.sha256": "e2c55bf85d261ae51cf7403eec5d052c9244bae25ad538f33d78761380fa7ed8",
     "backend/security/native-backports/patches/glibc-146837.patch": "f77e52cbe5c2f1834c79df7cf978ad5817114e3423ac24d343810d39ff6a2f8c",
     "backend/security/native-backports/patches/glibc-146838.patch": "31779e6ceb1cb94fc4a142d05bf80e50a970c158f8a2edef200303eb6d881e66",
@@ -24,10 +24,9 @@
     "backend/app/agent_api/business_client.py": "fad3370460e95191ca4d2e957ddb73958eca82c4d8b84c5184aa1dcbc9e2a8e9",
     "backend/app/agent_api/contracts.py": "61a3e87e2529c9da585d477204ed370604cdd1caebfeda01fd0562cf1812e7a3",
     "backend/app/agent_api/extraction.py": "f62ff5d35ffa546b5a0ad4eac120756041c75274521d1dffe11b69414480c61d",
-    "backend/app/agent_api/indexing.py": "3ba50918edf7538f5b4eca3e89b87e5851b89cdd5592632d1de3e41897a6d23e",
-    "backend/app/agent_api/index_versions.py": "18830d400a35be133ab475a0b400b08da2d14786a8c9818c52438dc0326fd50a",
+    "backend/app/agent_api/indexing.py": "35f5beb3c8384597ca9c92b393cc02713ed5f2d2aecc8591ac7e6eada2bee1e3",
     "backend/app/agent_api/main.py": "f23a7b3323c0c7f74943ebfd04616eaf2aee9ac8902ed69f9cf3e354fa2f1b1a",
-    "backend/app/agent_api/rebuild.py": "3c8cb6faa985c53e20d7b2fa3721419345fd52bd6f48b830fd6a90c995aaa463",
+    "backend/app/agent_api/rebuild.py": "7ac40598038e0464310b160990d37941e7912f4ffbb49c7ba3013692b6670a12",
     "backend/app/agent_api/research.py": "c2e08da65f36a58e7fd693a7e454e89e7792472700733cce2884a3fc93f6c9cd",
     "backend/app/agent_api/__init__.py": "20a67725888e796306f2f6558e2f65e83c4f8ed63e5c2f29358c7049f4861064",
     "backend/app/core/exceptions.py": "40d123f025ba99a76b6e6cf91fbc10738208d6351f1674aabf7f591c0b3f180d",
@@ -37,7 +36,7 @@
     "backend/app/core/__init__.py": "afe288c0e7deedb671953a885bfc6fc20c47dbb13ee81c5b1fc91fe9287cd7f1",
     "backend/app/evals/constraint_benchmark.py": "9388c7544c719a58a46d127193ec6459f7a60cb5c808abb14027567d07b20543",
     "backend/app/evals/planning_benchmark.py": "4bc61adc36de4b86da17fd07936b610db00239c5ec7e4fb875f517af5ed3fdec",
-    "backend/app/evals/rag_benchmark.py": "24b2dc1e1ce26aa4e8ba67622d88c69ab1a88287e32eafaf8849f74dbb704241",
+    "backend/app/evals/rag_benchmark.py": "91d65324f8408a1cfa55cf279bec7ac99347ce6caa097b0843f415d8eb6a806b",
     "backend/app/evals/scenario_contracts.py": "4e2b84803fbeb9318f5ae73ff4ecb93e3346da5ff1a11014ef473bdfc5ddeaaa",
     "backend/app/evals/__init__.py": "30c94bf8a1a3fd7a9e85838dae1938690cb17b42a06eb39593f0c146c01a49ff",
     "backend/app/models/planning.py": "14c105ef175dd3cccf5901320b23d4b804d34a785fb4d45eb2c4981a5f98f486",
@@ -49,9 +48,8 @@
     "backend/app/services/amap_service.py": "d4f86a90f75e7b3c356dcaa6c20031c0ff12d82e4241aca1c7cae6111afb192d",
     "backend/app/services/assistant_intent.py": "7446b623e345c702789474ad57cae2b64e7d32c1ab191ad7ebfd055dac508401",
     "backend/app/services/attraction_names.py": "4b8adbb18abeababc3976374c638e97e5dc6722a7eb4fd454908db454f01a973",
-    "backend/app/services/call_budget.py": "1a19a6c46a65b4661647eea33553add6f726f6047106f4620b40479f5dd3b520",
-    "backend/app/services/chroma_boundary.py": "374af0ee1f40694840ce7a2c15502e5c5b97d241f7f587cc8185bbf91c6ed576",
-    "backend/app/services/dataset_identity.py": "bad821524427a1c9f1a742c09dbf12f412b0cbfb1be27efe84bbfe48be056e6b",
+    "backend/app/services/call_budget.py": "8df8847e138915ac4cdb2d5b53c702a5e5ff04872a980ad9dddd6a421b6a1e13",
+    "backend/app/services/dataset_identity.py": "e0f06c09f34d89033a4ff505bb52ab0bf4d3cff686ac8d90c8d6eda1fdd290ca",
     "backend/app/services/durable_execution.py": "118c6fa28ced1c0fda31e28f4fde74d6adcf0b15449971e54e8340c8d837cbf8",
     "backend/app/services/embedding_identity.py": "b259f862fbdbe10ad6bc28c55e267332d16e0d808a1e6227b07327c11f0853e3",
     "backend/app/services/eval_budget.py": "98d815c2494252ff266cdc62ef6f41df1a37a86096f8963cabfc874c74bfec39",
@@ -62,7 +60,7 @@
     "backend/app/services/planning_semantics.py": "21b402db60d21b69bd6a5c916faad2010acb58fb08e78b4da8dd71acbcf3752e",
     "backend/app/services/plan_quality.py": "d4c313572b990db5739d4275956274db1611d3eeede759d71a1f5626ff81fa09",
     "backend/app/services/rag_runtime.py": "7f50112750ef0c1b03e303d42282357ea5f2d04dd860b380cb04a46a3866be8a",
-    "backend/app/services/rag_service.py": "4cfcac8043078a31334e95ba1a8170108c554a2f1be8fd756188ce6f097dfa75",
+    "backend/app/services/rag_service.py": "f8c80725e74b5075b04487bae8796f37ce0dc0fc6944e6ea67fa99c4b4cbf06f",
     "backend/app/services/research_answer.py": "064d82fce5f2f603c34a32ad5f0c4f6cc9df6bf5b8c9b7817834979f6d3b8c76",
     "backend/app/services/research_evidence.py": "7a0ae3139a253d074a6d51f22c61e938d0543cc44503409b1e5b38cffe65b6f4",
     "backend/app/services/result_policy.py": "6fc5ff76f5dd1fde1213a67cdca609d38647290ab43cbbfdf92b1fe3e7853eb4",
@@ -70,12 +68,12 @@
     "backend/app/services/time_planner.py": "649ca3fdeb52476baf6b050449fce9a1c4c60405038fdad6fd30c1369552e6f9",
     "backend/app/services/travel_facts.py": "3737af75556438efd900dac9d859f794adb58fd0b66ccea1a6f6e76ca5678b4f",
     "backend/app/services/__init__.py": "94339787272cfe40a2821c9839506698136d95861fc221d9213ff73e96963e3b",
-    "backend/Dockerfile": "c04352f3bcb6d48ac6cf4db65fe7e221e016abc7102484ccf27b435db2e84b00",
+    "backend/Dockerfile": "5359efc5fbb9647a4f8155487001685ea2713553a772a0febeead3d05fcc6d35",
     "backend/scripts/restrict_runtime_tools.py": "81a7c044062c51dafe3bf5862df253d395f54a39692c8d43387e91f340290858",
     "backend/runtime-security-packages.json": "4208d20a130e8783eb4152fb9d63e111613830fab9f63177b12b2bd5a347dfb4",
-    "backend/requirements-lock.txt": "b494d4c4e552e8817ea687d677fd50df241796a60815f9933b5c6acc5fe4e97b",
-    "docker-compose.yml": "979157a6784fb011c1637fded2a1f80df64e9404e854874397d8afda9f490722",
-    "deploy/compose/production.yml": "b9ac9e2e23c3ba9c4bc39c136528c7f136350f4337324dc6908334c543af23eb",
+    "backend/requirements-lock.txt": "407143ceb905e2cdb80a530741d300e79d3235e174e5a08ef55831a9cae1e975",
+    "docker-compose.yml": "499c174ddaf9d9ed0ec1cc422a550b923a14584428d135259ee2f7b965f7d425",
+    "deploy/compose/production.yml": "c0ddaa3603af257ce725d370c5ba2bc580a9714941a1c0ba99a3daae3bb574dd",
     "business-backend/src/main/java/com/tripplanner/domain/KnowledgeService.java": "adef1c4dcabf75c49bf079bef80c4e22286379b4cae3425242450c5f9e03c38c",
     "business-backend/src/main/java/com/tripplanner/domain/UploadStorage.java": "cb2fd92ae5537d7d6e41250abd79bbe1f3475a9377959b4d518eb515dac355dc",
     "tools/image_policy.py": "4c6048a1b760bde39ae0d246ceda9c7e1ab0962442c93df64f54f7628ba08d4f",
@@ -214,8 +212,8 @@
     "backend/security/cpython-backports/CVE-2026-147483.patch": "96938a47f6222dcfcd9e0777fd78e64e9299209557c219d83693c4eeaba29247",
     "docs/evidence/security-20261220/runtime-review.md": "c0062c7223a8226cfb6737a79b0b0880591711539740a07286f0db5e8ced0820",
     "backend/security/sqlite-backport/fts5-december.patch": "7628c0dc1a1d23d327ee2ad18ad75dc5a3a7782d20866b941ba5f7961b084692",
-    "backend/security/sqlite-backport/README.md": "a3a1c656f8e1bc604b454e488cbb48215c5537e57676a4ac2eeb1d374fef236c",
-    "backend/tests/runtime/test_runtime_security_abi.py": "ba8c2d379a7bb92fd4059547e2fac4a91efa7a7c5e9f7f5e16ba05cd2b454b8a",
+    "backend/security/sqlite-backport/README.md": "44057d61b5927be3a11f0f9e2a0ff8b9b5f7108c7e57e89aa112e3f7ac8ac4ec",
+    "backend/tests/runtime/test_runtime_security_abi.py": "82270ed8c9011f9c3f8a8032294db274a089dcd660967b2049ccc653d824889c",
     "backend/app/agents/day_completion.py": "f961f457c44a475459da03deb056fe65a7b72bcb4a7ad67b8daf1dc41e59c693",
     "backend/app/agents/day_generation.py": "06b81d69cf3809146f0b1c9c0ec3801b301c0b95000a30263a4303daed742b1d",
     "backend/app/agents/graph.py": "4e942d7f42cb6de47a0e2d81d2dd99e13d0cf131a3c94ae9a85632172a99a429",
@@ -227,88 +225,39 @@
     "backend/app/services/scheduling/solver.py": "15fa16ba96940fa2482039c16f30f67ccc2d128e0a0beee0884dde741c370c52",
     "backend/app/services/retrieval/__init__.py": "6f55aaf6d4b64ebdef312bf157a40d187cd351c2e254a25c8cbf486ef41e6553",
     "backend/app/services/retrieval/embeddings.py": "6724bb6627488baee6f6090f667c558362cf39210d117674b6c1e1d9cd3ea321",
-    "backend/app/services/retrieval/hybrid_search.py": "c2f041cd6f3f415db4457c3319997050d8695a99ebb55befcf3ff99af8f5994f",
-    "backend/app/services/retrieval/indexing.py": "5bfabe111fd23f8470ab49f2c2741dbb5211ec26a332b782f0c6fa40a7ff1cd9",
+    "backend/app/services/retrieval/hybrid_search.py": "1c95a35716f4c5894b4d48b23e4c3d2f667fce61f6381572fc2a5e7d7e023ca1",
+    "backend/app/services/retrieval/indexing.py": "ab3b6e81922cdbb30d22bc897554207774fb7df595fd2043b91627d0aff7a4bb",
     "backend/tests/api/test_agent_extraction.py": "0cbcba20e0d4688cc76c263119c4c296376f7fe8c504be813c1578046238afa9",
-    "backend/scripts/openai_check.py": "7f476fe1205bdaa144e79de1f220ebd8a3c6bc4eddc45bd41bed1eb25dac3e0c"
+    "backend/scripts/openai_check.py": "8c90f60a023b21b7f50967a2f2f27aab7aaebd6ffd69be9851bea24b5847cde4",
+    "backend/.dockerignore": "606cb99669fa2306952c43c7d284c571172972798e091f53b0bf9c986b9d9a31",
+    "backend/app/evals/agent_benchmark.py": "fc8bc12328b0c335e095606304c8ddc7e8fb31903e959a58b1069ff05c50f91d",
+    "backend/app/evals/agent_replay.py": "dbac0605c8545adea8e4a30e4eef5ca04a531ab3a264f5f0ab3797a9a5893203",
+    "backend/app/evals/provider_stream.py": "bce07e94314777ef0e60b4633398de7046abfa406a65b5b0eafe7b1e56706af8",
+    "backend/app/evals/provider_usage.py": "dc4c8fc2364683b24e1b7231cd2e07f4c877f374140a5c617133831fcbabc281",
+    "backend/app/evals/time_window_benchmark.py": "c3fa0f76da8cf8fe7d71f5d806c4bf206236fdd0fee0c0141d72e4f9328dd0ed",
+    "backend/app/storage/__init__.py": "6f44fd58401c80b0cd3ecb507a5ebb9990867c4fe1f41377ab39f1a5c8a103f1",
+    "backend/app/storage/contracts.py": "9e999ec7ab8a19a42f28cc0c45c681b9f8e5baae96ff1b975e4bb64cbac68e49",
+    "backend/app/storage/database.py": "e36de3b01ab478347a99f54ca6258fea32e9fe8c9c0df21639ef474f8d41cb96",
+    "backend/app/storage/generations.py": "3428b3afb044ef7caaec6fdb7982d29a9ab7df6591b267154f3a9d1ba6c9de40",
+    "backend/app/storage/ledger.py": "4b2c7dc3c76f7c1fdf3563c21c626552756bfa5055401b422158bc23278d740f",
+    "backend/app/storage/legacy_archive.py": "e5c3f61478cd35e62b5ba768646fd01a125826a78f15fd9e61a01ac77633a25e",
+    "backend/app/storage/legacy_import.py": "8c6c7c6ffb3ee2fcc6c8880e4a2f51c1c3475160421725e387a413e4fce9f1d5",
+    "backend/app/storage/postgres_index.py": "cc9aa0ff4379a0508a478b26bd3705f9054c408c0752289cfaf3e8df2af00e51",
+    "backend/scripts/backup_agent_database.py": "0d220847ce5a23f5e9c05803952c8ee8b9cffdb93bf3a2e6e68aac7e89f106da",
+    "backend/scripts/provision_agent_database.py": "b28f4fee1b0bb5094907189f6f3c8f470490e9241763283f76eea5171005364c",
+    "backend/scripts/restore_java_backup.py": "8f5c37f8eb1ec4e8d38258ed3c578432c39f7888c70d9321b55490183919f6ea",
+    "backend/security/libpq/build.sh": "9885a49012b3d37158ea4a1142a53296b43daa768670ca54401b1e74841445c6",
+    "backend/security/libpq/inputs.sha256": "0a18f5d30f6070734cb301f3da902baaf886f0001207d813a0d64c1456db5310",
+    "backend/scripts/initialize_agent_storage.py": "12cdc2e148cc90ce6b1b825747dd42ec05ad7f69b721f90d028c7e2b0d394583",
+    "backend/scripts/prepare_java_deployment.py": "74fc87d32d5d4949e4e242ecb1a0b6df60ad4b9676827fb301d1b02b2b20ae55",
+    "backend/scripts/backup_java_deployment.py": "11a36f7a59388eb571e845cd95aeb148800e409acbdb879c9d7600f31f64168d"
   },
   "assumptions_tests": [
-    "backend/tests/retrieval/test_chroma_boundary.py::test_embedded_client_overrides_remote_api_and_authorization_environment",
-    "backend/tests/retrieval/test_chroma_boundary.py::test_embedded_roundtrip_uses_supplied_embeddings_without_network",
-    "backend/tests/retrieval/test_chroma_boundary.py::test_agent_does_not_expose_chroma_server_collection_routes",
     "backend/tests/api/test_agent_extraction.py::test_real_image_decoder_then_one_vision_call",
     "backend/tests/api/test_agent_extraction.py::test_real_pdf_pages_render_before_vision_calls",
     "backend/tests/runtime/test_runtime_security_abi.py::test_native_image_and_planning_consumers_still_load_without_provider_calls"
   ],
   "assessments": [
-    {
-      "ecosystem": "PyPI",
-      "package": "chromadb",
-      "version": "1.5.9",
-      "ids": [
-        "PYSEC-2026-311",
-        "CVE-2026-45829",
-        "GHSA-f4j7-r4q5-qw2c"
-      ],
-      "status": "not_affected",
-      "justification": "vulnerable_code_not_in_execute_path",
-      "affected_upstream_capability": "Unauthenticated collection-create endpoint can load a remote repository with trust_remote_code.",
-      "impact_statement": "Only an embedded RustBindingsAPI persistent index is constructed, with operator-supplied bounded embeddings and no Chroma HTTP server, tenant API, SimpleRBAC provider or attacker-controlled embedding configuration. Explicit client settings override remote/server environment selection. Java performs authorization before internal index work. This assessment does not fix the upstream library and ceases to apply if the entrypoint, client settings or source bindings change.",
-      "references": [
-        "https://github.com/advisories/GHSA-f4j7-r4q5-qw2c"
-      ]
-    },
-    {
-      "ecosystem": "PyPI",
-      "package": "chromadb",
-      "version": "1.5.9",
-      "ids": [
-        "PYSEC-2026-3814",
-        "CVE-2026-45833",
-        "GHSA-36p7-vc44-83pf"
-      ],
-      "status": "not_affected",
-      "justification": "vulnerable_code_not_in_execute_path",
-      "affected_upstream_capability": "Authenticated server collection-update endpoint can load a remote repository with trust_remote_code.",
-      "impact_statement": "Only an embedded RustBindingsAPI persistent index is constructed, with operator-supplied bounded embeddings and no Chroma HTTP server, tenant API, SimpleRBAC provider or attacker-controlled embedding configuration. Explicit client settings override remote/server environment selection. Java performs authorization before internal index work. This assessment does not fix the upstream library and ceases to apply if the entrypoint, client settings or source bindings change.",
-      "references": [
-        "https://github.com/advisories/GHSA-36p7-vc44-83pf"
-      ]
-    },
-    {
-      "ecosystem": "PyPI",
-      "package": "chromadb",
-      "version": "1.5.9",
-      "ids": [
-        "PYSEC-2026-3815",
-        "CVE-2026-45831",
-        "GHSA-xph7-9rjv-w5fr"
-      ],
-      "status": "not_affected",
-      "justification": "vulnerable_code_not_in_execute_path",
-      "affected_upstream_capability": "Chroma HTTP server SimpleRBAC provider fails to scope permissions to tenant resources.",
-      "impact_statement": "Only an embedded RustBindingsAPI persistent index is constructed, with operator-supplied bounded embeddings and no Chroma HTTP server, tenant API, SimpleRBAC provider or attacker-controlled embedding configuration. Explicit client settings override remote/server environment selection. Java performs authorization before internal index work. This assessment does not fix the upstream library and ceases to apply if the entrypoint, client settings or source bindings change.",
-      "references": [
-        "https://github.com/advisories/GHSA-xph7-9rjv-w5fr"
-      ]
-    },
-    {
-      "ecosystem": "PyPI",
-      "package": "chromadb",
-      "version": "1.5.9",
-      "ids": [
-        "PYSEC-2026-3813",
-        "CVE-2026-45830",
-        "GHSA-2wm9-hf6c-p5cr"
-      ],
-      "status": "not_affected",
-      "justification": "vulnerable_code_not_in_execute_path",
-      "affected_upstream_capability": "Chroma HTTP server tenant collection authorization permits cross-tenant actions.",
-      "impact_statement": "Only an embedded RustBindingsAPI persistent index is constructed, with operator-supplied bounded embeddings and no Chroma HTTP server, tenant API, SimpleRBAC provider or attacker-controlled embedding configuration. Explicit client settings override remote/server environment selection. Java performs authorization before internal index work. This assessment does not fix the upstream library and ceases to apply if the entrypoint, client settings or source bindings change.",
-      "references": [
-        "https://github.com/advisories/GHSA-2wm9-hf6c-p5cr"
-      ]
-    },
     {
       "ecosystem": "PyPI",
       "package": "pillow",
@@ -319,7 +268,7 @@
       ],
       "status": "not_affected",
       "justification": "vulnerable_code_not_in_execute_path",
-      "reviewed_on": "2026-12-22",
+      "reviewed_on": "2026-12-26",
       "affected_upstream_capability": "Pillow ImageMath integer division and modulo.",
       "impact_statement": "No ImageMath or native imaging math operations are invoked. The Agent checks format and pixel limits and verifies JPEG, PNG, GIF or WebP images. PDFium renders pages and Pillow encodes PNG. The OpenAI diagnostic script draws synthetic images only. Reassess before adding image arithmetic, changing the bound source or advancing Pillow. This is not a library fix.",
       "references": [
@@ -623,5 +572,9 @@
   "native_input_review_20261220": "docs/evidence/security-20261220/runtime-review.md",
   "v032_agent_module_review": "Reviewed the split against ad275c4. The same embedded client settings, collection names, index-generation checks, scoped history filters and API visibility checks remain. No server, plugin loader, database path input, new native interface or package change. Source-bound runtime conditions include the extracted modules. The installer still checks the exact base before downloads; the workflow runs the same isolated image checks from the relocated test paths. Actual image checks remain required.",
   "v033_retrieval_review": "Compared to 13f7489, static evaluation now verifies the actual Markdown sections and queries only matching city/Markdown chunks. No evaluation-triggered snapshot or history rebuild. The embedded-only client, generation lock, visibility checks, adapter, DNS settings, native packages and runtime entry point remain in force. The unused text splitter dependency and legacy photo proxy were removed. The same process lock now lives in rag_runtime. No rule, affected version, native file or finding classification changed. Verify the new images separately.",
-  "v033_sqlite_review": "backend/security/sqlite-backport/README.md"
+  "v033_sqlite_review": "backend/security/sqlite-backport/README.md",
+  "v040_path_review": {
+    "scope": "Only GHSA-rr9w-vmjp-9cg9 and its CVE alias at the exact package version and reviewed source. Keep Dependabot #41 and #42 open. Reassess for a new version, fix or application path. No exception transfers to another release.",
+    "verification": "Real decoder and PDFium regression with isolated provider responses. The image ABI and entry point checks are separate requirements."
+  }
 }

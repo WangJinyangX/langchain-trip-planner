@@ -7,6 +7,8 @@ import os
 from pathlib import Path, PurePosixPath
 import re
 import stat
+import shutil
+import tempfile
 import subprocess
 import tarfile
 from urllib.error import HTTPError, URLError
@@ -15,11 +17,13 @@ from urllib.request import Request, urlopen
 import zipfile
 
 if __package__:
-    from .container_release import CONFIG_FIELDS, registry_image_checks, release_assets, source_access_text
-    from .container_sources import private_source_path, required_project_files, verify_material_inventory, verify_project_bytes
+    from . import container_sources
+    from .container_release import CONFIG_FIELDS, registry_image_checks, release_assets, source_access_text, manifest_profile, services_for_profile
+    from .container_sources import private_source_path, required_project_files, verify_material_inventory, verify_project_bytes, source_profile, LEGACY_PYTHON_PROFILE, PGVECTOR_PYTHON_PROFILE, verify_python_source_profile
 else:
-    from container_release import CONFIG_FIELDS, registry_image_checks, release_assets, source_access_text
-    from container_sources import private_source_path, required_project_files, verify_material_inventory, verify_project_bytes
+    import container_sources
+    from container_release import CONFIG_FIELDS, registry_image_checks, release_assets, source_access_text, manifest_profile, services_for_profile
+    from container_sources import private_source_path, required_project_files, verify_material_inventory, verify_project_bytes, source_profile, LEGACY_PYTHON_PROFILE, PGVECTOR_PYTHON_PROFILE, verify_python_source_profile
 
 REPOSITORY = 'WangJinyangX/langchain-trip-planner'
 SERVICES = ('agent', 'backend', 'frontend')
@@ -70,6 +74,35 @@ def public_api(path):
         return json.load(response)
 
 
+def verify_current_source_dossier(archive, source, manifest, actual_core_rows, *, root):
+    """Compare the *original* rootless canonical source ZIP, not a re-compressed approximation."""
+    candidate = source['final_source_dossier']
+    expected = manifest['source_dossier_sha256']
+    raw = container_sources.canonical_dossier_bytes(candidate)
+    require(hashlib.sha256(raw).hexdigest() == expected, 'Published exact source dossier SHA256 differs')
+    name = 'runtime-provenance/current/canonical-git-source.zip'
+    git_archive = candidate['source']['archive']
+    require(name in actual_core_rows and actual_core_rows[name] == {
+        'bytes': git_archive['bytes'], 'sha256': git_archive['sha256']},
+        'Original canonical full Git source archive is missing or differs')
+    # This exact outer member has already passed the original inner checksum
+    # and CRC checks. Verify all actual inner Git mode/blob identities as well.
+    with tempfile.TemporaryDirectory(prefix='trip-public-git-source-') as folder:
+        path = Path(folder).resolve() / 'source.zip'
+        with archive.open(name) as stream, path.open('xb') as output:
+            shutil.copyfileobj(stream, output)
+        current_source = container_sources.verify_full_git_source_archive(
+            path, manifest['source'], candidate['source']['tree'], root=root)
+    core = container_sources.source_core_identity_from_rows(actual_core_rows, source)
+    receipt = 'runtime-provenance/postgres/gosu-signature-receipt.json'
+    require(receipt in actual_core_rows and 0 < archive.getinfo(receipt).file_size <= 65536,
+            'Exact bounded independent signature receipt required')
+    return container_sources.verify_public_dossier_binding(
+        raw, expected, current_source=current_source, current_core=core,
+        released_images=manifest['images'], source_manifest=source,
+        signature_receipt_raw=archive.read(receipt))
+
+
 def verify_source_bundle(path, manifest, project_archive):
     with zipfile.ZipFile(path) as archive, zipfile.ZipFile(io.BytesIO(project_archive)) as tag:
         check_zip_types(archive, directories=False)
@@ -79,11 +112,21 @@ def verify_source_bundle(path, manifest, project_archive):
         require(archive.testzip() is None, 'Source ZIP CRC failed')
         sums = checksum_entries(archive.read('SHA256SUMS'))
         require(set(names) == set(sums) | {'SHA256SUMS'}, 'Source ZIP and inner checksum members differ')
+        actual_rows = {}
         for name, expected in sums.items():
             with archive.open(name) as stream:
-                require(hashlib.file_digest(stream, 'sha256').hexdigest() == expected, 'Source member hash differs: ' + name)
+                digest = hashlib.file_digest(stream, 'sha256').hexdigest()
+                require(digest == expected, 'Source member hash differs: ' + name)
+            if name != 'manifest.json':
+                actual_rows[name] = {'bytes': archive.getinfo(name).file_size, 'sha256': digest}
         source = json.loads(archive.read('manifest.json'))
-        for service in SERVICES:
+        profile=manifest_profile(manifest)
+        require(source_profile(source.get('profile',LEGACY_PYTHON_PROFILE))==profile and
+                set(source['images'])==set(services_for_profile(profile)),
+                'Corresponding-source profile or actual image role inventory differs')
+        if profile==PGVECTOR_PYTHON_PROFILE:
+            verify_python_source_profile(source,archive.read('project/backend/requirements-lock.txt'))
+        for service in services_for_profile(profile):
             require(source['images'][service]['id'] == manifest['images'][service]['base_id']
                     and source['images'][service]['layers'] == manifest['images'][service]['base_layers'],
                     'Source material describes a different application base: ' + service)
@@ -95,11 +138,14 @@ def verify_source_bundle(path, manifest, project_archive):
         tag_names = {item.filename for item in tag.infolist() if not item.is_dir()}
         # Older releases predate the generated material inventory and public guide.
         if 'tools/release/container_sources.py' in tag_names:
-            expected = {'project/' + name for name in required_project_files(tag_names)}
+            expected = {'project/' + name for name in required_project_files(tag_names,profile=profile)}
             require(set(project) == expected, 'Different project rebuild inventory')
             other = {name: digest for name, digest in sums.items()
                      if name != 'manifest.json' and name not in expected}
-            verify_material_inventory(source, other)
+            if profile == PGVECTOR_PYTHON_PROFILE:
+                verify_material_inventory(source, other, scope='current-core-integrity-only')
+            else:
+                verify_material_inventory(source, other)
             require(json.loads(archive.read('licenses/REVIEW-SUPPLEMENTS.json')) == source['review_supplements'],
                     'Review supplement differs from manifest')
         if 'AGENTS.md' in tag_names:
@@ -113,10 +159,15 @@ def verify_source_bundle(path, manifest, project_archive):
             bundled, committed = archive.read(name), tag.read(relative)
             if verify_project_bytes(bundled, committed, relative):
                 normalized.append(relative)
-        return {'members': len(names), 'source_downloads': len(source['downloads']),
-                'all_inner_hashes_verified': True, 'zip_crc_passed': True, 'project_files_match_tag': True,
-                'project_comparison': 'exact_bytes_or_utf8_non_nul_crlf_to_lf',
-                'project_crlf_normalized_files': normalized}
+        result = {'members': len(names), 'source_downloads': len(source['downloads']),
+                  'all_inner_hashes_verified': True, 'zip_crc_passed': True, 'project_files_match_tag': True,
+                  'project_comparison': 'exact_bytes_or_utf8_non_nul_crlf_to_lf',
+                  'project_crlf_normalized_files': normalized}
+        if profile == PGVECTOR_PYTHON_PROFILE:
+            require('tools/release/container_sources.py' in tag_names, 'Current profile requires exact project source inventory')
+            result['current_source_dossier'] = verify_current_source_dossier(
+                archive, source, manifest, actual_rows, root=Path(__file__).resolve().parents[2])
+        return result
 
 
 def compare_tag_archive(raw, local):
@@ -188,7 +239,7 @@ def consume(args):
     args.output.mkdir(exist_ok=False)
     args.downloads.mkdir(exist_ok=False)
     evidence = {'passed': False, 'version': args.version, 'source': args.source,
-                'boundary': 'Anonymous artifact/image acquisition and three network-none command probes; not full-stack acceptance, provider verification or deployment.'}
+                'boundary': 'Anonymous artifact/image acquisition and exact profile network-none command probes; not full-stack acceptance, provider verification or deployment.'}
     try:
         expected_names = {f'application-images-{args.version}.tar.gz', f'container-sources-{args.version}.zip',
                           'container-manifest.json', 'SHA256SUMS'}
@@ -215,8 +266,9 @@ def consume(args):
         require(set(outer) == expected_names - {'SHA256SUMS'} and all(hashes[name] == value for name, value in outer.items()),
                 'Outer SHA256SUMS differs from public assets')
         manifest = json.loads((args.downloads / 'container-manifest.json').read_bytes())
-        require(manifest['source'] == args.source and manifest['version'] == args.version
-                and set(manifest['images']) == set(SERVICES), 'Wrong candidate manifest/source/version')
+        require(manifest['source'] == args.source and manifest['version'] == args.version,
+                'Wrong candidate manifest/source/version')
+        profile=manifest_profile(manifest)
         require(manifest['archive']['name'] == f'application-images-{args.version}.tar.gz'
                 and manifest['archive']['sha256'] == hashes[manifest['archive']['name']], 'Image archive manifest mismatch')
         tag_object = subprocess.check_output(['git', 'rev-parse', 'refs/tags/' + args.version], text=True).strip()
@@ -236,7 +288,7 @@ def consume(args):
         prefix = ['docker', '--config', str(config.resolve())]
         licenses = license_inventory(args.downloads / f'container-sources-{args.version}.zip', args.version)
         images = {}
-        for service in SERVICES:
+        for service in services_for_profile(profile):
             expected = manifest['images'][service]
             tag = pull_tag(service, args.version, expected['tag'])
             repository = tag.rsplit(':', 1)[0]
@@ -258,8 +310,17 @@ def consume(args):
                 command = ['python', '-c', "from pathlib import Path;print(Path('/licenses/SOURCE-ACCESS.txt').read_text());import app.agent_api.main;print('Agent import OK')"]
             elif service == 'backend':
                 command = ['java', '-version']
-            else:
+            elif service == 'frontend':
                 command = ['/docker-entrypoint.sh', 'nginx', '-t']
+            elif service == 'postgres':
+                # Verify the actual anonymous image has versioned PostgreSQL
+                # tools and vector extension, not a tag referring to another DB.
+                command=['/bin/sh','-ceu',
+                         "test \"$(pg_config --version)\" = 'PostgreSQL 17.12'; "
+                         "test -f \"$(pg_config --pkglibdir)/vector.so\"; "
+                         "grep -Fx \"default_version = '1.0.0'\" \"$(pg_config --sharedir)/extension/vector.control\""]
+            else:
+                raise RuntimeError('Unknown application role')
             subprocess.run(prefix + ['run', '--rm', '--network', 'none', '--add-host', 'backend:127.0.0.1',
                                      '--entrypoint', command[0], reference, *command[1:]], check=True)
             images[service] = {'reference': reference, 'image_id': actual['Id'], 'anonymous_pull': True,

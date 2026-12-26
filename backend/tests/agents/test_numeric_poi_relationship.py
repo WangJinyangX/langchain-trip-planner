@@ -75,7 +75,8 @@ print("THIRTY_DAY_NUMERIC_FIXTURE_PASSED")
            "VALIDATION_AGENT_ONLY": "yes", "AMAP_API_KEY": "fixture", "LLM_API_KEY": "fixture",
            "LLM_BASE_URL": "http://127.0.0.1:1", "RAG_ENABLED": "false", "OUTBOUND_LEDGER_REQUIRED": "false"}
     env.pop("FINAL_ACCEPTANCE_RUN_ID", None)
-    env.pop("ACCEPTANCE_BUDGET_FILE", None)
+    for name in ("ACCEPTANCE_BUDGET_FILE","ACCEPTANCE_BUDGET_CAMPAIGN","TRIP_EVAL_USAGE_LEDGER","TRIP_EVAL_USAGE_CAMPAIGN"):
+        env.pop(name,None)
     result = subprocess.run([sys.executable, "-c", code], cwd=Path(__file__).parents[2],
                             env=env, text=True, capture_output=True, timeout=45)
     assert result.returncode == 0, result.stdout + result.stderr

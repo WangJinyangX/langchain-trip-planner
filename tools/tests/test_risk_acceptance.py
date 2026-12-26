@@ -11,6 +11,7 @@ import unittest
 from unittest.mock import patch
 from types import SimpleNamespace
 
+from tools.tests.git_fixture import isolated_git
 from tools import image_policy, risk_acceptance as risk
 from tools import security_gate as gate
 
@@ -67,6 +68,7 @@ class AcceptanceTests(unittest.TestCase):
             changed = copy.deepcopy(evidence); changed['native_elf_sha256']['/new/wheel.so'] = 'd' * 64
             with self.assertRaises(RuntimeError): risk.validate_components(approval, changed)
 
+    @isolated_git()
     def test_business_tree_and_worktree_recipe_changes_block_policy_only_head_is_allowed(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)

@@ -11,6 +11,17 @@ RUN apk upgrade --no-cache \
 COPY busybox-backport /trip-busybox
 RUN sh /trip-busybox/build.sh
 
+FROM alpine:3.24@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf AS curl-maintenance
+RUN apk upgrade --no-cache \
+    && apk add --no-cache alpine-sdk git curl gnupg brotli-dev c-ares-dev libidn2-dev libpsl-dev \
+       nghttp2-dev openssl-dev zlib-dev zstd-dev nghttp2 python3 groff perl
+COPY curl-maintenance /trip-curl
+RUN --mount=type=cache,id=trip-alpine-curl-maintenance-source,target=/sources,sharing=locked \
+    sh /trip-curl/fetch-and-verify.sh --download
+RUN --network=none --mount=type=cache,id=trip-alpine-curl-maintenance-source,target=/sources,sharing=locked \
+    sh /trip-curl/build.sh
+
+
 FROM golang:1.27.5-alpine AS build
 # The local build proxy truncates Go HTTP/2 downloads; this affects build fetches only.
 ENV CGO_ENABLED=0 GOTOOLCHAIN=local GOPROXY=https://proxy.golang.org GOSUMDB=sum.golang.org GODEBUG=http2client=0
@@ -41,6 +52,8 @@ COPY --from=busybox-security /out/ /tmp/trip-busybox/
 RUN sh /tmp/trip-busybox/install.sh && rm -rf /tmp/trip-busybox
 RUN --mount=type=bind,from=openssl-security,source=/out,target=/tmp/trip-openssl \
     sh /tmp/trip-openssl/install.sh
+RUN --mount=type=bind,from=curl-maintenance,source=/out,target=/tmp/trip-curl \
+    sh /tmp/trip-curl/install.sh
 COPY --from=build /out/caddy /usr/bin/caddy
 ARG VCS_REF=unknown
 LABEL org.opencontainers.image.revision=$VCS_REF \

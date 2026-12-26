@@ -13,6 +13,7 @@ from app.services.knowledge_chunks import entity_excerpt, complete_excerpt, sect
 from app.services.attraction_names import valid_attraction, resolve_name
 from app.services.planning_constraints import finalize_plan
 from app.services.rag_runtime import index_lock, deadline, slots, operation
+from app.storage.contracts import IndexFamily, IndexFilter, IndexCommand
 from planning_fixtures import VALID_REQUEST, make_fake_trip_plan, make_complete_trip_plan
 
 
@@ -103,6 +104,8 @@ def test_cross_city_candidate_is_rejected_when_upstream_reports_city():
 
 def test_slow_embedding_does_not_hold_index_lock(rag):
     entered, release, finished = Event(), Event(), Event()
+    repository = rag.repository
+    before = repository.current_state()
     original = rag._embedding.embed_documents
     def slow(texts):
         entered.set()
@@ -112,7 +115,9 @@ def test_slow_embedding_does_not_hold_index_lock(rag):
     errors = []
     def write():
         try:
-            rag._write_documents("_knowledge_store", [Document(page_content="facts",metadata={"city":"北京"})])
+            rag._write_documents(IndexFamily.KNOWLEDGE,
+                [Document(page_content="facts", metadata={"city":"SyntheticA", "source":"fixture-guide"})],
+                ids=["slow-k"])
         except Exception as exc:
             errors.append(exc)
         finally:
@@ -123,16 +128,40 @@ def test_slow_embedding_does_not_hold_index_lock(rag):
         assert entered.wait(2)
         with index_lock():
             assert not finished.is_set()
+            # The provider wait must precede storage mutation; the existing
+            # active pair remains readable without the embedding result.
+            assert repository.current_state() == before
+            assert repository.list_scope(before[1][IndexFamily.KNOWLEDGE], IndexFilter(city="SyntheticA")) == []
     finally:
         release.set(); thread.join(5)
-    assert not errors and finished.is_set()
+    assert not errors and finished.is_set() and not thread.is_alive()
+    revision, refs = repository.current_state()
+    assert revision == before[0] + 1
+    assert refs[IndexFamily.HISTORY] == before[1][IndexFamily.HISTORY]
+    assert [(hit.vector_id,hit.content) for hit in repository.list_scope(refs[IndexFamily.KNOWLEDGE],
+            IndexFilter(city="SyntheticA"))] == [("slow-k","facts")]
 
 
 def test_embedding_failure_preserves_existing_document(rag):
-    rag._write_documents("_knowledge_store", [Document(page_content="old",metadata={"document_id":99})], ids=["old"])
+    repository = rag.repository
+    target = IndexFilter(document_id=99)
+    first = IndexCommand(IndexFamily.KNOWLEDGE,target,1)
+    assert repository.begin_command(first)
+    persisted = rag._write_documents(IndexFamily.KNOWLEDGE,[Document(page_content="old",metadata={
+        "city":"SyntheticA", "source":"fixture-guide", "source_type":"multimodal",
+        "document_id":99, "document_version":1})],ids=["old"],command=first)
+    assert persisted.applied
+    before = repository.current_state()
+    pending = IndexCommand(IndexFamily.KNOWLEDGE,target,2)
+    assert repository.begin_command(pending)
     rag._embedding.embed_documents = MagicMock(side_effect=TimeoutError())
-    assert not rag.replace_public_knowledge_document(99, "北京", "test", ["new"])
-    assert rag._knowledge_store.get(ids=["old"])["documents"] == ["old"]
+    assert not rag.replace_public_knowledge_document(99,"SyntheticA","test",["Synthetic replacement content"],
+                                                     document_version=2,command=pending)
+    rag._embedding.embed_documents.assert_called_once()
+    assert repository.current_state() == before
+    assert repository.commands[pending.identity] == (2,False)
+    actual=repository.list_scope(before[1][IndexFamily.KNOWLEDGE],IndexFilter(city="SyntheticA",document_id=99))
+    assert [(hit.vector_id,hit.content,hit.metadata["document_version"]) for hit in actual] == [("old","old",1)]
 
 
 def test_rag_capacity_is_bounded():

@@ -3,6 +3,7 @@ import json
 import httpx
 import pytest
 from app.services import call_budget, durable_execution
+from ledger_fixture import budget_campaign, install_database
 
 
 def test_serialized_model_request_reserves_conservative_input_and_declared_output():
@@ -22,7 +23,7 @@ def test_unbounded_or_invalid_model_send_is_stopped_before_transport(body,monkey
 
 
 def test_daily_unbounded_legacy_request_keeps_compatibility_without_claiming_a_token_bound(monkeypatch):
-    for key in ("FINAL_RUN_ID","FINAL_ACCEPTANCE_RUN_ID","ACCEPTANCE_BUDGET_FILE","OUTBOUND_LEDGER_REQUIRED"):
+    for key in ("FINAL_RUN_ID","FINAL_ACCEPTANCE_RUN_ID","ACCEPTANCE_BUDGET_FILE","ACCEPTANCE_BUDGET_CAMPAIGN","TRIP_EVAL_USAGE_LEDGER","TRIP_EVAL_USAGE_CAMPAIGN","OUTBOUND_LEDGER_REQUIRED"):
         monkeypatch.delenv(key,raising=False)
     reservations=[];sends=[]
     monkeypatch.setattr(durable_execution,"reserve_outbound",lambda kind,**kwargs:reservations.append((kind,kwargs)))
@@ -43,7 +44,7 @@ def test_campaign_rejects_mcp_before_any_reservation_or_transport(monkeypatch):
 
 def test_actual_send_hook_centrally_reserves_tokens_without_selecting_a_campaign(monkeypatch):
     monkeypatch.setenv("FINAL_RUN_ID","fixed-server-campaign")
-    monkeypatch.delenv("ACCEPTANCE_BUDGET_FILE",raising=False)
+    install_database(monkeypatch)
     reservations=[];sends=[]
     monkeypatch.setattr(durable_execution,"_call",lambda method,path,payload=None:reservations.append(payload) or {"reserved":True})
     with httpx.Client(transport=httpx.MockTransport(lambda request:sends.append(request) or httpx.Response(200,json={})),event_hooks=call_budget.hooks("text")) as client:
@@ -55,7 +56,7 @@ def test_actual_send_hook_centrally_reserves_tokens_without_selecting_a_campaign
 
 def test_failed_central_reservation_never_sends_and_async_hook_has_the_same_boundary(monkeypatch):
     monkeypatch.setenv("OUTBOUND_LEDGER_REQUIRED","true")
-    monkeypatch.delenv("ACCEPTANCE_BUDGET_FILE",raising=False)
+    install_database(monkeypatch)
     def exhausted(*args,**kwargs):raise RuntimeError("campaign budget exhausted")
     monkeypatch.setattr(durable_execution,"_call",exhausted)
     sends=[]
@@ -78,13 +79,9 @@ def test_each_retry_needs_a_new_irrevocable_reservation_key(monkeypatch):
 
 
 @pytest.mark.parametrize("code", ["OUTBOUND_BUDGET_EXHAUSTED", "CAMPAIGN_BUDGET_EXHAUSTED"])
-def test_java_budget_rejection_preserves_code_before_local_accounting(code, tmp_path, monkeypatch):
-    import sqlite3
-    ledger = tmp_path / "budget.sqlite3"
-    with sqlite3.connect(ledger) as db:
-        db.execute("CREATE TABLE calls(kind TEXT PRIMARY KEY,used INTEGER NOT NULL)")
-        db.execute("INSERT INTO calls VALUES('amap',0)")
-    monkeypatch.setenv("ACCEPTANCE_BUDGET_FILE", str(ledger))
+def test_java_budget_rejection_preserves_code_before_local_accounting(code, monkeypatch):
+    fake = install_database(monkeypatch)
+    ledger = budget_campaign(monkeypatch, fake)
     monkeypatch.setenv("OUTBOUND_LEDGER_REQUIRED", "true")
     attempts = []
     def rejected(method, path, payload):
@@ -95,8 +92,7 @@ def test_java_budget_rejection_preserves_code_before_local_accounting(code, tmp_
         call_budget.reserve("amap", map_protocol="mcp")
     assert error.value.code == code and error.value.status_code == 429
     assert len(attempts) == 1
-    with sqlite3.connect(ledger) as db:
-        assert db.execute("SELECT used FROM calls WHERE kind='amap'").fetchone()[0] == 0
+    assert ledger.counts()["amap"] == 0
 
 
 @pytest.mark.parametrize("status,body", [(429, b'not json'), (429, b'[]'),

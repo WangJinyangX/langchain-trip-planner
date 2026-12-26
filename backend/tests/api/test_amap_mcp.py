@@ -7,7 +7,8 @@ from threading import Thread
 import time
 from unittest.mock import AsyncMock, Mock
 from types import SimpleNamespace
-import sqlite3
+from importlib.util import module_from_spec, spec_from_file_location
+from pathlib import Path
 
 import pytest
 import uvicorn
@@ -86,12 +87,14 @@ def test_actual_invoke_budget_rejection_survives_client_without_tool_send(tmp_pa
     from anyio.from_thread import start_blocking_portal
     from app.services import call_budget, durable_execution
 
-    ledger = tmp_path / "exhausted.sqlite3"
-    with sqlite3.connect(ledger) as db:
-        db.execute("CREATE TABLE calls(kind TEXT PRIMARY KEY,used INTEGER NOT NULL)")
-        db.execute("INSERT INTO calls VALUES('amap',8)")
-    monkeypatch.setenv("ACCEPTANCE_BUDGET_FILE", str(ledger))
+    spec=spec_from_file_location("_mcp_ledger_fixture",Path(__file__).parents[1]/"agents"/"ledger_fixture.py")
+    fixture=module_from_spec(spec)
+    spec.loader.exec_module(fixture)
+    fake=fixture.install_database(monkeypatch)
     monkeypatch.setitem(call_budget.LIMITS, "amap", 8)
+    ledger=fixture.budget_campaign(monkeypatch,fake,"mcp-budget-fixture")
+    for _ in range(8):
+        ledger.reserve("amap")
     central = []
     monkeypatch.setattr(durable_execution, "reserve_outbound", lambda *a, **kw: central.append(1))
     client = AmapMCPClient("http://127.0.0.1/mcp", "test-key")
@@ -108,8 +111,7 @@ def test_actual_invoke_budget_rejection_survives_client_without_tool_send(tmp_pa
     assert isinstance(error.value, RuntimeError)
     sender.assert_not_called()
     assert central == [1]
-    with sqlite3.connect(ledger) as db:
-        assert db.execute("SELECT used FROM calls WHERE kind='amap'").fetchone()[0] == 8
+    assert ledger.counts()["amap"] == 8
 
 
 def test_weather_uses_city_directly_and_caches_flat_forecasts(service):

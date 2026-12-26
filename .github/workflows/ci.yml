@@ -94,12 +94,15 @@ jobs:
             backend/requirements.txt
             backend/requirements-lock.txt
             backend/requirements-no-orjson.txt
+            backend/requirements.in
+            backend/requirements-security-constraints.txt
             backend/install_requirements.py
 
       - name: Install backend deps
         run: |
-          python -m pip install --upgrade pip
+          python -m pip install --index-url https://pypi.org/simple pip==26.2.2 setuptools==84.2.1
           python install_requirements.py
+          python -m pip check
 
       - name: Install checksum-pinned restic for isolated archive tests
         run: |
@@ -165,7 +168,23 @@ jobs:
 
       - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
         with:
-          python-version: '3.11.18'
+          python-version: '3.13.18'
+          cache: 'pip'
+          cache-dependency-path: |
+            backend/requirements.txt
+            backend/requirements-lock.txt
+            backend/requirements-no-orjson.txt
+            backend/requirements.in
+            backend/requirements-security-constraints.txt
+            backend/install_requirements.py
+
+      - name: Install complete pinned Agent lock for synthetic PostgreSQL contracts
+        env:
+          PSYCOPG_IMPL: python
+        run: |
+          python -m pip install --index-url https://pypi.org/simple pip==26.2.2 setuptools==84.2.1
+          (cd backend && python install_requirements.py)
+          python -m pip check
 
       - name: Prepare non-secret Docker environment
         run: |
@@ -177,7 +196,6 @@ jobs:
           LLM_MODEL_ID=test-model
           JWT_SECRET_KEY=test-jwt-secret-for-ci-only-0123456789
           EOF
-          python -m pip install -c backend/requirements-lock.txt python-dotenv httpx cryptography PyYAML
           python backend/scripts/prepare_java_deployment.py
 
       - name: Validate Compose configuration
@@ -185,11 +203,270 @@ jobs:
 
       - name: Build images
         run: |
-          docker compose -p langchain-trip-planner --env-file backend/.env build
+          set -euo pipefail
+          test "$BUILD_REVISION" = "$GITHUB_SHA"
+          postgres_tag=trip-planner-postgres:17.12-pgvector1.0.0
+          check_postgres_config() {
+            python -c '
+          import json, os, pathlib, sys
+          data = json.load(sys.stdin)["services"]["postgres"]
+          build = data.get("build", {})
+          if (data.get("image") != sys.argv[1] or
+              pathlib.Path(build.get("context", "")).resolve() != pathlib.Path("deploy/images").resolve() or
+              build.get("dockerfile") != "postgres.Dockerfile" or
+              build.get("args") != {"VCS_REF": os.environ["BUILD_REVISION"]}):
+              raise SystemExit("PostgreSQL build/source identity differs")
+          ' "$postgres_tag"
+          }
+          standalone_identity() {
+            docker image inspect "$1" | python -c '
+          import hashlib, json, os, re, sys
+          rows = json.load(sys.stdin)
+          if not isinstance(rows, list) or len(rows) != 1:
+              raise SystemExit("Expected one built standalone role")
+          image = rows[0]
+          labels = image.get("Config", {}).get("Labels") or {}
+          layers = image.get("RootFS", {}).get("Layers") or []
+          identity = image.get("Id", "")
+          if (not re.fullmatch(r"sha256:[0-9a-f]{64}", identity) or
+              image.get("Os") != "linux" or image.get("Architecture") != "amd64" or
+              not layers or not all(re.fullmatch(r"sha256:[0-9a-f]{64}", layer) for layer in layers) or
+              labels.get("org.opencontainers.image.revision") != os.environ["BUILD_REVISION"] or
+              labels.get("org.opencontainers.image.source") != "https://github.com/WangJinyangX/langchain-trip-planner" or
+              labels.get("com.docker.compose.project") or labels.get("com.docker.compose.service")):
+              raise SystemExit("Built standalone role provenance or standalone labels differ")
+          print(identity, hashlib.sha256(json.dumps(layers, separators=(",", ":")).encode()).hexdigest())
+          '
+          }
+          docker compose -p langchain-trip-planner --env-file backend/.env config --format json postgres | check_postgres_config
+          docker compose -p trip-validation -f deploy/compose/validation/validation.yml config --format json postgres | check_postgres_config
+          # Both roles run standalone for recovery tests. Compose build labels would
+          # make ownership checks reject them as members of another deployment.
+          agent_tag=langchain-trip-planner-agent:latest
+          check_agent_config() {
+            python -c '
+          import json, os, pathlib, sys
+          build = json.load(sys.stdin)["services"]["agent"]["build"]
+          if (pathlib.Path(build.pop("context")).resolve() != pathlib.Path("backend").resolve()
+              or build.pop("dockerfile", "Dockerfile") != "Dockerfile"
+              or build != {"args": {"VCS_REF": os.environ["BUILD_REVISION"]}}):
+              raise SystemExit("Agent build inputs differ from the standalone role")
+          '
+          }
+          docker compose -p langchain-trip-planner --env-file backend/.env config --format json agent | check_agent_config
+          docker compose -p trip-validation -f deploy/compose/validation/validation.yml config --format json agent | check_agent_config
+          docker build --file deploy/images/postgres.Dockerfile --tag "$postgres_tag" --build-arg "VCS_REF=$BUILD_REVISION" deploy/images
+          postgres_before="$(standalone_identity "$postgres_tag")"
+          docker build --file backend/Dockerfile --tag "$agent_tag" --build-arg "VCS_REF=$BUILD_REVISION" backend
+          agent_before="$(standalone_identity "$agent_tag")"
+          docker compose -p langchain-trip-planner --env-file backend/.env build backend frontend
+          test "$(standalone_identity "$postgres_tag")" = "$postgres_before"
+          test "$(standalone_identity "$agent_tag")" = "$agent_before"
+          printf 'TRIP_STANDARD_PG_IMAGE_ID=%s\n' "${postgres_before%% *}" >> "$GITHUB_ENV"
+          printf 'TRIP_STANDARD_AGENT_IMAGE_ID=%s\n' "${agent_before%% *}" >> "$GITHUB_ENV"
           docker tag langchain-trip-planner-backend:latest trip-validation-backend:latest
           docker tag langchain-trip-planner-agent:latest trip-validation-agent:latest
           docker tag langchain-trip-planner-agent:latest trip-validation-amap-fixture:latest
           docker tag langchain-trip-planner-frontend:latest trip-validation-frontend:latest
+
+      - name: Real synthetic PostgreSQL storage, migration, ledger, activation and RAG contracts
+        env:
+          PSYCOPG_IMPL: python
+        run: |
+          set -euo pipefail
+          mkdir -p evidence
+          set -o noclobber
+          cat > "$RUNNER_TEMP/trip-pg-fixture-receipt-capture.py" <<'TRIP_PG_RECEIPT_PY'
+          import ast
+          import json
+          from pathlib import Path
+          import re
+          import sys
+          
+          KIND = sys.argv[1]
+          if KIND not in {"storage", "backup"}:
+              raise SystemExit(1)
+          DEST = Path("evidence") / ("agent-pg-" + KIND + "-summary.json")
+          LIMIT = 32768
+          stages = {
+              "guard", "reuse_actual_ci_build", "fixture", "fixture_internal_network",
+              "fixture_volume", "fixture_container", "fixture_internal_identity",
+              "fixture_database_ready", "fixture_private_loopback", "fresh_runtime_readonly_observation",
+              "passed_actual_fixture", "preflight_new_resource_identities", "source_fixture", "target_fixture",
+              "verified_independent_pristine_clusters", "source_normal_legacy_provision",
+              "independent_actual_backup_test", "passed_actual_fixture_and_cleanup",
+          }
+          stages.update(f"{phase}_{step}" for phase in ("fresh", "legacy", "finalize", "rag")
+                        for step in ("provision", "actual_tests"))
+          errors = {
+              "AssertionError", "StorageUnavailable", "StaleGeneration", "IndexStateError", "LedgerConflict",
+              "LedgerExhausted", "OperationalError", "ProgrammingError", "DataError", "IntegrityError",
+              "InternalError", "InterfaceError", "NotSupportedError", "ValueError", "TypeError", "KeyError",
+              "AttributeError", "RuntimeError", "ModuleNotFoundError", "ImportError", "UndefinedFunction",
+              "UndefinedTable", "InsufficientPrivilege", "InvalidParameterValue", "InvalidSchemaName",
+              "CheckViolation", "ForeignKeyViolation", "UniqueViolation", "SyntaxError", "DuplicateObject",
+              "DuplicateTable", "InvalidPassword", "InvalidAuthorizationSpecification", "ConnectionFailure",
+              "CalledProcessError", "TimeoutExpired", "OSError", "FileNotFoundError", "PermissionError",
+              "JSONDecodeError", "unclassified",
+          }
+          failure_kinds = {"synthetic_provision", "fixed_test_observer_missing", "actual_integration",
+                           "cleanup", "private_loopback_transport", "synthetic_source_provision",
+                           "exact_test_verdict_missing", "actual_backup_integration", "fixture_cleanup_or_guard",
+                           "private_fixture_transport"}
+          bools = {"borrowed_standard_image", "owned_internal_endpoint_verified", "docker_host_port_published",
+                   "actual_private_loopback_postgres_verified", "runtime_login", "runtime_database_role_version",
+                   "runtime_marker_and_schema", "runtime_vector_registration", "raw_logs_exported",
+                   "two_cluster_identities_distinct", "both_owned_internal_endpoints",
+                   "no_docker_host_port_published", "target_initially_virgin"}
+          hashes = {"sourceRevision": r"[0-9a-f]{40}", "image_id": r"sha256:[0-9a-f]{64}",
+                    "actual_ordered_layers_sha256": r"[0-9a-f]{64}", "actual_source_schema_sha256": r"[0-9a-f]{64}"}
+          hashes.update({f"{phase}_schema_sha256": r"[0-9a-f]{64}" for phase in ("fresh", "legacy", "finalize", "rag")})
+          test_files = (
+              "storage/test_postgres_integration.py", "storage/test_legacy_import_integration.py",
+              "storage/test_ledger_migration_integration.py", "storage/test_finalize_legacy_integration.py",
+              "storage/test_postgres_rag_runtime.py", "operations/test_agent_database_backup_integration.py",
+          )
+          def require(ok):
+              if not ok:
+                  raise ValueError("fixed receipt contract")
+          
+          def bounded_count(value):
+              require(type(value) is int and 0 <= value <= 100000)
+              return value
+          
+          def category(value, allowed):
+              require(isinstance(value, str))
+              return value if value in allowed else "unclassified"
+          
+          def state(value):
+              require(value is None or (isinstance(value, str) and re.fullmatch(r"[A-Z0-9]{5}", value)))
+              return value
+          
+          def approved_names():
+              allowed = set()
+              for name in test_files:
+                  tree = ast.parse((Path("backend/tests") / name).read_bytes())
+                  allowed.update(node.name for node in ast.walk(tree)
+                                 if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef))
+                                 and node.name.startswith("test_"))
+              return allowed
+          
+          def sanitize(data):
+              require(isinstance(data, dict) and data.get("format") == 1
+                      and data.get("purpose") == {"storage": "standard_ci_real_synthetic_pg_storage_only",
+                                                  "backup": "standard_ci_independent_synthetic_agent_pg_backup_restore"}[KIND]
+                      and data.get("promotionAllowed") is False and data.get("publication") is False
+                      and data.get("outcome") in {"passed", "failed"})
+              result = {key: data[key] for key in ("format", "purpose", "promotionAllowed", "publication", "outcome")}
+              result["stage"] = category(data.get("stage"), stages)
+              for key, allowed in (("errorType", errors), ("provision_error_type", errors),
+                                   ("failure_kind", failure_kinds),
+                                   ("runtime_observation_step", {"connect", "readonly_transaction_contract", "current_pg_identity",
+                                                                  "actual_marker_and_schema", "actual_driver_vector_registration"})):
+                  if key in data:
+                      result[key] = category(data[key], allowed)
+              for key in bools & data.keys():
+                  require(type(data[key]) is bool)
+                  result[key] = data[key]
+              for key, pattern in hashes.items():
+                  if key in data:
+                      require(isinstance(data[key], str) and re.fullmatch(pattern, data[key]))
+                      result[key] = data[key]
+              for key in ("real_pg_tests_passed", "real_pg_backup_tests_passed",
+                          "host_loopback_connection_errors", "container_run_exit"):
+                  if key in data:
+                      result[key] = bounded_count(data[key])
+              allowed = approved_names()
+              for key in (*[phase + "_test_counts" for phase in ("fresh", "legacy", "finalize", "rag")],
+                          "actual_test_counts"):
+                  if key in data:
+                      counts = data[key]
+                      require(isinstance(counts, dict) and set(counts) <= {"passed", "skipped", "failed", "errors", "exit", "failed_tests"})
+                      names = counts.get("failed_tests", [])
+                      require(isinstance(names, list) and len(names) <= 30 and all(isinstance(x, str) and x in allowed for x in names))
+                      result[key] = {k: bounded_count(v) for k, v in counts.items() if k != "failed_tests"}
+                      result[key]["failed_tests"] = names
+              for phase in ("fresh", "legacy", "finalize", "rag"):
+                  key = phase + "_failure_events"
+                  if key in data:
+                      events = data[key]
+                      require(isinstance(events, list) and len(events) <= 30)
+                      result[key] = []
+                      for event in events:
+                          require(isinstance(event, dict) and set(event) == {"test", "stage", "type", "sqlstate"}
+                                  and isinstance(event["test"], str) and event["test"] in allowed
+                                  and event["stage"] in {"setup", "call", "teardown"})
+                          result[key].append({"test": event["test"], "stage": event["stage"],
+                                              "type": category(event["type"], errors), "sqlstate": state(event["sqlstate"])})
+              if "runtime_observation_failure" in data:
+                  failure = data["runtime_observation_failure"]
+                  require(isinstance(failure, dict) and set(failure) == {"type", "sqlstate"})
+                  result["runtime_observation_failure"] = {"type": category(failure["type"], errors), "sqlstate": state(failure["sqlstate"])}
+              if "cleanup" in data:
+                  cleanup = data["cleanup"]
+                  require(isinstance(cleanup, dict))
+                  if KIND == "storage":
+                      keys = {"container", "network", "volume", "image", "host_loopback"}
+                      require(set(cleanup) == keys and all(type(x) is bool for x in cleanup.values()))
+                  else:
+                      keys = {"source", "target", "borrowed_image_unchanged"}
+                      require(set(cleanup) == keys and type(cleanup["borrowed_image_unchanged"]) is bool)
+                      for side in ("source", "target"):
+                          require(isinstance(cleanup[side], dict) and set(cleanup[side]) == {"loopback", "container", "volume", "network"}
+                                  and all(type(x) is bool for x in cleanup[side].values()))
+                  result["cleanup"] = cleanup
+              result["receipt_status"] = "bounded_allowlisted_summary"
+              return result
+          
+          def main():
+              ok = True
+              try:
+                  raw = sys.stdin.buffer.read(LIMIT + 1)
+                  require(0 < len(raw) <= LIMIT)
+                  source = json.loads(raw)
+                  require(raw == (json.dumps(source, sort_keys=True) + "\n").encode("ascii"))
+                  result = sanitize(source)
+              except Exception:
+                  # Never print a parser exception, arbitrary stdout, or a raw field.
+                  result = {"format": 1, "purpose": "fixed_synthetic_pg_receipt", "kind": KIND,
+                            "receipt_status": "invalid_or_missing_summary"}
+                  ok = False
+              payload = (json.dumps(result, sort_keys=True) + "\n").encode("ascii")
+              if len(payload) > LIMIT or DEST.parent.is_symlink() or DEST.is_symlink():
+                  raise SystemExit(1)
+              with DEST.open("xb") as output:
+                  output.write(payload)
+              print(payload.decode("ascii"), end="", flush=True)
+              raise SystemExit(0 if ok else 1)
+          
+          main()
+          TRIP_PG_RECEIPT_PY
+          python -B tools/operations/agent_pg_storage_fixture.py | python -B "$RUNNER_TEMP/trip-pg-fixture-receipt-capture.py" storage
+
+      - name: Real independent two-server PostgreSQL backup and restoration contracts
+        env:
+          PSYCOPG_IMPL: python
+        run: |
+          set -euo pipefail
+          python -B tools/operations/agent_pg_backup_fixture.py | python -B "$RUNNER_TEMP/trip-pg-fixture-receipt-capture.py" backup
+
+      - name: Validate isolated Agent management and role restoration
+        if: github.actor == 'WangJinyangX' && github.triggering_actor == 'WangJinyangX' && github.run_attempt == 1
+        env:
+          PSYCOPG_IMPL: python
+        run: python -B tools/operations/agent_pg_management_fixture.py
+
+      - name: Verify joint Java and Agent PostgreSQL recovery
+        if: github.actor == 'WangJinyangX' && github.triggering_actor == 'WangJinyangX' && github.run_attempt == 1
+        timeout-minutes: 18
+        env:
+          PSYCOPG_IMPL: python
+        run: |
+          if ! command -v setfacl >/dev/null; then
+            sudo apt-get update
+            sudo apt-get install --no-install-recommends -y acl
+          fi
+          python -B tools/operations/agent_pg_joint_fixture.py
 
       - name: Start isolated validation stack
         id: validation_start
@@ -199,6 +476,12 @@ jobs:
           echo "VALIDATION_ACCOUNT_SECURITY_ENCRYPTION_KEY=$validation_mfa_key" >> "$GITHUB_ENV"
           export VALIDATION_ACCOUNT_SECURITY_ENCRYPTION_KEY="$validation_mfa_key"
           docker compose -p trip-validation -f deploy/compose/validation/validation.yml up -d --no-build --wait postgres backend agent frontend
+          agent_runtime_container="$(docker compose -p trip-validation -f deploy/compose/validation/validation.yml ps -q agent)"
+          test -n "$agent_runtime_container"
+          test "$(docker container inspect --format '{{.Image}}' "$agent_runtime_container")" = "$TRIP_STANDARD_AGENT_IMAGE_ID"
+          pg_runtime_container="$(docker compose -p trip-validation -f deploy/compose/validation/validation.yml ps -q postgres)"
+          test -n "$pg_runtime_container"
+          test "$(docker container inspect --format '{{.Image}}' "$pg_runtime_container")" = "$TRIP_STANDARD_PG_IMAGE_ID"
 
       - name: Agent image packaging and runtime contracts
         run: |
@@ -253,6 +536,12 @@ jobs:
           TEST_MAILPIT_URL: http://127.0.0.1:18026
         run: |
           docker compose -p trip-public-ci -f deploy/compose/validation/public-e2e.yml up -d --no-build --wait --wait-timeout 120
+          agent_runtime_container="$(docker compose -p trip-public-ci -f deploy/compose/validation/public-e2e.yml ps -q agent)"
+          test -n "$agent_runtime_container"
+          test "$(docker container inspect --format '{{.Image}}' "$agent_runtime_container")" = "$TRIP_STANDARD_AGENT_IMAGE_ID"
+          pg_runtime_container="$(docker compose -p trip-public-ci -f deploy/compose/validation/public-e2e.yml ps -q postgres)"
+          test -n "$pg_runtime_container"
+          test "$(docker container inspect --format '{{.Image}}' "$pg_runtime_container")" = "$TRIP_STANDARD_PG_IMAGE_ID"
           cd frontend
           npx playwright test --config playwright.config.ts public-operations.spec.ts
 
@@ -285,6 +574,12 @@ jobs:
           docker compose -p trip-public-edge -f deploy/compose/validation/public-edge-validation.yml config --quiet
           docker compose -p trip-public-edge -f deploy/compose/validation/public-edge-validation.yml build edge alertmanager prometheus
           docker compose -p trip-public-edge -f deploy/compose/validation/public-edge-validation.yml up -d --no-build --wait --wait-timeout 150 postgres backend agent amap-fixture frontend webhook edge mailpit
+          agent_runtime_container="$(docker compose -p trip-public-edge -f deploy/compose/validation/public-edge-validation.yml ps -q agent)"
+          test -n "$agent_runtime_container"
+          test "$(docker container inspect --format '{{.Image}}' "$agent_runtime_container")" = "$TRIP_STANDARD_AGENT_IMAGE_ID"
+          pg_runtime_container="$(docker compose -p trip-public-edge -f deploy/compose/validation/public-edge-validation.yml ps -q postgres)"
+          test -n "$pg_runtime_container"
+          test "$(docker container inspect --format '{{.Image}}' "$pg_runtime_container")" = "$TRIP_STANDARD_PG_IMAGE_ID"
           python backend/scripts/public_edge_acceptance.py trust
           docker compose -p trip-public-edge -f deploy/compose/validation/public-edge-validation.yml up -d --no-build --wait --wait-timeout 120 alertmanager prometheus
           docker compose -p trip-public-edge -f deploy/compose/validation/public-edge-validation.yml exec -T prometheus /bin/promtool check config /etc/prometheus/prometheus.yml

@@ -1,4 +1,4 @@
-"""Shared isolated Chroma and Java visibility fixtures; no network calls."""
+"""In-process RAG orchestration and synthetic Java visibility; no database or network."""
 from unittest.mock import MagicMock
 
 import pytest
@@ -37,7 +37,7 @@ class FakeEmbedding:
     def __init__(self, dim=3072):
         self.dim = dim
         self.model = "text-embedding-3-large"
-        self.identity = {"provider":"fixture","endpoint":"http://fixture","model":self.model,"dimensions":dim}
+        self.identity = {"provider":"compatible","endpoint":"http://fixture.invalid","model":self.model,"dimensions":dim}
 
     def embed_query(self, text):
         return [0.1] * self.dim
@@ -48,37 +48,24 @@ class FakeEmbedding:
 
 @pytest.fixture()
 def rag(tmp_path, monkeypatch):
-    """隔离临时 Chroma 目录的 RagService"""
+    """Isolated domain fixture, not a PostgreSQL integration test."""
     from app.services import rag_service as rag_mod
+    from app.storage.contracts import EmbeddingSpace
+    from storage_memory_fixture import MemoryRepository
+
     _published.clear()
     monkeypatch.setattr("app.agent_api.business_client.post", fake_visibility)
     monkeypatch.setattr("app.agent_api.rebuild.post", fake_visibility)
-    monkeypatch.setattr("app.agent_api.rebuild.CHROMA_DIR", tmp_path / "chroma")
-
-    monkeypatch.setattr(rag_mod, "CHROMA_DIR", tmp_path / "chroma")
-    monkeypatch.setattr(rag_mod, "KNOWLEDGE_DIR", tmp_path / "knowledge")
-    # 复用真实 Chroma + 假嵌入, 不调网络
-    svc = rag_mod.RagService.__new__(rag_mod.RagService)  # 跳过 __init__ 的真实初始化
-    svc.settings = MagicMock()
-    svc._collection_names = {}
-    svc._degraded = False
-    svc._embedding = FakeEmbedding(dim=3072)
-    svc._chroma_dir = tmp_path / "chroma"  # 供测试重连用
-
-    from langchain_chroma import Chroma
-    from app.services.chroma_boundary import embedded_settings
-    (tmp_path / "chroma").mkdir(parents=True, exist_ok=True)
-    # store 的嵌入函数用独立实例, 避免测试里改 svc._embedding 时被 store 沿用
-    svc._knowledge_store = Chroma(
-        collection_name="trip_knowledge",
-        embedding_function=FakeEmbedding(dim=3072),
-        persist_directory=str(tmp_path / "chroma"),
-        client_settings=embedded_settings(tmp_path / "chroma"),
-    )
-    svc._history_store = Chroma(
-        collection_name="trip_history",
-        embedding_function=svc._embedding,
-        persist_directory=str(tmp_path / "chroma"),
-        client_settings=embedded_settings(tmp_path / "chroma"),
-    )
+    monkeypatch.setattr(rag_mod,"KNOWLEDGE_DIR",tmp_path/"knowledge")
+    svc=rag_mod.RagService.__new__(rag_mod.RagService)
+    svc.settings=MagicMock()
+    svc.settings.rag_enabled=True
+    svc.settings.embedding_base_url="http://fixture.invalid"
+    svc.settings.embedding_model="text-embedding-3-large"
+    svc.settings.embedding_dimensions=3072
+    svc._degraded=False
+    svc._embedding=FakeEmbedding(dim=3072)
+    svc._repository=MemoryRepository(EmbeddingSpace.from_identity(svc._embedding.identity,"l2"))
+    monkeypatch.setattr("app.agent_api.indexing.get_rag_service",lambda:svc)
+    monkeypatch.setattr("app.agent_api.indexing.get_agent_index_repository",lambda:svc.repository)
     return svc

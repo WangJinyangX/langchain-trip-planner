@@ -1,6 +1,6 @@
 # 时间规划、受限改排与恢复运维
 
-本项目按单机部署，首次安装包含四个核心服务；本机既有部署另含三个监控服务，操作见[单机手册](single-host.md)。PostgreSQL 是业务事实源，Chroma 是可重建的派生索引；多机高可用、查票和支付尚未实现。下列配置是源码默认值，实际部署以有效环境及镜像版本为准。
+本项目按单机部署，首次安装包含四个核心服务；本机既有部署另含三个监控服务，操作见[单机手册](single-host.md)。Java 业务 PostgreSQL 是事实源，独立 Agent PostgreSQL/pgvector 保存向量、派生索引代次、删除版本和计量账本；旧 Chroma 只能完整转换并保回退，不因派生关系就丢弃原数据。多机高可用、查票和支付尚未实现。下列配置是源码默认值，实际部署以有效环境及镜像版本为准。
 
 ## 输入、方案与权限
 
@@ -57,12 +57,14 @@ Java 高德请求（含照片）及 Python 模型／Embedding／地图调用均�
 先记录 `docker inspect` 的实际挂载和 Compose 覆盖文件。默认部署可能是绑定目录，不能假设使用命名卷。停写后停止 backend／agent，保持 PostgreSQL 可读，执行：
 
 ```powershell
-python backend/scripts/backup_java_deployment.py --output backups/release-YYYYMMDD-HHMM --archive-images
+python backend/scripts/backup_java_deployment.py --output backups/release-YYYYMMDD-HHMM --private-config-dir deploy/runtime --archive-images
 ```
+
+上述 v3 命令要求配置目录与实际挂载一致。停写前确认其中含有原运行和迁移 DSN、嵌入配置、`agent-db-provision.env` 与 `postgres.env`。生产模板默认改用 `--private-config-dir deploy/runtime-production`。旧版单库备份按对应标签的手册操作。
 
 该命令默认选择 Compose 项目 `langchain-trip-planner`。项目名不同时必须传入 `--project` 指定实际名称。四服务和七服务都要另存原 Compose 文件、覆盖文件和私有配置。七服务还要单独保存监控配置和三个监控卷，详见[配置与数据](single-host.md#配置与数据)。
 
-脚本拒绝覆盖旧目录，备份数据库、上传、Chroma、运行账本、有效私有环境和旧镜像，并写哈希清单。私有备份不能提交。完成后重新启动原服务，或进入已经批准的升级窗口。
+脚本拒绝覆盖旧目录，按实际版本备份业务与 Agent 数据库、上传、旧索引/必要运行文件、有效私有环境和旧镜像，并写完整哈希清单。新 v3 profile 核对两个数据库及 Agent 13表/序列和原凭据，完整权限与实际独立恢复后才允许切换，见[Agent存储与备份](agent-postgresql-storage.md)。私有备份不能提交。完成后重新启动原服务，或进入已经批准的升级窗口。
 
 恢复只写入新的外部目录及隔离 PostgreSQL，验证哈希、原表内容和旧后端 readiness。候选升级会另外核对原业务列和已发布迁移记录：
 

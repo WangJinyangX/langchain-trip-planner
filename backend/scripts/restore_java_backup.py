@@ -10,11 +10,13 @@ import json
 import os
 from pathlib import Path
 import re
+import secrets
 import subprocess
 import tarfile
 import time
 from uuid import uuid4
 from dotenv import dotenv_values
+from backup_database import private_directory
 from deployment_assets import validate_manifest, extract_safe, docker, database_summary, sql
 from enroll_dataset import tar_inventory
 
@@ -168,13 +170,15 @@ def run_clone_identity_guards(output, suffix, image, values, environment, backen
     return result
 
 
-def restore(backup,output,candidate_image=None,network_subnet=None,object_config=None):
+def restore(backup,output,candidate_image=None,network_subnet=None,object_config=None,postgres_image=None):
     backup=backup.resolve();output=output.resolve()
     if output==ROOT or ROOT in output.parents or output==backup or backup in output.parents:
         raise ValueError("Restore files into a fresh directory outside repository and backup")
     manifest=json.loads((backup/"manifest.json").read_text(encoding="utf-8"))
-    if manifest.get("schema")=="Java/Flyway-v2":
-        return restore_v2(backup,output,candidate_image,network_subnet,object_config)
+    if manifest.get("schema") in {"Java/Flyway-v2","Java/Flyway-AgentPG-v3"}:
+        return restore_v2(backup,output,candidate_image,network_subnet,object_config,postgres_image)
+    if postgres_image is not None:
+        raise ValueError("Explicit new PostgreSQL image requires a checksummed v2 or v3 backup")
     if candidate_image:
         raise ValueError("Candidate upgrade verification requires a v2 backup")
     if manifest.get("schema")!="Java/Flyway":raise ValueError("Not a Java backup")
@@ -213,13 +217,147 @@ def restore(backup,output,candidate_image=None,network_subnet=None,object_config
     print(json.dumps(report))
 
 
-def restore_v2(backup,output,candidate_image=None,network_subnet=None,object_config=None):
+def restore_clone_roles(output, postgres, container_id, agent_image, owner_password, dataset_id):
+    """Run the same role and login checks inside the new server's network namespace."""
+    if (not re.fullmatch(r"trip-final-restore-pg-[a-f0-9]{12}", postgres)
+            or not re.fullmatch(r"[a-f0-9]{64}", container_id)
+            or not re.fullmatch(r"sha256:[a-f0-9]{64}", agent_image)):
+        raise ValueError("Expected immutable clone and Agent identities")
+    current = docker("container", "inspect", "--format", "{{.Id}}", postgres).decode().strip()
+    if current != container_id:
+        raise RuntimeError("Isolated PostgreSQL identity changed before role restoration")
+    directory = output / "agent-roles"
+    private_directory(directory)
+    if "," in str(directory):
+        raise ValueError("Unsupported clone mount path")
+    # Bind only a dedicated output directory. A non-root Linux operator may
+    # have a different UID from the image's appuser.
+    user = "appuser"
+    grant_reader = None
+    if os.name == "posix":
+        uid = int(docker("run", "--rm", "--network=none", "--pull=never", "--user", "appuser",
+                         "--entrypoint", "id", agent_image, "-u"))
+        if uid <= 0:
+            raise RuntimeError("Expected a non-root Agent account")
+        if os.getuid() == 0:
+            os.chown(directory, uid, -1)
+        elif os.getuid() != uid:
+            import shutil
+            if not shutil.which("setfacl"):
+                raise RuntimeError("Different Agent and host UIDs require setfacl for restricted runtime access")
+            user = f"{os.getuid()}:{os.getgid()}"
+            grant_reader = uid
+    script = """
+import json, sys
+from pathlib import Path
+sys.path.insert(0, "/app/scripts")
+from backup_agent_database import restore_roles
+import os
+if os.getuid() == 0 or not os.access("/restore", os.W_OK):
+    raise RuntimeError("Private clone directory is not writable by a non-root manager")
+password, dataset = json.load(sys.stdin)
+result = restore_roles(Path("/restore"), 5432, "trip", password, sys.argv[1], dataset)
+print(json.dumps(result))
+"""
+    result = subprocess.run([
+        "docker", "run", "--rm", "-i", "--pull=never", "--log-driver=none",
+        "--network", "container:" + container_id, "--user", user, "--read-only",
+        "--cap-drop=ALL", "--security-opt=no-new-privileges", "--pids-limit=64",
+        "--memory=256m", "--cpus=0.5", "--mount", f"type=bind,source={directory},target=/restore",
+        "--entrypoint", "python", agent_image, "-B", "-c", script, postgres,
+    ], input=json.dumps([owner_password, dataset_id]).encode(), capture_output=True, timeout=180)
+    if result.returncode:
+        raise RuntimeError("Isolated Agent role setup or login verification failed")
+    receipt = json.loads(result.stdout)
+    if (receipt != {"new_roles_created": True, "actual_runtime_and_migration_readonly_verified": True,
+                    "runtime_cannot_change_enrollment_receipt": True, "private_clone_credentials_only": True,
+                    "agent_service_startup_verified": False}
+            or not all((directory / f"agent-restored-{kind}.dsn").is_file()
+                       for kind in ("runtime", "migration"))):
+        raise RuntimeError("Missing isolated Agent credentials or role verification")
+    from psycopg.conninfo import conninfo_to_dict
+    passwords = {owner_password}
+    for kind, role in (("runtime", "trip_agent_runtime"), ("migration", "trip_agent_migrator")):
+        path = directory / f"agent-restored-{kind}.dsn"
+        if path.is_symlink() or path.stat().st_size > 16384:
+            raise RuntimeError("Unsafe restored role file")
+        try:
+            params = conninfo_to_dict(path.read_text(encoding="utf-8").strip())
+        except Exception:
+            raise RuntimeError("Invalid restored role file") from None
+        password = params.pop("password", "")
+        if (not password or password in passwords
+                or params != {"user": role, "dbname": "trip_agent", "host": postgres, "port": "5432"}):
+            raise RuntimeError("Restored role does not match the isolated destination")
+        passwords.add(password)
+    runtime = directory / "agent-restored-runtime.dsn"
+    if grant_reader is not None:
+        subprocess.run(["setfacl", "-m", f"u:{grant_reader}:r--", str(runtime)], check=True)
+    probe = """
+import sys
+from pathlib import Path
+from app.storage.database import DatabaseSettings, PostgresDatabase
+settings = DatabaseSettings(Path("/run/secrets/agent_runtime_dsn"), sys.stdin.read(),
+                            sys.argv[1], 5432, "trip_agent", "trip_agent_runtime")
+with PostgresDatabase(settings).transaction(read_only=True):
+    pass
+"""
+    verification = subprocess.run([
+        "docker", "run", "--rm", "-i", "--pull=never", "--log-driver=none",
+        "--network", "trip-final-restore-" + postgres.rsplit("-", 1)[1], "--user", "appuser",
+        "--read-only", "--cap-drop=ALL", "--security-opt=no-new-privileges", "--pids-limit=64",
+        "--memory=256m", "--cpus=0.5", "--mount",
+        f"type=bind,source={runtime},target=/run/secrets/agent_runtime_dsn,readonly",
+        "--entrypoint", "python", agent_image, "-B", "-c", probe, postgres,
+    ], input=dataset_id.encode(), capture_output=True, timeout=45)
+    if verification.returncode:
+        raise RuntimeError("Restored runtime login via isolated clone network failed")
+    return receipt
+
+
+def allow_clone_upload_reads(directory, image):
+    """Grant the baseline Java user read access only to this isolated upload copy."""
+    if os.name != "posix":
+        return
+    require_image = re.fullmatch(r"sha256:[a-f0-9]{64}", image)
+    if not require_image or directory.name != "knowledge_uploads" or directory.is_symlink():
+        raise RuntimeError("Expected an isolated upload copy and immutable backend")
+    uid = int(docker("run", "--rm", "--pull=never", "--network=none", "--read-only",
+                     "--cap-drop=ALL", "--entrypoint", "id", image, "-u"))
+    if uid <= 0:
+        raise RuntimeError("Expected a non-root Java user")
+    if uid != os.getuid():
+        # The backup and restore parents remain private. Directory traversal
+        # and file reads are distinct grants, including the dataset marker.
+        import shutil
+        if not shutil.which("setfacl"):
+            raise RuntimeError("Different Java and host UIDs require setfacl for isolated upload reads")
+        for path in [directory, *directory.rglob("*")]:
+            if path.is_symlink() or not (path.is_dir() or path.is_file()):
+                raise RuntimeError("Unexpected restored upload member")
+            mode = "r-x" if path.is_dir() else "r--"
+            subprocess.run(["setfacl", "-m", f"u:{uid}:{mode}", str(path)], check=True)
+
+
+def restore_v2(backup,output,candidate_image=None,network_subnet=None,object_config=None,postgres_image=None):
     manifest=validate_manifest(backup)
+    if postgres_image is not None:
+        if re.fullmatch(r"sha256:[a-f0-9]{64}",postgres_image) is None:
+            raise ValueError("Explicit candidate PostgreSQL must be an already verified immutable image ID")
+        actual=json.loads(docker("image","inspect",postgres_image))[0]
+        if actual["Id"]!=postgres_image or (actual["Os"],actual["Architecture"])!=("linux","amd64"):
+            raise ValueError("Explicit candidate PostgreSQL image identity differs")
+    selected_postgres=postgres_image or manifest["images"]["postgres"]
+    has_agent=manifest.get("schema")=="Java/Flyway-AgentPG-v3"
+    if has_agent != bool(manifest.get("agent_database")):
+        raise ValueError("Current complete Agent backup metadata differs")
+    private_pg=has_agent or postgres_image is not None
+    owner_password=secrets.token_urlsafe(48) if private_pg else "restore-isolated-only"
     if manifest.get("object_snapshot") and object_config is None:
         raise ValueError("S3 restore requires --object-config for an explicit isolated target")
     if object_config is not None and not manifest.get("object_snapshot"):
         raise ValueError("This backup has no S3 snapshot")
-    output.mkdir(parents=True,exist_ok=False)
+    private_directory(output)
     suffix=uuid4().hex[:12]
     postgres="trip-final-restore-pg-"+suffix
     postgres_volume="trip-final-restore-data-"+suffix
@@ -229,7 +367,7 @@ def restore_v2(backup,output,candidate_image=None,network_subnet=None,object_con
     label="codex.task=trip-planner-final"
     baseline={"role":"baseline_backend","name":backend,"original_name":backend,
               "preserved_name":preserved,"image":manifest["images"]["backend"],"created":False}
-    database_resource={"role":"isolated_postgres","name":postgres,"image":manifest["images"]["postgres"],"created":False,"data_volume":postgres_volume}
+    database_resource={"role":"isolated_postgres","name":postgres,"image":selected_postgres,"created":False,"data_volume":postgres_volume}
     volume_resource={"role":"isolated_postgres_data","name":postgres_volume,"created":False,"retained_on_stop":True}
     report={"checksums_verified":True,"passed":False,"stage":"extract_files","production_configuration_changed":False,
             "containers":[],"network":network,"network_created":False,"files":str(output),
@@ -246,6 +384,9 @@ def restore_v2(backup,output,candidate_image=None,network_subnet=None,object_con
     try:
         for name, mount in manifest["mounts"].items():
             extract_safe(backup/mount["archive"],output/name)
+        if has_agent:
+            stage("authorize_isolated_upload_reads")
+            allow_clone_upload_reads(output / "knowledge_uploads", manifest["images"]["backend"])
         network_args=[]
         if network_subnet:
             stage("validate_network_subnet")
@@ -267,11 +408,17 @@ def restore_v2(backup,output,candidate_image=None,network_subnet=None,object_con
         volume_resource["created"]=True;save()
         stage("start_isolated_postgres")
         database_resource["creation_attempted"]=True;save()
-        docker("run","-d","--name",postgres,"--label",label,"--label","com.docker.compose.project=trip-final-restore",
+        if private_pg:
+            envfile=output/"isolated-postgres.env"
+            fd=os.open(envfile,os.O_WRONLY|os.O_CREAT|os.O_EXCL,0o600)
+            with os.fdopen(fd,"w",encoding="utf-8") as stream:
+                stream.write("POSTGRES_USER=trip\nPOSTGRES_PASSWORD="+owner_password+"\nPOSTGRES_DB=trip_restore\n")
+            pg_options=["--env-file",str(envfile)]
+        else:
+            pg_options=["-e","POSTGRES_USER=trip","-e","POSTGRES_PASSWORD=restore-isolated-only","-e","POSTGRES_DB=trip_restore"]
+        created_pg=docker("run","-d","--name",postgres,"--label",label,"--label","com.docker.compose.project=trip-final-restore",
                "--label","com.docker.compose.service=restore-postgres","--network",network,"--mount",f"type=volume,source={postgres_volume},target=/var/lib/postgresql/data",
-               "--memory","768m","--cpus","1","--pids-limit","128",
-               "-e","POSTGRES_USER=trip","-e","POSTGRES_PASSWORD=restore-isolated-only",
-               "-e","POSTGRES_DB=trip_restore",manifest["images"]["postgres"])
+               "--memory","768m","--cpus","1","--pids-limit","128",*pg_options,selected_postgres)
         database_resource["created"]=True;report["containers"].append(postgres)
         stage("await_isolated_postgres")
         for _ in range(120):
@@ -280,6 +427,12 @@ def restore_v2(backup,output,candidate_image=None,network_subnet=None,object_con
             if ready.returncode==0:break
             time.sleep(.5)
         else:raise RuntimeError("Isolated PostgreSQL did not become ready")
+        if private_pg:
+            from psycopg.conninfo import make_conninfo
+            from backup_agent_database import _write_secret
+            _write_secret(output/"isolated-postgres-owner.dsn",make_conninfo(host=postgres,port=5432,
+                       dbname="postgres",user="trip",password=owner_password))
+            report["isolated_postgres_host"]=postgres
         stage("restore_original_database")
         with (backup/"database.dump").open("rb") as stream:
             subprocess.run(["docker","exec","-i",postgres,"pg_restore","-U","trip","-d","trip_restore",
@@ -288,6 +441,21 @@ def restore_v2(backup,output,candidate_image=None,network_subnet=None,object_con
         actual=database_summary(postgres,"trip_restore")
         if expected!=actual:raise RuntimeError("Restored table contents differ; artifacts retained")
         report.update(tables_verified=len(expected),rows_verified=sum(int(v.split(':')[0]) for v in expected.values()))
+        if has_agent:
+            stage("restore_independent_agent_database")
+            from backup_agent_database import restore_data
+            report["agent_database"]=restore_data(backup,manifest,postgres,"trip")
+            stage("verify_restored_joint_maintenance_point")
+            from joint_backup_point import verify_restored_point
+            report["joint_recovery"]=verify_restored_point(backup,manifest,postgres,"trip_restore","trip")
+            agent_summary=json.loads((backup/"agent-database-summary.json").read_text(encoding="utf-8"))
+            stage("restore_dedicated_agent_roles")
+            report["agent_database"]["roles"]=restore_clone_roles(
+                output, postgres, created_pg.decode().strip(), manifest["images"]["agent"],
+                owner_password, agent_summary["marker"]["dataset_id"])
+            report["agent_database"]["role_grants_and_agent_startup_pending"]=False
+            report["agent_database"]["agent_service_startup_pending"]=True
+            report["agent_runtime_ready"]=False
         # Capture from the verified original snapshot before either backend or guard runs.
         baseline_revision=(json.loads(sql(postgres,"trip_restore",
             "SELECT json_agg(s ORDER BY id) FROM (SELECT id,revision FROM evidence_revision) s"))
@@ -296,7 +464,7 @@ def restore_v2(backup,output,candidate_image=None,network_subnet=None,object_con
         environment=dict(os.environ)
         values=dict(value.split("=",1) for value in json.loads((backup/"runtime/backend.json").read_text()) if "=" in value)
         values.update(JDBC_DATABASE_URL=f"jdbc:postgresql://{postgres}:5432/trip_restore",POSTGRES_USER="trip",
-                      POSTGRES_PASSWORD="restore-isolated-only",WORKERS_ENABLED="false",UPLOAD_DIR="/data/uploads")
+                      POSTGRES_PASSWORD=owner_password,WORKERS_ENABLED="false",UPLOAD_DIR="/data/uploads")
         if object_config is not None:
             from storage_objects import restore_snapshot, apply_location_map
             stage("verify_original_clone_before_object_remap")
@@ -418,6 +586,7 @@ def restore_v2(backup,output,candidate_image=None,network_subnet=None,object_con
 if __name__=="__main__":
     parser=argparse.ArgumentParser();parser.add_argument("--backup",required=True,type=Path);parser.add_argument("--output",required=True,type=Path)
     parser.add_argument("--candidate-image",help="Verify a candidate migration only in the restored clone")
+    parser.add_argument("--postgres-image",help="Explicit verified immutable PostgreSQL candidate ID for the isolated restore")
     parser.add_argument("--network-subnet",help="Optional unused CIDR when Docker's automatic address pools are exhausted")
     parser.add_argument("--object-config",type=Path,help="Private destination-only S3 env file; required for backups containing objects")
-    args=parser.parse_args();restore(args.backup,args.output,args.candidate_image,args.network_subnet,args.object_config)
+    args=parser.parse_args();restore(args.backup,args.output,args.candidate_image,args.network_subnet,args.object_config,args.postgres_image)

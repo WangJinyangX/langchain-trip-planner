@@ -4,9 +4,7 @@ import argparse
 from datetime import datetime, timezone
 import json
 import logging
-import os
 from pathlib import Path
-import sqlite3
 import sys
 from urllib.parse import urlsplit
 
@@ -36,9 +34,8 @@ def main() -> int:
     parser.add_argument("--model-call-limit", type=int, required=True)
     parser.add_argument("--map-call-limit", type=int, required=True)
     args = parser.parse_args()
-    ledger = Path(os.environ.get("ACCEPTANCE_BUDGET_FILE", ""))
-    if not ledger.is_absolute() or args.model_call_limit < 1 or args.map_call_limit < 1:
-        raise ValueError("An absolute durable budget and positive call limits are required")
+    if args.model_call_limit < 1 or args.map_call_limit < 1:
+        raise ValueError("An existing acceptance campaign and positive call limits are required")
 
     # MCP and HTTP clients may log their credential-bearing request URLs.
     logging.disable(logging.CRITICAL)
@@ -53,6 +50,8 @@ def main() -> int:
         raise RuntimeError("Expected real model and MCP keys with RAG explicitly disabled")
     call_budget.LIMITS["text"] = args.model_call_limit
     call_budget.LIMITS["amap"] = args.map_call_limit
+    ledger = call_budget.configured_ledger()
+    ledger.counts()  # Verify the frozen limits and existing campaign before any send.
 
     request = TripRequest(
         city="北京", start_date="2026-10-15", end_date="2026-10-15", travel_days=1,
@@ -86,8 +85,7 @@ def main() -> int:
     }
     report["selected_days"] = selected
     report["acceptance"] = acceptance(report)
-    with sqlite3.connect(ledger) as db:
-        report["budget_used_after"] = dict(db.execute("SELECT kind, used FROM calls"))
+    report["budget_used_after"] = ledger.counts()
     report["budget_limits"] = {"text": args.model_call_limit, "amap": args.map_call_limit}
     report["generated_at"] = datetime.now(timezone.utc).isoformat()
     for detail in report["details"]:

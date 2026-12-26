@@ -32,10 +32,16 @@ SMTP_FROM=no-reply@example.com
 
 发件域验证、DNS 邮件记录和供应商额度在实际邮件服务配置，随后用测试收件地址验证投递。
 
+下列命令只适用于空数据集和模板内置的 PostgreSQL。按顺序分步执行，任一步失败都应停止。原生 Linux 用户生成配置后，若宿主 UID 与 Agent 不同，请按[文件 ACL 说明](../../README.md#选择启动方式)只对 `deploy/runtime-production` 下的 `postgres.env`、两个 DSN 文件和 `agent-db-embedding.json` 授予 UID 1000 读取权限。
+
 ```powershell
 python backend/scripts/prepare_java_deployment.py --public --output deploy/runtime-production
-docker compose --env-file deploy/runtime-production/public.env -f deploy/compose/production.yml -f deploy/compose/public.yml config --quiet
-docker compose --env-file deploy/runtime-production/public.env -f deploy/compose/production.yml -f deploy/compose/public.yml up -d --build --wait
+$stack = @('--env-file', 'deploy/runtime-production/public.env', '-f', 'deploy/compose/production.yml', '-f', 'deploy/compose/public.yml')
+docker compose @stack config --quiet
+docker compose @stack build
+docker compose @stack up -d --no-build --wait postgres backend
+docker compose @stack --profile storage-setup run --rm --no-deps -T agent-storage-provision
+docker compose @stack up -d --no-build --wait
 ```
 
 首次准备不覆盖既有目录。生成的私有配置启用生产校验、邮箱验证、管理员 MFA 和所有付费入口的调用身份要求。管理员通过已有 `BOOTSTRAP_ADMIN_USERNAME` 配置登记，登录后先完成 MFA 和邮箱绑定。
@@ -51,6 +57,8 @@ Caddy 自动申请和续期证书，证书卷需持久化。只有 Caddy 公开�
 上线核对：通过 HTTPS 完成注册、收信、验证、重新登录；检查会话 Cookie 为 Secure／HttpOnly，未验证账号的 AI 请求被拒绝；从公网请求 `/internal/`、`/metrics`、`/actuator/` 必须不可读。两名客户端的请求限额应独立，伪造 `X-Forwarded-For` 不应改变客户端身份。
 
 ## S3 与云 PostgreSQL
+
+以下外部数据库配置为 Java 原外部服务支持范围。Agent 使用独立 PG/pgvector 后，本机新建流程还需单独显式初始化；外部库必须先实际确认两逻辑数据库、Agent 专用角色、证书与完整迁移/双库恢复，不能直接套用下方旧外部库启动命令。未完成实际外部平台验收时应继续使用原已验证版本，参见 [Agent 存储迁移](agent-postgresql-storage.md)。
 
 对象服务配置及原文件迁移见 [对象存储手册](object-storage.md)。S3 凭据只授予指定 Bucket／前缀的读写、列举和删除权限；Bucket 保持私有。上传、下载、解析、删除和恢复均走同一适配层，不能仅通过配置修改旧文件所属端点。
 
@@ -113,7 +121,7 @@ docker compose --env-file deploy/runtime-production/public.env -f deploy/compose
 
 先使用现有成套维护工具在停写窗口生成并验证备份。S3 模式额外导出被数据库引用的原文件、保留迁移副本和未完成预留的状态，写入同一个校验清单。参考 [现有维护流程](optimization-governance.md) 与 [对象存储恢复](object-storage.md)。
 
-备份自动保存所选应用容器的实际环境（云库项目可没有本地 postgres）。公开安装还应传 `--private-config-dir E:\trip-private\runtime-production`，将 `public.env`、外部告警 YAML 及集中放置的私有配置一并归档到 `private-configuration.tar`；此参数必须指向实际集中保存这些文件的目录，而非照抄示例空目录，且不能包含备份输出或符号链接。恢复工具核验这份归档但不自动启用原域名、云地址或告警收件人，操作员在隔离恢复后从中恢复选定配置。证书持久卷仍由 Caddy 保存，重建入口时可向 ACME 重新签发；CA、客户端证书和归档解密密码须另有安全副本。
+备份自动保存所选应用容器的实际环境。v0.4.0 的双库备份要求同一本地 PostgreSQL 实例，旧版云库请按[外部数据库手册](cloud-postgresql-backup.md)操作。当前公开安装必须传 `--private-config-dir E:\trip-private\runtime-production`，将 `public.env`、外部告警 YAML 及集中放置的私有配置一并归档到 `private-configuration.tar`；此参数必须指向实际集中保存这些文件的目录，而非照抄示例空目录，且不能包含备份输出或符号链接。恢复工具核验这份归档但不自动启用原域名、云地址或告警收件人，操作员在隔离恢复后从中恢复选定配置。证书持久卷仍由 Caddy 保存，重建入口时可向 ACME 重新签发；CA、客户端证书和归档解密密码须另有安全副本。
 
 安装官方 restic **0.19.1**，校验官方发布哈希。建立单独私有配置，例如 `E:\trip-private\restic.env`：
 

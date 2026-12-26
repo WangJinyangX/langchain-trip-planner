@@ -186,6 +186,18 @@ RUN --mount=type=cache,target=/root/.cache/pip \
       if [ "$attempt" -lt 3 ]; then sleep 2; fi; \
     done; exit 1
 
+FROM native-build-inputs AS libpq-client
+WORKDIR /build/libpq
+RUN --mount=type=cache,id=trip-agent-trixie-archives,target=/var/cache/apt/archives,sharing=locked \
+    apt-get update && apt-get install -y --no-install-recommends libssl-dev bison
+COPY security/libpq/inputs.sha256 ./
+RUN set -eu; while read -r digest file; do \
+        curl -fsSL --retry 2 --connect-timeout 20 --max-time 240 -o "$file" \
+          "https://deb.debian.org/debian/pool/main/p/postgresql-17/$file"; \
+    done < inputs.sha256; sha256sum -c inputs.sha256
+COPY security/libpq/build.sh ./
+RUN bash build.sh
+
 FROM python-dependencies AS runtime-security-base
 USER root
 COPY --from=openssl-backport /out/packages/ /tmp/openssl-backports/
@@ -214,8 +226,16 @@ COPY --from=util-linux-backport /out/ /tmp/native-backports/
 COPY --from=pam-backport /out/packages/ /tmp/native-backports/
 COPY --from=dash-backport /out/packages/ /tmp/native-backports/
 COPY --from=sqlite-security /packages/ /tmp/native-backports/
+COPY --from=libpq-client /out/libpq/ /tmp/native-backports/
 RUN DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends --no-remove /tmp/native-backports/*.deb \
     && rm -rf /tmp/native-backports
+RUN test "$(dpkg-query -W -f='${Version}' libpq5)" = '17.12-0+deb13u1+trip1'
+ENV PSYCOPG_IMPL=python
+RUN python -c "import psycopg, pgvector; from psycopg import pq; assert psycopg.__version__ == '3.3.10' and pq.__impl__ == 'python' and pq.version() == 170012" \
+    && python -m pip check
+# Debian slim only keeps /usr/share/doc/*/copyright. Preserve the complete
+# upstream text independently of dpkg's optional documentation filtering.
+COPY --from=libpq-client /build/libpq/source/COPYRIGHT /usr/local/share/tripplanner/libpq/COPYRIGHT
 COPY --from=pam-backport /out/provenance/ /usr/local/share/tripplanner/pam-backport/
 COPY --from=dash-backport /out/provenance/ /usr/local/share/tripplanner/dash-backport/
 COPY --from=openssl-backport /out/provenance/ /usr/local/share/tripplanner/openssl-backport/

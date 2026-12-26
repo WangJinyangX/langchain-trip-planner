@@ -19,15 +19,17 @@ FIXTURE_BIND_IDS = {'/app/runtime': '415dcbb63a9a2dddfcbcab9d70abe64c0c24a7266ba
 
 def context():
     image = {'Id': IMAGE, 'Config': {'Cmd': list(probe.APPROVED_CMD), 'Entrypoint': None,
-              'WorkingDir': '/app', 'Env': ['PATH=/usr/local/bin:/usr/bin:/bin', 'RES_OPTIONS=-no-aaaa'],
+              'WorkingDir': '/app', 'Env': ['PATH=/usr/local/bin:/usr/bin:/bin', 'RES_OPTIONS=-no-aaaa', 'PSYCOPG_IMPL=python'],
               'Labels': {'org.opencontainers.image.revision': 'c' * 40}}}
     container = {'Id': CID, 'Image': IMAGE, 'Config': {'User': 'appuser', 'Cmd': list(probe.APPROVED_CMD),
                  'Entrypoint': None, 'WorkingDir': '/app',
-                 'Env': image['Config']['Env'] + [key + '=' + value for key, value in probe.PATHS.items()]},
+                 'Env': image['Config']['Env'] + [key + '=' + value for key, value in probe.PATHS.items()] +
+                        ['APP_ENV=validation','VALIDATION_ALLOW_FIXTURES=yes','RAG_ENABLED=false','DATASET_ID='],
+                 'Labels': {probe.LABEL:'d'*32}},
                  'State': {'Running': True, 'Restarting': False, 'StartedAt': '2026-10-26T00:00:00Z'},
                  'HostConfig': {'Privileged': False, 'ReadonlyRootfs': True, 'CapAdd': None,
                     'Memory': 2 * 1024 ** 3, 'NanoCpus': 1_000_000_000, 'PidsLimit': 256,
-                    'PidMode': '', 'IpcMode': 'private', 'NetworkMode': 'isolated-project-network',
+                    'PidMode': '', 'IpcMode': 'private', 'NetworkMode': 'none',
                     'Devices': [], 'DeviceRequests': None, 'PortBindings': {},
                     'CapDrop': ['ALL'], 'SecurityOpt': ['no-new-privileges:true'], 'Tmpfs': dict(probe.TMPFS)},
                  'Mounts': [{'Type': 'volume', 'Destination': value, 'RW': True}
@@ -36,6 +38,17 @@ def context():
 
 
 class RuntimeProbeGuards(unittest.TestCase):
+    def test_reviewed_driver_and_loader_required_on_both_sides(self):
+        for target in ('image', 'container'):
+            for options in ([], ['PSYCOPG_IMPL=binary'], ['PSYCOPG_IMPL=c', 'PSYCOPG_IMPL=python'],
+                            ['PSYCOPG_IMPL=python', 'LD_AUDIT=/tmp/other', 'LD_AUDIT=']):
+                container, image = context()
+                env = (image if target == 'image' else container)['Config']['Env']
+                env.remove('PSYCOPG_IMPL=python')
+                env.extend(options)
+                with self.subTest(target=target, options=options), self.assertRaises(RuntimeError):
+                    probe.validate_inspect(container, image)
+
     def test_resolver_override_or_missing_image_setting_blocks_runtime_proof(self):
         for target in ('image', 'container'):
             for options in ([], ['RES_OPTIONS=no-aaaa'], ['RES_OPTIONS=no-aaaa', 'RES_OPTIONS=-no-aaaa']):
@@ -45,6 +58,32 @@ class RuntimeProbeGuards(unittest.TestCase):
                 env.extend(options)
                 with self.subTest(target=target, options=options), self.assertRaisesRegex(RuntimeError, 'RES_NOAAAA'):
                     probe.validate_inspect(container, image)
+
+
+    def test_real_enrolled_storage_requires_exact_read_only_runtime_secret(self):
+        container,image=context()
+        container['Config']['Env']=[v for v in container['Config']['Env'] if not v.startswith('DATASET_ID=')]
+        container['Config']['Env']+=['DATASET_ID=synthetic-enrolled','AGENT_DB_DSN_FILE=/run/secrets/agent_runtime_dsn']
+        container['HostConfig']['NetworkMode']='isolated-project-network'
+        with self.assertRaises(RuntimeError):
+            probe.validate_inspect(container,image)
+        container['Mounts'].append({'Type':'bind','Destination':'/run/secrets/agent_runtime_dsn','RW':False})
+        self.assertEqual(probe.validate_inspect(container,image)['storage_scope'],'actual_dedicated_agent_database')
+        for alteration in (lambda c:c['Mounts'][-1].update(RW=True),
+                           lambda c:c['Mounts'].append({'Type':'bind','Destination':'/run/secrets/agent_admin_dsn','RW':False}),
+                           lambda c:c['Mounts'].append({'Type':'bind','Destination':'/run/secrets/agent_postgres_config','RW':False}),
+                           lambda c:c['Config']['Env'].append('AGENT_DB_ADMIN_ROLE=fixture'),
+                           lambda c:c['Config']['Env'].append('AGENT_DB_ROLE=trip_agent_migrator')):
+            invalid=copy.deepcopy(container);alteration(invalid)
+            with self.assertRaises(RuntimeError):
+                probe.validate_inspect(invalid,image)
+
+    def test_no_dataset_scope_cannot_claim_a_networked_application(self):
+        container,image=context()
+        self.assertEqual(probe.validate_inspect(container,image)['storage_scope'],'owned_network_none_synthetic_no_database')
+        container['HostConfig']['NetworkMode']='synthetic-other-network'
+        with self.assertRaises(RuntimeError):
+            probe.validate_inspect(container,image)
 
     def test_embedded_container_code_has_valid_syntax_without_execution(self):
         ast.parse(probe.CONTAINER_PROBE)

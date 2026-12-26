@@ -2,11 +2,24 @@
 
 部分历史审查原件按文件摘要校验，保留了当时的仓库地址。访问其中的 GitHub 链接时，请将仓库路径替换为 `WangJinyangX/langchain-trip-planner`，保留后面的提交、版本或运行编号。
 
+## 北京一日游与改排
+
+[v0.4.0 存储迁移 PR](https://github.com/WangJinyangX/langchain-trip-planner/pull/16) 的业务样例于 2026-12-26 在独立四服务环境完成。使用新数据集、合成账号和真实供应商。应用源码取自 [fe3dcbb](https://github.com/WangJinyangX/langchain-trip-planner/commit/fe3dcbb8f2e9a330c29dee9c77c3aeb7518fa170)。Java 和前端使用该版构建的 JAR 与静态资源，挂载到已有运行镜像。数据库为隔离构建的 PostgreSQL 17.12 和 pgvector 1.0.0。以下结果用于说明业务行为，正式安装和分发以发布清单与对应验收为准。
+
+| 场景 | 观察结果 |
+| --- | --- |
+| 规划 | 北京一天，必去故宫、避开八达岭。真实文本模型 `gpt-6.1-sol` 一次，输入 2,439、输出 380 个 token。行程保存后与任务结果相同，包含故宫和中国国家博物馆。 |
+| 改排 | 一次模型调用，输入 1,753、输出 422 个 token。确认前原件未变，确认后从第 1 版升为第 2 版，重复确认被拒绝。两次索引同步成功。 |
+| 结果质量 | 两次均为 `degraded`。保留了故宫，未安排八达岭。营业时间、预约、餐饮和部分路线有信息缺口，景区内步行量无法核实。[时间轴](../screenshots/v0.4.0/beijing-timeline.png)与[待办](../screenshots/v0.4.0/beijing-summary.png)均为确认后重新登录的实拍。 |
+| 地图 | 路线检查点中高德 MCP 有 11 次观测和 1 次发送失败。MCP 地点查询、Java 高德 Web 服务公交与天气均取得结果，重复查询返回相同数据且未增加外发预留。Java 步行线路请求另有一次 HTTP 503。 |
+| 攻略 | 纯检索返回 5 条证据，未生成回答。询问故宫地址时，第一次生成未通过完整原文匹配，系统返回摘录。明确要求保留完整地址行后，第二条引用与高德资料中的“地址: 景山前街4号”相符，状态为 `supported_excerpt_answer`。校验覆盖引用和文字支持，不能证明实时有效性。 |
+| 访问与导出 | 第二个账号无法读取或分享他人行程，也无法撤销他人的分享。匿名链接可访问，撤销后返回 404。浏览器实际生成离线 HTML、PNG 和 4 页 PDF。 |
+
 ## v0.3.4 依赖修复与检查范围
 
 [依赖与镜像修复 #14](https://github.com/WangJinyangX/langchain-trip-planner/pull/14) 在 [`f447e09` 的 CI](https://github.com/WangJinyangX/langchain-trip-planner/actions/runs/51544844104) 通过 4/4 项，在[原安全工作流](https://github.com/WangJinyangX/langchain-trip-planner/actions/runs/51544844085)通过 14/14 项。合入 [`6d48018`](https://github.com/WangJinyangX/langchain-trip-planner/commit/6d480181e8dbc5952d14759da4f1b1f0c70be4d8) 后，合并提交与上述已验证的 PR 头提交使用同一文件树。Java 的 Spring Boot 从 4.0.9 更新到 4.0.10；浏览器实际锁定的 Axios 从 1.20.0 更新到 1.22.0。Agent 的系统包使用经来源校验的回补重建，见[已安装文件核对](security-20261224/agent-trip7-package-review.json)和[镜像清单复核](security-20261224/agent-trip7-manifest-review.md)。
 
-该 PR 最后一次扫描时，Agent 有 253 条原始匹配；按原有策略逐项检查后，阻断为 0，未修风险接受计数为 0。这不等于扫描器没有报项，也不等于系统没有漏洞。本节记录的是修复分支的结果，不将它当作最终发布镜像、匿名获取、真实模型与高德调用或日常环境升级的证明。正式制品请以[该版本的 Release](https://github.com/WangJinyangX/langchain-trip-planner/releases/tag/v0.3.4)及其清单为准。
+该 PR 最后一次扫描时，Agent 有 253 条原始匹配；按原有策略逐项检查后，阻断为 0，未修风险接受计数为 0。这不等于扫描器没有报项，也不等于系统没有漏洞。本节记录的是修复分支的结果，不将它当作最终发布镜像、匿名获取、真实模型与高德调用或日常环境升级的证明。v0.3.4 是当时的修复目标，未单独发布。正式制品见[发布列表](https://github.com/WangJinyangX/langchain-trip-planner/releases)。
 
 ## v0.3.3 静态知识检索与迁移验收
 
@@ -52,6 +65,12 @@
 2026-12-12 在隔离环境使用合成账号、真实文本模型和高德服务进行联调。两天行程中，助手先追问日期，重新登录后回复“第二天”，生成的候选方案保留了第一天，确认前原记录不变。另一个单日案例完成确认，重复确认返回 HTTP 409。
 
 联调使用与正式版一致的应用源码，封装镜像另行验收。部分结果为 `degraded`，开放时间、预约及接驳仍需核验。攻略引用检查只验证原句支持。一次知识库景点提取失败，另有一次向量调用缺少用量回执，未据此推算完整费用。
+
+### v0.3.0 桌面与移动界面
+
+以下截图来自使用合成数据的浏览器测试，首页演示关闭攻略检索的状态。地图不可用时仍可查看每日安排、编辑和导出。
+
+[首页](../screenshots/v0.3.0/home.png) · [手机首页](../screenshots/v0.3.0/mobile-home.png) · [我的行程](../screenshots/v0.3.0/my-trips.png) · [问答与改排](../screenshots/v0.3.0/assistant.png) · [地图不可用](../screenshots/v0.3.0/map-unavailable.png)
 
 ### 杭州一日游运行实拍
 

@@ -146,14 +146,39 @@ if os.environ.get("VALIDATION_AGENT_ONLY") == "yes":
     from app.services import rag_service, research_answer
     from validation_research_provider import FixtureIndex
     extraction.extract = lambda body: {"pages": [f"## {body['title']}\n来源页: 1\n摘要: 离线资料解析夹具\n- 开放时间请向官方确认"]}
-    fixture_index=FixtureIndex()
-    indexing.get_rag_service = lambda: fixture_index
-    rag_service.get_rag_service = lambda: fixture_index
-    research.get_rag_service = lambda: fixture_index
+    if os.environ.get("VALIDATION_JOINT_PG") == "yes":
+        # Keep the product repository, command fences and HTTP embedding client.
+        if (not re.fullmatch(r"synthetic-trip-joint-[a-f0-9]{12}", os.environ.get("DATASET_ID", ""))
+                or os.environ.get("AGENT_DB_DSN_FILE") != "/run/secrets/agent_runtime_dsn"
+                or os.environ.get("EMBEDDING_BASE_URL") != "http://amap-fixture:9000/v1"
+                or os.environ.get("EMBEDDING_MODEL") != "synthetic-3072"):
+            raise RuntimeError("Expected the isolated joint PostgreSQL fixture")
+    else:
+        fixture_index=FixtureIndex()
+        indexing.get_rag_service = lambda: fixture_index
+        indexing.get_agent_index_repository = lambda: fixture_index.repository
+        rag_service.get_rag_service = lambda: fixture_index
+        research.get_rag_service = lambda: fixture_index
     research_answer.get_llm = llm_service.get_llm
 elif os.environ.get("VALIDATION_AMAP_ONLY") == "yes":
     from fastapi import FastAPI
     app = FastAPI(title="isolated-amap-rest-fixture")
+
+    if os.environ.get("VALIDATION_JOINT_PG") == "yes":
+        @app.post("/v1/embeddings")
+        def embeddings(body: dict):
+            texts = body["input"]
+            if (body["model"] != "synthetic-3072" or body["dimensions"] != 3072
+                    or not isinstance(texts, list) or not 1 <= len(texts) <= 16):
+                raise ValueError("Unexpected synthetic embedding request")
+            # Exercise storage with stable vectors. These have no semantic quality.
+            rows = []
+            for index, text in enumerate(texts):
+                vector = [0.0] * 3072
+                position = int.from_bytes(hashlib.sha256(text.encode()).digest()[:4], "big") % 3072
+                vector[position] = 1.0
+                rows.append({"index": index, "embedding": vector})
+            return {"data": rows}
 
     @app.get("/readyz")
     def ready():

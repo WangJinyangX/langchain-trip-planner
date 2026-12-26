@@ -2,6 +2,8 @@
 services:
   postgres:
     profiles: [local-database]
+  agent-storage-provision:
+    profiles: !override [local-storage-setup-not-applicable]
   backend:
     depends_on: !reset {}
     volumes:

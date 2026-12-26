@@ -8,6 +8,7 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
+from tools.tests.git_fixture import isolated_git
 from tools import codeql_context as context
 from tools import security_gate as gate
 
@@ -156,6 +157,7 @@ class CodeqlContextTests(unittest.TestCase):
             bad = copy.deepcopy(result); bad['codeFlows'][0]['threadFlows'][0]['locations'][0]['location']['physicalLocation']['artifactLocation']['index'] = 1
             with self.assertRaises(RuntimeError): context.semantic_flow_hash(bad, run)
 
+    @isolated_git()
     def test_source_bound_review_uses_real_git_and_still_blocks_new_flow_and_source_changes(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp); path, policy, run, source, directory = self.fixture(root)

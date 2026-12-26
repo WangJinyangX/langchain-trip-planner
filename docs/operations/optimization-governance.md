@@ -14,7 +14,7 @@
 
 ## 自动备份与原状态恢复
 
-[维护脚本](../../backend/scripts/automated_maintenance.py)分别提供 `backup` 和 `recover-scheduler`。使用部署者控制、访问受限的备份位置；检查备份前的服务状态以及结束后是否恢复，避免把原本停用的调度器启动。副本和原件位于同一物理设备时，不能据此宣称已验证异机恢复。操作日志和真实备份不要放进源码仓库。
+[维护脚本](../../backend/scripts/automated_maintenance.py)分别提供 `backup` 和 `recover-scheduler`。使用部署者控制、访问受限的备份位置；检查备份前的服务状态以及结束后是否恢复，避免把原本停用的调度器启动。对 v3 双库运行 `backup --execute` 前应核对并传入 `--private-config-dir` 指向实际运行配置目录，缺少配置会在停写后导致备份失败。见[备份步骤](final-planning.md#备份迁移与回退)。副本和原件位于同一物理设备时，不能据此宣称已验证异机恢复。操作日志和真实备份不要放进源码仓库。
 
 ## 告警、容量和保留
 

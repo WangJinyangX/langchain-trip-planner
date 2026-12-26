@@ -9,14 +9,14 @@
 | `frontend` | Nginx 与 Vue 页面，本机入口 `127.0.0.1:8380` |
 | `backend` | Java 业务服务、任务调度与业务数据库访问 |
 | `agent` | Python / LangGraph 规划、检索与解析 |
-| `postgres` | PostgreSQL 业务数据库 |
+| `postgres` | PostgreSQL 17.12 / pgvector 1.0.0，独立业务与 Agent 数据库 |
 | `prometheus` | 指标与告警规则，本机入口 `127.0.0.1:19390` |
 | `alertmanager` | 告警分组、去重与恢复通知 |
 | `alert-receiver` | 本地持久告警收件箱 |
 
 七服务使用已有的私有编排和环境文件。仓库根目录的四服务模板仅供首次安装，不能用于替换已有部署。
 
-更新版本前查阅 [v0.3.3 升级与回退](container-distribution.md#v033-升级与回退)。实际镜像引用见私有 Compose 的 `services.*.image`，实时状态以 `ps -a` 为准。
+更新到新 PostgreSQL/pgvector 架构前查阅 [Agent 数据完整迁移](agent-postgresql-storage.md)；旧版本仍使用对应标签的运行说明。实际镜像引用见私有 Compose 的 `services.*.image`，实时状态以 `ps -a` 为准。
 
 按原有策略保留备份设置，升级后核对计划任务和最近一次成功记录。Prometheus 根据数据库中的备份成功心跳判断新鲜度。本机心跳超过 24 小时、异机心跳缺失或超过 48 小时，各持续 5 分钟后触发相应告警。手工恢复点是否仍可用需核对实际载荷与校验清单。[备份与恢复](java-migration.md#备份和恢复)
 
@@ -28,18 +28,18 @@
 
 - Java 配置：`business.env`；仅它持有运行时业务数据库和用户 JWT 配置。
 - Java 地图配置：`business.env` 中的 `AMAP_REST_API_KEY` 与有界缓存 TTL；公开天气／路线、手工组装及用户主动复核使用此通道。公开 POI 搜索／详情经 Java 转发到 Agent MCP，图片由 Java 同源代理读取 Agent 返回的可信地址。
-- Agent 配置：`agent.env`；模型、`AMAP_API_KEY`、embedding、视觉、内部密钥与固定 Java 地址，不含数据库凭据。首次配置脚本将源文件中的 `AMAP_MCP_API_KEY` 转入运行配置的 `AMAP_API_KEY`。
+- Agent 配置：`agent.env`；模型、`AMAP_API_KEY`、embedding、视觉、内部密钥与固定 Java 地址；新版本另以只读文件注入独立 Agent 运行 DSN，不共享 Java 业务库，也不注入数据库管理或迁移 DSN。首次配置脚本将源文件中的 `AMAP_MCP_API_KEY` 转入运行配置的 `AMAP_API_KEY`。
 - 模型和向量维度以现有配置为准，核对[模型与索引迁移记录](openai-migration.md#本机全量迁移结果2026-11-07)。
 
 - PostgreSQL 配置：`postgres.env`；继续使用原数据库凭据。
 - PostgreSQL：`langchain-trip-planner_java_business_data` 数据卷。
 - 原文件：`backend/data/knowledge_uploads`，Java 管理。
-- 向量：`backend/data/chroma`；模型／维度变更须受控重建。
-- 操作账本：`backend/data/agent-runtime`；不是业务事实源，不能通过删除它重置调用预算或重放旧执行。
+- 向量：新版本由独立 Agent PostgreSQL/pgvector 数据库保存原向量与代次；旧 `backend/data/chroma` 及原数据集身份标识用于历史迁移/回退保护，正式验收之前不能删除。模型／维度变更须受控重建，不能以重建冒充原数据迁移。
+- 非数据库运行文件与旧操作账本：`backend/data/agent-runtime`；新显式计量账本在独立 Agent PostgreSQL/pgvector 数据库中，保原未知状态、历史金额及调用预算。旧文件只能在完整迁入与回退验证后清退，不能通过删除任何账本重置预算或重放旧执行。
 - 监控配置：`deploy/monitoring/prometheus.yml`、`deploy/monitoring/alerts.yml`、`deploy/monitoring/alertmanager.yml`；沿用既有只读挂载。
 - 监控数据卷：`langchain-trip-planner_daily_prometheus`、`langchain-trip-planner_daily_alerts`、`langchain-trip-planner_daily_alert_inbox`；指标、告警状态与收件箱独立持久化。
 
-首次安装时，`prepare_java_deployment.py` 只创建新目录，默认开启 workers、关闭验收预算模式。已有环境沿用私有配置，勿随意更换 JWT Key。确需批量同步时，先核对[升级脚本的覆盖范围](openai-migration.md#已有环境更新配置)。`--upgrade-existing` 会重写指定目录里的 `business.env` 和 `agent.env`。
+首次安装时，`prepare_java_deployment.py` 只创建新目录，默认开启 workers、关闭验收预算模式。已有环境沿用私有配置，勿随意更换 JWT Key。确需批量同步时，先核对[升级脚本的覆盖范围](openai-migration.md#已有环境更新配置)。`--upgrade-existing` 只能按当前 [Agent 存储升级手册](agent-postgresql-storage.md)在已验证的隔离副本上使用，不能替代实际存储迁移、角色和回退验收。原配置不得覆盖或重生成。
 
 ## 现有七服务部署操作
 
@@ -71,7 +71,7 @@ docker compose -p langchain-trip-planner -f $dailyCompose stop
 
 修改运行环境文件后，需要重建容器才能载入新配置。以 Agent 为例，先按上方命令启动并等候 PostgreSQL 和 Java 就绪，再执行 `docker compose -p langchain-trip-planner -f $dailyCompose up -d --no-deps --no-build --pull never --force-recreate --wait agent`。应用升级先准备并验证新镜像，再更新原配置中的镜像引用，保留现有环境文件、挂载、端口与运行限制。
 
-Agent 启动时向 Java 核对 `DATASET_ID`，因此先等待数据库和 Java 就绪，再启动其余服务。首次安装与公开部署的 Compose 已声明 `agent → backend(service_healthy)`；维护既有停止的容器时仍按上面的两阶段命令启动，避免在 Java 尚未就绪时触发 Agent 的连接失败退出。
+Agent 启动时向 Java 核对 `DATASET_ID`，同时验证独立数据库与运行角色、实际 schema/版本及新建或旧迁移状态；Java 启动短暂连接失败可有限重试，身份不符立即停止。已有部署须通过完整正式整体启动验收；下面的分阶段启动仅为明确排查与旧版兼容方式，不代表已完成整体启动测试。首次安装与公开部署的 Compose 已声明 `agent → backend(service_healthy)`；维护既有停止的容器时仍按上面的两阶段命令启动，避免在 Java 尚未就绪时触发 Agent 的连接失败退出。
 
 ## 健康与故障检查
 
@@ -83,7 +83,7 @@ Java 重启中的运行任务标为 `PROCESS_INTERRUPTED`，用户显式重试�
 
 ## 日常备份与安全维护
 
-长期保存预约、实付或原始资料时，按能接受的数据丢失窗口做手工备份。升级前、录入难以重建的数据后优先备份。暂停业务后端和 Agent，通过已有备份工具保存数据库、上传、索引和运行配置，并在隔离环境验证可以登录并打开原行程、核对预约与实付和读取对应资料。恢复点、镜像身份及本机启停方式见[备份和恢复](java-migration.md#备份和恢复)。
+长期保存预约、实付或原始资料时，按能接受的数据丢失窗口做手工备份。升级前、录入难以重建的数据后优先备份。暂停业务后端和 Agent，通过适用版本的备份工具保存 Java 与 Agent 两个数据库、上传、非数据库运行文件和私有配置，新架构完整备份使用 Java/Flyway-AgentPG-v3，并在隔离环境验证可以登录并打开原行程、核对预约与实付和读取对应资料。恢复点、镜像身份及本机启停方式见[备份和恢复](java-migration.md#备份和恢复)。
 
 单机维护者负责跟进使用中的运行时和依赖安全通告。有适用于当前部署的通告或更新镜像时，按实际运行镜像的摘要复核并运行适用安全门禁。以扫描时的数据库与复核记录为准。历史发布的通过结果见[安全复核规则](security-review-policy.md)。
 

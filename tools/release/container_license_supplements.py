@@ -8,10 +8,31 @@ import argparse,hashlib,json,re,shutil,sys,tarfile,tomllib
 from concurrent.futures import ThreadPoolExecutor,as_completed
 from pathlib import Path
 sys.path.insert(0, str(Path.cwd() / 'tools/release'))
-from container_sources import Collector,checksum,material_inventory,verify_collected_materials,write_source_bundle
-parser=argparse.ArgumentParser();parser.add_argument('--sources',type=Path,required=True);parser.add_argument('--bundle',type=Path,required=True);args=parser.parse_args()
+from container_sources import (Collector, checksum, material_inventory, verify_collected_materials,
+    write_source_bundle, verify_python_source_profile, source_profile,
+    LEGACY_PYTHON_PROFILE, PGVECTOR_PYTHON_PROFILE, require_complete_postgres_source,
+    candidate_dossier_inputs_from_collection, candidate_dossier_from_actual, canonical_dossier_bytes,
+    verify_candidate_source_dossier)
+parser=argparse.ArgumentParser()
+parser.add_argument('--sources',type=Path,required=True)
+parser.add_argument('--bundle',type=Path,required=True)
+parser.add_argument('--candidate-dossier',type=Path,help='Private technical nonpublication dossier generated from current actual core')
+args=parser.parse_args()
 folder=args.sources.resolve();metadata=json.loads((folder/'manifest.json').read_bytes());collector=Collector(folder);collector.downloads=metadata['downloads']
-verify_collected_materials(folder, metadata, final=False)
+profile=source_profile(metadata.get('profile', LEGACY_PYTHON_PROFILE))
+if profile == PGVECTOR_PYTHON_PROFILE:
+    if args.candidate_dossier is None or args.candidate_dossier.exists() or args.candidate_dossier.is_symlink():
+        require_complete_postgres_source()
+    if metadata.get('dossier_state') != 'UNBOUND':
+        raise RuntimeError('Current technical core must start from its exact privately collected UNBOUND context')
+    verify_python_source_profile(metadata, (folder/'project/backend/requirements-lock.txt').read_bytes())
+    # This step completes the source material core before an independent
+    # promotion approval exists. Its output is private/nonpublication only.
+    verify_collected_materials(folder, metadata, final=False, scope='current-core-integrity-only')
+elif args.candidate_dossier is not None:
+    raise RuntimeError('Historical profile must not claim a current candidate dossier')
+else:
+    verify_collected_materials(folder, metadata, final=False)
 records=[];generated={};crates={};git_sources={}
 for name,version,repository,commit,blob in (
     ('langchain-text-splitters','1.1.2','langchain-ai/langchain','58c4e5bbdd9d18d7fe7ec83b5a05477d06fe2a8e','3957738673765912ca83a0048f833e095d61e087'),
@@ -22,11 +43,12 @@ for name,version,repository,commit,blob in (
     path=collector.fetch(f'https://raw.githubusercontent.com/{repository}/{commit}/LICENSE',relative,immutable=True)
     raw=path.read_bytes();assert hashlib.sha1(b'blob '+str(len(raw)).encode()+b'\0'+raw).hexdigest()==blob
     records.append({'package':name,'version':version,'repository':repository,'release_commit':commit,'license_git_blob':blob,'material':relative,'reason':'Neither installed wheel nor published sdist includes a separate license file; exact official release root LICENSE preserved'})
-tokenizers=folder/'python/tokenizers-0.23.1.tar.gz';expected=metadata['downloads']['python/tokenizers-0.23.1.tar.gz']['sha256'];assert checksum(tokenizers)==expected
-with tarfile.open(tokenizers)as archive:
-    raw=archive.extractfile('tokenizers-0.23.1/tokenizers/LICENSE').read()
-    destination=folder/'licenses/python/tokenizers-0.23.1/UPSTREAM-LICENSE.txt';destination.write_bytes(raw)
-records.append({'package':'tokenizers','version':'0.23.1','source_archive':'python/tokenizers-0.23.1.tar.gz','source_sha256':expected,'member':'tokenizers-0.23.1/tokenizers/LICENSE','material':'licenses/python/tokenizers-0.23.1/UPSTREAM-LICENSE.txt'})
+if profile == LEGACY_PYTHON_PROFILE:
+    tokenizers=folder/'python/tokenizers-0.23.1.tar.gz';expected=metadata['downloads']['python/tokenizers-0.23.1.tar.gz']['sha256'];assert checksum(tokenizers)==expected
+    with tarfile.open(tokenizers)as archive:
+        raw=archive.extractfile('tokenizers-0.23.1/tokenizers/LICENSE').read()
+        destination=folder/'licenses/python/tokenizers-0.23.1/UPSTREAM-LICENSE.txt';destination.write_bytes(raw)
+    records.append({'package':'tokenizers','version':'0.23.1','source_archive':'python/tokenizers-0.23.1.tar.gz','source_sha256':expected,'member':'tokenizers-0.23.1/tokenizers/LICENSE','material':'licenses/python/tokenizers-0.23.1/UPSTREAM-LICENSE.txt'})
 for name in sorted(metadata['downloads']):
     if not re.fullmatch(r'python/[^/]+[.]tar[.]gz', name):
         continue
@@ -132,8 +154,29 @@ supplements={'missing_wheel_notices':records,'native_rust_source_locks':generate
 if Path(__file__).resolve()!=(folder/'licenses/SUPPLEMENT-EXTRACTION.py').resolve():
     shutil.copyfile(Path(__file__),folder/'licenses/SUPPLEMENT-EXTRACTION.py')
 metadata['downloads']=dict(sorted(collector.downloads.items()));metadata['review_supplements']=supplements
-metadata['materials'] = material_inventory(folder)
-verify_collected_materials(folder, metadata, final=True)
+metadata['materials'] = material_inventory(folder, profile=profile)
+dossier_raw=None
+if profile == PGVECTOR_PYTHON_PROFILE:
+    verify_collected_materials(folder, metadata, final=True, scope='current-core-integrity-only')
+    actual=candidate_dossier_inputs_from_collection(folder, metadata)
+    document=candidate_dossier_from_actual(**actual)
+    dossier_raw=canonical_dossier_bytes(document)
+    verify_candidate_source_dossier(dossier_raw, **actual)
+    metadata['final_source_dossier']=document
+    metadata['final_source_dossier_sha256']=hashlib.sha256(dossier_raw).hexdigest()
+    metadata['dossier_state']='TECHNICAL_CANDIDATE_NONPUBLICATION'
+    # The dossier does not include the manifest's own SHA or the future
+    # final ZIP SHA. Its distinct owner approval comes after actual sealing.
+    with args.candidate_dossier.open('xb') as target:
+        target.write(dossier_raw)
+else:
+    verify_collected_materials(folder, metadata, final=True)
 (folder/'manifest.json').write_text(json.dumps(metadata,ensure_ascii=False,indent=2)+'\n',encoding='utf-8')
-write_source_bundle(folder, args.bundle, [*collector.downloads, *generated])
-print(json.dumps({'passed':True,'supplemented_wheels':len(records),'crate_sources_and_notices':len(crate_records),'source_downloads':len(collector.downloads),'bundle_bytes':args.bundle.stat().st_size}),flush=True)
+write_source_bundle(folder, args.bundle, [*collector.downloads, *generated], profile=profile,
+                    candidate_dossier_raw=dossier_raw)
+result={'passed':True,'supplemented_wheels':len(records),'crate_sources_and_notices':len(crate_records),
+        'source_downloads':len(collector.downloads),'bundle_bytes':args.bundle.stat().st_size}
+if dossier_raw is not None:
+    result.update({'technical_candidate_dossier_sha256':hashlib.sha256(dossier_raw).hexdigest(),
+                   'publication_authorized':False})
+print(json.dumps(result),flush=True)

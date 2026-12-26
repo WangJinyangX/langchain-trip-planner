@@ -1,7 +1,7 @@
 # Isolated offline migration verification; never loads daily credentials or data.
 services:
   postgres:
-    image: trip-planner-postgres:17.12-security1
+    image: trip-planner-postgres:17.12-pgvector1.0.0
     build:
       context: ../../images
       dockerfile: postgres.Dockerfile

@@ -4,6 +4,7 @@ runtime/
 __pycache__/
 *.py[cod]
 .pytest_cache/
+.pytest-runtime-tmp/
 .codex-*/
 .venv/
 tests/
@@ -18,3 +19,13 @@ data/*.lock
 scripts/rag_current_validation.py
 # Evaluation outputs, including workstation diagnostics, are never runtime inputs.
 evals/results/
+
+# Legacy source conversion tools are required in the full source archive,
+# but are operator-only and do not belong to the ordinary serving container.
+scripts/export_legacy_index.py
+scripts/inspect_legacy_index_source.py
+scripts/migrate_agent_ledgers.py
+scripts/import_legacy_index.py
+app/storage/legacy_archive.py
+app/storage/legacy_import.py
+scripts/finalize_legacy_storage.py

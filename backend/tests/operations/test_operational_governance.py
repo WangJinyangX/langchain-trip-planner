@@ -41,3 +41,32 @@ def test_alert_inbox_is_durable_deduplicated_and_drops_arbitrary_detail(tmp_path
     body["alerts"][0]["status"]="resolved"
     assert record(body,inbox)==1
     assert len(inbox.read_text().splitlines())==2
+
+def test_dataset_startup_waits_for_java_readiness_not_identity_errors(monkeypatch):
+    import httpx
+    from unittest.mock import Mock
+    from app.services import dataset_identity
+    request=httpx.Request("GET","http://backend:9000/internal/v2/dataset")
+    client=Mock()
+    client.get.side_effect=[httpx.ConnectError("synthetic startup",request=request),
+                            httpx.Response(503,request=request),
+                            httpx.Response(200,request=request,json={"dataset_id":"synthetic","allow_initialize":False})]
+    monkeypatch.setattr(dataset_identity.time,"sleep",lambda _:None)
+    observed=dataset_identity._read_business_dataset(client,"http://backend:9000","synthetic-key")
+    assert observed=={"dataset_id":"synthetic","allow_initialize":False}
+    assert client.get.call_count==3
+    client.reset_mock()
+    client.get.side_effect=[httpx.Response(401,request=request),httpx.Response(200,request=request,json={"dataset_id":"synthetic"})]
+    with pytest.raises(httpx.HTTPStatusError):
+        dataset_identity._read_business_dataset(client,"http://backend:9000","synthetic-key")
+    assert client.get.call_count==1
+    client.reset_mock()
+    client.get.side_effect=[httpx.Response(200,request=request,json=["wrong-shape"])]
+    with pytest.raises(RuntimeError,match="invalid shape"):
+        dataset_identity._read_business_dataset(client,"http://backend:9000","synthetic-key")
+    assert client.get.call_count==1
+    client.reset_mock()
+    client.get.side_effect=httpx.ConnectError("still unavailable",request=request)
+    with pytest.raises(RuntimeError,match="did not become ready"):
+        dataset_identity._read_business_dataset(client,"http://backend:9000","synthetic-key",wait_seconds=0)
+    assert client.get.call_count==1

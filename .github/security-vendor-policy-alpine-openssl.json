@@ -4,18 +4,18 @@
   "scope": "Exact Alpine 3.24.4 amd64 OpenSSL 3.5.10 APK revisions and installed ELF review for six upstream fixes and the remaining DTLS backport. Grype raw findings are retained.",
   "source_bindings": {
     ".github/workflows/security.yml": "a22cef5bc12ea3d751bb4f05aac1a4452e69a00fd48137f7963583a5f3e0cab2",
-    "business-backend/Dockerfile": "0fed4eb391772f3b3fada8915a0d943da31849ffd949fb3e76a1e3ddccd69135",
+    "business-backend/Dockerfile": "37c827e2aade3c8dfaae3fe8fa841ca8f4c6578f3aa049b2f40660af532b653a",
     "business-backend/security/openssl-backport/build.sh": "7aac4b2530d8bf8da6f09a3bd714c221785ee01d1fc835981eafd26b0518e6fc",
     "business-backend/security/openssl-backport/cli.sha256": "9ca8a7a22af6ffa2a350004ff95c906155c157b2a055000c4286324be1001640",
     "business-backend/security/openssl-backport/install.sh": "e1f2eed75e4b9f4dbf68ececaa8b4c9545be142da6fc7696a3aa06ac39fd7809",
     "business-backend/security/openssl-backport/libraries.sha256": "9d7534331a85737dc4e8a1a4ac5befba0eee04652431b2b64effb023ca98c7e9",
     "business-backend/security/openssl-backport/recipe.tar.gz": "33b117425f4230d91fc532e2c509cca11595cd864589e53e5c9e0fd2d730396e",
     "business-backend/security/openssl-backport/source.lock": "9b39a2c94afd611d634a78a2fd22178e13ba316e5df998cc1fc9855fee32665c",
-    "deploy/images/.dockerignore": "79579feb0b7b34a40a456fa9ee4b129843595eae85a00dc99321ec1579833a56",
+    "deploy/images/.dockerignore": "5154d4eae2573f5642747674d486ffac17c02889c40e8c4d81f6ae9aca9d9da8",
     "deploy/images/alert-receiver.Dockerfile": "f25530d7e9ccae3f314668e0e47aa6c33e41a2a4f23b5463eefa69308f321c32",
     "deploy/images/alert-receiver.Dockerfile.dockerignore": "d028e11e9df300c026001c51ab88348e006de25de829ec15adb6d5697b073500",
     "deploy/images/alertmanager.Dockerfile": "d68fbf2403601777256de07e3f1ba3a712a211955777c1996c63448b216b7197",
-    "deploy/images/caddy.Dockerfile": "1a67c08f46058b5c63a776053287b28c6a9c2d482995d35b337b2e81c8653f98",
+    "deploy/images/caddy.Dockerfile": "15a8593d5f29d9d4873eb643baac6d7fc5b1f9e81dccfa9fa21c684f7be4e539",
     "deploy/images/openssl-backport/build.sh": "7aac4b2530d8bf8da6f09a3bd714c221785ee01d1fc835981eafd26b0518e6fc",
     "deploy/images/openssl-backport/cli.sha256": "9ca8a7a22af6ffa2a350004ff95c906155c157b2a055000c4286324be1001640",
     "deploy/images/openssl-backport/install.sh": "e1f2eed75e4b9f4dbf68ececaa8b4c9545be142da6fc7696a3aa06ac39fd7809",
@@ -23,9 +23,9 @@
     "deploy/images/openssl-backport/README.md": "7303f767f631d7a48b4e1ccd2197193c0929df75839ffef05f8fd4521c2303f6",
     "deploy/images/openssl-backport/recipe.tar.gz": "33b117425f4230d91fc532e2c509cca11595cd864589e53e5c9e0fd2d730396e",
     "deploy/images/openssl-backport/source.lock": "9b39a2c94afd611d634a78a2fd22178e13ba316e5df998cc1fc9855fee32665c",
-    "deploy/images/postgres.Dockerfile": "d5dd372bca493f86c6aea5cc9ae465ae5082ec24ca7c8b0459534d0dc6c5a7cb",
+    "deploy/images/postgres.Dockerfile": "c20b0f257a82d6c236df6c1e7daeddbfe4356012ca1f78496f2bbba1d20519e6",
     "deploy/images/prometheus.Dockerfile": "4ac7ef7e1b91a5a57623fa8b8eaaa29f05429a1773a89760954bbb45f2c1d02a",
-    "frontend/Dockerfile": "d4102ec5eca6f6cfc44b2babaa88daa4c49a22844607759a0286ca35068f4eaa",
+    "frontend/Dockerfile": "d3c9e540732126446171e485d37c296a142d22089d43a467b1e6ecfe515ce1f6",
     "frontend/security/openssl-backport/build.sh": "7aac4b2530d8bf8da6f09a3bd714c221785ee01d1fc835981eafd26b0518e6fc",
     "frontend/security/openssl-backport/cli.sha256": "9ca8a7a22af6ffa2a350004ff95c906155c157b2a055000c4286324be1001640",
     "frontend/security/openssl-backport/install.sh": "e1f2eed75e4b9f4dbf68ececaa8b4c9545be142da6fc7696a3aa06ac39fd7809",
@@ -34,7 +34,8 @@
     "frontend/security/openssl-backport/source.lock": "9b39a2c94afd611d634a78a2fd22178e13ba316e5df998cc1fc9855fee32665c",
     "tools/image_policy.py": "4c6048a1b760bde39ae0d246ceda9c7e1ab0962442c93df64f54f7628ba08d4f",
     "tools/security_gate.py": "0add2049248e939c3a87c960b51b79be52166b493251229e03c09ff89c85a0b8",
-    "tools/sync_busybox_inputs.py": "9ddbd50e04fbf779458a039b940ab714d2c4f077ec7c9fa2e10ba5aab1adf523"
+    "tools/sync_busybox_inputs.py": "caf49a9d3916d95317fce4c6a4b16fefb50a8b840cac9d745433535cdd9ab6bd",
+    "docs/evidence/security-20261225/alpine-curl-maintenance-source-review.json": "caee13313b750032d2daeb15b9e939703b999cbffb1ac33b06a4ae038b47ceb2"
   },
   "assessments": [
     {
@@ -211,5 +212,28 @@
     ],
     "change": "The bound Dockerfiles differ only in OCI source labels. The shared BusyBox input uses Alpine r34 plus the existing wget patch. The downstream build still replaces only BusyBox, its shell alias and ssl_client. The OpenSSL build, CPython build recipe and ELF digest checks stay fixed. Fresh scans must still match the exact runtime and package evidence.",
     "new_exemptions": 0
+  },
+  "source_binding_review_20261225": {
+    "reviewed_paths": [
+      "business-backend/Dockerfile",
+      "frontend/Dockerfile",
+      "tools/sync_busybox_inputs.py"
+    ],
+    "maintenance_source_commit": "4522a4184b51be886dbfbd8e4265e58ba9cb4892",
+    "maintenance_source_tree": "cd7982621281b7e1afc7cabd255c6cfa6af75950",
+    "evidence_record": "docs/evidence/security-20261225/alpine-curl-maintenance-source-review.json",
+    "evidence_sha256": "caee13313b750032d2daeb15b9e939703b999cbffb1ac33b06a4ae038b47ceb2",
+    "boundary": "Exact current native build/source observation and unchanged existing OpenSSL assessment scope only; a fresh original all-severity gate is mandatory. No scan or new risk acceptance."
+  },
+  "source_binding_review_20261226": {
+    "baseline": "4ae6fe855aa5d177420850b441ddc64bf99edbf5",
+    "changed_inputs": [
+      "deploy/images/.dockerignore",
+      "deploy/images/caddy.Dockerfile",
+      "deploy/images/postgres.Dockerfile"
+    ],
+    "review": "The shared context includes the eight fixed curl inputs. Caddy installs the separately built curl after OpenSSL. PostgreSQL 17.12 adds a separate LLVM 21 PGXS build and copies the pgvector output. Neither recipe changes the bound OpenSSL inputs. Installed bytes after all copies and installs still require exact verification.",
+    "scope": "The same installed library, provider, executable, platform and recipe requirements apply to each actual Alpine image.",
+    "artifact_verdict": "pending actual image inventory and all-severity scan"
   }
 }

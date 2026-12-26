@@ -20,7 +20,7 @@
 
 升级前准备业务数据库、原件、索引、账本和配置备份，并在隔离环境验证。七服务另存监控配置及对应数据卷。
 
-Java/Flyway-v2 备份工具覆盖业务库、上传、Chroma、账本、有效私有配置及镜像标识，从实际容器读取持久挂载和 Compose 文件；恢复时校验哈希并使用独立网络、数据库和目录中的禁用 workers 克隆。操作命令见[备份与恢复流程](final-planning.md#备份迁移与回退)，云库另见[外部 PostgreSQL 备份](cloud-postgresql-backup.md)。
+历史 Java/Flyway-v2 备份覆盖原业务库、上传、Chroma、账本、有效私有配置及镜像标识；新 Java/Flyway-AgentPG-v3 需要同停写窗两个实际数据库、Agent 13表与原序列/角色/原迁入凭据的完整独立恢复证据，从实际容器读取持久挂载和 Compose 文件；恢复时校验哈希并使用独立网络、数据库和目录中的禁用 workers 克隆。操作命令见[备份与恢复流程](final-planning.md#备份迁移与回退)，云库另见[外部 PostgreSQL 备份](cloud-postgresql-backup.md)。
 
 本机 Windows 任务 `TripPlanner-AutomatedBackup` 保持停用。以下命令只核查任务状态。
 
@@ -32,11 +32,18 @@ Get-ScheduledTask -TaskName TripPlanner-AutomatedBackup | Select-Object TaskName
 
 ## 升级与全新部署
 
-仓库默认 `docker-compose.yml` 提供四核心服务模板；既有部署升级必须继续使用原 Compose 文件、项目名、私有配置与挂载。已有七服务请沿用原私有编排，参见[单机升级说明](single-host.md#现有七服务部署操作)。`deploy/compose/production.yml` 是独立的新环境，默认项目名为 `trip-production`，读取 `deploy/runtime-production/*.env`，不能通过换 Compose 文件来迁移已有资料。新环境先执行：
+仓库默认 `docker-compose.yml` 提供四核心服务模板；既有部署升级必须继续使用原 Compose 文件、项目名、私有配置与挂载。已有七服务请沿用原私有编排，参见[单机升级说明](single-host.md#现有七服务部署操作)。`deploy/compose/production.yml` 是独立的新环境，默认项目名为 `trip-production`，读取 `deploy/runtime-production/*.env`，不能通过换 Compose 文件来迁移已有资料。
+
+下列命令只适用于空数据集和模板内置的 PostgreSQL。按顺序分步执行，任一步失败都应停止。原生 Linux 用户生成配置后，若宿主 UID 与 Agent 不同，请按[文件 ACL 说明](../../README.md#选择启动方式)只对 `deploy/runtime-production` 下的 `postgres.env`、两个 DSN 文件和 `agent-db-embedding.json` 授予 UID 1000 读取权限。
 
 ```powershell
 python backend/scripts/prepare_java_deployment.py --output deploy/runtime-production
-docker compose -f deploy/compose/production.yml --profile monitoring up -d --build --wait
+$stack = @('-f', 'deploy/compose/production.yml', '--profile', 'monitoring')
+docker compose @stack config --quiet
+docker compose @stack build
+docker compose @stack up -d --no-build --wait postgres backend
+docker compose @stack --profile storage-setup run --rm --no-deps -T agent-storage-provision
+docker compose @stack up -d --no-build --wait
 ```
 
 新配置会分配 `DATASET_ID`。业务数据库、上传与 Agent 持久目录的标记不匹配会拒绝启动。该标记识别环境身份，恢复和升级另须核对成套备份的时点及内容。

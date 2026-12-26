@@ -105,3 +105,10 @@ docs/evidence/security-v0.3.3/*.json -text
 docs/evidence/security-20261224/codeql-dependency-review.json -text
 docs/evidence/security-20261224/codeql-agent-package-review.json -text
 docs/evidence/security-20261224/codeql-privacy-scope-review.json -text
+
+# Preserve the exact upstream Curl signing certificate, signature bytes.
+**/curl-maintenance/*.asc -text -whitespace
+**/curl-maintenance/APKBUILD text eol=lf
+**/curl-maintenance/source.lock text eol=lf
+**/curl-maintenance/*.sh text eol=lf
+**/curl-maintenance/*.c text eol=lf

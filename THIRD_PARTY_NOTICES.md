@@ -19,11 +19,12 @@
 | `backend/security/glibc-hardening/tls-guard.patch`、`stack-randomization.patch`、`arena-randomization.patch` | GNU C Library 的下游实验改动，相关 NPTL、malloc 库代码及所带回归沿用 LGPL-2.1-or-later。TLS guard 保留 Adhemerval Zanella 的 [2026 RFC](https://sourceware.org/pipermail/libc-alpha/2026-May/177104.html) 来源；arena 保留 Ismael Ripoll、Hector Marco-Gisbert 的 [2020 v2 提案](https://sourceware.org/pipermail/libc-alpha/2020-March/112127.html) 归属。下游适配不表示上游已合并或官方安全版本已发布 |
 | `backend/security/glibc-hardening/stack-randomization.h`、`stack-randomization-regression.c` | 新增代码明确采用 LGPL-2.1-or-later，保留 `Copyright (C) 2026 W205614`；头文件以相同字节嵌入 stack 补丁，不受仓库默认 MIT 覆盖 |
 | `backend/security/glibc-hardening/tls-guard-regression.c`、`arena-regression.c` | TLS 回归保留其上游衍生代码的 Free Software Foundation 版权及 LGPL-2.1-or-later；arena 回归文件明确使用 LGPL-2.1-or-later。各文件声明分别保留 |
-| `backend/security/cpython-backports/` | CPython 3.13.18 及所列 Python 官方提交；保留官方 `LICENSE` 中完整许可链、PSF 及历史贡献者声明。对应源码材料包含固定的原始发行源码、[安全回补清单](backend/security/cpython-backports/README.md)中列出的补丁和保留的 POP3 上游原补丁及构建说明 |
-| `backend/security/openssl-backport/`、`deploy/images/openssl-backport/` 及镜像构建上下文中的配方副本 | OpenSSL 3.5.9 使用 Apache-2.0。Debian 与 Alpine 构建保留各自配方、版权和固定的上游源码。新增补丁保留来源和提案提交，对应源码材料同时提供补丁、配方及许可。见 [Debian 回补](backend/security/openssl-backport/README.md) 和 [Alpine 回补](deploy/images/openssl-backport/README.md) |
+| `backend/security/cpython-backports/` | CPython 3.13.18 及所列 Python 官方提交；源码归档随附 [CPython 3.13.18 完整上游 LICENSE](docs/licenses/CPython-3.13.18-LICENSE.txt)（[官方 v3.13.18 原文](https://github.com/python/cpython/blob/v3.13.18/LICENSE)），保留完整许可链、PSF 及历史贡献者声明。对应源码材料包含固定的原始发行源码、[安全回补清单](backend/security/cpython-backports/README.md)中列出的补丁和保留的 POP3 上游原补丁及构建说明 |
+| `backend/security/openssl-backport/`、`deploy/images/openssl-backport/` 及镜像构建上下文中的配方副本 | OpenSSL 3.5.9 使用 Apache-2.0，源码归档随附 [OpenSSL 3.5.9 上游 LICENSE](docs/licenses/OpenSSL-3.5.9-LICENSE.txt)（[官方 openssl-3.5.9 原文](https://github.com/openssl/openssl/blob/openssl-3.5.9/LICENSE.txt)）。Debian 与 Alpine 构建保留各自配方、版权和固定的上游源码。新增补丁保留来源和提案提交，对应源码材料同时提供补丁、配方及许可。见 [Debian 回补](backend/security/openssl-backport/README.md) 和 [Alpine 回补](deploy/images/openssl-backport/README.md) |
 | `backend/security/pam-backport/` | Linux-PAM 完整上游安全提交及 Debian 原配方。`pam_userdb.c` 保留 Cristian Gafton 的原 BSD 风格条款及 GPL 替代许可；其他文件按各自原声明处理，实际 Debian copyright 随包保留，不把整个 PAM 概括为单一许可 |
 | `backend/security/dash-backport/` | 保留 dash 原始源码、Debian 全部补丁及逐文件版权/许可；本项目只修改已有 `fnmatch` 构建选项并记录下游版本，原 Debian copyright 随实际包保留 |
 | `deploy/images/busybox-backport/` 及两份生成的镜像构建输入 | BusyBox 1.37.0、原 Alpine 配方及其补丁、Radoslav Kolev 的上游 wget 修复；BusyBox 和配方中的 `bbsuid.c` 使用 GPL-2.0-only，其他材料保留各自原声明、作者和条款。仓库携带的 `aports-busybox.tar.gz` 是既定摘要的完整 80 文件原配方归档；原字节、配置、补丁与构建/安装脚本一起保留在对应源码材料中。下游包不代表新的 BusyBox 上游发行版 |
+| [Alpine 3.24 Curl 8.24.0](deploy/images/curl-maintenance/README.md) | Curl 原版软件遵循原始 curl 许可，保留原 COPYING、官方源、签名和公开验签证书；本项目独立维护本地 APK 配方。Alpine 官方配方仅作固定来源只读校验，不执行、不再分发；候选实际 ABI、功能与对应源需同时验收。 |
 
 上游版权与逐文件声明保存在 [NATIVE-NOTICES.txt](docs/licenses/NATIVE-NOTICES.txt)，包括 ISC、public domain 和 Berkeley BSD 原文。其他适用许可全文：[LGPL-2.1](docs/licenses/LGPL-2.1.txt)、[GPL-2.0](docs/licenses/GPL-2.0.txt)、[GPL-3.0](docs/licenses/GPL-3.0.txt)、[GCC Runtime Library Exception 3.1](docs/licenses/GCC-exception-3.1.txt)。补丁的来源提交、变更说明和固定摘要见 [native-backports/README.md](backend/security/native-backports/README.md)、`patches.sha256`、`sources.sha256` 及构建脚本；添加通知不改变补丁字节。
 
@@ -44,6 +45,14 @@ OCI 镜像后续层移除或升级文件，不会删除较早层中实际分发�
 当前 PDF 渲染使用 [pypdfium2 5.15.0](https://pypi.org/project/pypdfium2/5.15.0/)。绑定提供 Apache-2.0 / BSD-3-Clause 许可选项，PDFium 及其捆绑组件适用各自条款，详见 [pypdfium2 上游许可说明](https://pypdfium2-team.github.io/pypdfium2/readme.html#licensing)。安装时保留官方 wheel 内的许可证和第三方声明；再次分发 wheel、容器或其他二进制前，应核对实际安装包的许可文件，不能把所有捆绑组件统称为 BSD 或 MIT。
 
 此前使用 PyMuPDF 的历史版本仍需按 [Artifex 的 AGPL / 商业双许可](https://pymupdf.readthedocs.io/en/latest/about.html#license-and-copyright)单独核对，不因当前替换依赖而自动改变历史版本的许可或免除既有义务。
+
+## Agent PostgreSQL / pgvector 运行与历史转换
+
+新 Agent 运行依赖使用官方 [psycopg 3.3.10](https://pypi.org/project/psycopg/3.3.10/) 纯 Python wheel（LGPL-3.0-only；官方同版源码和原 LICENSE.txt），与实际 Debian 系统 libpq 共享库配合，不能把 libpq 或其系统来源认作 wheel 内容。Python [pgvector 0.5.1](https://pypi.org/project/pgvector/0.5.1/) 保留 MIT 原版权与官方 wheel/source 的原许可证。真实分发以实际 Linux 镜像和安装材料核对为准；允许依法修改、替换相关 LGPL 组件，不施加额外限制。
+
+PostgreSQL 17.12 和 pgvector 服务器扩展 1.0.0 保留各自原 PostgreSQL 许可与版权。对应源码必须包含官方固定服务器发行源码、官方基底对应包装和入口脚本、实际历史层软件源、扩展的准确上游源码、构建配置和原许可证。Gosu 1.20 保留 Apache-2.0 原许可；关联 Go 工具链、模块及原通知分别按原条款保存。包装和工具链的实际版本、源档、独立固定签验及 ELF/build metadata 必须与对应 OCI 一致，不从 Dockerfile 字样猜测最终内容。
+
+历史 Chroma、ONNX 等不再作为新正常 Agent 运行依赖，原已分发版本的对应源码和通知继续保留。旧数据离线转换需要使用相应旧版本环境和其原许可；本项目不会仅因新运行镜像不含旧工具而将其历史来源、权限或必要转换源代码删除。新完整四角色制品只有实际来源、原许可、全层材料和全部强制检查均通过，才有资格正式发布。
 
 ## 源码发布与镜像
 

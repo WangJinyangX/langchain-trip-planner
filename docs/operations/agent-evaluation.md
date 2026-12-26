@@ -17,7 +17,7 @@ python -m app.evals.agent_benchmark --output ../evidence/agent-evaluation.json
 
 内置的 40 道题使用 `travel-rag-static-v1-3`。旧版标注的分块编号已与当前语料错位，不宜与新版比较。离线模式按标注顺序读取实际 Markdown 分块，核对城市、原文和预期事实，只验证标注、评分和报告。离线得分不能用于估算真实召回率。
 
-运行真实向量评测前，准备独立的 `CHROMA_DIR`，确认嵌入身份和调用预算，使用已在隔离环境建好静态索引的副本。不要指向日常数据。初始化客户端可能创建集合或清单。评测会核对 Markdown 分块的数量、编号、来源、城市和全文，空库或资料不匹配时停止，不会替你重建业务历史。查询仅匹配同城静态资料，不调用文本生成模型。默认报告前 3 和前 5 条结果，调整 `--top-k` 后只报告不超过该深度的截止点和指定深度。
+运行真实向量评测前，准备已验收的独立 Agent PostgreSQL/pgvector 数据库与同一数据集的运行 DSN，确认实际活动知识索引嵌入身份、3072 维、metric 和预算。不要指向日常数据。旧 Chroma 评测证据仅用于历史比较，[存储迁移](agent-postgresql-storage.md)不重新调用模型或随意重建历史。评测会核对 Markdown 分块的数量、编号、来源、城市和全文，空库或资料不匹配时停止，不会替你重建业务历史。查询仅匹配同城静态资料，不调用文本生成模型。默认报告前 3 和前 5 条结果，调整 `--top-k` 后只报告不超过该深度的截止点和指定深度。
 
 ```powershell
 python -m app.evals.rag_benchmark --mode live --output ../.cache/rag-live.json
@@ -27,7 +27,7 @@ python -m app.evals.rag_benchmark --mode live --output ../.cache/rag-live.json
 
 ## 真实模型对照
 
-在隔离环境提供 OpenAI 项目凭据及官方 `LLM_BASE_URL`。将 `TRIP_EVAL_USAGE_LEDGER` 与 `TRIP_EVAL_RATE_CARD` 设置为本轮 SQLite 账本和正式价格快照的绝对路径。价格快照包含 `as_of` 和 `models`，每个模型的 `input`、`output`、`cached_input`、`cache_write` 均以 USD／百万 Token 计价。先核对适用服务等级和单价。用同一账本贯穿诊断、配对和真实入口验收。
+在隔离环境提供 OpenAI 项目凭据及官方 `LLM_BASE_URL`。准备已经独立授权并初始化的 Agent PostgreSQL 数据集、运行 DSN、价格快照的私有绝对路径。在 `backend/` 下运行 `python -m scripts.prepare_agent_campaign --kind evaluation --campaign <活动标识> --rate-card <价格文件绝对路径> --rate-card-sha256 <已核对的完整摘要> --confirm-isolated-campaign`。请替换尖括号占位符，活动标识和价格文件分别与 `TRIP_EVAL_USAGE_CAMPAIGN`、`TRIP_EVAL_RATE_CARD` 保持一致。重复调用沿用同一标识、同一费用账本，旧 SQLite 账本只经明确历史迁移工具导入。价格快照包含 `as_of` 和 `models`，每个模型的 `input`、`output`、`cached_input`、`cache_write` 均以 USD／百万 Token 计价。先核对适用服务等级和单价。用同一持久账本贯穿诊断、配对和真实入口验收。配额初始化不发送供应商请求；账本或实际费率身份校验失败时不得继续调用。
 
 ```powershell
 python -m app.evals.agent_benchmark --mode paired --output ../evidence/model-paired.json
