@@ -53,9 +53,9 @@ python backend/scripts/backup_java_deployment.py --project trip-production --out
 
 本地部署仍使用同一命令；本地 PostgreSQL 必须已经运行，JDBC 指向项目 PostgreSQL 的网络名称。工具不猜测数据库名称，也不会因外部连接失败改用本地库。
 
-运行前确保固定客户端镜像已可用。工具创建独立的 `trip-backup-pg-client-*`，将 **仅 PG 连接设置**投影到私有 env，映射只读证书，使用只读事务默认值。不会把 JWT、模型密钥或其余 backend 环境传给数据库客户端。成功及失败路径均停止该客户端并保留容器；客户端环境含数据库凭据，应按后端容器相同的 Docker 管理权限保护。
+运行前确保固定客户端镜像已可用。工具创建独立的 `trip-backup-pg-client-*`，在 v0.4.0 中只将非密码连接参数和 `PGPASSFILE` 路径传入客户端环境，映射只读证书，使用只读事务默认值。不会把 JWT、模型密钥或其余 backend 环境传给数据库客户端。成功及失败路径均停止客户端并保留容器。停止后临时密码文件消失。旧客户端可能保留含口令的环境，仍应按后端容器相同的 Docker 管理权限保护。
 
-Linux 上新建成套备份根目录、runtime 和数据库客户端 staging 为 `0700`，私有 env／私钥为 `0600`。Windows 依赖事先选定的私有父目录 NTFS ACL，脚本继承该 ACL。不要使用对 Everyone／普通用户组开放的父目录。中断产物保留，失败目录不会被当作完整备份；重试选择新的目录。
+Linux 上新建成套备份根目录、runtime 和数据库客户端 staging 为 `0700`，私有运行配置与私钥为 `0600`。Windows 依赖事先选定的私有父目录 NTFS ACL，脚本继承该 ACL。不要使用对 Everyone／普通用户组开放的父目录。中断产物保留，失败目录不会被当作完整备份；重试选择新的目录。
 
 `manifest.json` 的 `database_provenance` 记录实际主机、端口、库、用户、TLS、服务器版本、客户端镜像和容器，不包含密码。外部目标的 `postgres_mount` 为 null；`images.postgres` 保存独立恢复所需的 PostgreSQL 客户端／服务器镜像身份。
 

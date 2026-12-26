@@ -308,7 +308,7 @@
     "backend/scripts/initialize_agent_storage.py": "12cdc2e148cc90ce6b1b825747dd42ec05ad7f69b721f90d028c7e2b0d394583",
     "backend/scripts/prepare_java_deployment.py": "a4c72d128aa741adfb417b35d7322db27d2b656a84a4b8fbe7b63a7ff46b9eb4",
     "backend/scripts/backup_java_deployment.py": "3944881ef78fd6b337df741ddc257a027a971eb1eecc657e73b852a854bbeb49",
-    "docs/evidence/security-v0.4.0/agent-runtime-paths.md": "b2c4e1d6e7cfdadded65ca05734f2d05b56ffbd10e1a94bb55ed17a5218b4930",
+    "docs/evidence/security-v0.4.0/agent-runtime-paths.md": "7bdbf62d7bc820151a1f1493afdad901e5f13caec690ef998f1c10e24e171b06",
     "backend/run.py": "0a201098dabeed66227c6199e6dc654212bd661a6a25609a80968cac8484736f",
     "backend/app/storage/migrations/001_agent_storage.sql": "1dd6d93cb4d5e932b7148875794c4ea695d30c08a967fc0a832a6522ffd8b73f",
     "backend/app/contracts/planning-semantics.json": "0d7e33b3195bac83241632e12cfaf0e26f6b63cc43b408328c0bdf39bd52309d"
@@ -5995,6 +5995,61 @@
         "https://security-tracker.debian.org/tracker/CVE-2026-159504"
       ],
       "review_record": "backend/security/sqlite-backport/README.md",
+      "file_sha256": {
+        "/usr/lib/x86_64-linux-gnu/libsqlite3.so.3.55.0": "68135083a8018d23af81891e1bf39f4947d2a920704d9c47796abc39093643f2"
+      },
+      "artifact_delta_review": "backend/security/sqlite-backport/README.md"
+    },
+    {
+      "distribution": "debian",
+      "release": "13",
+      "artifact_type": "deb",
+      "artifact_versions": {
+        "libsqlite3-0": "3.55.0-1+trip1"
+      },
+      "requires_dpkg": {
+        "libsqlite3-0": "3.55.0-1+trip1"
+      },
+      "requires_architecture": "amd64",
+      "ids": [
+        "CVE-2026-159445",
+        "CVE-2026-159446",
+        "CVE-2026-159447",
+        "CVE-2026-159448",
+        "CVE-2026-159449",
+        "CVE-2026-159450",
+        "CVE-2026-159451",
+        "CVE-2026-159452",
+        "CVE-2026-159453",
+        "CVE-2026-159454",
+        "CVE-2026-159455",
+        "CVE-2026-159456",
+        "CVE-2026-159457",
+        "CVE-2026-159458",
+        "CVE-2026-159459",
+        "CVE-2026-159460"
+      ],
+      "classification": "fixed_by_pinned_security_upgrade",
+      "reason": "Debian records these fixes in SQLite 3.55.0-1. Require the exact locally rebuilt package and the installed library digest from the reviewed Debian source and patch series.",
+      "references": [
+        "https://security-tracker.debian.org/tracker/CVE-2026-159445",
+        "https://security-tracker.debian.org/tracker/CVE-2026-159446",
+        "https://security-tracker.debian.org/tracker/CVE-2026-159447",
+        "https://security-tracker.debian.org/tracker/CVE-2026-159448",
+        "https://security-tracker.debian.org/tracker/CVE-2026-159449",
+        "https://security-tracker.debian.org/tracker/CVE-2026-159450",
+        "https://security-tracker.debian.org/tracker/CVE-2026-159451",
+        "https://security-tracker.debian.org/tracker/CVE-2026-159452",
+        "https://security-tracker.debian.org/tracker/CVE-2026-159453",
+        "https://security-tracker.debian.org/tracker/CVE-2026-159454",
+        "https://security-tracker.debian.org/tracker/CVE-2026-159455",
+        "https://security-tracker.debian.org/tracker/CVE-2026-159456",
+        "https://security-tracker.debian.org/tracker/CVE-2026-159457",
+        "https://security-tracker.debian.org/tracker/CVE-2026-159458",
+        "https://security-tracker.debian.org/tracker/CVE-2026-159459",
+        "https://security-tracker.debian.org/tracker/CVE-2026-159460"
+      ],
+      "review_record": "docs/evidence/security-v0.4.0/agent-runtime-paths.md",
       "file_sha256": {
         "/usr/lib/x86_64-linux-gnu/libsqlite3.so.3.55.0": "68135083a8018d23af81891e1bf39f4947d2a920704d9c47796abc39093643f2"
       },
