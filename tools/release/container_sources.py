@@ -95,6 +95,7 @@ PGVECTOR_EXTENSION = {
     'bytes': 148947,
 }
 LIBPQ_DEBIAN_VERSION = '17.12-0+deb13u1'
+LIBPQ_BINARY_VERSION = LIBPQ_DEBIAN_VERSION + '+trip1'
 
 POSTGRES_REVIEWED_PUBLIC_OBJECTS = {'actual-base-small-layers/layer-2.tar.gz': (901100,
                                              '329a9259bb1903d3224c730e87dbbb6963f5980d2021a5b243fb7dde4203cd5c'),
@@ -258,7 +259,7 @@ def validate_pgvector_python_inventory(raw, packages, platform_identity):
 
 
 def validate_libpq_identity(package_fields, runtime):
-    expected = ['libpq5:amd64', LIBPQ_DEBIAN_VERSION, 'postgresql-17',
+    expected = ['libpq5:amd64', LIBPQ_BINARY_VERSION, 'postgresql-17',
                 LIBPQ_DEBIAN_VERSION, 'amd64']
     if package_fields != expected or runtime != {
             'implementation': 'python', 'libpq_version': 170012,
@@ -981,7 +982,7 @@ def verify_libpq_corresponding_source(collector, packages):
     """
     selected = [row for row in packages if row['package'] in {'libpq5', 'libpq5:amd64'}]
     if (len(selected) != 1 or selected[0] != {
-            'package': selected[0]['package'], 'version': LIBPQ_DEBIAN_VERSION,
+            'package': selected[0]['package'], 'version': LIBPQ_BINARY_VERSION,
             'source': 'postgresql-17', 'source_version': LIBPQ_DEBIAN_VERSION}):
         raise RuntimeError('Collected Debian inventory lacks the exact system libpq package')
     descriptor = f'debian/postgresql-17_{LIBPQ_DEBIAN_VERSION}.dsc'
@@ -2509,7 +2510,7 @@ def private_source_path(name):
 def profile_project_paths(profile):
     profile = source_profile(profile)
     if profile == PGVECTOR_PYTHON_PROFILE:
-        return (*PROJECT_SOURCE_PATHS, 'backend/requirements-lock.txt', 'backend/requirements.in',
+        return (*PROJECT_SOURCE_PATHS, 'backend/security/libpq', 'backend/requirements-lock.txt', 'backend/requirements.in',
                 'backend/requirements-no-orjson.txt', 'backend/requirements-security-constraints.txt',
                 'backend/install_requirements.py', 'deploy/images/postgres.Dockerfile',
                 'backend/app/storage',

@@ -28,7 +28,7 @@ class PythonScopeTests(unittest.TestCase):
         self.packages = [{'name': name, 'version': version} for name, version in self.inventory.items()]
         self.platform = {'system': 'Linux', 'machine': 'x86_64',
                          'implementation': 'CPython', 'version': '3.13.18'}
-        self.fields = ['libpq5:amd64', source.LIBPQ_DEBIAN_VERSION, 'postgresql-17',
+        self.fields = ['libpq5:amd64', source.LIBPQ_BINARY_VERSION, 'postgresql-17',
                        source.LIBPQ_DEBIAN_VERSION, 'amd64']
         self.driver = {'implementation': 'python', 'libpq_version': 170012,
                        'psycopg': '3.3.10', 'pgvector': '0.5.1'}
@@ -76,7 +76,8 @@ class PythonScopeTests(unittest.TestCase):
         for driver in (dict(self.driver, implementation='binary'), dict(self.driver, libpq_version=190000)):
             with self.assertRaises(RuntimeError):
                 source.validate_libpq_identity(self.fields, driver)
-        for change in (['libpq5:amd64', 'wrong', *self.fields[2:]], [*self.fields[:-1], 'arm64']):
+        for change in (['libpq5:amd64', source.LIBPQ_DEBIAN_VERSION, *self.fields[2:]],
+                       ['libpq5:amd64', 'wrong', *self.fields[2:]], [*self.fields[:-1], 'arm64']):
             with self.assertRaises(RuntimeError):
                 source.validate_libpq_identity(change, self.driver)
 
@@ -121,7 +122,7 @@ class PythonScopeTests(unittest.TestCase):
     def test_new_project_source_profile_adds_only_exact_paths(self):
         original = set(source.profile_project_paths(source.LEGACY_PYTHON_PROFILE))
         new = set(source.profile_project_paths(source.PGVECTOR_PYTHON_PROFILE))
-        self.assertEqual(new - original, {'backend/requirements-lock.txt', 'backend/requirements.in',
+        self.assertEqual(new - original, {'backend/security/libpq', 'backend/requirements-lock.txt', 'backend/requirements.in',
             'backend/requirements-no-orjson.txt', 'backend/requirements-security-constraints.txt',
             'backend/install_requirements.py', 'deploy/images/postgres.Dockerfile',
             'backend/app/storage','backend/scripts/inspect_legacy_index_source.py',
@@ -159,8 +160,10 @@ class PythonScopeTests(unittest.TestCase):
                                                       for name, content in members.items())).encode()
             (folder / descriptor).write_bytes(raw)
             collector.downloads['debian/' + descriptor] = {'sha256': sha(raw)}
-            rows = [{'package': 'libpq5:amd64', 'version': source.LIBPQ_DEBIAN_VERSION,
+            rows = [{'package': 'libpq5:amd64', 'version': source.LIBPQ_BINARY_VERSION,
                      'source': 'postgresql-17', 'source_version': source.LIBPQ_DEBIAN_VERSION}]
+            with self.assertRaises(RuntimeError):
+                source.verify_libpq_corresponding_source(collector, [dict(rows[0], version=source.LIBPQ_DEBIAN_VERSION)])
             proof = source.verify_libpq_corresponding_source(collector, rows)
             self.assertTrue(proof['descriptor_members_verified'])
             self.assertFalse(proof['independent_source_signature_verified'])

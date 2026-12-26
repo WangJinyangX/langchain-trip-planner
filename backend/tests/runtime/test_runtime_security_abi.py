@@ -90,7 +90,7 @@ def test_native_image_and_planning_consumers_still_load_without_provider_calls()
     assert solver.solve(model) == cp_model.OPTIMAL
     assert solver.value(decision) == 1
 
-def test_pgvector_runtime_uses_exact_pure_driver_and_signed_system_libpq():
+def test_pgvector_runtime_uses_exact_pure_driver_and_downstream_system_libpq():
     import psycopg
     import pgvector
     import math
@@ -107,7 +107,13 @@ def test_pgvector_runtime_uses_exact_pure_driver_and_signed_system_libpq():
     assert psycopg.pq.__impl__ == "python"
     revision=subprocess.check_output(
         ["dpkg-query","-W","-f="+chr(36)+"{Version}","libpq5"],text=True).strip()
-    assert revision == "17.12-0+deb13u1"
+    assert revision == "17.12-0+deb13u1+trip1"
+    dependencies = subprocess.check_output(
+        ["ldd", "/usr/lib/x86_64-linux-gnu/libpq.so.5"], text=True)
+    assert "not found" not in dependencies
+    assert {line.split()[0] for line in dependencies.splitlines() if "=>" in line} == {
+        "libc.so.6", "libcrypto.so.3", "libm.so.6", "libssl.so.3"}
+
     library=ctypes.CDLL("libpq.so.5")
     library.PQlibVersion.restype=ctypes.c_int
     assert library.PQlibVersion() == psycopg.pq.version() == 170012
