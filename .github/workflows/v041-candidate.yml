@@ -1,0 +1,371 @@
+name: Build and verify the four v0.4.1 release images
+
+on:
+  push:
+    branches: [release/v041-seal-r3]
+
+permissions:
+  contents: read
+  actions: read
+  packages: read
+
+concurrency:
+  group: trip-v041-candidate
+  cancel-in-progress: false
+
+jobs:
+  package:
+    if: github.repository == 'WangJinyangX/langchain-trip-planner' && github.actor == 'WangJinyangX' && github.triggering_actor == 'WangJinyangX' && github.run_attempt == '1'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 285
+    env:
+      SOURCE: '3296e562eb30ea5629a677dd4d63834b15b76411'
+      TREE: 'e15e71382d05da86188a8893f7c470bc61eef96f'
+      VERSION: v0.4.1
+      PROFILE: pgvector-agent-v1
+      PYTHONDONTWRITEBYTECODE: '1'
+      SIG_SHA: '564b7b220b082f04700a8d87c7da3ba0b24da81734e9c0ff1f2cad0580abd8dd'
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
+        with:
+          python-version: '3.13.18'
+      - name: Verify the pinned main commit, both workflows and the control inputs
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REF" = refs/heads/release/v041-seal-r3
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git rev-list --parents -n 1 HEAD)" = "$GITHUB_SHA $SOURCE"
+          test "$(git rev-parse origin/main)" = "$SOURCE"
+          test "$(git rev-parse "$SOURCE^{tree}")" = "$TREE"
+          test "$(git diff --name-only "$SOURCE" HEAD | LC_ALL=C sort)" = "$(printf '%s\n' .github/v041/{gosu-signature.json,notes.md,prepare.py,source-receipts.zip} .github/workflows/v041-candidate.yml)"
+          test -z "$(git tag --list "$VERSION")"
+          gh api --paginate --slurp "repos/$GITHUB_REPOSITORY/releases?per_page=100" |
+            jq -e --arg version "$VERSION" '[.[][] | .tag_name] | index("v0.4.0") != null and index($version) == null'
+          stage="$RUNNER_TEMP/v041"
+          mkdir -m 700 "$stage" "$RUNNER_TEMP/v041-evidence"
+          for f in gosu-signature.json notes.md prepare.py source-receipts.zip; do
+            git show "HEAD:.github/v041/$f" > "$stage/$f"
+          done
+          echo "800b7607ba52f5aa8d1b4754e4abe69f42457e6dbfc0335abcc3660125a05282  $stage/prepare.py" | sha256sum -c -
+          echo "372d335b64b7c5c4136534fa29b87eded92e624c0715d0574b777ff756e68840  $stage/notes.md" | sha256sum -c -
+          gh api --paginate --slurp "repos/$GITHUB_REPOSITORY/actions/runs?head_sha=$SOURCE&branch=main&event=push&per_page=100" |
+            jq '[.[] | .workflow_runs[]]' > "$stage/runs.json"
+          for workflow in ci security; do
+            id=$(jq -er --arg path ".github/workflows/$workflow.yml" --arg source "$SOURCE" '
+              map(select(.path == $path and .event == "push" and .head_branch == "main" and .head_sha == $source))
+              | max_by(.id) | select(.status == "completed" and .conclusion == "success") | .id
+              ' "$stage/runs.json")
+            gh api --paginate --slurp "repos/$GITHUB_REPOSITORY/actions/runs/$id/jobs?per_page=100" > "$stage/$workflow.json"
+            python - "$workflow" "$stage/$workflow.json" "$id" "$SOURCE" <<'PY'
+          import json, sys
+          from pathlib import Path
+
+          workflow, filename, run_id, source = sys.argv[1:]
+          required = {
+              "ci": [
+                  "Docker Compose config and build",
+                  "Frontend build (vue-tsc + vite)",
+                  "Java business PostgreSQL tests",
+                  "Python Agent tests"
+              ],
+              "security": [
+                  "CodeQL / actions",
+                  "CodeQL / java-kotlin",
+                  "CodeQL / javascript-typescript",
+                  "CodeQL / python",
+                  "Dependencies / Python Node and resolved Maven SBOM",
+                  "Images / agent",
+                  "Images / backend",
+                  "Images / frontend",
+                  "Runtime images / alert-receiver",
+                  "Runtime images / alertmanager",
+                  "Runtime images / caddy",
+                  "Runtime images / postgres",
+                  "Runtime images / prometheus",
+                  "Secrets / full history and tracked source"
+              ]
+          }[workflow]
+          pages = json.loads(Path(filename).read_bytes())
+          jobs = [job for page in pages for job in page["jobs"]]
+          names = [job["name"] for job in jobs]
+          if (not pages or any(page["total_count"] != len(jobs) for page in pages)
+                  or len({job["id"] for job in jobs}) != len(jobs)
+                  or any(names.count(name) != 1 for name in required)
+                  or any(job["run_id"] != int(run_id) or job["head_sha"] != source
+                         or job["status"] != "completed" or job["conclusion"] != "success"
+                         for job in jobs)):
+              raise SystemExit("Incomplete or unsuccessful checks for the pinned main commit")
+          PY
+          done
+          git checkout --detach "$SOURCE"
+          test -z "$(git status --porcelain)"
+          python tools/release/container_release.py --version "$VERSION" check-version --profile "$PROFILE" --notes "$stage/notes.md"
+          git -c core.autocrlf=false archive --format=zip --output="$stage/canonical.zip" HEAD
+          python - "$stage" <<'PY'
+          from pathlib import Path
+          import sys, os
+          from tools.release.container_sources import verify_full_git_source_archive
+          from tools.release.container_release import registry_digest, services_for_profile, verify_main_runs
+          verify_main_runs(os.environ['SOURCE'], require_pg_management=True)
+          verify_full_git_source_archive(Path(sys.argv[1])/'canonical.zip', os.environ['SOURCE'], os.environ['TREE'])
+          for service in services_for_profile(os.environ['PROFILE']):
+              if not registry_digest(service, 'v0.4.0') or registry_digest(service, os.environ['VERSION']) is not None:
+                  raise RuntimeError('Unexpected version inventory')
+          PY
+          gh api repos/adoptium/temurin-build/commits/1cf43d7a3e77886bfea7d550a902e151a87d724d --jq '.sha' | grep -Fx '1cf43d7a3e77886bfea7d550a902e151a87d724d'
+      - name: Verify original PostgreSQL materials, signatures and build sources
+        run: |
+          set -euo pipefail
+          stage="$RUNNER_TEMP/v041"
+          PYTHONPATH="$GITHUB_WORKSPACE" python "$stage/prepare.py" "$stage"
+      - name: Build all four applications from the clean release commit
+        run: |
+          set -euo pipefail
+          stage="$RUNNER_TEMP/v041"
+          for pair in postgres:deploy/images agent:backend backend:business-backend frontend:frontend; do
+            svc=${pair%%:*}
+            context=${pair#*:}
+            image="trip-v041-$svc:candidate"
+            file="$context/Dockerfile"
+            if [ "$svc" = postgres ]; then file="$context/postgres.Dockerfile"; fi
+            docker build --platform linux/amd64 --pull --provenance=false --build-arg "VCS_REF=$SOURCE" --tag "$image" -f "$file" "$context"
+            test "$(docker inspect -f '{{index .Config.Labels "org.opencontainers.image.revision"}}' "$image")" = "$SOURCE"
+          done
+          docker image save --output "$stage/pre-seal.tar" trip-v041-{agent,backend,frontend,postgres}:candidate
+          df -h "$RUNNER_TEMP"
+      - name: Collect sources for the verified image layers and seal with the matching licenses
+        run: |
+          set -euo pipefail
+          stage="$RUNNER_TEMP/v041"
+          images=(--agent trip-v041-agent:candidate --backend trip-v041-backend:candidate --frontend trip-v041-frontend:candidate --postgres trip-v041-postgres:candidate)
+          python -u tools/release/container_sources.py --profile "$PROFILE" --prepare-current-core --postgres-source-evidence "$stage/postgres-evidence" --canonical-git-archive "$stage/canonical.zip" --gosu-signature-receipt "$stage/gosu-signature.json" --approved-gosu-signature-sha256 "$SIG_SHA" --current-gosu-go-source "$stage/go1.27.4.src.tar.gz" "${images[@]}" --image-archive "$stage/pre-seal.tar" --output "$stage/sources"
+          python tools/release/container_license_supplements.py --sources "$stage/sources" --candidate-dossier "$stage/candidate-dossier.json" --bundle "$stage/container-sources-$VERSION.zip"
+          python tools/release/container_release.py --version "$VERSION" seal --profile "$PROFILE" --notes "$stage/notes.md" "${images[@]}" --sources "$stage/sources" --output "$stage/sealed"
+          mv "$stage/container-sources-$VERSION.zip" "$stage/sealed/"
+          cd "$stage/sealed"
+          test "$(jq -r '.source_dossier_sha256' container-manifest.json)" = "$(sha256sum ../candidate-dossier.json | cut -d' ' -f1)"
+          for f in "application-images-$VERSION.tar.gz" "container-sources-$VERSION.zip"; do
+            test "$(stat -c %s "$f")" -lt 2147483648
+          done
+          sha256sum "application-images-$VERSION.tar.gz" "container-sources-$VERSION.zip" container-manifest.json > SHA256SUMS
+          sha256sum -c --strict SHA256SUMS
+          sha256sum SHA256SUMS ../candidate-dossier.json
+          cd "$GITHUB_WORKSPACE"
+          python - "$stage/sealed" "$RUNNER_TEMP/v041-evidence" <<'PY'
+          import hashlib, json, os, re, subprocess, sys
+          from pathlib import Path
+          from tools.release.container_release import CONFIG_FIELDS, REPOSITORY, inspect
+          from tools.release.public_container_consumer import image_licenses, license_inventory, verify_source_bundle
+          base, evidence = map(Path, sys.argv[1:])
+          manifest = json.loads((base / 'container-manifest.json').read_bytes())
+          version, source = os.environ['VERSION'], os.environ['SOURCE']
+          if (manifest['version'] != version or manifest['source'] != source or manifest['platform'] != 'linux/amd64'
+                  or set(manifest['images']) != {'agent', 'backend', 'frontend', 'postgres'}):
+              raise SystemExit('Candidate source, application set or platform mismatch')
+          sums = (base / 'SHA256SUMS').read_bytes()
+          archive_name = f'application-images-{version}.tar.gz'
+          if manifest['archive'] != {'name': archive_name, 'sha256': sums.decode().splitlines()[0].split()[0]}:
+              raise SystemExit('Image archive digest mismatch')
+          tag = subprocess.check_output(['git', '-c', 'core.autocrlf=false', 'archive', '--format=zip', source])
+          subprocess.run(['git', 'cat-file', '-e', source + ':AGENTS.md'], check=True)
+          verified = verify_source_bundle(base / f'container-sources-{version}.zip', manifest, tag)
+          licenses = license_inventory(base / f'container-sources-{version}.zip', version)
+          receipt = {'source': source, 'version': version, 'build_head': os.environ['GITHUB_SHA'],
+                     'sums_sha256': hashlib.sha256(sums).hexdigest(), 'source_members': verified['members'], 'images': {}}
+          from tools.release.container_sources import verify_preseal_archive
+          actuals = {}
+          for service, image in manifest['images'].items():
+              expected = f'ghcr.io/wangjinyangx/langchain-trip-planner-{service}:{version}'
+              actual = actuals[service] = inspect(expected)
+              config = {k: actual['Config'].get(k) or None for k in CONFIG_FIELDS}
+              labels = config['Labels']
+              # Engine IDs identify local images. Archive config digests identify the exported configs.
+              if (image['tag'] != expected or image['application_revision'] != source
+                      or not re.fullmatch(r'sha256:[0-9a-f]{64}', actual['Id'])
+                      or not re.fullmatch(r'sha256:[0-9a-f]{64}', image['config_digest'])
+                      or (actual['Os'], actual['Architecture']) != ('linux', 'amd64')
+                      or config != image['configuration'] or actual['RootFS']['Layers'] != image['layers']
+                      or image['layers'][:-1] != image['base_layers']
+                      or labels['org.opencontainers.image.source'] != 'https://github.com/' + REPOSITORY
+                      or labels['org.opencontainers.image.version'] != version
+                      or labels['org.opencontainers.image.revision'] != source
+                      or labels['io.tripplanner.application.revision'] != source):
+                  raise SystemExit('Exported image differs from local seal: ' + service)
+              if image_licenses(['docker'], expected) != licenses:
+                  raise SystemExit('License inventory mismatch: ' + service)
+              receipt['images'][service] = {'id': actual['Id'], 'license_files': len(licenses), 'config_digest': image['config_digest'],
+                                            'layer_count': len(image['layers'])}
+          archive = verify_preseal_archive(base / archive_name, actuals, source)
+          if (not archive['ordered_layer_bytes_verified'] or archive['archive']['sha256'] != manifest['archive']['sha256']
+                  or any(entry['config_digest'] != manifest['images'][name]['config_digest']
+                         for name, entry in archive['images'].items())):
+              raise SystemExit('Sealed bytes differ from the inspected images')
+          receipt['ordered_layer_bytes_verified'] = True
+          import zipfile
+          with zipfile.ZipFile(base / f'container-sources-{version}.zip') as archive:
+              files = [p for p in archive.namelist() if p.startswith('runtime-provenance/postgres/rundeps-')]
+              proofs = {Path(p).stem: json.loads(archive.read(p)) for p in files}
+              if not {'rundeps-4', 'rundeps-final'} <= proofs.keys() or len(proofs) != len(files):
+                  raise SystemExit('Missing or duplicate runtime dependency proofs')
+              if not all(re.fullmatch(r'rundeps-(?:[0-9]+|final)', key)
+                         and len(value['providers']) == 22 and all(value['providers'].values())
+                         for key, value in proofs.items()):
+                  raise SystemExit('Incomplete runtime dependency providers')
+              receipt['runtime_providers'] = {key: len(value['providers']) for key, value in proofs.items()}
+              name = 'alpine/recipes/nss_wrapper-44ce39a091100c59a3bd90df6c0312d302be3171.tar.gz'
+              row = json.loads(archive.read('manifest.json'))['downloads'][name]
+              if not row['url'].endswith('?path=community/nss_wrapper') or hashlib.sha256(archive.read(name)).hexdigest() != row['sha256']:
+                  raise SystemExit('Missing official Alpine community recipe')
+              receipt['nss_wrapper_recipe_sha256'] = row['sha256']
+          receipt['publishing'] = False
+          receipt['source_tree'] = os.environ['TREE']
+          receipt['source_dossier_sha256'] = manifest['source_dossier_sha256']
+          (evidence / 'sealed-images.json').write_text(json.dumps(receipt, indent=2) + '\n')
+          (evidence / 'SHA256SUMS').write_bytes(sums)
+          PY
+      - name: Verify the four sealed scan policies at all severities
+        run: |
+          set -euo pipefail
+          failed=0
+          test "$(git rev-parse HEAD)" = "$SOURCE"
+          test "$(git rev-parse 'HEAD^{tree}')" = "$TREE"
+          stage="$RUNNER_TEMP/v041"
+          evidence="$RUNNER_TEMP/v041-evidence"
+          for service in agent backend frontend postgres; do
+            settings=(--vendor-policy .github/security-vendor-policy-alpine-openssl.json)
+            if [ "$service" = agent ]; then
+              settings=(--vex .github/security-vex-remediated.json --vendor-policy .github/security-vendor-remediated.json)
+            fi
+            id=$(jq -er --arg service "$service" '.images[$service].id' "$evidence/sealed-images.json")
+            kind=image
+            if [ "$service" = postgres ]; then kind=runtime-image; fi
+            outcome=success
+            reports="$stage/scans/$service"
+            python tools/security_gate.py image --image "$id" --all-severities --cleanup-owned-resources --reports "$reports/security-reports/$kind" "${settings[@]}" > "$stage/$service-check.log" 2>&1 || { outcome=failure; failed=1; }
+            python - "$reports" "$kind" "$service" "$outcome" "$id" "$evidence" <<'PY'
+          from pathlib import Path
+          from tools.security_public_summary import receipt, REPORTS
+          import json, os, sys
+          root, kind, service, outcome, identity, evidence = sys.argv[1:]
+          record = receipt(Path(root), kind, service, outcome, os.environ['SOURCE'], os.environ['TREE'],
+                           os.environ['GITHUB_RUN_ID'], os.environ['GITHUB_RUN_ATTEMPT'])
+          if outcome == 'success':
+              row, = json.loads((Path(root) / 'security-reports' / REPORTS[kind]).read_bytes())['results']
+              if (row['image_id'] != identity or row['severity_scope'] != 'all'
+                      or row['blocking_findings'] != 0 or row['unfixed_risk_accepted_findings'] != 0):
+                  raise SystemExit('Unexpected sealed image scan scope or result')
+          dest = Path(evidence) / service
+          dest.mkdir()
+          (dest / 'summary.json').write_text(json.dumps(record, indent=2))
+          print(service, outcome, record['measurement'])
+          PY
+          done
+          exit "$failed"
+      - name: Fresh isolated boot of the sealed applications without provider access
+        run: |
+          set -euo pipefail
+          umask 077
+          stage="$RUNNER_TEMP/v041"
+          evidence="$RUNNER_TEMP/v041-evidence"
+          python -m pip install -c backend/requirements-lock.txt python-dotenv
+          if ! command -v setfacl >/dev/null; then
+            sudo apt-get update
+            sudo apt-get install --no-install-recommends -y acl
+          fi
+          test ! -e backend/.env
+          test ! -e deploy/runtime
+          cp backend/.env.example backend/.env
+          printf '\nAMAP_MCP_API_KEY=fixture\nLLM_API_KEY=fixture\nRAG_ENABLED=true\n' >> backend/.env
+          python backend/scripts/prepare_java_deployment.py
+          sed -i "s/^AMAP_REST_API_KEY=''$/AMAP_REST_API_KEY='fixture'/" deploy/runtime/business.env
+          grep -qx "AMAP_REST_API_KEY='fixture'" deploy/runtime/business.env
+          sudo install -d -m 0750 -o 999 -g 999 backend/data/knowledge_uploads
+          sudo install -d -m 0750 -o 1000 -g 1000 backend/data/chroma backend/data/agent-runtime
+          if [ "$(id -u)" != 1000 ]; then
+            setfacl -m u:1000:r-- deploy/runtime/{postgres.env,agent-db-runtime.dsn,agent-db-migration.dsn,agent-db-embedding.json}
+          fi
+          echo '{"networks":{"default":{"internal":true}}}' > "$stage/private.json"
+          export TRIP_VERSION="$VERSION" APP_PORT=18380
+          name="trip-v041-sealed-$GITHUB_RUN_ID"
+          test -z "$(docker ps -aq --filter "label=com.docker.compose.project=$name")"
+          test -z "$(docker network ls -q --filter "label=com.docker.compose.project=$name")"
+          test -z "$(docker volume ls -q --filter "label=com.docker.compose.project=$name")"
+          stack=(docker compose -p "$name" -f docker-compose.yml -f deploy/compose/images.yml -f "$stage/private.json")
+          "${stack[@]}" config --quiet
+          trap '"${stack[@]}" down --volumes --timeout 40 || exit 1' EXIT
+          "${stack[@]}" up -d --no-build --pull never --wait postgres backend
+          test "$(docker network inspect -f '{{.Internal}}' "${name}_default")" = true
+          "${stack[@]}" --profile storage-setup run --rm --no-deps -T agent-storage-provision > "$stage/setup.json" 2> "$stage/setup.log"
+          jq -e '.created_new_database == true and .mode == "fresh" and .enrollment_state == "fresh_ready" and .postgres == "17.12" and .pgvector == "1.0.0"' "$stage/setup.json"
+          "${stack[@]}" up -d --no-build --pull never --wait
+          for svc in agent backend frontend postgres; do
+            cid=$("${stack[@]}" ps -q "$svc")
+            test "$(docker inspect -f '{{.State.Health.Status}}' "$cid")" = healthy
+            test "$(docker inspect -f '{{.Image}}' "$cid")" = "$(jq -er --arg s "$svc" '.images[$s].id' "$evidence/sealed-images.json")"
+          done
+          test "$("${stack[@]}" exec -T postgres psql -U trip -d trip_agent -XAt -v ON_ERROR_STOP=1 -c 'SELECT enrollment_state FROM agent_storage.dataset')" = fresh_ready
+          test "$("${stack[@]}" exec -T postgres psql -U trip -d trip_java -XAt -v ON_ERROR_STOP=1 -c 'SELECT count(*) FROM users')" = 0
+          "${stack[@]}" exec -T agent python - <<'PY'
+          import json, secrets, urllib.request
+          root = 'http://frontend/api/'
+          def request(path, data=None, headers=None):
+              req = urllib.request.Request(root + path, data=json.dumps(data).encode() if data else None,
+                      headers={'Content-Type':'application/json', **(headers or {})})
+              with urllib.request.urlopen(req, timeout=20) as response:
+                  return json.load(response)
+          caps = request('capabilities')
+          if caps['agent'] != 'available' or caps['rag'] != 'available':
+              raise SystemExit('Fresh Agent or RAG unavailable')
+          user = dict(username='install_' + secrets.token_hex(5), password=secrets.token_urlsafe(28))
+          if not request('auth/register', user)['access_token']:
+              raise SystemExit('Registration failed')
+          login = request('auth/login', user)
+          me = request('auth/me', headers={'Authorization': 'Bearer ' + login['access_token']})
+          if me['username'] != user['username'] or me['is_admin'] is not False:
+              raise SystemExit('New identity mismatch')
+          PY
+          test "$("${stack[@]}" exec -T postgres psql -U trip -d trip_java -XAt -v ON_ERROR_STOP=1 -c 'SELECT count(*) FROM users')" = 1
+          test "$("${stack[@]}" exec -T postgres psql -U trip -d trip_java -XAt -v ON_ERROR_STOP=1 -c 'SELECT count(*) FROM outbound_reservations')" = 0
+          "${stack[@]}" down --volumes --timeout 40
+          trap - EXIT
+          test -z "$(docker ps -aq --filter "label=com.docker.compose.project=$name")"
+          test -z "$(docker network ls -q --filter "label=com.docker.compose.project=$name")"
+          test -z "$(docker volume ls -q --filter "label=com.docker.compose.project=$name")"
+          echo '{"images_verified":4,"fresh_ready":true,"initial_users":0,"final_users":1,"provider_reservations":0,"rag_available":true,"ordinary_user":true,"compose_resources_removed":true}' > "$evidence/boot.json"
+          cd "$stage/sealed"
+          sha256sum --strict -c SHA256SUMS
+          test "$(sha256sum SHA256SUMS | cut -d' ' -f1)" = "$(jq -er .sums_sha256 "$evidence/sealed-images.json")"
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        if: always()
+        with:
+          name: v041-candidate-evidence
+          path: |
+            ${{ runner.temp }}/v041-evidence/sealed-images.json
+            ${{ runner.temp }}/v041-evidence/boot.json
+            ${{ runner.temp }}/v041-evidence/SHA256SUMS
+            ${{ runner.temp }}/v041-evidence/*/summary.json
+          if-no-files-found: error
+          retention-days: 14
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        with:
+          name: v041-candidate-dossier
+          path: ${{ runner.temp }}/v041/candidate-dossier.json
+          if-no-files-found: error
+          retention-days: 7
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        with:
+          name: v041-candidate-sealed
+          path: |
+            ${{ runner.temp }}/v041/sealed/application-images-v0.4.1.tar.gz
+            ${{ runner.temp }}/v041/sealed/container-sources-v0.4.1.zip
+            ${{ runner.temp }}/v041/sealed/container-manifest.json
+            ${{ runner.temp }}/v041/sealed/SHA256SUMS
+          compression-level: 0
+          if-no-files-found: error
+          retention-days: 7
