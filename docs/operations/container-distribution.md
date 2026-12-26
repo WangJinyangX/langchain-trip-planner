@@ -2,14 +2,16 @@
 
 四个核心镜像的命名空间为 `ghcr.io/wangjinyangx/langchain-trip-planner-{agent,backend,frontend,postgres}`，平台 `linux/amd64`。Prometheus、Alertmanager、告警接收器和可选 Caddy 作为配套组件单独构建。
 
-从 v0.3.3 更新请读 [v0.4.0 升级与回退](#v040-升级与回退)；更早版本先看 [v0.3.3 的兼容性说明](#v033-升级与回退)和 [v0.3.1 升级](#v031-升级)。
+本页的 v0.4.1 示例在对应标签、附件和四个镜像正式可用后执行。在此之前沿用 [v0.4.0 分发说明](https://github.com/WangJinyangX/langchain-trip-planner/blob/v0.4.0/docs/operations/container-distribution.md)。
+
+从 v0.4.0 更新请读 [v0.4.1 升级与回退](#v041-升级与回退)。从 v0.3.3 更新请读 [v0.4.0 升级与回退](#v040-升级与回退)；更早版本先看 [v0.3.3 的兼容性说明](#v033-升级与回退)和 [v0.3.1 升级](#v031-升级)。
 
 ## 首次使用镜像
 
 全新安装请按 [README 的配置步骤](../../README.md#1-获取发布源码并准备配置)检出对应标签并生成 `deploy/runtime/`。应用镜像不包含配置、账号、数据库、上传或向量索引。在项目根目录 `.env` 显式设置对应的 `TRIP_VERSION`，并按需填写浏览器地图 Key：
 
 ```dotenv
-TRIP_VERSION=v0.4.0
+TRIP_VERSION=v0.4.1
 AMAP_WEB_JS_KEY=
 ```
 
@@ -19,10 +21,10 @@ AMAP_WEB_JS_KEY=
 
 ## 核对镜像与附件
 
-从 [v0.4.0 Release](https://github.com/WangJinyangX/langchain-trip-planner/releases/tag/v0.4.0) 获取 `SHA256SUMS`，用 `Get-FileHash -Algorithm SHA256` 核对下载的 `container-manifest.json`、应用归档和 `container-sources-v0.4.0.zip`。清单的 `source` 应与发布标签指向的提交一致。使用 GHCR 时，逐一核对 `images.<服务名>.tag` 与下列信息。
+从 [v0.4.1 Release](https://github.com/WangJinyangX/langchain-trip-planner/releases/tag/v0.4.1) 获取 `SHA256SUMS`，用 `Get-FileHash -Algorithm SHA256` 核对下载的 `container-manifest.json`、应用归档和 `container-sources-v0.4.1.zip`。清单的 `source` 应与发布标签指向的提交一致。使用 GHCR 时，逐一核对 `images.<服务名>.tag` 与下列信息。
 
 ```powershell
-$image = 'ghcr.io/wangjinyangx/langchain-trip-planner-agent:v0.4.0'
+$image = 'ghcr.io/wangjinyangx/langchain-trip-planner-agent:v0.4.1'
 docker buildx imagetools inspect $image
 docker buildx imagetools inspect --raw $image
 docker image inspect $image
@@ -35,13 +37,13 @@ docker image inspect $image
 GHCR 拉取失败时，在下载目录将下列输出与 `SHA256SUMS` 同名项比对。
 
 ```powershell
-Get-FileHash ./application-images-v0.4.0.tar.gz -Algorithm SHA256
+Get-FileHash ./application-images-v0.4.1.tar.gz -Algorithm SHA256
 ```
 
 确认完全一致后导入镜像。
 
 ```powershell
-docker image load --input ./application-images-v0.4.0.tar.gz
+docker image load --input ./application-images-v0.4.1.tar.gz
 ```
 
 核对导入的四个核心镜像后回到项目根目录。按 [README 第 2A 节](../../README.md#2a-使用预构建应用镜像)准备 `$imageCompose`，跳过 `pull`，仍须按全新初始化或已验证旧数据迁移流程先建立 Agent 数据库，禁止不核对数据集直接启动旧部署。
@@ -89,6 +91,15 @@ v0.4.0 已发布四套镜像，含 PostgreSQL。发布窗口内应避免其他�
 如果推送后回读失败，空回执无法证明远端没有写入。重新核对全部可见性清单、版本和镜像身份。已有该包时，重新手动发起并留空 `approved_initial_postgres`。其余版本也始终留空。新包须单独确认公开可见，并通过匿名拉取验证。
 
 Packages 列表读取、指定版本读取、推送及公开可见性分别验收。403 或列表为空不能代替这些结果。发布后的事实和限制写入该批次交付记录，历史失败日志保留。
+
+## v0.4.1 升级与回退
+
+v0.4.1 修复了行程切换后旧请求仍会覆盖内容或清除当前提案的问题。Java 和 Agent 沿用 v0.4.0 的双库结构、索引和嵌入身份，无需转换向量。更早版本先按下节完成存储迁移。
+
+1. 停止新任务和其他写入，按[单机部署手册](single-host.md)取得同一静止点的双库、配置和上传备份。保留原编排、镜像摘要及挂载。在独立网络和新卷上验证恢复，检查历史行程、检索、删除水位和预算，再演练回退。
+2. 按[核对镜像与附件](#核对镜像与附件)确认 v0.4.1 的四个镜像来自同一发布。使用已有项目名、数据卷和配置。预构建用户更新 `TRIP_VERSION` 或对应的固定摘要，保留原有覆盖文件。先启动 PostgreSQL 与 Java，确认就绪后启动其余服务。已有数据集跳过首次初始化。
+3. 刷新浏览器，重新打开历史行程。用测试账号生成改排提案，切换窗口后核对预览内容、原行程编号和确认状态。确认后重开原行程，检查版本、计划和检索。
+4. 如需回退，先停写并另存升级后的变更。在隔离环境恢复原四镜像、原配置与同一备份点的数据。核对新增写入、业务记录和检索后再切回。不要用旧备份直接覆盖现有卷。
 
 ## v0.4.0 升级与回退
 

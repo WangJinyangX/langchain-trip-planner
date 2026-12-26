@@ -9,7 +9,7 @@
         ← {{ returnLabel }}
       </a-button>
       <a-space v-if="tripPlan && !planLoading" class="result-actions" size="middle" wrap>
-        <a-button v-if="!readOnlyPlan && !editMode && !quality.assistant_proposal_status" @click="toggleEditMode" type="default">
+        <a-button v-if="!readOnlyPlan && !editMode && !quality.assistant_proposal_status" :disabled="saving" @click="toggleEditMode" type="default">
           ✏️ 编辑行程
         </a-button>
         <a-button v-else-if="editMode" @click="saveChanges" type="primary">
@@ -491,7 +491,7 @@ import { refreshScheduleValidity } from '@/utils/scheduleValidity'
 import { tripDate, tripZone } from '@/utils/tripDay'
 import type { FactGap } from '@/utils/factChecklist'
 import type { TripPlan, PlanningInput, TimelineItem, DailyTripCheck, AssistantConfirmation } from '@/types'
-import { updateHistory, fetchHistoryDetail, tripOperations, tripPlanning, clearTripCache } from '@/services/api'
+import api, { updateHistory, fetchHistoryDetail, tripOperations, tripPlanning, clearTripCache } from '@/services/api'
 
 const router = useRouter()
 const route = useRoute()
@@ -518,27 +518,44 @@ onMounted(() => { tripClock = setInterval(() => { now.value = Date.now() }, 15_0
 onBeforeUnmount(() => clearInterval(tripClock))
 const dailyChecks = ref<DailyTripCheck[]>([])
 const checksUnavailable = ref(false)
+const historyRecordId = ref(0)
+// A focus refresh can span a preview and a return to the same original record.
+let refreshGeneration = 0
+let disposed = false
+watch(historyRecordId, () => {
+  refreshGeneration++
+  planningInput.value = undefined
+  dailyChecks.value = []
+  checksUnavailable.value = false
+}, { flush: 'sync' })
+
+function guardRead() {
+  const generation = refreshGeneration, version = recordVersion.value
+  return () => generation === refreshGeneration && version === recordVersion.value
+}
+
 async function loadDailyChecks() {
+  const current = guardRead()
   const id = historyRecordId.value
   dailyChecks.value = []
   checksUnavailable.value = false
   if (!id || !isAuthenticated() || quality.value.assistant_proposal_status) return
   try {
     const checks = await tripOperations.dailyChecks(id)
-    if (id === historyRecordId.value && Array.isArray(checks)) dailyChecks.value = checks
+    if (current() && Array.isArray(checks)) dailyChecks.value = checks
   } catch (error) {
-    if (id === historyRecordId.value) checksUnavailable.value = true
+    if (current()) checksUnavailable.value = true
   }
 }
 const planningRevision = ref(0)
 const activityBusy = ref(false)
 async function loadPlanningInput() {
   if (readOnlyPlan.value || !historyRecordId.value || quality.value.assistant_proposal_status || !isAuthenticated()) return
-  const id = historyRecordId.value
+  const current = guardRead()
   try {
-    const data = await tripPlanning.get(id)
+    const data = await tripPlanning.get(historyRecordId.value)
     // Only the response containing the displayed plan can advance its If-Match version.
-    if (id !== historyRecordId.value || editMode.value || unsaved.value) return
+    if (!current() || editMode.value || unsaved.value) return
     if (data.trip_version !== recordVersion.value) {
       planningInput.value = undefined
       message.warning('行程版本已变化，请重新打开后再改排。')
@@ -546,24 +563,62 @@ async function loadPlanningInput() {
     }
     planningInput.value = data.planning_input
     planningRevision.value = data.planning_revision
+  } catch (error) {
+    if (!current()) return
+    planningInput.value = undefined
+    revokeAccess(error)
   }
-  catch (e: any) { planningInput.value = undefined; revokeAccess(e) }
 }
-function revokeAccess(e: any) { if ([401, 403, 404].includes(e?.response?.status)) { clearTripCache(historyRecordId.value); tripPlan.value = null; planningInput.value = undefined; proposalDetails.value = null; planError.value = '行程不存在或访问权限已变化，请返回后重新打开。' } }
+
+function revokeAccess(e: any) {
+  if (![401, 403, 404].includes(e?.response?.status)) return
+  clearTripCache(historyRecordId.value)
+  historyRecordId.value = 0
+  tripPlan.value = null
+  proposalDetails.value = null
+  planError.value = '行程不存在或访问权限已变化，请返回后重新打开。'
+}
+
 async function changeActivityState(activityId: string, state: { locked?: boolean; completed?: boolean; lock_mode?: string }) {
   if (!canRevise.value || activityBusy.value) return
+  const id = historyRecordId.value, version = recordVersion.value
   activityBusy.value = true
-  try { const data = await tripPlanning.activityState(historyRecordId.value, activityId, planningRevision.value, recordVersion.value, state); planningInput.value = data.planning_input; planningRevision.value = data.planning_revision; recordVersion.value = data.trip_version; if (data.plan) { tripPlan.value = data.plan; sessionStorage.setItem('tripPlan', JSON.stringify(data.plan)) }; sessionStorage.setItem('tripPlanVersion', String(data.trip_version)); message.success('活动状态已保存，旧提案将重新校验') }
-  catch (e: any) { revokeAccess(e); message.error(e?.response?.status === 409 ? '行程或约束已变化，请重新加载后操作。' : e?.response?.data?.message || '活动状态保存失败') }
-  finally { activityBusy.value = false }
+  try {
+    const data = await tripPlanning.activityState(id, activityId, planningRevision.value, version, state)
+    if (id !== historyRecordId.value || version !== recordVersion.value) return
+    refreshGeneration++
+    planningInput.value = data.planning_input
+    planningRevision.value = data.planning_revision
+    recordVersion.value = data.trip_version
+    if (data.plan) {
+      tripPlan.value = data.plan
+      sessionStorage.setItem('tripPlan', JSON.stringify(data.plan))
+    }
+    sessionStorage.setItem('tripPlanVersion', String(data.trip_version))
+    message.success('活动状态已保存，旧提案将重新校验')
+  } catch (e: any) {
+    if (id !== historyRecordId.value || version !== recordVersion.value) return
+    revokeAccess(e)
+    message.error(e?.response?.status === 409 ? '行程或约束已变化，请重新加载后操作。' : e?.response?.data?.message || '活动状态保存失败')
+  } finally {
+    activityBusy.value = false
+  }
 }
 function locateActivity(item: TimelineItem) { if (!item.location) return; focusLocation(item.location, item.title); document.getElementById('map')?.scrollIntoView({ behavior: 'smooth', block: 'center' }) }
 async function refreshAccess() {
-  if (document.visibilityState !== 'visible' || !historyRecordId.value) return
+  const id = historyRecordId.value
+  if (document.visibilityState !== 'visible' || !id) return
+  const request = ++refreshGeneration
   try {
-    if (readOnlyPlan.value) { const workspace = await tripOperations.workspace(historyRecordId.value); tripPlan.value = workspace.plan; quality.value = workspace.quality || {}; recordVersion.value = workspace.version }
-    else {
-      const detail = await fetchHistoryDetail(historyRecordId.value)
+    if (readOnlyPlan.value) {
+      const workspace = await tripOperations.workspace(id)
+      if (request !== refreshGeneration) return
+      tripPlan.value = workspace.plan
+      quality.value = workspace.quality || {}
+      recordVersion.value = workspace.version
+    } else {
+      const detail = await fetchHistoryDetail(id)
+      if (request !== refreshGeneration) return
       if (editMode.value || unsaved.value) {
         if (detail.data?.version !== recordVersion.value) message.warning('其他页面已修改行程，本地编辑已保留。请核对后从历史记录重新打开。')
         return
@@ -575,21 +630,32 @@ async function refreshAccess() {
       }
       await Promise.all([loadPlanningInput(), loadProposalDetails()])
     }
-    await loadDailyChecks()
-  } catch (e: any) { revokeAccess(e) }
+    if (request === refreshGeneration) await loadDailyChecks()
+  } catch (error) {
+    if (request === refreshGeneration) revokeAccess(error)
+  }
 }
 onMounted(() => { window.addEventListener('focus', refreshAccess); document.addEventListener('visibilitychange', refreshAccess) })
-onBeforeUnmount(() => { window.removeEventListener('focus', refreshAccess); document.removeEventListener('visibilitychange', refreshAccess) })
+onBeforeUnmount(() => {
+  disposed = true
+  historyRecordId.value = 0
+  window.removeEventListener('focus', refreshAccess)
+  document.removeEventListener('visibilitychange', refreshAccess)
+})
 async function applyRevisionDraft() {
   const draft = tripPlan.value, parent = quality.value.revision_parent
-  if (!draft || !parent) return
+  const id = historyRecordId.value, version = recordVersion.value
+  if (!id || !draft || !parent) return
   try {
-    const { default: api } = await import('@/services/api')
-    const { data } = await api.post(`/api/history/${historyRecordId.value}/apply-draft`, {}, { headers: { 'If-Match': String(recordVersion.value) } })
+    const { data } = await api.post(`/api/history/${id}/apply-draft`, {}, { headers: { 'If-Match': String(version) } })
+    if (historyRecordId.value !== id || recordVersion.value !== version) return
     const appliedQuality = { ...quality.value }
     delete appliedQuality.revision_parent
     await acceptConfirmedRevision({ id: data.id, version: parent.version + 1, data: draft, quality: appliedQuality, message: data.message })
-  } catch (e: any) { message.error(e.response?.data?.message || e.response?.data?.detail || '应用失败，请重新打开原行程确认版本') }
+  } catch (e: any) {
+    if (historyRecordId.value !== id || recordVersion.value !== version) return
+    message.error(e.response?.data?.message || e.response?.data?.detail || '应用失败，请重新打开原行程确认版本')
+  }
 }
 const quality = ref(JSON.parse(sessionStorage.getItem('tripQuality') || '{}'))
 const countChecks = computed(() => (quality.value.attraction_count_checks || []).map((check: {
@@ -646,10 +712,12 @@ function unmetMealDescription(meal: { reason?: string; action?: string }) {
 const acceptVersion = (response: any) => {
   recordVersion.value = response.version
   quality.value = response.quality || {}
+  if (readOnlyPlan.value) return
   sessionStorage.setItem('tripPlanVersion', String(response.version))
   sessionStorage.setItem('tripQuality', JSON.stringify(quality.value))
 }
 const editMode = ref(false)
+const saving = ref(false)
 const canRevise = computed(() => !unsaved.value && !readOnlyPlan.value && !!historyRecordId.value && !!planningInput.value && !editMode.value && !quality.value.assistant_proposal_status)
 const originalQuality = ref<any>(null)
 const editNotice = ref(false)
@@ -663,19 +731,28 @@ const { exportBusy, exportAsHTML, exportAsImage, exportAsPDF } = useTripExport(t
   if (historyRecordId.value && !isAuthenticated()) throw new Error('请重新登录并核对行程权限后导出')
   let verifiedVersion: number | undefined
   if (historyRecordId.value && isAuthenticated()) {
-    try {
-      const data = readOnlyPlan.value ? await tripOperations.workspace(historyRecordId.value) : (await fetchHistoryDetail(historyRecordId.value)).data
-      // A local draft still needs a fresh authorization check; preserve its edits.
-      if (!unsaved.value) {
-        tripPlan.value = data.plan
-        acceptVersion(data)
-        if (Number.isSafeInteger(data.version) && data.version > 0) verifiedVersion = data.version
+    const current = guardRead()
+    const detail = readOnlyPlan.value
+      ? tripOperations.workspace(historyRecordId.value)
+      : fetchHistoryDetail(historyRecordId.value).then(response => response.data)
+    const data = await detail.catch((error: any) => {
+      if (current() && [401, 403, 404].includes(error?.response?.status)) {
+        revokeAccess(error)
+        throw new Error('行程权限已变化，无法导出')
       }
-      else if (tripPlan.value) refreshScheduleValidity(tripPlan.value, true)
-    } catch (e: any) {
-      if ([401, 403, 404].includes(e?.response?.status)) { revokeAccess(e); throw new Error('行程权限已变化，无法导出') }
+      return undefined
+    })
+    if (!current()) throw new Error('当前行程已切换或刷新，请重新导出')
+    // Editing can begin while the export permission check is in flight.
+    if (editMode.value) throw new Error('正在编辑行程，请完成编辑后重新导出')
+    if (data && !unsaved.value) {
+      tripPlan.value = data.plan
+      acceptVersion(data)
+      if (!readOnlyPlan.value) sessionStorage.setItem('tripPlan', JSON.stringify(data.plan))
+      if (Number.isSafeInteger(data.version) && data.version > 0) verifiedVersion = data.version
+    } else {
       if (tripPlan.value) refreshScheduleValidity(tripPlan.value, true)
-      if (!requireSavedVersion) message.warning('暂时无法复核当前版本，导出将标记为待重新核验')
+      if (!data && !requireSavedVersion) message.warning('暂时无法复核当前版本，导出将标记为待重新核验')
     }
   }
   if (tripPlan.value) refreshScheduleValidity(tripPlan.value)
@@ -709,7 +786,6 @@ function openInitialTripDay() {
   if (found && route.query.revise === '1')
     openRevision(found.day_index, typeof route.query.activity === 'string' ? route.query.activity : undefined)
 }
-const historyRecordId = ref<number>(0) // 从历史打开时的记录 id (0=新规划)
 async function acceptConfirmedRevision(response: AssistantConfirmation) {
   historyRecordId.value = response.id
   tripPlan.value = response.data
@@ -725,7 +801,7 @@ const {
   busy: proposalBusy, changes: proposalChanges, load: loadProposalDetails,
   confirm: confirmAssistant, discard: discardAssistant,
 } = useAssistantProposal({
-  recordId: historyRecordId, version: recordVersion, quality, accessError: revokeAccess,
+  recordId: historyRecordId, version: recordVersion, quality, guardRead, accessError: revokeAccess,
   reopen: () => router.push('/history'),
   confirmed: acceptConfirmedRevision,
   discarded: async response => {
@@ -750,7 +826,7 @@ const {
 } = useActivityReplacement({
   tripPlan, editMode, selectTripDay, loadAttractionPhotos, invalidateChecks,
   planningInput: computed(() => historyRecordId.value ? planningInput.value : tripPlan.value?.planning_input),
-  canReplace: () => !readOnlyPlan.value && !quality.value.assistant_proposal_status,
+  canReplace: () => !saving.value && !readOnlyPlan.value && !quality.value.assistant_proposal_status,
   toggleEditMode,
 })
 
@@ -794,10 +870,13 @@ const routeTotalMessage = (dayIndex: number): string => {
 
 onMounted(async () => {
   if (readOnlyPlan.value) {
+    const routeId = route.params.id
+    const id = Number(routeId)
+    const current = () => !disposed && route.params.id === routeId
     try {
-      const id = Number(route.params.id)
       if (!Number.isSafeInteger(id) || id <= 0) throw new Error('行程编号无效')
       const workspace = await tripOperations.workspace(id)
+      if (!current()) return
       tripPlan.value = workspace.plan
       quality.value = workspace.quality || {}
       recordVersion.value = workspace.version
@@ -809,11 +888,12 @@ onMounted(async () => {
       await nextTick()
       initMap()
     } catch (e: any) {
+      if (!current()) return
       tripPlan.value = null
-      clearTripCache(Number(route.params.id))
+      clearTripCache(id)
       planError.value = e?.response?.data?.detail || e?.response?.data?.message || e?.message || '行程不存在或无权访问'
     } finally {
-      planLoading.value = false
+      if (current()) planLoading.value = false
     }
     return
   }
@@ -823,16 +903,19 @@ onMounted(async () => {
     // 历史打开时记录 id (供编辑保存写回数据库); 新规划则为 0
     historyRecordId.value = Number(sessionStorage.getItem('tripPlanId') || '0')
     if (historyRecordId.value && isAuthenticated()) {
+      const current = guardRead()
       try {
         const response = await fetchHistoryDetail(historyRecordId.value)
-        if (response.success && response.data) {
+        if (current() && response.success && response.data) {
           if (!unsaved.value) { tripPlan.value = response.data.plan; acceptVersion(response.data); sessionStorage.setItem('tripPlan', JSON.stringify(tripPlan.value)) }
         }
       } catch (e: any) {
-        revokeAccess(e)
-        if (!tripPlan.value) { planLoading.value = false; return }
-        message.warning('暂时无法刷新行程检查，当前显示上次保存结果')
+        if (current()) {
+          revokeAccess(e)
+          if (tripPlan.value) message.warning('暂时无法刷新行程检查，当前显示上次保存结果')
+        }
       }
+      if (!historyRecordId.value) { planLoading.value = false; return }
     }
     await Promise.all([loadPlanningInput(), loadProposalDetails()])
     if (!tripPlan.value) { planLoading.value = false; return }
@@ -862,7 +945,7 @@ const goBack = () => {
 
 // 切换编辑模式
 function toggleEditMode() {
-  if (readOnlyPlan.value) return
+  if (readOnlyPlan.value || saving.value) return
   editMode.value = true
   originalQuality.value = JSON.parse(JSON.stringify(quality.value))
   // 保存原始数据用于取消编辑
@@ -872,6 +955,7 @@ function toggleEditMode() {
 
 // 保存修改
 const saveChanges = async () => {
+  if (!editMode.value || saving.value) return
   invalidateChecks()
   pickerDay.value = null
   sessionStorage.setItem('tripQuality', JSON.stringify(quality.value))
@@ -884,8 +968,11 @@ const saveChanges = async () => {
   }
   // 从历史打开时: 把编辑结果持久化回数据库, 下次打开历史仍是编辑后的内容
   if (historyRecordId.value && tripPlan.value) {
+    const id = historyRecordId.value
+    saving.value = true
     try {
-      const response = await updateHistory(historyRecordId.value, tripPlan.value, recordVersion.value)
+      const response = await updateHistory(id, tripPlan.value, recordVersion.value)
+      if (historyRecordId.value !== id) return
       acceptVersion(response)
       editNotice.value = false
       tripPlan.value = response.data
@@ -894,7 +981,10 @@ const saveChanges = async () => {
       sessionStorage.removeItem('tripUnsaved')
       message.success('修改已保存到历史记录')
     } catch (error: any) {
+      if (historyRecordId.value !== id) return
       message.error(error.response?.status === 409 ? '其它页面已修改行程，请从历史记录重新打开；本次修改未保存' : '保存失败，本次修改仅保留在本地')
+    } finally {
+      saving.value = false
     }
   } else {
     message.info('修改仅保留在当前浏览器')
@@ -921,17 +1011,20 @@ const cancelEdit = () => {
 }
 
 async function openOriginalTrip() {
+  const proposalId = historyRecordId.value
   const id = Number(quality.value.revision_parent?.record_id)
   const scope = proposalDetails.value?.revision_scope
   if (!id) return
   try {
     const response = await fetchHistoryDetail(id)
+    if (proposalId !== historyRecordId.value) return
     tripPlan.value = response.data.plan
     historyRecordId.value = id
     acceptVersion(response.data)
     sessionStorage.setItem('tripPlanId', String(id))
     sessionStorage.setItem('tripPlan', JSON.stringify(tripPlan.value))
     await Promise.all([loadPlanningInput(), loadDailyChecks(), loadProposalDetails()])
+    if (historyRecordId.value !== id) return
     const day = scope?.day_indices[0]
     if (day !== undefined) {
       selectTripDay(day)
@@ -941,6 +1034,7 @@ async function openOriginalTrip() {
     await nextTick()
     initMap()
   } catch (error) {
+    if (proposalId !== historyRecordId.value) return
     revokeAccess(error)
     message.error('无法打开原行程，请从我的行程重新进入。')
   }
