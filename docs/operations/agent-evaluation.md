@@ -27,7 +27,7 @@ python -m app.evals.rag_benchmark --mode live --output ../.cache/rag-live.json
 
 ## 真实模型对照
 
-在隔离环境提供 OpenAI 项目凭据及官方 `LLM_BASE_URL`。准备已经独立授权并初始化的 Agent PostgreSQL 数据集、运行 DSN、价格快照的私有绝对路径。使用 `scripts/prepare_agent_campaign.py --kind evaluation` 传入已核 SHA 的原价格文件与独立 campaign 标识，对应 `TRIP_EVAL_USAGE_CAMPAIGN`、`TRIP_EVAL_RATE_CARD`。重复调用沿用同一标识、同一费用账本，旧 SQLite 账本只经明确历史迁移工具导入。价格快照包含 `as_of` 和 `models`，每个模型的 `input`、`output`、`cached_input`、`cache_write` 均以 USD／百万 Token 计价。先核对适用服务等级和单价。用同一持久账本贯穿诊断、配对和真实入口验收。配额初始化不发送供应商请求；账本或实际费率身份校验失败时不得继续调用。
+在隔离环境提供 OpenAI 项目凭据及官方 `LLM_BASE_URL`。准备已经独立授权并初始化的 Agent PostgreSQL 数据集、运行 DSN、价格快照的私有绝对路径。在 `backend/` 下运行 `python -m scripts.prepare_agent_campaign --kind evaluation --campaign <活动标识> --rate-card <价格文件绝对路径> --rate-card-sha256 <已核对的完整摘要> --confirm-isolated-campaign`。请替换尖括号占位符，活动标识和价格文件分别与 `TRIP_EVAL_USAGE_CAMPAIGN`、`TRIP_EVAL_RATE_CARD` 保持一致。重复调用沿用同一标识、同一费用账本，旧 SQLite 账本只经明确历史迁移工具导入。价格快照包含 `as_of` 和 `models`，每个模型的 `input`、`output`、`cached_input`、`cache_write` 均以 USD／百万 Token 计价。先核对适用服务等级和单价。用同一持久账本贯穿诊断、配对和真实入口验收。配额初始化不发送供应商请求；账本或实际费率身份校验失败时不得继续调用。
 
 ```powershell
 python -m app.evals.agent_benchmark --mode paired --output ../evidence/model-paired.json

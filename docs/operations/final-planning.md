@@ -57,8 +57,10 @@ Java 高德请求（含照片）及 Python 模型／Embedding／地图调用均�
 先记录 `docker inspect` 的实际挂载和 Compose 覆盖文件。默认部署可能是绑定目录，不能假设使用命名卷。停写后停止 backend／agent，保持 PostgreSQL 可读，执行：
 
 ```powershell
-python backend/scripts/backup_java_deployment.py --output backups/release-YYYYMMDD-HHMM --archive-images
+python backend/scripts/backup_java_deployment.py --output backups/release-YYYYMMDD-HHMM --private-config-dir deploy/runtime --archive-images
 ```
+
+上述 v3 命令要求配置目录与实际挂载一致。停写前确认其中含有原运行和迁移 DSN、嵌入配置、`agent-db-provision.env` 与 `postgres.env`。生产模板默认改用 `--private-config-dir deploy/runtime-production`。旧版单库备份按对应标签的手册操作。
 
 该命令默认选择 Compose 项目 `langchain-trip-planner`。项目名不同时必须传入 `--project` 指定实际名称。四服务和七服务都要另存原 Compose 文件、覆盖文件和私有配置。七服务还要单独保存监控配置和三个监控卷，详见[配置与数据](single-host.md#配置与数据)。
 

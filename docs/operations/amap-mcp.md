@@ -46,7 +46,7 @@ docker compose -p trip-validation -f deploy/compose/validation/validation.yml ru
 python backend/install_requirements.py
 Push-Location backend
 try {
-  python scripts/prepare_agent_campaign.py --kind acceptance --campaign reviewed-amap-acceptance --confirm-isolated-campaign
+  python -m scripts.prepare_agent_campaign --kind acceptance --campaign reviewed-amap-acceptance --confirm-isolated-campaign
   if ($LASTEXITCODE -ne 0) { throw '预算准备失败，禁止调用供应商' }
   $env:ACCEPTANCE_BUDGET_CAMPAIGN = 'reviewed-amap-acceptance'
   python scripts/check_amap_mcp.py --output E:\trip-private\acceptance\amap-mcp.json
