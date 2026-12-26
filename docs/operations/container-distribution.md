@@ -62,7 +62,7 @@ glibc、libstdc++ 和 util-linux 的项目修改见源码包 `project/backend/se
 
 ## 维护发布
 
-已有三套应用包的历史记录保留；新的 PostgreSQL 包必须以真实首次创建/读取及匿名可取结果验收，不能假设已建立。发布窗口内应避免其他客户端并发推送同一版本。写入远端前，分页查全标签、Release（含草稿）、附件和各包版本。遇到查询异常、已有包返回异常空页或同名内容冲突时停止，保留原件。
+v0.4.0 已发布四套镜像，含 PostgreSQL。发布窗口内应避免其他客户端并发推送同一版本。写入远端前，分页查全标签、Release（含草稿）、附件和各包版本。遇到查询异常、已有包返回异常空页或同名内容冲突时停止，保留原件。
 
 1. **准备版本。** 通过 PR 更新 README 的当前 Release 链接、检出命令和 `TRIP_VERSION`。在工作区外准备 UTF-8 Markdown 发布正文，包含相同版本的完整启动命令。合并后核对 `main` 的 CI 和 Security gates 均已通过。检出该提交，确保工作区干净，运行 `python tools/release/container_release.py --version vX.Y.Z check-version --profile pgvector-agent-v1 --notes <Release正文.md>`。后续构建和封装都使用同一提交。
 2. **构建并收集来源。** 为四个核心镜像传入该提交的完整 `VCS_REF`，从各自的 Dockerfile 构建，完成业务、浏览器和安全检查。用 `docker image save --output <审计归档> <Agent镜像> <Java镜像> <前端镜像> <PostgreSQL镜像>` 保存未封装的四个实际输入。以下示例使用同一组镜像引用，收集目录必须为空。请替换镜像名、版本和输入输出路径，逐条执行并核对退出码。
@@ -78,6 +78,8 @@ glibc、libstdc++ 和 util-linux 的项目修改见源码包 `project/backend/se
    运行前将独立验签回执的已审 SHA-256 赋给 `$approvedSignature`。核对 PostgreSQL 镜像内 Gosu 的实际工具链、源码和证书。保留候选材料的独立审批记录。发布时由仓库所有者手动填写 `approved_source_dossier_sha256` 和 `approved_release_checksums_sha256`，分别对应已审的 `candidate-dossier.json` 和最终 `SHA256SUMS`。工作流在推送前匿名下载源码包并与已审核的附件比对，推送后另行核对公开下载和四个镜像。
 
    收集器按 Git 跟踪清单选取项目材料，核对归档配置、全部有序层和解压层摘要。历史层的 APK 或 dpkg 数据库中已被替换或移除的组件也在收集范围内。收集步骤不传 `--version`。由许可补充步骤补齐 wheel 通知、Rust 源码锁对应的来源和许可，并生成最终 ZIP 与完整摘要清单。下载不完整、摘要不符或来源缺失时停止。
+   对当前 PostgreSQL 17.12 官方基础镜像，`.postgresql-rundeps` 是由官方 Dockerfile 创建的无文件虚拟包。主线采集器将它保留在最终与历史清单中，逐层核对首次出现的层、原始记录、官方配方以及 22 个依赖的实际提供者。来源包的 `runtime-provenance/postgres/rundeps-*.json` 分别记录最终状态和相关层。换基础镜像需重新审核来源，不能直接沿用这些身份或跳过缺少 aports 提交的包。
+
 3. **验证封装结果。** 按清单核对最终 ZIP 全部成员的类型和摘要，逐镜像核对 `/licenses`、来源、配置和有序层。对封装后的镜像再验启动、业务、浏览器、恢复和安全检查。生成 `SHA256SUMS`，覆盖镜像归档、源码 ZIP 和 `container-manifest.json`，另存校验文件本身的摘要。
 4. **创建正式发布。** 复查最终提交和版本占用情况。创建指向该提交的 Tag，使用已校验的正文创建草稿 Release，上传上述四份文件。逐项复核名称、大小和摘要。正文变动后重新运行版本校验。确认 Tag、草稿、正文和附件一致后发布正式版，使对应源码先于 GHCR 镜像公开可取。
 5. **推广并核验。** 手动运行 `Publish validated application images`。工作流的 `ref` 选版本标签，`version` 输入同一标签。工作流复核主线检查、标签、正式 Release、四附件和文档版本，直接加载已验证的镜像。若只完成部分上传，恢复时先核对全部目标，每次写入前复查该包。仅在远端摘要、候选配置、层及来源一致时复用同名镜像。工作流没有仓库内容写权限，不部署生产。完成匿名下载、拉取和实际安装验证后，再升级日常环境。
@@ -90,7 +92,7 @@ Packages 列表读取、指定版本读取、推送及公开可见性分别验�
 
 ## v0.4.0 升级与回退
 
-此架构包含独立 Agent PostgreSQL/pgvector 数据库。必须先在独立恢复环境验证旧索引、删除版本、原账本、Java 业务数据及全部真实恢复；不能沿用旧版只替换三个镜像的升级方法，也不能直接对已有数据集运行全新初始化。参见 [Agent 存储迁移](agent-postgresql-storage.md)。现有 v0.3.3 正式版本和历史证据保留；未通过完整正式门禁的候选不能用于日常升级。
+此架构包含独立 Agent PostgreSQL/pgvector 数据库。必须先在独立恢复环境验证旧索引、删除版本、原账本、Java 业务数据及全部真实恢复；不能沿用旧版只替换三个镜像的升级方法，也不能直接对已有数据集运行全新初始化。参见 [Agent 存储迁移](agent-postgresql-storage.md)。保留 v0.3.3 历史证据与离线回退材料。未通过完整正式门禁的候选不能用于日常升级。
 
 ## v0.3.3 升级与回退
 

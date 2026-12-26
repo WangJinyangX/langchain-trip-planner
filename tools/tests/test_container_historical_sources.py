@@ -22,6 +22,59 @@ def tar_bytes(files):
     return output.getvalue()
 
 
+class PostgresRuntimePackageTests(unittest.TestCase):
+    def setUp(self):
+        temporary = tempfile.TemporaryDirectory()
+        self.addCleanup(temporary.cleanup)
+        self.root = Path(temporary.name)
+        self.collector = sources.Collector(self.root)
+        self.recipe = self.root / 'postgres-source/recipe/Dockerfile'
+        self.recipe.parent.mkdir(parents=True)
+        self.recipe.write_bytes(b'RUN apk add --no-cache --virtual .postgresql-rundeps bash so:libx\n')
+        self.proof = self.root / 'runtime-provenance/postgres'
+        self.proof.mkdir(parents=True)
+        meta = b'P:.postgresql-rundeps\nV:1\nD:bash so:libx'
+        self.raw = meta + b'\n\nP:bash\nV:2\n\nP:libx\nV:3\np:so:libx=3\n\n'
+        self.origin = {'layer_index': 4, 'diff_id': sources.POSTGRES_BASE_ORDERED_DIFFIDS[4],
+                       'sha256': hashlib.sha256(self.raw).hexdigest()}
+        # Bind a small fixture to its own reviewed recipe and package bytes.
+        self.enterContext(patch.dict(sources.POSTGRES_REVIEWED_PUBLIC_OBJECTS, {
+            'postgres-recipe/Dockerfile': (self.recipe.stat().st_size, sources.checksum(self.recipe))}))
+        self.enterContext(patch.object(sources, 'POSTGRES_RUNDEPS_RECORD', hashlib.sha256(meta).hexdigest()))
+        self.enterContext(patch.object(sources, 'POSTGRES_RUNDEPS_DATABASE', self.origin['sha256']))
+
+    def test_retains_package_and_direct_and_virtual_providers_in_each_inventory(self):
+        for label, database in [('4', self.origin), ('12', dict(self.origin, layer_index=12)), ('final', None)]:
+            rows = sources.apk_inventory(self.collector, self.raw, 'postgres', database)
+            self.assertEqual([p['P'] for p in rows], ['.postgresql-rundeps', 'bash', 'libx'])
+            proof = json.loads((self.proof / f'rundeps-{label}.json').read_bytes())
+            self.assertEqual(proof['providers'], {'bash': ['bash=2'], 'so:libx': ['libx=3']})
+            self.assertEqual(proof['source_layer'], self.origin['diff_id'])
+
+    def test_rejects_wrong_role_layer_record_provider_and_recipe(self):
+        for role, raw, database, reason in [
+            ('backend', self.raw, None, 'outside'),
+            ('postgres', self.raw, dict(self.origin, layer_index=3), 'outside'),
+            ('postgres', self.raw, dict(self.origin, diff_id='wrong'), 'source layer'),
+            ('postgres', self.raw, dict(self.origin, sha256='wrong'), 'database changed'),
+            ('postgres', self.raw.replace(b'V:1', b'V:2'), None, 'meta package'),
+            ('postgres', self.raw.replace(b'p:so:libx', b'p:so:other'), None, 'so:libx'),
+            ('postgres', self.raw.replace(b'P:bash', b'P:other'), None, 'bash'),
+        ]:
+            with self.subTest(reason=reason), self.assertRaisesRegex(RuntimeError, reason):
+                sources.apk_inventory(self.collector, raw, role, database)
+        self.recipe.write_bytes(self.recipe.read_bytes() + b'# changed')
+        with self.assertRaisesRegex(RuntimeError, 'recipe'):
+            sources.apk_inventory(self.collector, self.raw, 'postgres')
+        self.assertEqual(list(self.proof.iterdir()), [])
+
+    def test_historical_collection_requires_the_original_database(self):
+        later = dict(self.origin, layer_index=10)
+        with patch.object(sources, 'image_layer_databases', return_value={'postgres': {'databases': [later]}}):
+            with self.assertRaisesRegex(RuntimeError, 'source layer'):
+                sources.historical_alpine_sources(self.collector, self.root / 'unused', {'postgres': {}})
+
+
 class HistoricalAlpineSourcesTests(unittest.TestCase):
     def make_archive(self, directory, *, corrupt_layer=False, wrong_image=False, debian=False):
         first = b'P:old-copyleft\nV:1-r0\no:original\nc:' + b'a' * 40 + b'\nL:GPL-3.0-or-later\n'
