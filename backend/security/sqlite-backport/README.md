@@ -9,6 +9,16 @@ the Debian SONAME, dependency declarations and copyright notices. The
 package version, maintainer, checksums and installed size reflect the rebuild.
 SQLite is public domain. Debian packaging retains its original terms.
 
+## v0.4.0 applicability
+
+Debian records [CVE-2026-159502](https://security-tracker.debian.org/tracker/CVE-2026-159502),
+[CVE-2026-159503](https://security-tracker.debian.org/tracker/CVE-2026-159503) and
+[CVE-2026-159504](https://security-tracker.debian.org/tracker/CVE-2026-159504)
+as fixed in 3.55.0-1. The image policy checks the installed downstream revision
+and library digest. The historical Chroma check below applies to earlier releases.
+For PostgreSQL deployments see the [Agent runtime review](../../../docs/evidence/security-v0.4.0/agent-runtime-paths.md)
+for the separate, still open CVE-2021-45346 applicability assessment.
+
 ## Reviewed inputs
 
 The 2026-12-22 08:14 UTC Debian sid InRelease verified with the Debian

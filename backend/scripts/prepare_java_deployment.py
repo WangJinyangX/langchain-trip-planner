@@ -48,7 +48,7 @@ def _write(path, values):
 
 
 
-AGENT_STORAGE_FILES = ("agent-db-runtime.dsn", "agent-db-migration.dsn", "agent-db-admin.dsn",
+AGENT_STORAGE_FILES = ("agent-db-runtime.dsn", "agent-db-migration.dsn",
                        "agent-db-embedding.json", "agent-db-provision.env")
 
 
@@ -66,6 +66,20 @@ def _conninfo(**values):
         escaped=value.replace(chr(92),chr(92)*2).replace(chr(39),chr(92)+chr(39))
         return chr(39)+escaped+chr(39)
     return " ".join(key+"="+quoted(value) for key,value in values.items())
+
+
+def compose_owner_dsn(path: Path) -> str:
+    """Construct the fixed local maintenance connection in memory only."""
+    from psycopg.conninfo import make_conninfo
+    if (not path.is_absolute() or path.is_symlink() or not path.is_file()
+            or not 0 < path.stat().st_size <= 16384):
+        raise ValueError("Expected the explicit private PostgreSQL configuration")
+    config = dotenv_values(path, interpolate=False)
+    if any(not config.get(key) or any(c in config[key] for c in ("\r", "\n", "\0"))
+           for key in ("POSTGRES_USER", "POSTGRES_PASSWORD")):
+        raise ValueError("Missing PostgreSQL owner configuration")
+    return make_conninfo(host="postgres", port=5432, dbname="postgres",
+                         user=config["POSTGRES_USER"], password=config["POSTGRES_PASSWORD"])
 
 
 def _embedding_config(agent):
@@ -96,14 +110,16 @@ def _storage_files(output,postgres,business,agent,mode):
         raise ValueError("Explicit existing PostgreSQL management credentials are required")
     files=[output/name for name in AGENT_STORAGE_FILES]
     present=[path.exists() for path in files]
-    admin=_conninfo(host="postgres",port="5432",dbname="postgres",user=postgres["POSTGRES_USER"],
-                    password=postgres["POSTGRES_PASSWORD"])
+    if any(business.get(key) != postgres[key] for key in ("POSTGRES_USER", "POSTGRES_PASSWORD")):
+        raise ValueError("Business and PostgreSQL management identities differ")
+    if (output/"agent-db-admin.dsn").exists() or (output/"agent-db-admin.dsn").is_symlink():
+        raise RuntimeError("Review the pre-release duplicate management DSN before preparing storage")
     if any(present):
         if not all(present) or any(path.is_symlink() or not path.is_file() for path in files):
             raise RuntimeError("Partial Agent storage credentials; refuse rotation or overwrite")
-        existing=dotenv_values(output/"agent-db-provision.env")
+        existing=dotenv_values(output/"agent-db-provision.env", interpolate=False)
         if (existing.get("DATASET_ID")!=dataset or existing.get("AGENT_DB_INIT_MODE") not in {"fresh","legacy"}
-            or (output/"agent-db-admin.dsn").read_text(encoding="utf-8").strip()!=admin):
+            or existing.get("AGENT_DB_ADMIN_ROLE")!=postgres["POSTGRES_USER"]):
             raise RuntimeError("Existing Agent storage credentials or enrollment mode differ; verify explicitly")
         return
     runtime=_conninfo(host="postgres",port="5432",dbname="trip_agent",user="trip_agent_runtime",
@@ -116,7 +132,7 @@ def _storage_files(output,postgres,business,agent,mode):
             "BUSINESS_URL":agent["BUSINESS_URL"],"INTERNAL_SERVICE_KEY":agent["INTERNAL_SERVICE_KEY"]}
     _validate(values)
     for name,content in (("agent-db-runtime.dsn",runtime),("agent-db-migration.dsn",migration),
-                         ("agent-db-admin.dsn",admin),("agent-db-embedding.json",identity)):
+                         ("agent-db-embedding.json",identity)):
         _secret_file(output/name,content)
     _write(output/"agent-db-provision.env",values)
 
@@ -170,7 +186,6 @@ def prepare(output, public=False):
         _validate(values)
     if public_values is not None: _validate(public_values)
     _embedding_config(agent)  # reject invalid identity before creating any files
-    _conninfo(host="postgres",port="5432",dbname="postgres",user=postgres["POSTGRES_USER"],password=postgres["POSTGRES_PASSWORD"])
     output = output.resolve()
     if os.name == "nt":
         output.mkdir(parents=True, exist_ok=False)
@@ -188,11 +203,11 @@ def upgrade(output):
     """Add current service-boundary settings without rotating existing private credentials."""
     output = output.resolve()
     required = [output / name for name in ("postgres.env", "business.env", "agent.env")]
-    if not output.is_dir() or not all(path.is_file() for path in required):
+    if not output.is_dir() or not all(path.is_file() and not path.is_symlink() for path in required):
         raise FileNotFoundError("Existing runtime config is incomplete; create a new deployment instead")
     source = {key: value for key, value in dotenv_values(ROOT / "backend/.env").items() if value is not None}
-    business = {key: value for key, value in dotenv_values(output / "business.env").items() if value is not None}
-    agent = {key: value for key, value in dotenv_values(output / "agent.env").items() if value is not None}
+    business = {key: value for key, value in dotenv_values(output / "business.env", interpolate=False).items() if value is not None}
+    agent = {key: value for key, value in dotenv_values(output / "agent.env", interpolate=False).items() if value is not None}
     if len(business.get("JWT_SECRET_KEY", "").encode()) < 32 or not business.get("INTERNAL_SERVICE_KEY"):
         raise RuntimeError("Existing business config is missing required private credentials")
     if agent.get("INTERNAL_SERVICE_KEY") != business["INTERNAL_SERVICE_KEY"]:
@@ -220,7 +235,7 @@ def upgrade(output):
     agent.pop("ACCEPTANCE_BUDGET_FILE",None)
     agent.pop("TRIP_EVAL_USAGE_LEDGER",None)
     _storage_environment(agent)
-    postgres={key:value for key,value in dotenv_values(output/"postgres.env").items() if value is not None}
+    postgres={key:value for key,value in dotenv_values(output/"postgres.env", interpolate=False).items() if value is not None}
     forbidden = {"JWT_SECRET_KEY", "POSTGRES_PASSWORD", "DATABASE_URL", "JDBC_DATABASE_URL"}
     if forbidden.intersection(agent):
         raise RuntimeError("Agent runtime config contains business database credentials")

@@ -75,7 +75,8 @@ def agent_source(deployed,client):
 def verify_private_config(deployed,client,folder):
     """Bind the selected private credential files to the actual stopped Agent."""
     from psycopg.conninfo import conninfo_to_dict
-    paths={name:Path(folder)/name for name in ("agent-db-runtime.dsn","agent-db-migration.dsn","agent-db-admin.dsn")}
+    from prepare_java_deployment import compose_owner_dsn
+    paths={name:Path(folder)/name for name in ("agent-db-runtime.dsn","agent-db-migration.dsn")}
     require(all(p.is_file() and not p.is_symlink() and 0<p.stat().st_size<=16384 for p in paths.values()),
             "Explicit ordinary private Agent credentials required")
     # Existing authorized private file, read solely to verify the matching
@@ -90,16 +91,17 @@ def verify_private_config(deployed,client,folder):
     require(hashlib.sha256(content).digest()==hashlib.sha256(paths["agent-db-runtime.dsn"].read_bytes()).digest(),
             "Selected private runtime credential differs from actual mounted file")
     parsed={name:conninfo_to_dict(path.read_text(encoding="utf-8").strip()) for name,path in paths.items()}
+    parsed["postgres.env"]=conninfo_to_dict(compose_owner_dsn(Path(folder)/"postgres.env"))
     checks={"agent-db-runtime.dsn":("trip_agent","trip_agent_runtime"),
             "agent-db-migration.dsn":("trip_agent","trip_agent_migrator"),
-            "agent-db-admin.dsn":("postgres",client.target["user"])}
+            "postgres.env":("postgres",client.target["user"])}
     for name,value in parsed.items():
         db,role=checks[name]
         require(set(value)<={"host","port","dbname","user","password","sslmode"} and
                 value.get("host")==client.target["host"] and int(value.get("port","5432"))==client.target["port"] and
                 value.get("dbname")==db and value.get("user")==role and bool(value.get("password")),
                 "Selected private credentials target different database or role")
-    require(parsed["agent-db-admin.dsn"]["password"]==client.target["password"] and
+    require(parsed["postgres.env"]["password"]==client.target["password"] and
             len({row["password"] for row in parsed.values()})==3,
             "Actual owner and independent Agent role credentials differ")
 

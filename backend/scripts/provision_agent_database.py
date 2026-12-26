@@ -2,7 +2,8 @@
 
 No environment-file discovery, no destructive reset, no reuse of an existing
 Agent database or role, and no automatic migration of a live legacy store.
-Run only as a separately authorized operator with three file-backed DSNs.
+The CLI uses three explicit DSNs. Compose reads the existing PostgreSQL
+configuration only in its one-time setup service.
 """
 from __future__ import annotations
 
@@ -85,7 +86,13 @@ def provision(args):
     if role_secrets[0][1]==role_secrets[1][1]:
         raise ValueError("Runtime and migration role passwords must be distinct")
     reject_ambient_connection_options()
-    admin_dsn=_read_admin_secret(args.admin_dsn)
+    if hasattr(args, "admin_config"):
+        if hasattr(args, "admin_dsn") or args.mode not in {"fresh", "legacy"}:
+            raise ValueError("Ambiguous or invalid management credential source")
+        from scripts.prepare_java_deployment import compose_owner_dsn
+        admin_dsn = compose_owner_dsn(args.admin_config)
+    else:
+        admin_dsn = _read_admin_secret(args.admin_dsn)
     admin=conninfo_to_dict(admin_dsn)
     if (set(admin)-{"host","port","dbname","user","password","sslmode"} or admin.get("host")!=args.host
         or int(admin.get("port","5432"))!=args.port or admin.get("dbname")!="postgres" or

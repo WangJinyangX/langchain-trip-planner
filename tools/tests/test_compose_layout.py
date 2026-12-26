@@ -80,7 +80,7 @@ class ComposeLayout(unittest.TestCase):
         self.assertEqual(service['command'],['python','-m','scripts.initialize_agent_storage'])
         self.assertEqual(service['image'],'trip-layout-test-agent:latest')
         self.assertEqual({row['source'] for row in service['secrets']},
-                         {'agent_runtime_dsn','agent_migration_dsn','agent_admin_dsn','agent_embedding_identity'})
+                         {'agent_runtime_dsn','agent_migration_dsn','agent_postgres_config','agent_embedding_identity'})
         self.assertEqual(set(service['depends_on']),{'postgres','backend'})
         self.assertEqual(service['pull_policy'],'never')
         self.assertFalse(service.get('ports'))

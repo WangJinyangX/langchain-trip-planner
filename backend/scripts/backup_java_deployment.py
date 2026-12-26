@@ -34,7 +34,7 @@ def backup(output, project="langchain-trip-planner", archive_images=False, priva
     agent_dataset=agent_source(deployed,client)
     if agent_dataset is not None:
         if private_config_dir is None or not all((private_config_dir/name).is_file() for name in
-                ("agent-db-runtime.dsn","agent-db-migration.dsn","agent-db-admin.dsn","agent-db-provision.env","agent-db-embedding.json")):
+                ("agent-db-runtime.dsn","agent-db-migration.dsn","postgres.env","agent-db-provision.env","agent-db-embedding.json")):
             raise ValueError("Current PG Agent backup requires the explicit complete private configuration")
         verify_private_config(deployed,client,private_config_dir)
     private_directory(output)

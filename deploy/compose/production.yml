@@ -126,7 +126,7 @@ services:
     pull_policy: never
     command: [python, -m, scripts.initialize_agent_storage]
     env_file: ${TRIP_PRODUCTION_RUNTIME:-../runtime-production}/agent-db-provision.env
-    secrets: [agent_runtime_dsn, agent_migration_dsn, agent_admin_dsn, agent_embedding_identity]
+    secrets: [agent_runtime_dsn, agent_migration_dsn, agent_postgres_config, agent_embedding_identity]
     depends_on:
       postgres: {condition: service_healthy}
       backend: {condition: service_healthy}
@@ -243,8 +243,8 @@ secrets:
     file: ${TRIP_PRODUCTION_RUNTIME:-../runtime-production}/agent-db-runtime.dsn
   agent_migration_dsn:
     file: ${TRIP_PRODUCTION_RUNTIME:-../runtime-production}/agent-db-migration.dsn
-  agent_admin_dsn:
-    file: ${TRIP_PRODUCTION_RUNTIME:-../runtime-production}/agent-db-admin.dsn
+  agent_postgres_config:
+    file: ${TRIP_PRODUCTION_RUNTIME:-../runtime-production}/postgres.env
   agent_embedding_identity:
     file: ${TRIP_PRODUCTION_RUNTIME:-../runtime-production}/agent-db-embedding.json
 volumes:

@@ -26,7 +26,7 @@ PATHS = {'DATA_DIR': '/app/runtime', 'CHROMA_DIR': '/app/data/chroma', 'LOG_DIR'
          'PYTHONDONTWRITEBYTECODE': '1', 'XDG_CACHE_HOME': '/tmp/cache'}
 TMPFS = {'/tmp': 'rw,nosuid,nodev,noexec,size=128m,uid=1000,gid=1000,mode=1777',
          '/app/logs': 'rw,nosuid,nodev,noexec,size=64m,uid=1000,gid=1000,mode=0750'}
-LOADER_VARIABLES = ('LD_PRELOAD', 'LD_LIBRARY_PATH', 'PYTHONPATH', 'PYTHONHOME', 'PYTHONSTARTUP')
+LOADER_VARIABLES = ('LD_AUDIT', 'LD_PRELOAD', 'LD_LIBRARY_PATH', 'PYTHONPATH', 'PYTHONHOME', 'PYTHONSTARTUP')
 WINDOWS_BIND_FINGERPRINTS = {
     '/app/runtime': '58ab80f91c7ef3fd0625f38a902d1f301d51e7785ca34e37accc1b9ac9820672',
     '/app/data/chroma': '1706c98dbc3ef26fcde4ea784004e7ce3c2ac57de511175228f94085f9154a5d',
@@ -108,7 +108,11 @@ def validate_inspect(container, image):
     for source in (image['Config'], config):
         require([v for v in source['Env'] if v.startswith('RES_OPTIONS=')] == ['RES_OPTIONS=-no-aaaa'],
                 'Agent image and container must both clear RES_NOAAAA')
-    require(not any(env.get(key) for key in LOADER_VARIABLES), 'Nonempty native/Python loader environment override refused')
+        require([v for v in source['Env'] if v.startswith('PSYCOPG_IMPL=')] == ['PSYCOPG_IMPL=python'],
+                'Agent image and container must both use the reviewed Python psycopg adapter')
+        for item in source['Env']:
+            key, _, value = item.partition('=')
+            require(key not in LOADER_VARIABLES or not value, 'Nonempty native/Python loader environment override refused')
     require(all(env.get(key) == value for key, value in PATHS.items()), 'Approved writable/cache paths or bytecode flag differ')
     destinations = [item['Destination'] for item in container.get('Mounts', [])]
     dataset_configured = bool(env.get('DATASET_ID'))
@@ -158,7 +162,7 @@ def validate_inspect(container, image):
             'started_at': state.get('StartedAt'), 'running': state['Running'], 'user': config['User'],
             'cmd': config['Cmd'], 'entrypoint': config.get('Entrypoint'),
             'working_directory_is_image_default_app': True, 'path_matches_image_default': True,
-            'loader_environment_clear': True, 'loader_variable_names_checked': list(LOADER_VARIABLES),
+            'psycopg_impl': env['PSYCOPG_IMPL'], 'loader_environment_clear': True, 'loader_variable_names_checked': list(LOADER_VARIABLES),
             'privileged': host['Privileged'], 'readonly_rootfs': host['ReadonlyRootfs'],
             'cap_add': host.get('CapAdd'), 'cap_drop': host['CapDrop'], 'security_opt': host['SecurityOpt'],
             'namespaces': {key: host.get(key) for key in ('PidMode', 'IpcMode', 'NetworkMode')},

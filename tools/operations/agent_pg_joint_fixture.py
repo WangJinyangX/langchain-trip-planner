@@ -63,7 +63,7 @@ def verify_images(revision):
 
 
 def prepare(root, project, dataset, images):
-    from prepare_java_deployment import _storage_environment, _storage_files
+    from prepare_java_deployment import _storage_environment, _storage_files, _write
     source = ROOT / "deploy/compose/validation/migration.yml"
     spec = json.loads(docker("compose", "-p", project, "-f", source, "config", "--format", "json"))
     services = spec["services"]
@@ -82,7 +82,10 @@ def prepare(root, project, dataset, images):
     pg = services["postgres"]["environment"]
     business = services["backend"]["environment"]
     agent = services["agent"]["environment"]
-    pg["POSTGRES_PASSWORD"] = secrets.token_urlsafe(36)
+    require(pg["POSTGRES_USER"] == "trip" and pg["POSTGRES_DB"] == "trip")
+    owner = {"POSTGRES_USER": "trip", "POSTGRES_DB": "trip", "POSTGRES_PASSWORD": secrets.token_urlsafe(36)}
+    _write(config / "postgres.env", owner)
+    pg.update(owner)
     business.update(POSTGRES_PASSWORD=pg["POSTGRES_PASSWORD"], JWT_SECRET_KEY=secrets.token_urlsafe(48),
                     INTERNAL_SERVICE_KEY=secrets.token_urlsafe(48), DATASET_ID=dataset, DATASET_ENROLL_NEW="true")
     agent.update(DATASET_ID=dataset, DATASET_ENROLL_NEW="true", DATA_DIR="/app/runtime",
@@ -92,12 +95,12 @@ def prepare(root, project, dataset, images):
                  EMBEDDING_API_KEY="fixture", EMBEDDING_DIMENSIONS="3072")
     services["amap-fixture"]["environment"]["VALIDATION_JOINT_PG"] = "yes"
     _storage_environment(agent)
-    _storage_files(config, pg, business, agent, "fresh")
+    _storage_files(config, owner, business, agent, "fresh")
     uid = int(docker("run", "--rm", "--network=none", "--pull=never", "--user", "appuser",
                      "--entrypoint", "id", images["agent"], "-u"))
     require(uid > 0)
     secret_files = {"agent_runtime_dsn": "agent-db-runtime.dsn", "agent_migration_dsn": "agent-db-migration.dsn",
-                    "agent_admin_dsn": "agent-db-admin.dsn", "agent_embedding_identity": "agent-db-embedding.json"}
+                    "agent_postgres_config": "postgres.env", "agent_embedding_identity": "agent-db-embedding.json"}
     if uid != os.getuid():
         for filename in secret_files.values():
             run("setfacl", "-m", f"u:{uid}:r--", config / filename)

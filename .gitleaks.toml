@@ -295,3 +295,11 @@ commits = ["df62f4aa40c5788ce150186b71b07087583fb5db"]
 paths = ['''^\.github/workflows/gosu-official-signature-control\.yml$''']
 regexTarget = "match"
 regexes = ['''^SUBKEY = 'C3FDAB60B3036F585005D309C45A64AC769826E6'$''']
+
+[[allowlists]]
+description = "Exact Python 3.13 SQLite module digest in the Agent execution path review"
+condition = "AND"
+targetRules = ["generic-api-key"]
+paths = ['''^(\.[\\/]|.*[\\/]\.cache[\\/]security-source-exports[\\/]tracked-[a-z0-9_]+[\\/])?\.github[\\/]security-vendor-remediated\.json$''']
+regexTarget = "line"
+regexes = ['''^(\r?\n)?        "/usr/local/lib/python3\.13/sqlite3/dbapi2\.py": "7c5c8d98df1f2c50c4062a3be2c0f0499190c179fa4fc281507a1ef763a98f28"\r?$''']

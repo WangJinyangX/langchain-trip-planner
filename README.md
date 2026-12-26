@@ -169,7 +169,7 @@ python backend/scripts/prepare_java_deployment.py
 $env:BUILD_REVISION = (git rev-parse HEAD).Trim()
 ```
 
-生成器创建私有 `deploy/runtime/` 下的环境文件与独立 Agent 数据库运行、迁移、管理 DSN 文件以及随机数据库、JWT、内部服务凭据；已有目录会拒绝覆盖。不要删除旧目录后重生成，也不要提交这些文件。默认普通部署不要改 `--output`，Compose 使用固定的 `deploy/runtime/` 路径。
+生成器在私有 `deploy/runtime/` 下创建环境文件、Agent 运行和迁移 DSN，并随机生成数据库、JWT 和内部服务凭据。一次性初始化服务只读挂载已有的 `postgres.env`，在内存中建立管理连接。日常 Agent 只挂载运行 DSN。生成器拒绝覆盖已有目录。不要删除旧目录后重生成，也不要提交这些文件。默认普通部署不要改 `--output`，Compose 使用固定的 `deploy/runtime/` 路径。
 
 首次在原生 Linux 上使用本文的四服务 Compose 时，请在启动前用 Linux shell 准备三个空的持久目录。Java 镜像使用 UID/GID `999:999`，Agent 镜像使用 `1000:1000`。这些命令用于全新目录，已有数据应沿用原挂载及权限。Windows Docker Desktop 按上面的 PowerShell 流程操作。
 
@@ -178,7 +178,7 @@ sudo install -d -m 0750 -o 999 -g 999 backend/data/knowledge_uploads
 sudo install -d -m 0750 -o 1000 -g 1000 backend/data/chroma backend/data/agent-runtime
 # 仅限 Linux 全新配置。宿主与容器 UID 不同时，用文件 ACL 单独授予读取权限。
 if [ "$(id -u)" != 1000 ]; then
-  setfacl -m u:1000:r-- deploy/runtime/agent-db-{admin,migration,runtime}.dsn deploy/runtime/agent-db-embedding.json
+  setfacl -m u:1000:r-- deploy/runtime/postgres.env deploy/runtime/agent-db-{migration,runtime}.dsn deploy/runtime/agent-db-embedding.json
 fi
 ```
 

@@ -35,7 +35,7 @@ def initialize():
     args=SimpleNamespace(mode=mode,dataset_id=dataset,host="postgres",port=5432,
         database="trip_agent",runtime_role="trip_agent_runtime",migration_role="trip_agent_migrator",
         admin_role=os.environ["AGENT_DB_ADMIN_ROLE"],
-        admin_dsn=Path("/run/secrets/agent_admin_dsn"),runtime_dsn=Path("/run/secrets/agent_runtime_dsn"),
+        admin_config=Path("/run/secrets/agent_postgres_config"),runtime_dsn=Path("/run/secrets/agent_runtime_dsn"),
         migration_dsn=Path("/run/secrets/agent_migration_dsn"),
         embedding_identity=Path("/run/secrets/agent_embedding_identity") if mode=="fresh" else None)
     runtime=DatabaseSettings(args.runtime_dsn,dataset,args.host,args.port,args.database,args.runtime_role)
