@@ -113,3 +113,4 @@ tools/release/postgres/source-receipts.zip -text
 tools/release/postgres/prepare.py text eol=lf
 docs/evidence/security-v0.4.1/codeql-routes-review.json text eol=lf
 docs/evidence/security-v0.4.1/codeql-packaging-review.json text eol=lf
+docs/evidence/security-v0.4.1/codeql-walk-fixture-review.json text eol=lf
