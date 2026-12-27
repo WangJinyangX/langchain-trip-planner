@@ -182,6 +182,10 @@ test('refreshing identical stops keeps the walk, changed coordinates clear it', 
     success: true, data: { version, plan: { ...plan, days: [savedDay] } }
   } }))
   await page.route('**/api/trips/42/planning-input', route => route.fulfill({ json: { data: { trip_version: version } } }))
+  // This signed-in trip also reads daily checks on initial load and focus refresh.
+  // A fixture token must not reach the deployment's real authenticated endpoint.
+  await page.route('**/api/trips/42/checks/latest?all_days=true', route =>
+    route.fulfill({ json: { success: true, data: [] } }))
   await page.route('**/api/map/route', route => route.fulfill({ json: leg(paths[legs++]) }))
   await page.goto('/result')
   await page.getByRole('button', { name: '查看步行路线' }).click()
