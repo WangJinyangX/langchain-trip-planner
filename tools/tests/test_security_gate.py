@@ -1,5 +1,7 @@
 """Security policy counterexamples: incomplete scans never count as clean."""
+import hashlib
 import importlib.util
+import subprocess
 import io
 import json
 import re
@@ -12,6 +14,79 @@ from datetime import date
 spec = importlib.util.spec_from_file_location('security_gate', Path(__file__).resolve().parents[1] / 'security_gate.py')
 gate = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(gate)
+
+
+
+class RepositoryScanTests(unittest.TestCase):
+    def test_git_scope_and_receipt_match_the_scanned_bytes(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory).resolve()
+            subprocess.run(['git', 'init', '-q'], cwd=root, check=True)
+            (root / '.gitignore').write_bytes(b'private.env\n')
+            (root / 'private.env').write_bytes(b'private')
+            (root / 'tracked.txt').write_bytes(b'initial')
+            subprocess.run(['git', 'add', '.gitignore', 'tracked.txt'], cwd=root, check=True)
+            (root / 'tracked.txt').write_bytes(b'edited')
+            (root / 'extra.txt').write_bytes(b'new')
+            expected = {'.gitignore': b'private.env\n', 'tracked.txt': b'edited'}
+
+            def run(args, log):
+                if args[1] == 'dir':
+                    exported = {f.name: f.read_bytes() for f in Path(args[-1]).iterdir()}
+                    self.assertEqual(exported, expected)
+                log.with_suffix('.json').write_text('[]')
+                return 0
+
+            for include in (False, True):
+                if include:
+                    expected['extra.txt'] = b'new'
+                with tempfile.TemporaryDirectory() as reports, patch.object(gate, 'ROOT', root), \
+                        patch.object(gate, 'tool', return_value='scanner'), patch.object(gate, 'run', side_effect=run):
+                    row = gate.scan_repository(Path(reports), include)[1]
+                    raw = (Path(reports) / 'gitleaks-sources.json').read_bytes()
+                    self.assertEqual(json.loads(raw), {k: hashlib.sha256(v).hexdigest() for k, v in expected.items()})
+                    self.assertEqual(row['source_count'], len(expected))
+                    self.assertEqual(row['source_manifest_sha256'], hashlib.sha256(raw).hexdigest())
+                    self.assertEqual(row['status'], 'pass')
+
+    def test_temporary_source_export_is_owned_and_removed_even_on_failure(self):
+        for outcome in ('pass', 'blocked_findings', 'error', 'interrupt'):
+            with self.subTest(outcome=outcome), tempfile.TemporaryDirectory() as folder:
+                root = Path(folder).resolve()
+                reports = root / 'reports'
+                reports.mkdir()
+                prior = root / '.cache/security-source-exports/tracked-prior'
+                prior.mkdir(parents=True)
+                (root / 'source.txt').write_bytes(b'input')
+                (root / 'private.env').write_bytes(b'private')
+
+                def run(args, log):
+                    report = Path(next(a for a in args if a.startswith('--report-path=')).split('=', 1)[1])
+                    if args[1] == 'git':
+                        report.write_text('[]')
+                        return 0
+                    export = Path(args[-1])
+                    self.assertEqual([item.name for item in export.iterdir()], ['source.txt'])
+                    self.assertEqual((export / 'source.txt').read_bytes(), b'input')
+                    if outcome == 'interrupt':
+                        raise KeyboardInterrupt
+                    if outcome == 'error':
+                        return 2
+                    report.write_text('[{}]' if outcome == 'blocked_findings' else '[]')
+                    return int(outcome == 'blocked_findings')
+
+                with patch.object(gate, 'ROOT', root), patch.object(gate, 'tool', return_value='scanner'), \
+                        patch.object(gate.subprocess, 'check_output', return_value=b'source.txt\0'), \
+                        patch.object(gate, 'run', side_effect=run):
+                    if outcome == 'interrupt':
+                        with self.assertRaises(KeyboardInterrupt):
+                            gate.scan_repository(reports)
+                    else:
+                        records = gate.scan_repository(reports)
+                        self.assertEqual(records[1]['status'], outcome)
+                self.assertEqual(list(prior.parent.iterdir()), [prior])
+                self.assertEqual(json.loads((reports / 'gitleaks-sources.json').read_bytes()),
+                                 {'source.txt': hashlib.sha256(b'input').hexdigest()})
 
 
 class GateFailureTests(unittest.TestCase):
