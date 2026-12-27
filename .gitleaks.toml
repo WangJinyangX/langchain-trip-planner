@@ -335,3 +335,27 @@ targetRules = ["generic-api-key"]
 paths = ['''^(\.[\\/]|.*[\\/]\.cache[\\/]security-source-exports[\\/]tracked-[a-z0-9_]+[\\/])?docs[\\/]evidence[\\/]security-v0\.4\.1[\\/]codeql-curl-reference-review\.json$''']
 regexTarget = "line"
 regexes = ['''^(\r?\n)?    "frontend/src/services/auth\.ts": "f0fda988393a3704b49ad25638e48aa6212bb0b053b4a0f7bf9e6add95b1c95a",\r?$''']
+
+[[allowlists]]
+description = "Exact public api.ts source checksum in the v0.4.1 CodeQL routes review"
+condition = "AND"
+targetRules = ["generic-api-key"]
+paths = ['''^(\.[\\/]|.*[\\/]\.cache[\\/]security-source-exports[\\/]tracked-[a-z0-9_]+[\\/])?docs[\\/]evidence[\\/]security-v0\.4\.1[\\/]codeql-routes-review\.json$''']
+regexTarget = "line"
+regexes = ['''^(\r?\n)?    "frontend/src/services/api\.ts": "1d8c1ceb5560f415e7eed72b84f16e9f181c2b6e71209f38d06a4019cb2c2d43",\r?$''']
+
+[[allowlists]]
+description = "Exact public auth.ts source checksum in the v0.4.1 CodeQL routes review"
+condition = "AND"
+targetRules = ["generic-api-key"]
+paths = ['''^(\.[\\/]|.*[\\/]\.cache[\\/]security-source-exports[\\/]tracked-[a-z0-9_]+[\\/])?docs[\\/]evidence[\\/]security-v0\.4\.1[\\/]codeql-routes-review\.json$''']
+regexTarget = "line"
+regexes = ['''^(\r?\n)?    "frontend/src/services/auth\.ts": "f0fda988393a3704b49ad25638e48aa6212bb0b053b4a0f7bf9e6add95b1c95a",\r?$''']
+
+[[allowlists]]
+description = "Exact public api.ts source checksum in the v0.4.1 active CodeQL policy for routes"
+condition = "AND"
+targetRules = ["generic-api-key"]
+paths = ['''^(\.[\\/]|.*[\\/]\.cache[\\/]security-source-exports[\\/]tracked-[a-z0-9_]+[\\/])?\.github[\\/]codeql-context-remediated\.json$''']
+regexTarget = "line"
+regexes = ['''^(\r?\n)?    "frontend/src/services/api\.ts": "1d8c1ceb5560f415e7eed72b84f16e9f181c2b6e71209f38d06a4019cb2c2d43",\r?$''']
