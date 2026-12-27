@@ -90,6 +90,16 @@ class RepositoryScanTests(unittest.TestCase):
 
 
 class GateFailureTests(unittest.TestCase):
+    def test_expired_delta_cli_cannot_select_alternate_sources(self):
+        for flag, value in (('--source-equivalence', 'restore-response-v1'), ('--codeql-language', 'python')):
+            with self.subTest(flag=flag), patch('sys.argv', ['security_gate.py', 'sarif', flag, value]), \
+                 patch('sys.stderr', new_callable=io.StringIO) as errors, patch.object(gate, 'sarif') as scan:
+                with self.assertRaises(SystemExit) as failure:
+                    gate.main()
+                self.assertEqual(2, failure.exception.code)
+                self.assertIn('unrecognized arguments', errors.getvalue())
+                scan.assert_not_called()
+
     def test_fixed_receiver_vendor_requires_actual_profile_and_exact_current_source(self):
         from tools.tests.test_image_policy import AlpineBackportTests
         policy, match, evidence = AlpineBackportTests().sample()
@@ -226,7 +236,7 @@ class GateFailureTests(unittest.TestCase):
                  patch.object(gate, 'sarif', return_value=[{'status': 'pass'}]) as sarif:
                 allowed = mode in ('image', 'dependencies', 'sarif')
                 self.assertEqual(0 if allowed else 2, gate.main())
-                if mode == 'image': self.assertTrue(image.call_args.args[-1])
+                if mode == 'image': self.assertTrue(image.call_args.kwargs['all_severities'])
                 elif mode == 'dependencies': self.assertTrue(dependencies.call_args.kwargs['all_severities'])
                 elif mode == 'sarif': self.assertTrue(sarif.call_args.kwargs['all_severities'])
                 else:

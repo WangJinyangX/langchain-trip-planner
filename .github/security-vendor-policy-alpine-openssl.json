@@ -21,7 +21,7 @@
     "deploy/docker/prometheus.Dockerfile": "4ac7ef7e1b91a5a57623fa8b8eaaa29f05429a1773a89760954bbb45f2c1d02a",
     "frontend/Dockerfile": "8c817d65d000a0eb357ca06125f8d95232c760b9900be3471b6564a1a972cd92",
     "tools/image_policy.py": "4c6048a1b760bde39ae0d246ceda9c7e1ab0962442c93df64f54f7628ba08d4f",
-    "tools/security_gate.py": "d2c2c052acb7b1e974dd767950aedf3d2ae5e1da7530fa798885f17612688acc",
+    "tools/security_gate.py": "0714bfa7f902bee858ff54aea853d84e383bf715f6598f75cd12a1820bfafdd2",
     "docs/evidence/security-20261225/alpine-curl-maintenance-source-review.json": "caee13313b750032d2daeb15b9e939703b999cbffb1ac33b06a4ae038b47ceb2"
   },
   "assessments": [
@@ -243,5 +243,9 @@
   "repository_scan_review_20261227": {
     "baseline": "d5274734dfe39cc537a1ac841801fd313d194bc1",
     "scope": "Only scan_repository changed. The temporary Gitleaks export now has a content inventory and a bounded lifetime. All other module statements and function bodies match the baseline AST. No change to assessment scope or image checks."
+  },
+  "retired_restore_response_delta": {
+    "previous_revision": "a0892aa0109bf8f1aaf67a5a00b077a50f51319a",
+    "scope": "Remove expired optional restore-response-v1 activation. Only exact source checks remain. The historical recipe set and Git tree comparison, native artifact verification, applicable rules and severity thresholds are unchanged. The retired CLI arguments are rejected."
   }
 }

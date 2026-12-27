@@ -20,7 +20,7 @@
     "docs/evidence/runtime-support-security-20261110/receiver-before-sqlite-removal-grype-summary.json": "c0907791024333aa700daf4a09da2937742a1454a13209c8b0918d03331339ad",
     "docs/evidence/runtime-support-security-20261110/receiver-after-sqlite-removal-grype-summary.json": "b4d6bc9e95e119939d87c4d86263767d3321915654f37ee3cdcf23e9e1571171",
     "tools/image_policy.py": "4c6048a1b760bde39ae0d246ceda9c7e1ab0962442c93df64f54f7628ba08d4f",
-    "tools/security_gate.py": "d2c2c052acb7b1e974dd767950aedf3d2ae5e1da7530fa798885f17612688acc",
+    "tools/security_gate.py": "0714bfa7f902bee858ff54aea853d84e383bf715f6598f75cd12a1820bfafdd2",
     ".github/workflows/security.yml": "1ccca3120f0439dc090d19e241158ade35267683e6c5acae2c56d9f9582dcc94",
     "docs/evidence/runtime-support-security-20261110/gate-review/activation-review.json": "a8fa28a70b61872b9e0ca436c7f8537817fc062a216522e6fd172b42116b588a",
     "docs/evidence/runtime-support-security-20261110/gate-review/actual-receiver-contract.json": "03e28292eba59f7de2c9cee12f01bf62977cff877339f97d2603384744dd03d2",
@@ -2683,5 +2683,9 @@
   "repository_scan_review_20261227": {
     "baseline": "d5274734dfe39cc537a1ac841801fd313d194bc1",
     "scope": "Only scan_repository changed. The temporary Gitleaks export now has a content inventory and a bounded lifetime. All other module statements and function bodies match the baseline AST. No change to assessment scope or image checks."
+  },
+  "retired_restore_response_delta": {
+    "previous_revision": "a0892aa0109bf8f1aaf67a5a00b077a50f51319a",
+    "scope": "Remove expired optional restore-response-v1 activation. Only exact source checks remain. The historical recipe set and Git tree comparison, native artifact verification, applicable rules and severity thresholds are unchanged. The retired CLI arguments are rejected."
   }
 }

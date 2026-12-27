@@ -128,13 +128,14 @@
 
 ### 历史证据与当前镜像
 
-v0.3.3 的[旧构建输入清单](optimization-20261026/historical-build-inputs/manifest.json)和原审核摘要保持不变。完整历史检出中的 `python tools/verify_historical_build_inputs.py` 从固定 Git 提交逐项核对 12 个原始文件，不把它们放进新镜像。当前公开的旧评测标准错误记录只保留出处和原摘要；两份旧接收器扫描仅保留计数与摘要。使用同一命令加 `--scope receiver` 可从原始 Git 对象重新生成并核对摘要，同时检查原审核、签名说明及历史契约；这些记录不代表当前镜像检查。
+v0.3.3 的[旧构建输入清单](optimization-20261026/historical-build-inputs/manifest.json)和原审核摘要保持不变。完整历史检出中的 `python tools/verify_historical_build_inputs.py` 从固定 Git 提交逐项核对 12 个原始文件，不把它们放进新镜像。12 份旧评测输入的[公开归档](https://github.com/WangJinyangX/langchain-trip-planner/tree/v0.4.0/docs/evidence/optimization-20261026/historical-build-inputs/evals-results)保留在 v0.4.0，其中标准错误记录已脱敏。两份旧接收器扫描仅保留计数与摘要。使用同一命令加 `--scope receiver` 可从原始 Git 对象重新生成并核对摘要，同时检查原审核、签名说明及历史契约；这些记录不代表当前镜像检查。
 
 ## 历史 CodeQL 原件
 
-历史 SARIF 可在固定版本中核验。按每组 source-review.json 的摘要检查下载的四份原始报告。
+早期评审的 `predecessor_review` 历史路径以 [v0.4.0 提交](https://github.com/WangJinyangX/langchain-trip-planner/tree/049efbc58b0fa00888fae433f829cc854245e0a4/docs/evidence)为准。下列 SHA-256 对应各组 `source-review.json`，其中列有原始报告的校验值。
 
-- [2026-11-27 的分析原件](https://github.com/WangJinyangX/langchain-trip-planner/tree/v0.4.0/docs/evidence/security-20261127/codeql)
-- [v0.1.10 的分析原件](https://github.com/WangJinyangX/langchain-trip-planner/tree/v0.4.0/docs/evidence/security-v0.1.10/codeql)
+- [2026-11-27 的分析原件](https://github.com/WangJinyangX/langchain-trip-planner/tree/v0.4.0/docs/evidence/security-20261127/codeql) · `2ab3fa108063cb150c33ff95976543e2a28b26ece698d5f31e2e57d3e6bc5037`
+- [v0.1.10 的分析原件](https://github.com/WangJinyangX/langchain-trip-planner/tree/v0.4.0/docs/evidence/security-v0.1.10/codeql) · `ff80e778f708434249cf2ca586a0f8ffdaad86ad1eaeff80f023eb19040d5c27`
+- [v0.1.11 的分析原件](https://github.com/WangJinyangX/langchain-trip-planner/tree/v0.4.0/docs/evidence/security-v0.1.11/codeql) · `e5500625afeb8baaa4d010a9b5eeda4c4856e0d30b45ffdab2aa48bdd8c3ba4d`
 
 2026 年 10 月的排程基准只覆盖拆分前的三个模块。原始[脚本](https://github.com/WangJinyangX/langchain-trip-planner/blob/e04a5cab5188068dacf572a8918f82b5117658c4/backend/scripts/improvement_benchmark.py)、[数据集](https://github.com/WangJinyangX/langchain-trip-planner/blob/e04a5cab5188068dacf572a8918f82b5117658c4/backend/evals/improvement_cases_20261025.json)和[冻结摘要](https://github.com/WangJinyangX/langchain-trip-planner/blob/e04a5cab5188068dacf572a8918f82b5117658c4/docs/evidence/improvement-20261025/dataset-freeze.json)按固定提交保留。当前回归见[排程说明](../architecture/planning.md)。
