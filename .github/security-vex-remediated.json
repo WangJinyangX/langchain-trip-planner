@@ -51,7 +51,7 @@
     "backend/app/services/attraction_names.py": "4b8adbb18abeababc3976374c638e97e5dc6722a7eb4fd454908db454f01a973",
     "backend/app/services/call_budget.py": "8df8847e138915ac4cdb2d5b53c702a5e5ff04872a980ad9dddd6a421b6a1e13",
     "backend/app/services/dataset_identity.py": "e0f06c09f34d89033a4ff505bb52ab0bf4d3cff686ac8d90c8d6eda1fdd290ca",
-    "backend/app/services/durable_execution.py": "118c6fa28ced1c0fda31e28f4fde74d6adcf0b15449971e54e8340c8d837cbf8",
+    "backend/app/services/durable_execution.py": "0b0ff26215b2ec78397c7f319cdcb2e6ff35eb6ab93cb35899acadf64fb3972a",
     "backend/app/services/embedding_identity.py": "b259f862fbdbe10ad6bc28c55e267332d16e0d808a1e6227b07327c11f0853e3",
     "backend/app/services/eval_budget.py": "98d815c2494252ff266cdc62ef6f41df1a37a86096f8963cabfc874c74bfec39",
     "backend/app/services/execution.py": "6bd95a79c6e4c3a973f3664d1c857dbb094d4f18b1d60e7f96c74ba8d677e0e9",
@@ -612,5 +612,9 @@
   "retired_restore_response_delta": {
     "previous_revision": "a0892aa0109bf8f1aaf67a5a00b077a50f51319a",
     "scope": "Remove expired optional restore-response-v1 activation. Only exact source checks remain. The historical recipe set and Git tree comparison, native artifact verification, applicable rules and severity thresholds are unchanged. The retired CLI arguments are rejected."
+  },
+  "release_input_review_20261227": {
+    "baseline": "d62d693449d53d504d3572b1fe4c477bb758545a",
+    "reservation_scope": "The Agent classifies USER_OUTBOUND_QUOTA alongside the two existing HTTP 429 budget codes, before any provider send or local reservation. No new call path, decoder, execution profile, package, patch or exception. Candidate verification remains mandatory."
   }
 }

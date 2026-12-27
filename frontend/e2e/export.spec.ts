@@ -1,3 +1,4 @@
+import { installMapFixture } from './map-sdk-fixture'
 import { test, expect } from '@playwright/test'
 import { readFile } from 'node:fs/promises'
 import { pathToFileURL } from 'node:url'
@@ -9,6 +10,7 @@ const plan = {city:'导出测试',start_date:'2026-09-14',end_date:'2026-09-17',
 
 test('PNG and PDF download all days and offline HTML toggles without a network',async({page,context},testInfo)=>{
   test.setTimeout(90000)
+  await installMapFixture(page)
   await page.route('**/api/poi/photo/image*',async route=>{
     if(new URL(route.request().url()).searchParams.get('poi_id')==='P3') await new Promise(r=>setTimeout(r,9000))
     await route.fulfill({contentType:'image/svg+xml',body:'<svg xmlns="http://www.w3.org/2000/svg" width="400" height="300"><rect width="400" height="300" fill="#abc"/></svg>'}).catch(()=>{})
@@ -16,12 +18,15 @@ test('PNG and PDF download all days and offline HTML toggles without a network',
   await page.addInitScript(plan=>{sessionStorage.setItem('tripPlan',JSON.stringify(plan));sessionStorage.setItem('tripQuality','{}')},plan)
   await page.goto('/result')
   await expect(page.locator('.ant-collapse-item-active')).toHaveCount(1)
+  await expect(page.locator('#map .walk-controls')).toBeVisible()
   for(const [label,extension] of [['导出为图片','png'],['导出为PDF','pdf'],['导出离线网页','html']]){
     await page.getByRole('button',{name:/导出行程/}).click()
     const downloaded=page.waitForEvent('download',{timeout:45000})
     await page.getByRole('menuitem').filter({hasText:label}).click()
     if(extension!=='html'){
       const clone=page.locator('[data-trip-export]')
+      await expect(clone.locator('.walk-controls')).toHaveCount(0)
+      await expect(clone.getByAltText('行程点位示意图')).toHaveCount(1)
       await expect(clone.locator('.ant-collapse-content')).toHaveCount(4)
       await expect(clone.getByText('第4天独有内容',{exact:false})).toBeVisible()
       await expect(clone.getByText('第4天时间轴景点', {exact:false})).toBeVisible()

@@ -105,6 +105,39 @@ class AmapGatewayTest {
   @AfterEach
   void stop() { server.stop(0); }
 
+  @org.junit.jupiter.params.ParameterizedTest
+  @org.junit.jupiter.params.provider.ValueSource(strings = {
+      "116.41,39.91;116.42,39.9", "", "bad", "116.41,39.91;181,39", "116.41,39.91;NaN,39",
+      "116.41,39.91;116.42,-91", "116.41,39.91;116.42,39.9;", "116.40,39.9;116.42,39.9",
+      "116.410004,39.910005", "116.410004,39.910005;116.410004,39.910005",
+      "116.41,39.91;116.41,39.91", "116.410004,39.910005;116.42,39.9", "116.41,39.91001;116.42,39.9"})
+  void walkGeometryRequiresAllStepsAndStaysOutOfPlanningFacts(String next) {
+    var json = JsonMapper.builder().build();
+    server.removeContext("/v3/direction/walking");
+    server.createContext("/v3/direction/walking", exchange -> respond(exchange,
+        """
+        {"status":"1","route":{"paths":[{"distance":"3400","duration":"2400",
+          "steps":[{"polyline":"116.4,39.9;116.41,39.91"},{"polyline":"%s"}]}]}}
+        """.formatted(next)));
+    var gateway = new AmapGateway("http://127.0.0.1:" + server.getAddress().getPort(), "fixture",
+        60, 60, 60, 10, "test", "no", json);
+    var body = json.createObjectNode().put("city", "北京").put("destination_city", "北京");
+    var left = body.putObject("origin").put("longitude", 116.4).put("latitude", 39.9);
+    var right = body.putObject("destination").put("longitude", 116.42).put("latitude", 39.9);
+    assertFalse(gateway.routeBetween(left, right, "walking", "北京").has("polyline"));
+    var route = gateway.route(body);
+    assertEquals(3400, route.path("distance").asInt());
+    assertEquals(1, calls.get());
+    if (next.equals("116.41,39.91;116.42,39.9")) {
+      assertEquals(json.readTree("[[116.4,39.9],[116.41,39.91],[116.42,39.9]]"), route.get("polyline"));
+      route.remove("polyline");
+      assertEquals(3, gateway.route(body).path("polyline").size());
+    } else if (next.equals("116.410004,39.910005;116.42,39.9")) {
+      assertEquals(json.readTree("[[116.4,39.9],[116.41,39.91],[116.410004,39.910005],[116.42,39.9]]"),
+          route.get("polyline"));
+    } else assertFalse(route.has("polyline"));
+  }
+
   @Test
   void boundedSearchCacheAndDirectLocationRoutingWork() {
     var gateway = new AmapGateway("http://127.0.0.1:" + server.getAddress().getPort(), "fixture",
@@ -159,6 +192,25 @@ class AmapGatewayTest {
     var missing = assertThrows(com.tripplanner.api.ApiException.class,
         () -> gateway.routeBetween(left, right, "walking", "北京"));
     assertEquals(503, missing.status); assertEquals("ROUTE_UNVERIFIED", missing.code);
+  }
+
+  @org.junit.jupiter.params.ParameterizedTest
+  @org.junit.jupiter.params.provider.CsvSource({"USER_OUTBOUND_QUOTA,429,USER_OUTBOUND_QUOTA", "MAP_RATE_LIMITED,503,ROUTE_UNVERIFIED"})
+  void shortWalkPreservesQuotaAndDoesNotHideTheOriginalTransitFailure(String code, int status, String expected) {
+    var json = JsonMapper.builder().build();
+    var gateway = new AmapGateway("http://127.0.0.1:" + server.getAddress().getPort(), "fixture",
+        0, 0, 0, 10, "test", "no", json);
+    var budget = org.mockito.Mockito.mock(ExecutionGovernanceService.class);
+    org.mockito.Mockito.doNothing().doThrow(new com.tripplanner.api.ApiException(429, "limited", code))
+        .when(budget).reserveAmap();
+    org.springframework.test.util.ReflectionTestUtils.setField(gateway, "governance", budget);
+    var left = json.createObjectNode().put("longitude", 116.4).put("latitude", 39.9);
+    var right = json.createObjectNode().put("longitude", 116.5).put("latitude", 39.9);
+    var error = assertThrows(com.tripplanner.api.ApiException.class,
+        () -> gateway.routeBetween(left, right, "transit", "北京"));
+    assertEquals(status, error.status);
+    assertEquals(expected, error.code);
+    assertEquals(1, calls.get());
   }
 
   @Test

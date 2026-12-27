@@ -5,6 +5,10 @@ export function useTripDayNavigation(tripPlan: Ref<TripPlan | null>) {
   const activeSection = ref('overview')
   const activeDays = ref<number[]>([0])
   const showAllDays = ref(false)
+  // Accordion mode emits one key or undefined, full view emits the expanded key list.
+  function updateDays(keys?: string | number | (string | number)[]) {
+    activeDays.value = (keys == null ? [] : Array.isArray(keys) ? keys : [keys]).map(Number)
+  }
   function selectTripDay(day: number) {
     showAllDays.value = false
     activeDays.value = [day]
@@ -39,5 +43,5 @@ export function useTripDayNavigation(tripPlan: Ref<TripPlan | null>) {
     document.getElementById(key)?.scrollIntoView({ behavior: 'smooth', block: 'start' })
   }
 
-  return { activeSection, activeDays, showAllDays, selectTripDay, openFullTrip, locateAttention, scrollToSection }
+  return { activeSection, activeDays, showAllDays, updateDays, selectTripDay, openFullTrip, locateAttention, scrollToSection }
 }

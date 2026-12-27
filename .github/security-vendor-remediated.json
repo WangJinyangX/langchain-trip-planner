@@ -52,7 +52,7 @@
     "backend/app/services/attraction_names.py": "4b8adbb18abeababc3976374c638e97e5dc6722a7eb4fd454908db454f01a973",
     "backend/app/services/call_budget.py": "8df8847e138915ac4cdb2d5b53c702a5e5ff04872a980ad9dddd6a421b6a1e13",
     "backend/app/services/dataset_identity.py": "e0f06c09f34d89033a4ff505bb52ab0bf4d3cff686ac8d90c8d6eda1fdd290ca",
-    "backend/app/services/durable_execution.py": "118c6fa28ced1c0fda31e28f4fde74d6adcf0b15449971e54e8340c8d837cbf8",
+    "backend/app/services/durable_execution.py": "0b0ff26215b2ec78397c7f319cdcb2e6ff35eb6ab93cb35899acadf64fb3972a",
     "backend/app/services/embedding_identity.py": "b259f862fbdbe10ad6bc28c55e267332d16e0d808a1e6227b07327c11f0853e3",
     "backend/app/services/eval_budget.py": "98d815c2494252ff266cdc62ef6f41df1a37a86096f8963cabfc874c74bfec39",
     "backend/app/services/execution.py": "6bd95a79c6e4c3a973f3664d1c857dbb094d4f18b1d60e7f96c74ba8d677e0e9",
@@ -194,7 +194,7 @@
     "docs/evidence/runtime-support-security-20261110/gate-review/public-signing-fingerprint-review.json": "5d68f59e59b9c297ebc36201c72f86d94cbf264a0f287c1c8afd46c5c2bcf256",
     "docs/evidence/native-security-20261110/budget-source-e81765b/source-delta-review.json": "45cf4b1500069701ef5c8102b49aae45557770e1176b4c11c72bde3d62d3f079",
     "docs/evidence/native-security-20261110/budget-source-e81765b/budget-source.patch": "55e96861556f19e57097ed7552e1996c2a556cd29542416b018972c7f618783f",
-    "tools/release/container_sources.py": "9a76fa993d847b6fe2f4c59ed6fa35290609cb3e0ba721c9f81a39009a389372",
+    "tools/release/container_sources.py": "309b7d32332b55464f05c16d0bd57c67916e313e18c863965b80c662880d3e57",
     "backend/tests/runtime/test_openssl_security_backport.py": "97c87362aa7c8c020d637194954233048cfa74e9831387cd2243ae577c400133",
     "backend/security/openssl-backport/adapt_aad_regression.py": "8a3659bead4b7bb6bc0e4a1b1859eee052e4b7f21bae3a7742b01705f2c6f427",
     "backend/security/openssl-backport/build-inputs.sh": "cc78312a1964b49ea4274fe2860021c0861b78f512231df277daf07a8ba16c92",
@@ -6131,7 +6131,7 @@
         "/app/app/services/attraction_names.py": "4b8adbb18abeababc3976374c638e97e5dc6722a7eb4fd454908db454f01a973",
         "/app/app/services/call_budget.py": "8df8847e138915ac4cdb2d5b53c702a5e5ff04872a980ad9dddd6a421b6a1e13",
         "/app/app/services/dataset_identity.py": "e0f06c09f34d89033a4ff505bb52ab0bf4d3cff686ac8d90c8d6eda1fdd290ca",
-        "/app/app/services/durable_execution.py": "118c6fa28ced1c0fda31e28f4fde74d6adcf0b15449971e54e8340c8d837cbf8",
+        "/app/app/services/durable_execution.py": "0b0ff26215b2ec78397c7f319cdcb2e6ff35eb6ab93cb35899acadf64fb3972a",
         "/app/app/services/embedding_identity.py": "b259f862fbdbe10ad6bc28c55e267332d16e0d808a1e6227b07327c11f0853e3",
         "/app/app/services/eval_budget.py": "98d815c2494252ff266cdc62ef6f41df1a37a86096f8963cabfc874c74bfec39",
         "/app/app/services/execution.py": "6bd95a79c6e4c3a973f3664d1c857dbb094d4f18b1d60e7f96c74ba8d677e0e9",
@@ -6277,7 +6277,7 @@
         "/app/app/services/attraction_names.py": "4b8adbb18abeababc3976374c638e97e5dc6722a7eb4fd454908db454f01a973",
         "/app/app/services/call_budget.py": "8df8847e138915ac4cdb2d5b53c702a5e5ff04872a980ad9dddd6a421b6a1e13",
         "/app/app/services/dataset_identity.py": "e0f06c09f34d89033a4ff505bb52ab0bf4d3cff686ac8d90c8d6eda1fdd290ca",
-        "/app/app/services/durable_execution.py": "118c6fa28ced1c0fda31e28f4fde74d6adcf0b15449971e54e8340c8d837cbf8",
+        "/app/app/services/durable_execution.py": "0b0ff26215b2ec78397c7f319cdcb2e6ff35eb6ab93cb35899acadf64fb3972a",
         "/app/app/services/embedding_identity.py": "b259f862fbdbe10ad6bc28c55e267332d16e0d808a1e6227b07327c11f0853e3",
         "/app/app/services/eval_budget.py": "98d815c2494252ff266cdc62ef6f41df1a37a86096f8963cabfc874c74bfec39",
         "/app/app/services/execution.py": "6bd95a79c6e4c3a973f3664d1c857dbb094d4f18b1d60e7f96c74ba8d677e0e9",
@@ -6428,7 +6428,7 @@
         "/app/app/services/attraction_names.py": "4b8adbb18abeababc3976374c638e97e5dc6722a7eb4fd454908db454f01a973",
         "/app/app/services/call_budget.py": "8df8847e138915ac4cdb2d5b53c702a5e5ff04872a980ad9dddd6a421b6a1e13",
         "/app/app/services/dataset_identity.py": "e0f06c09f34d89033a4ff505bb52ab0bf4d3cff686ac8d90c8d6eda1fdd290ca",
-        "/app/app/services/durable_execution.py": "118c6fa28ced1c0fda31e28f4fde74d6adcf0b15449971e54e8340c8d837cbf8",
+        "/app/app/services/durable_execution.py": "0b0ff26215b2ec78397c7f319cdcb2e6ff35eb6ab93cb35899acadf64fb3972a",
         "/app/app/services/embedding_identity.py": "b259f862fbdbe10ad6bc28c55e267332d16e0d808a1e6227b07327c11f0853e3",
         "/app/app/services/eval_budget.py": "98d815c2494252ff266cdc62ef6f41df1a37a86096f8963cabfc874c74bfec39",
         "/app/app/services/execution.py": "6bd95a79c6e4c3a973f3664d1c857dbb094d4f18b1d60e7f96c74ba8d677e0e9",
@@ -6884,5 +6884,10 @@
   "retired_restore_response_delta": {
     "previous_revision": "a0892aa0109bf8f1aaf67a5a00b077a50f51319a",
     "scope": "Remove expired optional restore-response-v1 activation. Only exact source checks remain. The historical recipe set and Git tree comparison, native artifact verification, applicable rules and severity thresholds are unchanged. The retired CLI arguments are rejected."
+  },
+  "release_input_review_20261227": {
+    "baseline": "d62d693449d53d504d3572b1fe4c477bb758545a",
+    "builder_inputs": "Maven, Node and Go FROM now pin exactly the three Docker Hub indexes observed in main CI run 52066358699 (job 160990755204). Verified the linux/amd64 descriptors and manifest bytes against those indexes. The PostgreSQL recipe changes only the gosu builder pin, with the same downstream curl exclusion. These inputs do not establish security results for intermediate stages.",
+    "reservation_scope": "The Agent classifies USER_OUTBOUND_QUOTA alongside the two existing HTTP 429 budget codes, before any provider send or local reservation. No new call path, decoder, execution profile, package, patch or exception. Candidate verification remains mandatory."
   }
 }

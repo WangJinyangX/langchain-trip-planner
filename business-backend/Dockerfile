@@ -20,7 +20,7 @@ RUN --mount=type=cache,id=trip-alpine-curl-maintenance-source,target=/sources,sh
 RUN --network=none --mount=type=cache,id=trip-alpine-curl-maintenance-source,target=/sources,sharing=locked \
     sh /trip-curl/build.sh
 
-FROM maven:3.9.9-eclipse-temurin-21 AS build
+FROM maven:3.9.9-eclipse-temurin-21@sha256:3a4ab3276a087bf276f79cae96b1af04f53731bec53fb2e651aca79e4b10211e AS build
 ARG MAVEN_MIRROR_URL=https://repo.maven.apache.org/maven2
 WORKDIR /build
 COPY pom.xml .

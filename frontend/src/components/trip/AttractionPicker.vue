@@ -21,7 +21,7 @@
 import { Alert as AAlert, Button as AButton, Empty as AEmpty, InputSearch as AInputSearch, List as AList, ListItem as AListItem, ListItemMeta as AListItemMeta, Modal as AModal } from 'ant-design-vue'
 
 import { ref, watch } from 'vue'
-import { searchAttractionPOIs } from '@/services/map'
+import { mapQuotaExceeded, searchAttractionPOIs } from '@/services/map'
 import type { POIInfo } from '@/types'
 
 const props = defineProps<{ open: boolean; city: string; usedIds: string[] }>()
@@ -54,8 +54,9 @@ async function search() {
     if (current !== generation) return
     results.value = pois
     searched.value = true
-  } catch {
-    if (current === generation) error.value = '景点搜索失败，请稍后重试'
+  } catch (cause) {
+    if (current === generation) error.value = mapQuotaExceeded(cause)
+      ? '地图调用额度已用完，暂时无法搜索景点' : '景点搜索失败，请稍后重试'
   } finally {
     if (current === generation) loading.value = false
   }

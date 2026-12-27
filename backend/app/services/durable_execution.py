@@ -70,7 +70,7 @@ def reserve_outbound(kind, *, reserved_tokens=None,map_protocol="rest"):
             except ValueError:
                 raise error from None
             if isinstance(rejection, dict) and rejection.get("code") in {
-                "OUTBOUND_BUDGET_EXHAUSTED", "CAMPAIGN_BUDGET_EXHAUSTED"
+                "OUTBOUND_BUDGET_EXHAUSTED", "CAMPAIGN_BUDGET_EXHAUSTED", "USER_OUTBOUND_QUOTA"
             }:
                 from .call_budget import CallBudgetExceeded
                 raise CallBudgetExceeded("External call budget exhausted; execution stopped",

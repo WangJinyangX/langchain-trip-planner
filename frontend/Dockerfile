@@ -20,7 +20,7 @@ RUN --mount=type=cache,id=trip-alpine-curl-maintenance-source,target=/sources,sh
 RUN --network=none --mount=type=cache,id=trip-alpine-curl-maintenance-source,target=/sources,sharing=locked \
     sh /trip-curl/build.sh
 
-FROM node:22-alpine AS build
+FROM node:22-alpine@sha256:83d923b3c7447fd998cbada9d918d67f64efc7375a104f4ce681f0e8cd496400 AS build
 
 WORKDIR /app
 COPY package.json package-lock.json ./

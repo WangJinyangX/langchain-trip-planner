@@ -2,6 +2,8 @@
 
 四个核心镜像的命名空间为 `ghcr.io/wangjinyangx/langchain-trip-planner-{agent,backend,frontend,postgres}`，平台 `linux/amd64`。Prometheus、Alertmanager、告警接收器和可选 Caddy 作为配套组件单独构建。
 
+四个核心配方的外部基础镜像使用摘要固定。Java 的 Maven/JDK、前端的 Node 和 PostgreSQL 中构建 gosu 的 Go 属于构建环境。Agent 的 Python 3.11 构建环境与最终 Python 3.13 运行环境各有独立摘要。复核时从同次构建记录确认目标平台、实际材料及复制到成品的文件。镜像清单中的 `base_id` 对应补充许可前的应用镜像，不能据此判断各个构建阶段的安全检查结果。
+
 本页的 v0.4.1 示例在对应标签、附件和四个镜像正式可用后执行。在此之前沿用 [v0.4.0 分发说明](https://github.com/WangJinyangX/langchain-trip-planner/blob/v0.4.0/docs/operations/container-distribution.md)。
 
 从 v0.4.0 更新请读 [v0.4.1 升级与回退](#v041-升级与回退)。从 v0.3.3 更新请读 [v0.4.0 升级与回退](#v040-升级与回退)；更早版本先看 [v0.3.3 的兼容性说明](#v033-升级与回退)和 [v0.3.1 升级](#v031-升级)。

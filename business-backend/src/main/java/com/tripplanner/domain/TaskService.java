@@ -400,7 +400,7 @@ public class TaskService {
             if ((workersEnabled&&!singleInstance.owned()) || !"running".equals(tasks.get(id).get("status")) || Instant.now().isAfter(deadline))
               throw new ApiException(409, "任务已终结", "TASK_TIMEOUT");
             if (event.equals("error"))
-              throw new ApiException(503, "规划未完成", data.path("code").asText("GENERATION_FAILED"));
+              throw ApiException.planningFailure(data.path("code").asText("GENERATION_FAILED"));
             if (event.equals("progress")) {
               task.put("stage", data.path("stage").asText(""));
               task.put("percent", data.path("percent").asInt(0));

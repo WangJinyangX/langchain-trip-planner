@@ -102,6 +102,7 @@ const prepareExportContainer = (element: HTMLElement): HTMLElement => {
   exportContainer.prepend(status)
 
   // 高德底图的瓦片/canvas 受跨域保护，不能可靠地导出；使用同一 POI 坐标生成静态示意图。
+  exportContainer.querySelector('.walk-controls')?.remove()
   const exportMapContainer = exportContainer.querySelector('#amap-container')
   if (exportMapContainer) {
     exportMapContainer.innerHTML = `<img src="${buildExportMapImage()}" alt="行程点位示意图" style="width:100%;height:100%;object-fit:cover;display:block;" />`

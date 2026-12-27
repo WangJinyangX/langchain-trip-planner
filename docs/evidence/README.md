@@ -72,6 +72,12 @@
 
 [首页](../screenshots/v0.3.0/home.png) · [手机首页](../screenshots/v0.3.0/mobile-home.png) · [我的行程](../screenshots/v0.3.0/my-trips.png) · [问答与改排](../screenshots/v0.3.0/assistant.png) · [地图不可用](../screenshots/v0.3.0/map-unavailable.png)
 
+### 上海步行路线实拍
+
+2026-12-27，使用 v0.4.1 开发期间的 Java JAR、前端生产构建和更新的 Agent 地图适配器，在 v0.4.0 的运行环境中隔离验证。用测试账号调用高德 MCP 搜索地点，经 Java 手工创建行程，再由 Edge 登录并读取已保存的记录。照片不在本次截图范围，截取时已阻止照片代理请求。路线来自高德 REST，底图由高德 JS SDK 加载。[桌面地图和预算](../screenshots/v0.4.1/shanghai-walk-desktop.png)和[手机地图](../screenshots/v0.4.1/shanghai-walk-mobile.png)保留了高德署名和审图号。
+
+外滩源33 至外滩观景大道 617 米、494 秒，接着到南京路步行街 1,320 米、1,056 秒。两段分别显示 26 和 48 个坐标点。首次核对后在短时缓存有效期内切换到 390 像素宽度，三个标记和完整路径均在视图内。手工计划的检查结果为 `degraded`，餐宿接驳、景区内步行、开放与预约信息仍需核实。这一案例展示手工选点与步行路线，不用于评价生成模型或正式镜像。
+
 ### 杭州一日游运行实拍
 
 2026-12-12 在隔离环境使用 v0.3.0 正式应用镜像和测试账号，调用真实文本模型和高德服务生成行程。浏览器重新登录并从「我的行程」打开已保存的记录，截取[地图和预算](../screenshots/v0.3.0/hangzhou-map.png)、[景点卡片](../screenshots/v0.3.0/hangzhou-attractions.png)和[每日时间轴](../screenshots/v0.3.0/hangzhou-timeline.png)。地图保留高德署名和审图号。

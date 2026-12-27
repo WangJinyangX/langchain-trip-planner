@@ -121,6 +121,7 @@ public final class UpstreamGuard {
   private boolean countsAsFailure(Exception exception) {
     if (exception instanceof ApiException api) {
       if ((codePrefix + "_BUSY").equals(api.code)) return false;
+      if (api.status == 429 && ApiException.isOutboundQuota(api.code)) return false;
       return api.status == 429 || api.status >= 500;
     }
     return true;

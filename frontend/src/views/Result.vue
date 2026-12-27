@@ -55,27 +55,25 @@
     <div v-if="tripPlan && !planLoading" class="content-wrapper">
       <!-- 侧边导航 -->
       <div class="side-nav">
-        <a-affix :offset-top="80">
-          <a-menu mode="inline" :selected-keys="[activeSection]" @click="scrollToSection">
-            <a-menu-item key="overview">
-              <span>📋 行程概览</span>
+        <a-menu mode="inline" :selected-keys="[activeSection]" @click="scrollToSection">
+          <a-menu-item key="overview">
+            <span>📋 行程概览</span>
+          </a-menu-item>
+          <a-menu-item key="budget" v-if="tripPlan.budget">
+            <span>💰 预算明细</span>
+          </a-menu-item>
+          <a-menu-item key="map">
+            <span>📍 景点地图</span>
+          </a-menu-item>
+          <a-sub-menu key="days" title="📅 每日行程">
+            <a-menu-item v-for="(day, index) in tripPlan.days" :key="`day-${index}`">
+              第{{ day.day_index + 1 }}天
             </a-menu-item>
-            <a-menu-item key="budget" v-if="tripPlan.budget">
-              <span>💰 预算明细</span>
-            </a-menu-item>
-            <a-menu-item key="map">
-              <span>📍 景点地图</span>
-            </a-menu-item>
-            <a-sub-menu key="days" title="📅 每日行程">
-              <a-menu-item v-for="(day, index) in tripPlan.days" :key="`day-${index}`">
-                第{{ day.day_index + 1 }}天
-              </a-menu-item>
-            </a-sub-menu>
-            <a-menu-item key="weather" v-if="tripPlan.weather_info && tripPlan.weather_info.length > 0">
-              <span>🌤️ 天气信息</span>
-            </a-menu-item>
-          </a-menu>
-        </a-affix>
+          </a-sub-menu>
+          <a-menu-item key="weather" v-if="tripPlan.weather_info && tripPlan.weather_info.length > 0">
+            <span>🌤️ 天气信息</span>
+          </a-menu-item>
+        </a-menu>
       </div>
 
       <!-- 主内容区 -->
@@ -206,7 +204,25 @@
           <!-- 右侧:地图 -->
           <div class="right-map">
             <a-card id="map" title="📍 景点地图" :bordered="false" class="map-card">
-              <p v-if="!mapUnavailable">虚线为景点游览顺序示意，非实际导航路线。</p>
+              <div v-if="!mapUnavailable" class="walk-controls">
+                <div class="walk-actions">
+                  <select v-if="tripPlan.days.length > 1" :value="mapDay" aria-label="步行路线日期"
+                    @change="selectTripDay(Number(($event.target as HTMLSelectElement).value))">
+                    <option v-for="(day, index) in tripPlan.days" :key="day.date" :value="index">第 {{ index + 1 }} 天 · {{ day.date }}</option>
+                  </select>
+                  <a-button v-if="!walk.length && !walking" type="primary" size="small" :disabled="!canWalk" @click="showWalk">查看步行路线</a-button>
+                  <a-button v-else size="small" @click="resetWalk">{{ walking ? '取消查询' : '全部景点' }}</a-button>
+                  <strong v-if="walk.length">高德步行 · {{ distance }} 公里 · {{ minutes }} 分钟</strong>
+                </div>
+                <div role="status">
+                  <template v-if="walkError">{{ walkError }}</template>
+                  <template v-else-if="walking">正在逐段核对步行路线…</template>
+                  <template v-else-if="walk.length">{{ stops.map(stop => stop.name).join(' → ') }}</template>
+                  <template v-else-if="editMode">结束编辑后可查询步行路线。</template>
+                  <template v-else-if="!canWalk">当天需至少两个位置明确的景点。</template>
+                  <template v-else>按当天景点顺序查询 {{ stops.length - 1 }} 段步行路线，不含餐宿接驳。</template>
+                </div>
+              </div>
               <div id="amap-container"><span v-if="mapUnavailable" role="status">地图暂不可用，仍可查看、编辑和导出行程。</span></div>
             </a-card>
           </div>
@@ -214,7 +230,7 @@
 
         <!-- 每日行程:可折叠 -->
         <a-card title="📅 每日行程" :bordered="false" class="days-card">
-          <a-collapse v-model:activeKey="activeDays" :accordion="!showAllDays">
+          <a-collapse :activeKey="activeDays" @update:activeKey="updateDays" :accordion="!showAllDays">
             <a-collapse-panel
               v-for="(day, index) in tripPlan.days"
               :key="index"
@@ -466,7 +482,7 @@
 </template>
 
 <script setup lang="ts">
-import { Affix as AAffix, Alert as AAlert, BackTop as ABackTop, Button as AButton, Card as ACard, Collapse as ACollapse, CollapsePanel as ACollapsePanel, Descriptions as ADescriptions, DescriptionsItem as ADescriptionsItem, Divider as ADivider, Dropdown as ADropdown, Empty as AEmpty, Input as AInput, InputNumber as AInputNumber, List as AList, ListItem as AListItem, Menu as AMenu, MenuItem as AMenuItem, Modal as AModal, Space as ASpace, SubMenu as ASubMenu, Tag as ATag, Textarea as ATextarea, message } from 'ant-design-vue'
+import { Alert as AAlert, BackTop as ABackTop, Button as AButton, Card as ACard, Collapse as ACollapse, CollapsePanel as ACollapsePanel, Descriptions as ADescriptions, DescriptionsItem as ADescriptionsItem, Divider as ADivider, Dropdown as ADropdown, Empty as AEmpty, Input as AInput, InputNumber as AInputNumber, List as AList, ListItem as AListItem, Menu as AMenu, MenuItem as AMenuItem, Modal as AModal, Space as ASpace, SubMenu as ASubMenu, Tag as ATag, Textarea as ATextarea, message } from 'ant-design-vue'
 
 import { ref, onMounted, onBeforeUnmount, nextTick, computed, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
@@ -770,7 +786,7 @@ async function downloadOfflinePlan() {
 const originalPlan = ref<TripPlan | null>(null)
 const { loadAttractionPhotos, getAttractionImage, handleImageError } = useAttractionPhotos(tripPlan)
 const {
-  activeSection, activeDays, showAllDays, selectTripDay, openFullTrip, locateAttention, scrollToSection,
+  activeSection, activeDays, showAllDays, updateDays, selectTripDay, openFullTrip, locateAttention, scrollToSection,
 } = useTripDayNavigation(tripPlan)
 function openAttentionFact(item: { day: number; fact?: FactGap }) {
   if (!item.fact) return
@@ -812,7 +828,9 @@ const {
   },
 })
 const shareDialog = ref<InstanceType<typeof TripShareDialog>>()
-const { initMap, focusLocation, mapUnavailable } = useTripMap(tripPlan)
+const mapDay = computed(() => activeDays.value[0] ?? 0)
+const { initMap, focusLocation, mapUnavailable, canWalk, stops, walk, walking, distance, minutes,
+  walkError, showWalk, resetWalk } = useTripMap(tripPlan, mapDay, editMode, now)
 const {
   revisionScope, revisionOpen, revisionLoading, revisionDayIndex, revisionInstruction,
   revisionInitialScope, openRevision, openRemainingRevision, submitRevision,
@@ -1126,6 +1144,8 @@ const getMealLabel = (type: string): string => {
 }
 
 .side-nav :deep(.ant-menu) {
+  position: sticky;
+  top: 80px;
   border-radius: 12px;
   background: rgba(255, 255, 255, 0.93);
   backdrop-filter: blur(16px) saturate(140%);
@@ -1478,6 +1498,10 @@ const getMealLabel = (type: string): string => {
 }
 
 /* 地图卡片 */
+.walk-controls { padding: 12px 16px; color: #435767; font-size: 13px; overflow-wrap: anywhere; }
+.walk-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 6px; }
+.walk-actions select { padding: 3px; border: 1px solid #bbcbd9; border-radius: 4px; }
+.walk-actions strong { color: #155da9; }
 #amap-container { width: 100%; flex: 1; min-height: 360px; }
 .top-info-section.compact { flex-direction: column; }
 .compact .left-info, .compact .right-map { flex: auto; }
@@ -1681,6 +1705,8 @@ const getMealLabel = (type: string): string => {
 
   .main-content { display: contents; }
   .trip-action-summary { order: -1; }
+
+  .side-nav :deep(.ant-menu) { position: static; }
 
   .side-nav {
     width: 100%;
