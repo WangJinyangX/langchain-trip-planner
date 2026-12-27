@@ -12,3 +12,9 @@
 | 日期导航 | [useTripDayNavigation.ts](../../frontend/src/composables/useTripDayNavigation.ts) | 统一展开指定日期、全部日期和定位待处理活动，保留行程时区与当前日的选择规则。见 [traveler-journey](../../frontend/e2e/traveler-journey.spec.ts) |
 
 按[贡献指南](../../CONTRIBUTING.md)启动隔离验证服务。在 `frontend/` 运行 `npm ci`、`npm run build`，安装 Chromium 后运行 `npx playwright test e2e/replacement.spec.ts e2e/final-planning.spec.ts e2e/trip-suggestions.spec.ts`。本机回环测试使用合成账号和离线地图，浏览器禁止解析外部域名。完整回归还需要独立的公开注册环境和 Mailpit。
+
+## 同时操作的边界
+
+锁定或完成活动时，结果页等待服务端返回最新计划后才允许手动编辑。改排预览关闭后，后台任务仍可能完成，可到「我的行程」查看。迟到的预览不能替换当前草稿或改写本地行程版本。切换分享链接时，按新链接重新加载行程。
+
+路线只采用有限且非负的距离和正整数秒数。公交无可核验结果时，只有独立查到的步行路线不超过 1,500 米才可作为替代。短于一分钟的行程保留实际秒数。异常事实不能存入路线缓存。

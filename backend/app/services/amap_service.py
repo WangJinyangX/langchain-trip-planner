@@ -1,6 +1,7 @@
 """高德地图服务封装 (httpx 直调高德 REST API)"""
 
 import logging
+from math import isfinite
 from .execution import remaining
 from .call_budget import amap_request
 from .route_facts import observation
@@ -17,6 +18,15 @@ logger = logging.getLogger(__name__)
 
 # 高德 REST API 基础地址
 AMAP_BASE_URL = "https://restapi.amap.com"
+
+
+def route_distance(value) -> float:
+    if isinstance(value, bool):
+        raise ValueError("Invalid route distance")
+    meters = float(value)
+    if not isfinite(meters) or meters < 0:
+        raise ValueError("Invalid route distance")
+    return meters
 
 
 class AmapService:
@@ -322,23 +332,34 @@ class AmapService:
                 params["cityd"] = destination_city
         data = self._get(path, params)
 
-        route = data.get("route", {})
-        candidates = route.get("transits", []) if route_type == "transit" else route.get("paths", [])
-        if not candidates:
+        route = data.get("route")
+        if not isinstance(route, dict):
+            return {}
+        candidates = route.get("transits" if route_type == "transit" else "paths")
+        if not isinstance(candidates, list) or not candidates or not isinstance(candidates[0], dict):
             return {}
         first = candidates[0]
-        if first.get("distance") in (None, "", []) or first.get("duration") in (None, "", []):
+        try:
+            distance = route_distance(first.get("distance"))
+            seconds = first.get("duration")
+            if isinstance(seconds, bool) or (isinstance(seconds, float) and not seconds.is_integer()):
+                return {}
+            duration = int(seconds)
+            if duration <= 0:
+                return {}
+            walking = distance if route_type == "walking" else None
+            if walking is None and first.get("walking_distance") not in (None, "", []):
+                walking = route_distance(first["walking_distance"])
+        except (TypeError, ValueError, OverflowError):
             return {}
-        distance = float(first["distance"])
-        duration = int(first["duration"])
 
+        estimate = "不足1分钟" if duration < 60 else f"{duration // 60}分钟"
         result = {
             "distance": distance,
             "duration": duration,
-            "walking_distance": distance if route_type == "walking" else (
-                float(first["walking_distance"]) if first.get("walking_distance") not in (None, "", []) else None),
+            "walking_distance": walking,
             "route_type": route_type,
-            "description": f"全程约{distance / 1000:.1f}公里,预计{duration // 60}分钟",
+            "description": f"全程约{distance / 1000:.1f}公里,预计{estimate}",
         }
         result.update(observation({**data, "source": f"amap_{self.transport}"}, fresh=True))
         return result
