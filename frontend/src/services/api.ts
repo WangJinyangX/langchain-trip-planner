@@ -261,10 +261,18 @@ export async function answerTravelQuestion(city: string, query: string): Promise
   return (await apiClient.post('/api/research/answer', { city, query })).data
 }
 
-async function waitForRevision(id: string) {
+function checkPendingRevision(expected: string) {
+  if (sessionStorage.getItem('pendingRevision') !== expected) {
+    throw new Error('改排任务已切换，请到我的行程查看任务状态')
+  }
+}
+
+async function waitForRevision(id: string, expected: string) {
   const deadline = Date.now() + 310000
   while (Date.now() < deadline) {
+    checkPendingRevision(expected)
     const state = await fetchTask(id)
+    checkPendingRevision(expected)
     if (['succeeded', 'needs_attention'].includes(state.status)) {
       sessionStorage.removeItem('pendingRevision')
       return state.result
@@ -282,8 +290,13 @@ export async function previewRevision(id: number, dayIndex: number, instruction:
   const fingerprint = JSON.stringify({ preview: true, id, dayIndex, instruction, version, scope, planningRevision })
   let pending = JSON.parse(sessionStorage.getItem('pendingRevision') || 'null')
   if (!pending || pending.fingerprint !== fingerprint) {
+    pending = { fingerprint, key: crypto.randomUUID(), conversation: null, id: null }
+    sessionStorage.setItem('pendingRevision', JSON.stringify(pending))
+  }
+  if (!pending.conversation) {
     const conversation = await createAssistantConversation({ active_trip_id: id, title: '行程局部改排' })
-    pending = { fingerprint, key: crypto.randomUUID(), conversation: conversation.id, id: null }
+    checkPendingRevision(JSON.stringify(pending))
+    pending.conversation = conversation.id
     sessionStorage.setItem('pendingRevision', JSON.stringify(pending))
   }
   if (!pending.id) {
@@ -291,10 +304,11 @@ export async function previewRevision(id: number, dayIndex: number, instruction:
       mode: 'revise', record_id: id, day_index: dayIndex, content: instruction, version,
       planning_revision: planningRevision, revision_scope: scope
     }, pending.key)
+    checkPendingRevision(JSON.stringify(pending))
     pending.id = created.task_id
     sessionStorage.setItem('pendingRevision', JSON.stringify(pending))
   }
-  return await waitForRevision(pending.id)
+  return await waitForRevision(pending.id, JSON.stringify(pending))
 }
 
 export async function fetchMyKnowledge(): Promise<any> {

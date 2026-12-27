@@ -222,3 +222,14 @@ def test_real_protocol_discovery_schema_parallel_calls_and_shutdown(mcp_server):
 def test_invalid_endpoint_is_rejected():
     with pytest.raises(ValueError):
         AmapMCPClient("http://example.com/mcp", "secret")
+
+
+@pytest.mark.parametrize("data", [
+    {"route": None}, {"transits": None}, {"transits": [None]},
+    {"transits": [{"segments": None}]}, {"transits": [{"segments": [None]}]},
+    {"transits": [{"segments": [{"bus": "unexpected"}]}]},
+    {"transits": [{"segments": [{"bus": {"buslines": 1}}]}]},
+])
+def test_malformed_transit_is_a_provider_error(data):
+    with pytest.raises(AmapMCPError):
+        normalize_route(data, "transit")

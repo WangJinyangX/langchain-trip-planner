@@ -74,6 +74,48 @@ class SummaryTests(unittest.TestCase):
                 [{"id":"demo/a","shortDescription":{"text":"PRIVATE-FIXTURE"}},{"id":"demo/b"}]}},
                 "results":[] if results is None else results}]}
 
+    def test_review_log_is_limited_to_failed_manual_runs(self):
+        report = self.write("codeql", {"results": [{"scanner": "codeql-policy", "status": "pass", "all_findings": 1}]})
+        result = {"ruleId": "demo/a", "locations": [{"physicalLocation": {
+            "artifactLocation": {"uri": "PRIVATE.java"}, "region": {"startLine": 1}}}]}
+        (report.parent / "java.sarif").write_text(json.dumps(self.sarif([result])))
+        for event, outcome in [("workflow_dispatch", "failure"), ("workflow_dispatch", "success"),
+                               ("push", "failure"), ("pull_request", "failure")]:
+            with self.subTest(event=event, outcome=outcome), mock.patch.dict(public.os.environ, {"GITHUB_EVENT_NAME": event}), \
+                    mock.patch("builtins.print") as output:
+                receipt = self.make("codeql", "java-kotlin", outcome)
+                self.assertNotIn("PRIVATE", json.dumps(receipt))
+                self.assertFalse(receipt["promotionAllowed"])
+                if event == "workflow_dispatch" and outcome == "failure":
+                    output.assert_called_once()
+                    prefix, *values = output.call_args.args
+                    self.assertEqual(prefix, "CodeQL review SHA256")
+                    self.assertEqual(len(values), 3)
+                    for value in values:
+                        self.assertRegex(value, r"^[a-f0-9]{64}$")
+                else:
+                    output.assert_not_called()
+
+    def test_review_hashes_bind_the_native_source_and_flow_without_exporting_content(self):
+        location = {"physicalLocation": {"artifactLocation": {"uri": "src/PRIVATE.java"},
+                                         "region": {"startLine": 7}}}
+        point = {"location": {"message": {"text": "PRIVATE-FIXTURE"}}}
+        result = {"ruleId": "demo/a", "locations": [location],
+                  "codeFlows": [{"threadFlows": [{"locations": [point]}]}]}
+        def measure():
+            row, = public.review_fingerprints(json.dumps(self.sarif([result])).encode())
+            for value in row:
+                self.assertRegex(value, r"^[a-f0-9]{64}$")
+            return row
+        first = measure()
+        point["location"]["message"]["text"] = "changed"
+        second = measure()
+        self.assertEqual(first[0], second[0])
+        self.assertNotEqual(first[1], second[1])
+        self.assertNotEqual(first[2], second[2])
+        location["physicalLocation"]["region"]["startLine"] += 1
+        self.assertNotEqual(second[0], measure()[0])
+
     def test_analyzer_collection_is_stable_full_and_does_not_export_content(self):
         a={"ruleId":"demo/a","message":{"text":"PRIVATE-FIXTURE"}}
         b={"ruleId":"demo/b","codeFlows":[{"threadFlows":[{"locations":[{"x":1}]}]}]}

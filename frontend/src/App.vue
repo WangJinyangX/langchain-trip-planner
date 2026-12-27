@@ -3,7 +3,7 @@
     <a-config-provider :theme="{ token: { colorPrimary: '#08695e' } }">
       <router-view v-slot="{ Component, route }">
         <transition name="page" mode="out-in">
-          <component :is="Component" :key="route.params.id?.toString()" />
+          <component :is="Component" :key="route.params.id?.toString() ?? route.params.token?.toString()" />
         </transition>
       </router-view>
     </a-config-provider>

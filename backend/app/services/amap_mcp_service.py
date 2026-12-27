@@ -6,7 +6,7 @@ from pydantic import ValidationError
 
 from ..config import get_settings
 from ..models.schemas import WeatherInfo
-from .amap_service import AmapService
+from .amap_service import AmapService, route_distance
 from .amap_mcp_client import AmapMCPClient, AmapMCPError
 
 logger = logging.getLogger(__name__)
@@ -30,33 +30,47 @@ def normalize_route(data: dict, route_type: str) -> dict:
     """Do not use root transit 'distance': it is not the selected itinerary length."""
     route = deepcopy(data.get("route", data))
     if route_type == "transit":
+        if not isinstance(route, dict) or not isinstance(route.get("transits", []), list):
+            raise AmapMCPError("高德 MCP 公交路线格式无效")
         for transit in route.get("transits", []):
+            if not isinstance(transit, dict):
+                raise AmapMCPError("高德 MCP 公交方案格式无效")
             if transit.get("distance") not in (None, "", []):
                 continue
             # The official MCP payload omits per-itinerary distance. Sum only
             # complete, unambiguous segment distances; otherwise leave unknown.
             distance = 0.0
-            complete = bool(transit.get("segments"))
-            for segment in transit.get("segments", []):
+            segments = transit.get("segments", [])
+            if not isinstance(segments, list):
+                raise AmapMCPError("高德 MCP 公交分段格式无效")
+            complete = bool(segments)
+            for segment in segments:
+                if not isinstance(segment, dict):
+                    raise AmapMCPError("高德 MCP 公交分段格式无效")
                 walking = segment.get("walking") or {}
-                lines = (segment.get("bus") or {}).get("buslines") or []
+                bus = segment.get("bus") or {}
                 railway = segment.get("railway") or {}
+                if not all(isinstance(part, dict) for part in (bus, railway, walking)):
+                    raise AmapMCPError("高德 MCP 交通方式格式无效")
+                lines = bus.get("buslines") or []
+                if not isinstance(lines, list):
+                    raise AmapMCPError("高德 MCP 公交线路格式无效")
                 if railway.get("name") or railway.get("trip") or segment.get("taxi"):
                     complete = False
                 if walking:
                     try:
-                        distance += float(walking["distance"])
-                    except (KeyError, TypeError, ValueError):
+                        distance += route_distance(walking["distance"])
+                    except (KeyError, TypeError, ValueError, OverflowError):
                         complete = False
                 if lines:
                     # Multiple bus alternatives can have different lengths.
                     try:
-                        lengths = {float(line["distance"]) for line in lines}
+                        lengths = {route_distance(line["distance"]) for line in lines}
                         if len(lengths) != 1:
                             complete = False
                         else:
                             distance += lengths.pop()
-                    except (KeyError, TypeError, ValueError):
+                    except (KeyError, TypeError, ValueError, OverflowError):
                         complete = False
                 if not walking and not lines:
                     complete = False

@@ -146,6 +146,24 @@ def gate_counts(kind, value):
     return output
 
 
+def review_fingerprints(data):
+    """Measure native flow identities before GitHub rewrites SARIF artifact references."""
+    try:
+        from . import codeql_context, sarif_rules
+    except ImportError:
+        import codeql_context, sarif_rules
+    run, = json.loads(data)["runs"]
+    rows = []
+    for result in run["results"]:
+        rule = sarif_rules.resolve_rule(run["tool"], result)
+        identity = codeql_context.finding_identity(rule, result, run)
+        if identity is not None:
+            flow = identity.pop("semantic_flow_sha256")
+            rows.append((hex_digest(codeql_context.canonical(identity)), flow,
+                         hex_digest(codeql_context.canonical(result.get("codeFlows", [])))))
+    return sorted(rows)
+
+
 def receipt(root, kind, subject, outcome, source, tree, run, attempt):
     if kind not in SUBJECTS or subject not in SUBJECTS[kind] or outcome not in OUTCOMES:
         raise ValueError("unknown job")
@@ -171,6 +189,9 @@ def receipt(root, kind, subject, outcome, source, tree, run, attempt):
         if actual is not None:
             doc["analyzerOutputSha256"] = hex_digest(actual)
             doc["analyzerFingerprints"] = analyzer_fingerprints(actual)
+            if os.environ.get("GITHUB_EVENT_NAME") == "workflow_dispatch" and outcome == "failure":
+                for finding, flow, trace in review_fingerprints(actual):
+                    print("CodeQL review SHA256", finding, flow, trace)
         elif outcome == "success":
             raise ValueError("successful CodeQL job missing analyzer output")
     validate_public(doc)

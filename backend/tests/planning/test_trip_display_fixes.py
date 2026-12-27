@@ -1,3 +1,5 @@
+import pytest
+
 from app.agents.trip_planner_agent import MultiAgentTripPlanner
 from app.models.schemas import DayPlanDraft, POIInfo, Location, TripRequest, TripPlan
 from app.services.planning_constraints import finalize_plan
@@ -109,3 +111,38 @@ def test_amap_qps_failure_has_one_bounded_retry(monkeypatch):
     monkeypatch.setattr('app.services.amap_service.time.sleep', lambda _: None)
     assert service._get('/v3/direction/walking', {}) == {'status': '1'}
     assert len(calls) == 2
+
+
+@pytest.mark.parametrize('bad', [
+    {'duration': 0}, {'duration': -1}, {'duration': 0.5}, {'duration': True},
+    {'distance': 'NaN'}, {'distance': 'Infinity'}, {'distance': -1}, {'distance': False},
+    {'walking_distance': 'oops'}, {'walking_distance': -1}, {'walking_distance': 'NaN'},
+])
+def test_invalid_route_facts_not_reported(monkeypatch, bad, request):
+    from app.services.amap_service import AmapService
+    service = AmapService()
+    request.addfinalizer(service.close)
+    location = Location(longitude=121.4, latitude=31.2)
+    path = {'distance': 30, 'duration': 25, **bad}
+    monkeypatch.setattr(service, '_get', lambda *_: {'route': {'paths': [path]}})
+    assert service.plan_route_by_locations(location, location, 'driving') == {}
+
+
+def test_walk_fallback_boundary_and_invalid_segment(monkeypatch, request):
+    from app.services.amap_mcp_service import normalize_route
+    from app.services.amap_service import AmapService
+    transit = {'duration': '600', 'segments': [
+        {'walking': {'distance': '-1'}}, {'bus': {'buslines': [{'distance': '500'}]}}]}
+    assert 'distance' not in normalize_route({'transits': [transit]}, 'transit')['route']['transits'][0]
+    service = AmapService()
+    request.addfinalizer(service.close)
+    location = Location(longitude=121.4, latitude=31.2)
+    walk = {'distance': 1500, 'duration': 1200}
+    monkeypatch.setattr(service, '_get', lambda *_: {'route': {'paths': [walk], 'transits': []}})
+    assert service.plan_route_by_locations(location, location, 'transit')['fallback_from'] == 'transit'
+    for distance in (1501, -1):
+        walk['distance'] = distance
+        assert service.plan_route_by_locations(location, location, 'transit') == {}
+    walk.update(distance=15, duration=20)
+    result = service.plan_route_by_locations(location, location, 'walking')
+    assert result['duration'] == 20 and '不足1分钟' in result['description']

@@ -45,8 +45,8 @@
     "backend/app/models/__init__.py": "e30fad7b184746685738a20fae62c71c7be233ec162cefb1b6299c93f33aca80",
     "backend/app/services/agent_paths.py": "0e525ac6ddb2c830636b2b7b4d64414f0261131b84602116931213d342d26118",
     "backend/app/services/amap_mcp_client.py": "073b49e569b30baf5d84bf8f89b31f52693a18c9370cd5c3f915715701f5a49b",
-    "backend/app/services/amap_mcp_service.py": "a693ab8b47719163faeac2b1f6ba794326b5ae2b1cdaf99c9ca1fd43f7ca6601",
-    "backend/app/services/amap_service.py": "d4f86a90f75e7b3c356dcaa6c20031c0ff12d82e4241aca1c7cae6111afb192d",
+    "backend/app/services/amap_mcp_service.py": "f0eb5bc0ba895e74136a6e0205c4cfa57dc22bf5c54d11e1ce64e3c6d5e79cc6",
+    "backend/app/services/amap_service.py": "27825e7811fb1c7f83db58acb05ec9e9f5d49dff90b81095a0bc47200b28f905",
     "backend/app/services/assistant_intent.py": "7446b623e345c702789474ad57cae2b64e7d32c1ab191ad7ebfd055dac508401",
     "backend/app/services/attraction_names.py": "4b8adbb18abeababc3976374c638e97e5dc6722a7eb4fd454908db454f01a973",
     "backend/app/services/call_budget.py": "8df8847e138915ac4cdb2d5b53c702a5e5ff04872a980ad9dddd6a421b6a1e13",
@@ -577,6 +577,11 @@
   "v040_path_review": {
     "scope": "Only GHSA-rr9w-vmjp-9cg9 and its CVE alias at the exact package version and reviewed source. Keep Dependabot #41 and #42 open. Reassess for a new version, fix or application path. No exception transfers to another release.",
     "verification": "Real decoder and PDFium regression with isolated provider responses. The image ABI and entry point checks are separate requirements."
+  },
+  "route_facts_review_20261227": {
+    "baseline": "d5274734dfe39cc537a1ac841801fd313d194bc1",
+    "reviewed": "b7fbf3818332c4c218a00475c35d59ca4554aaea",
+    "scope": "MCP and REST validate directions, duration and walking fallback at the map provider boundary. No image decoding, ImageMath, dependency resolution, service entrypoint or runtime package changes. All existing assessments and verification conditions remain in force."
   },
   "repository_scan_review_20261227": {
     "baseline": "d5274734dfe39cc537a1ac841801fd313d194bc1",

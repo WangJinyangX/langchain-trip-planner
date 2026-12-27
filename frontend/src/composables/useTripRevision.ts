@@ -32,6 +32,10 @@ export function useTripRevision({
   const revisionInitialScope = ref<RevisionScope>()
   function openRevision(dayIndex: number, activityId?: string, window?: { start_at: string; end_at: string }) {
     if (!canRevise.value) return
+    if (revisionLoading.value) {
+      message.info('改排仍在处理中，请到我的行程查看任务状态。')
+      return
+    }
     const day = tripPlan.value?.days[dayIndex]
     const selected = activityId && [...(day?.attractions || []), ...(day?.meals || [])].some(item => item.activity_id === activityId)
     revisionDayIndex.value = dayIndex
@@ -54,7 +58,7 @@ export function useTripRevision({
   }
 
   const submitRevision = async () => {
-    if (!canRevise.value || revisionDayIndex.value === null || !tripPlan.value) return
+    if (revisionLoading.value || !canRevise.value || revisionDayIndex.value === null || !tripPlan.value) return
     const scopeError = scopeEditor.value?.validate()
     if (scopeError) { message.warning(scopeError); return }
     const instruction = revisionInstruction.value.trim()
@@ -62,11 +66,15 @@ export function useTripRevision({
       message.warning('请填写具体的改排要求')
       return
     }
-    const id = historyRecordId.value
+    const id = historyRecordId.value, version = recordVersion.value
     revisionLoading.value = true
     try {
-      const response = await previewRevision(id, revisionDayIndex.value, instruction, recordVersion.value, revisionScope.value, planningRevision.value)
-      if (id !== historyRecordId.value) return
+      const response = await previewRevision(id, revisionDayIndex.value, instruction, version, revisionScope.value, planningRevision.value)
+      if (!revisionOpen.value || id !== historyRecordId.value) return
+      if (version !== recordVersion.value || !canRevise.value) {
+        message.warning('行程已更新，请到我的行程查看改排任务并核对版本。')
+        return
+      }
       if (!response.success || !response.data) throw new Error(response.message || '改排失败')
       if (response.id) {
         historyRecordId.value = response.id
@@ -83,6 +91,7 @@ export function useTripRevision({
       loadAttractionPhotos()
       initMap()
     } catch (error: any) {
+      if (!revisionOpen.value || id !== historyRecordId.value) return
       message.error(error.response?.data?.detail || error.message || '改排失败')
     } finally {
       revisionLoading.value = false
