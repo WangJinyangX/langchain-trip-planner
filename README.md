@@ -2,7 +2,7 @@
 
 把日期、预算、必去景点和预约交给 AI，得到一份可编辑的国内自由行计划。在地图上看景点顺序，沿时间轴核对路程、费用和待确认事项。临时想少走路，可以只改一天，对照新旧方案后再决定是否采用。
 
-当前正式版本以 [Releases](https://github.com/WangJinyangX/langchain-trip-planner/releases) 为准。[v0.4.1 发布页](https://github.com/WangJinyangX/langchain-trip-planner/releases/tag/v0.4.1) 尚未开放时，请使用 [v0.4.0 安装指南](https://github.com/WangJinyangX/langchain-trip-planner/blob/v0.4.0/README.md#选择启动方式)。
+当前正式版本：[查看最新 Release](https://github.com/WangJinyangX/langchain-trip-planner/releases/latest)。本页对应 [v0.4.1 发布页](https://github.com/WangJinyangX/langchain-trip-planner/releases/tag/v0.4.1)。如该版本尚未发布，请使用 [v0.4.0 安装指南](https://github.com/WangJinyangX/langchain-trip-planner/blob/v0.4.0/README.md#选择启动方式)。
 
 [安装与启动](#选择启动方式) · [首次规划](#4-首次使用) · [系统架构](#架构与目录) · [真实调用与验收](docs/evidence/README.md) · [开发指南](CONTRIBUTING.md)
 
