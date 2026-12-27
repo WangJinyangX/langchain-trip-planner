@@ -330,19 +330,29 @@ public class AmapGateway {
     JsonNode first = candidates.get(0);
     double distance;
     int duration;
+    Double walking = null;
     try {
       distance = Double.parseDouble(text(first, "distance"));
       duration = Integer.parseInt(text(first, "duration"));
-    } catch (Exception ex) {
+      var rawWalking = first.path("walking_distance");
+      if (type.equals("walking")) walking = distance;
+      else if (!rawWalking.isMissingNode() && !rawWalking.isNull()
+          && !(rawWalking.isArray() && rawWalking.isEmpty())
+          && !(rawWalking.isTextual() && rawWalking.asText().isBlank()))
+        walking = Double.parseDouble(text(first, "walking_distance"));
+    } catch (NumberFormatException ex) {
       throw new ApiException(503, "路线数据不完整", "ROUTE_UNVERIFIED");
     }
+    if (!Double.isFinite(distance) || distance < 0 || duration <= 0
+        || (walking != null && (!Double.isFinite(walking) || walking < 0)))
+      throw new ApiException(503, "路线数据无效", "ROUTE_UNVERIFIED");
+    String estimate = duration < 60 ? "不足1分钟" : duration / 60 + "分钟";
     var result = json.createObjectNode().put("distance", distance).put("duration", duration)
-        .put("route_type", type).put("description", "全程约" + String.format(Locale.ROOT, "%.1f", distance / 1000) + "公里,预计" + duration / 60 + "分钟");
+        .put("route_type", type).put("description", "全程约" + String.format(Locale.ROOT, "%.1f", distance / 1000) + "公里,预计" + estimate);
     var observed=java.time.Instant.now();
     result.put("observed_at",observed.toString()).put("expires_at",observed.plusSeconds(PlanningSemantics.CONTRACT.path("fact_ttl_seconds").path("route").asLong(1800)).toString());
-    if (type.equals("walking")) result.put("walking_distance", distance);
-    else if (!text(first, "walking_distance").isBlank()) result.put("walking_distance", Double.parseDouble(text(first, "walking_distance")));
-    else result.putNull("walking_distance");
+    if (walking == null) result.putNull("walking_distance");
+    else result.put("walking_distance", walking.doubleValue());
     routeCache.put(cacheKey, result.deepCopy());
     return result;
   }

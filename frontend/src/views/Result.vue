@@ -9,7 +9,7 @@
         ← {{ returnLabel }}
       </a-button>
       <a-space v-if="tripPlan && !planLoading" class="result-actions" size="middle" wrap>
-        <a-button v-if="!readOnlyPlan && !editMode && !quality.assistant_proposal_status" :disabled="saving" @click="toggleEditMode" type="default">
+        <a-button v-if="!readOnlyPlan && !editMode && !quality.assistant_proposal_status" :disabled="saving || activityBusy" @click="toggleEditMode" type="default">
           ✏️ 编辑行程
         </a-button>
         <a-button v-else-if="editMode" @click="saveChanges" type="primary">
@@ -826,7 +826,7 @@ const {
 } = useActivityReplacement({
   tripPlan, editMode, selectTripDay, loadAttractionPhotos, invalidateChecks,
   planningInput: computed(() => historyRecordId.value ? planningInput.value : tripPlan.value?.planning_input),
-  canReplace: () => !saving.value && !readOnlyPlan.value && !quality.value.assistant_proposal_status,
+  canReplace: () => !saving.value && !activityBusy.value && !readOnlyPlan.value && !quality.value.assistant_proposal_status,
   toggleEditMode,
 })
 
@@ -945,7 +945,7 @@ const goBack = () => {
 
 // 切换编辑模式
 function toggleEditMode() {
-  if (readOnlyPlan.value || saving.value) return
+  if (readOnlyPlan.value || saving.value || activityBusy.value) return
   editMode.value = true
   originalQuality.value = JSON.parse(JSON.stringify(quality.value))
   // 保存原始数据用于取消编辑

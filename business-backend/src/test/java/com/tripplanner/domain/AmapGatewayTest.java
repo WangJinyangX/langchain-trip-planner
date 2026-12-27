@@ -121,6 +121,32 @@ class AmapGatewayTest {
     assertEquals(2, calls.get(), "相同路线应复用短时缓存，不重复请求地图服务");
   }
 
+  @org.junit.jupiter.params.ParameterizedTest
+  @org.junit.jupiter.params.provider.CsvSource({"-1,30,0", "NaN,30,0", "Infinity,30,0", "100,0,0",
+      "100,-1,0", "100,30,bad", "100,30,-1", "100,30,NaN", "100,30,Infinity"})
+  void invalidRouteIsNotCached(String distance, String duration, String walking) {
+    var json = JsonMapper.builder().build();
+    var invalid = json.createObjectNode().put("distance", distance).put("duration", duration).put("walking_distance", walking);
+    var valid = json.createObjectNode().put("distance", 100).put("duration", 30).put("walking_distance", 0);
+    server.createContext("/v3/direction/driving", exchange -> {
+      var body = json.createObjectNode().put("status", "1");
+      body.putObject("route").putArray("paths").add(calls.get() == 0 ? invalid : valid);
+      respond(exchange, body.toString());
+    });
+    var gateway = new AmapGateway("http://127.0.0.1:" + server.getAddress().getPort(), "fixture",
+        0, 0, 0, 10, "test", "no", json);
+    var left = json.createObjectNode().put("longitude", 116.4).put("latitude", 39.9);
+    var right = json.createObjectNode().put("longitude", 116.401).put("latitude", 39.9);
+    var error = assertThrows(com.tripplanner.api.ApiException.class,
+        () -> gateway.routeBetween(left, right, "driving", "北京"));
+    assertEquals(503, error.status);
+    assertEquals("ROUTE_UNVERIFIED", error.code);
+    var recovered = gateway.routeBetween(left, right, "driving", "北京");
+    assertEquals(30, recovered.path("duration").asInt());
+    assertTrue(recovered.path("description").asText().contains("不足1分钟"));
+    assertEquals(2, calls.get());
+  }
+
   @Test
   void rateLimitAndMissingRouteHaveExplicitErrors() {
     var gateway = new AmapGateway("http://127.0.0.1:" + server.getAddress().getPort(), "fixture",

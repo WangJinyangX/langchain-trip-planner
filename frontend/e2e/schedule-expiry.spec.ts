@@ -67,3 +67,17 @@ test('an unscheduled draft reports its missing schedule without claiming facts e
   await expect(timeline).toContainText('计算预算内未找到方案')
   await expect(timeline).not.toContainText('已过期')
 })
+
+test('switching shared links reloads the trip for the new token', async ({ page }) => {
+  for (const [token, title] of [['first-link', '故宫一日游'], ['next-link', '西湖一日游']]) {
+    await page.route('**/api/shared-trips/' + token, route => route.fulfill({ json: { data: { plan, title } } }))
+  }
+  await page.goto('/shared/first-link')
+  await expect(page.getByRole('heading', { name: '故宫一日游' })).toBeVisible()
+  await page.evaluate(() => {
+    window.history.pushState({}, '', '/shared/next-link')
+    window.dispatchEvent(new PopStateEvent('popstate'))
+  })
+  await expect(page.getByRole('heading', { name: '西湖一日游' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: '故宫一日游' })).toHaveCount(0)
+})

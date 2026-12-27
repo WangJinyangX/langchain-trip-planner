@@ -519,3 +519,54 @@ for (const status of [200, 409]) {
       .toEqual(status === 200 ? ['4', null] : ['3', 'true'])
   })
 }
+
+for (const status of [200, 409]) {
+  test(`activity state resolves before manual editing begins (${status})`, async ({ page }) => {
+    await openSavedPlan(page)
+    const edit = page.getByRole('button', { name: /编辑行程/ })
+    const activity = page.getByTestId('activity-activity-1')
+    const release = await delayResultRequest(page, 'trips/42/activities/activity-1/state',
+      () => activity.getByRole('button', { name: '锁定安排' }).click())
+    await expect(edit).toBeDisabled()
+    await release({ status, json: status === 200 ? { data: {
+      planning_input: { ...planning, locks: [{ activity_id: 'activity-1', mode: 'content' }] },
+      planning_revision: 5, trip_version: 3, plan
+    } } : { message: 'VERSION_CONFLICT' } })
+    await expect(edit).toBeEnabled()
+    if (status === 200) await expect(activity.getByText('已锁定')).toBeVisible()
+    else await expect(activity.getByRole('button', { name: '锁定安排' })).toBeEnabled()
+    await edit.click()
+    await expect(page.locator('.attraction-card textarea').first()).toHaveValue('游览')
+  })
+}
+
+test('dismissing a pending revision keeps later edits on the original trip', async ({ page }) => {
+  await preparePreview(page)
+  const release = await delayResultRequest(page, 'trip/tasks/revision', () => generatePreview(page))
+  await page.getByRole('button', { name: '返回行程', exact: true }).click()
+  await page.getByRole('button', { name: /编辑行程/ }).click()
+  const description = page.locator('.attraction-card textarea').first()
+  await description.fill('退出预览后编辑')
+  await release({ json: { data: { status: 'succeeded', result: {
+    success: true, id: 43, version: 1, data: { ...plan, overall_suggestions: '改排后的安排' },
+    quality: { assistant_proposal_status: 'pending', assistant_conversation_id: 'preview' }
+  } } } })
+  await expect(description).toHaveValue('退出预览后编辑')
+  expect(await page.evaluate(() => [sessionStorage.tripPlanId, sessionStorage.tripPlanVersion])).toEqual(['42', '3'])
+})
+
+for (const [path, data] of [
+  ['assistant/conversations', { id: 'preview' }],
+  ['assistant/conversations/preview/messages', { task_id: 'revision' }],
+  ['trip/tasks/revision', { data: { status: 'cancelled', message: '已取消' } }]
+] as const) {
+  test(`a late response from ${path} leaves the new pending revision intact`, async ({ page }) => {
+    await preparePreview(page)
+    const release = await delayResultRequest(page, path, () => generatePreview(page))
+    const newer = JSON.stringify({ key: 'newer', id: 'task-2', conversation: 'next' })
+    await page.evaluate(value => sessionStorage.setItem('pendingRevision', value), newer)
+    await release({ json: data })
+    await expect(page.getByText('改排任务已切换，请到我的行程查看任务状态')).toBeVisible()
+    expect(await page.evaluate(() => sessionStorage.getItem('pendingRevision'))).toBe(newer)
+  })
+}
