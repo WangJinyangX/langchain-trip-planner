@@ -3,9 +3,6 @@ backend/evals/agent_cases_v1.json -text
 docs/evidence/security-v0.2.3/*.json -text
 docs/evidence/security-v0.2.4/*.json -text
 docs/evidence/security-v0.2.5/*.json -text
-backend/evals/improvement_cases_20261025.json -text
-backend/scripts/improvement_benchmark.py -text
-docs/evidence/improvement-20261025/*.json -text
 .github/security-risk-authorization.json -text whitespace=trailing-space,space-before-tab,cr-at-eol
 .github/security-risk-acceptance.json -text whitespace=trailing-space,space-before-tab,cr-at-eol
 .github/codeql-context-assessments.json -text whitespace=trailing-space,space-before-tab,cr-at-eol

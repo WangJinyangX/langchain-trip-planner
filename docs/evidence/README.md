@@ -136,3 +136,5 @@ v0.3.3 的[旧构建输入清单](optimization-20261026/historical-build-inputs/
 
 - [2026-11-27 的分析原件](https://github.com/WangJinyangX/langchain-trip-planner/tree/v0.4.0/docs/evidence/security-20261127/codeql)
 - [v0.1.10 的分析原件](https://github.com/WangJinyangX/langchain-trip-planner/tree/v0.4.0/docs/evidence/security-v0.1.10/codeql)
+
+2026 年 10 月的排程基准只覆盖拆分前的三个模块。原始[脚本](https://github.com/WangJinyangX/langchain-trip-planner/blob/e04a5cab5188068dacf572a8918f82b5117658c4/backend/scripts/improvement_benchmark.py)、[数据集](https://github.com/WangJinyangX/langchain-trip-planner/blob/e04a5cab5188068dacf572a8918f82b5117658c4/backend/evals/improvement_cases_20261025.json)和[冻结摘要](https://github.com/WangJinyangX/langchain-trip-planner/blob/e04a5cab5188068dacf572a8918f82b5117658c4/docs/evidence/improvement-20261025/dataset-freeze.json)按固定提交保留。当前回归见[排程说明](../architecture/planning.md)。

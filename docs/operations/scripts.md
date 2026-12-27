@@ -81,12 +81,17 @@
 | [live_project_acceptance.py](../../backend/scripts/live_project_acceptance.py) | 通过已部署的 Java 到 Agent 链路做有界 HTTP 验收 |
 | [final_live_acceptance.py](../../backend/scripts/final_live_acceptance.py) | 在既有持久验收批次内继续真实供应商抽样 |
 
+真实验收使用隔离部署和合成账号。为 `live_project_acceptance.py` 显式传入 `--base-url`，依次执行 `--stage plan` 和 `--stage proposal`。同一批次复用仓库外受保护的 `--private-dir`，按阶段指定 `--output`，禁止将状态、原始行程或未脱敏报告上传。提交响应丢失时保持原请求和幂等键，确认已生效时仅复核新版本及重复确认冲突。
+
+固定批次读取 Java 实际采用的 `FINAL_RUN_ID`，未设置时使用 `FINAL_ACCEPTANCE_RUN_ID`。样本须按指纹和阶段预注册，每阶段最多两个工作流。文本、嵌入、高德及 Token 预留分别受 12、40、120、800000 的上限和更低的配置或持久额度约束。Token 预留与实际消耗分别记录。固定批次只验证 REST，MCP 需要在获准的独立环境验证。
+
+两个脚本将 `workflow_passed` 与 `quality_passed` 分开。规划和改排需结果完整且规则通过，降级会保留流程证据并返回非零退出码。固定批次的 `readback` 只验证持久化，质量字段为 null。固定批次的 `research` 使用 `/api/research/answer`，可能产生模型费用。仅检索请调用 `/api/research/retrieve`。生成次数、引文与原文支持检查无法证明语义正确或供应商实际计费，需另核调用账本、引用及回答质量。若未收到生成响应，不自动重复付费请求。
+
 ## 离线评测与证据（使用指定数据集或账本）
 
 | 脚本 | 何时使用、检查或产出什么 |
 |---|---|
 | [time_window_benchmark.py](../../backend/app/evals/time_window_benchmark.py) | 用合成排程输入比较时间窗口求解结果 |
-| [improvement_benchmark.py](../../backend/scripts/improvement_benchmark.py) | 历史排程对照，文件字节受保护。仅在对应冻结版本中复现。该脚本只加载拆分前的三个文件，无法覆盖新版 scheduling 子模块和事实时钟。当前回归运行时间窗、约束及 Agent 评测，见[排程说明](../architecture/planning.md) |
 | [prepare_blind_review.py](../../backend/scripts/prepare_blind_review.py) | 从离线样本制作待人工评分的评审表 |
 
 ## 监控与通知（需要对应监控配置）

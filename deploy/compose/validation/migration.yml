@@ -64,6 +64,15 @@ services:
       args:
         VCS_REF: ${BUILD_REVISION:-unknown}
     command: [python, scripts/fixtures/validation_server.py]
+    volumes:
+      - ../../../backend/scripts/fixtures:/app/scripts/fixtures:ro
+      - ../../../backend/scripts/smoke_http.py:/app/scripts/smoke_http.py:ro
+      - ../../../backend/scripts/assistant_proposal_acceptance.py:/app/scripts/assistant_proposal_acceptance.py:ro
+      - ../../../backend/scripts/business_benchmark.py:/app/scripts/business_benchmark.py:ro
+      - ../../../backend/scripts/final_acceptance.py:/app/scripts/final_acceptance.py:ro
+      - ../../../backend/scripts/final_scenarios.py:/app/scripts/final_scenarios.py:ro
+      - ../../../backend/evals/business_cases.json:/app/evals/business_cases.json:ro
+      - ../../../backend/app/evals/scenario_contracts.py:/app/app/evals/scenario_contracts.py:ro
     environment:
       APP_ENV: validation
       VALIDATION_ALLOW_FIXTURES: "yes"
@@ -93,6 +102,8 @@ services:
       args:
         VCS_REF: ${BUILD_REVISION:-unknown}
     command: [python, scripts/fixtures/validation_server.py]
+    volumes:
+      - ../../../backend/scripts/fixtures:/app/scripts/fixtures:ro
     environment:
       APP_ENV: validation
       VALIDATION_ALLOW_FIXTURES: "yes"

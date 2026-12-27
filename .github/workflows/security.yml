@@ -295,11 +295,27 @@ jobs:
             build_options+=(--build-context trip-alpine=deploy/docker)
           fi
           docker build "${build_options[@]}" "${{ matrix.context }}"
-      - name: Verify current Agent image contains no historical evaluation outputs
+      - name: Verify Agent runtime inputs and exclude evaluation artifacts
         if: matrix.service == 'agent'
         run: |
-          docker run --rm --read-only --network none --cap-drop ALL --security-opt no-new-privileges:true \
-            --entrypoint python "$SECURITY_IMAGE" -I -c "from pathlib import Path; import sys; r=Path('/app/evals'); f=r/'agent_cases_v1.json'; p=r/'results'; sys.exit(0 if r.is_dir() and not r.is_symlink() and f.is_file() and not f.is_symlink() and not p.exists() and not p.is_symlink() else 'unexpected evaluation input/output layout')"
+          docker run --rm --read-only --network none --cap-drop ALL --security-opt no-new-privileges:true -i \
+            --entrypoint python "$SECURITY_IMAGE" -I - <<'PY'
+          from pathlib import Path
+          root = Path('/app')
+          for folder, expected in {
+              'scripts': {'backup_agent_database.py', 'deployment_assets.py', 'initialize_agent_storage.py',
+                          'operational_alert_receiver.py', 'prepare_java_deployment.py',
+                          'provision_agent_database.py', 'restrict_runtime_tools.py'},
+              'app/evals': {'__init__.py', 'provider_stream.py', 'provider_usage.py'},
+          }.items():
+              directory = root / folder
+              if directory.is_symlink() or {p.name for p in directory.iterdir()} != expected:
+                  raise SystemExit('Unexpected Agent runtime inventory: ' + folder)
+              if any(p.is_symlink() or not p.is_file() for p in directory.iterdir()):
+                  raise SystemExit('Expected regular runtime files')
+          if any(p.exists() or p.is_symlink() for p in (root / 'evals', root / 'run.py')):
+              raise SystemExit('Unexpected development or evaluation material')
+          PY
       - name: Prove actual Agent runtime constraints
         if: matrix.service == 'agent'
         run: |

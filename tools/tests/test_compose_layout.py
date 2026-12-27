@@ -98,10 +98,28 @@ class ComposeLayout(unittest.TestCase):
     def test_isolated_validation_includes_tests_and_contracts(self):
         services = resolve('validation/validation.yml', profiles=('test',))
         self.assertEqual(set(services), {'postgres', 'agent', 'backend', 'frontend', 'amap-fixture',
-                                         'notification-receiver', 'tests', 'prometheus', 'alertmanager'})
+                                         'notification-receiver', 'tests', 'image-tests', 'prometheus', 'alertmanager'})
         self.check_builds(services)
-        self.check_mounts(services, 'tests', {'/app/tests': 'backend/tests', '/contracts': 'contracts'})
-        self.check_mounts(services, 'notification-receiver', {'/app/scripts': 'backend/scripts'})
+        base = {'/app/tests': 'backend/tests', '/contracts': 'contracts'}
+        self.check_mounts(services, 'image-tests', {
+            **base, '/app/scripts/export_internal_contracts.py': 'backend/scripts/export_internal_contracts.py'})
+        self.check_mounts(services, 'tests', {
+            '/app/runtime-security-packages.json': 'backend/runtime-security-packages.json',
+            '/business-backend/src/main/resources/db/migration/V16__object_storage.sql':
+                'business-backend/src/main/resources/db/migration/V16__object_storage.sql',
+            **base, '/app/scripts': 'backend/scripts', '/app/app/evals': 'backend/app/evals',
+            '/app/app/storage/legacy_archive.py': 'backend/app/storage/legacy_archive.py',
+            '/app/app/storage/legacy_import.py': 'backend/app/storage/legacy_import.py',
+            **{'/app/evals/' + name: 'backend/evals/' + name for name in
+               ('agent_cases_v1.json', 'business_cases.json', 'constraint_cases.json', 'rag_cases.json')}})
+        self.check_mounts(services, 'notification-receiver', {
+            '/app/scripts/fixtures/notification_receiver.py': 'backend/scripts/fixtures/notification_receiver.py'})
+        self.check_mounts(services, 'amap-fixture', {'/app/scripts/fixtures': 'backend/scripts/fixtures'})
+        self.check_mounts(services, 'agent', {
+            '/app/' + name: 'backend/' + name for name in (
+                'scripts/fixtures', 'scripts/smoke_http.py', 'scripts/assistant_proposal_acceptance.py',
+                'scripts/business_benchmark.py', 'scripts/final_acceptance.py', 'scripts/final_scenarios.py',
+                'evals/business_cases.json', 'app/evals/scenario_contracts.py')})
         self.check_mounts(services, 'prometheus', {
             '/etc/prometheus/prometheus.yml': 'deploy/monitoring/prometheus.validation.yml',
             '/etc/prometheus/alerts.yml': 'deploy/monitoring/alerts.yml',
@@ -133,5 +151,6 @@ class ComposeLayout(unittest.TestCase):
             '/etc/prometheus/prometheus.yml': 'deploy/edge/validation/prometheus.edge.yml',
             '/etc/prometheus/edge-alerts.yml': 'deploy/edge/validation/alerts.edge.yml',
         })
-        for name in ('webhook', 'alert-receiver'):
-            self.check_mounts(edge, name, {'/app/scripts': 'backend/scripts'})
+        self.check_mounts(edge, 'webhook', {
+            '/app/scripts/fixtures/edge_notification_fixture.py': 'backend/scripts/fixtures/edge_notification_fixture.py'})
+        self.check_mounts(edge, 'alert-receiver', {})

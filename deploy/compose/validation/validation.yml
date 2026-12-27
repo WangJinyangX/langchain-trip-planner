@@ -6,7 +6,7 @@ services:
     image: trip-validation-agent
     entrypoint: [python, scripts/fixtures/notification_receiver.py]
     ports: ["127.0.0.1:19088:9088"]
-    volumes: ["../../../backend/scripts:/app/scripts:ro"]
+    volumes: ["../../../backend/scripts/fixtures/notification_receiver.py:/app/scripts/fixtures/notification_receiver.py:ro"]
   alertmanager:
     image: trip-planner-alertmanager:0.35.1-security2
     build:
@@ -27,7 +27,7 @@ services:
       - ../../monitoring/prometheus.validation.yml:/etc/prometheus/prometheus.yml:ro
       - ../../monitoring/alerts.yml:/etc/prometheus/alerts.yml:ro
     ports: ["127.0.0.1:19090:9090"]
-  tests:
+  image-tests: &test-runtime
     image: trip-validation-agent
     profiles: [test]
     environment:
@@ -38,4 +38,20 @@ services:
     volumes:
       - ../../../backend/tests:/app/tests:ro
       - ../../../contracts:/contracts:ro
+      - ../../../backend/scripts/export_internal_contracts.py:/app/scripts/export_internal_contracts.py:ro
+  tests:
+    <<: *test-runtime
+    volumes:
+      - ../../../backend/tests:/app/tests:ro
+      - ../../../contracts:/contracts:ro
+      - ../../../backend/scripts:/app/scripts:ro
+      - ../../../backend/runtime-security-packages.json:/app/runtime-security-packages.json:ro
+      - ../../../business-backend/src/main/resources/db/migration/V16__object_storage.sql:/business-backend/src/main/resources/db/migration/V16__object_storage.sql:ro
+      - ../../../backend/app/evals:/app/app/evals:ro
+      - ../../../backend/app/storage/legacy_archive.py:/app/app/storage/legacy_archive.py:ro
+      - ../../../backend/app/storage/legacy_import.py:/app/app/storage/legacy_import.py:ro
+      - ../../../backend/evals/business_cases.json:/app/evals/business_cases.json:ro
+      - ../../../backend/evals/constraint_cases.json:/app/evals/constraint_cases.json:ro
+      - ../../../backend/evals/rag_cases.json:/app/evals/rag_cases.json:ro
+      - ../../../backend/evals/agent_cases_v1.json:/app/evals/agent_cases_v1.json:ro
     command: [python, -m, pytest, -q, -p, "no:cacheprovider", "--basetemp=/tmp/pytest", "--tb=short"]

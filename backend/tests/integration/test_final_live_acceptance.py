@@ -99,7 +99,9 @@ def test_generation_replays_saved_request_and_key_after_lost_submit_response(mon
     if isolated:
         args.backend_container = "trip-improvement-backend-1"
         args.database_container = "trip-improvement-postgres-1"
-    assert sampler.run(args)["passed"]
+    result = sampler.run(args)
+    assert result["workflow_passed"]
+    assert result["quality_passed"] is False and result["passed"] is False
     assert targets == ([args.backend_container, args.database_container] if isolated else
         ["langchain-trip-planner-backend-1", "langchain-trip-planner-postgres-1"])
     persisted = json.loads((args.private_dir / "state.json").read_text(encoding="utf-8"))
@@ -113,12 +115,15 @@ def test_unknown_research_response_is_not_implicitly_sent_again(monkeypatch, sam
     args, calls = setup(monkeypatch, sampler, tmp_path, "research", {"research_attempted": True}, handler)
     with pytest.raises(RuntimeError, match="Research response is unknown"):
         sampler.run(args)
-    assert not any(path == "/api/research" for _, path, _ in calls)
+    assert not any(path.startswith("/api/research") for _, path, _ in calls)
     assert json.loads(args.output.read_text(encoding="utf-8"))["passed"] is False
 
 
-def test_confirmation_recovers_server_success_before_local_flag_saved(monkeypatch, sampler, tmp_path):
+@pytest.mark.parametrize("mismatch", [None, "id", "version", "preview", "unverified"])
+def test_confirmation_recovers_server_success_before_local_flag_saved(monkeypatch, sampler, tmp_path, mismatch):
     before = record()
+    slot = before["plan"]["days"][1]["timeline"][0]
+    slot.update(start_at="2026-01-02T09:00:00+08:00", end_at="2026-01-02T10:00:00+08:00")
     preview = deepcopy(before["plan"])
     preview["days"][1]["description"] = "已确认的新安排"
     proposed = {"id": 8, "version": 2, "plan": preview,
@@ -135,8 +140,87 @@ def test_confirmation_recovers_server_success_before_local_flag_saved(monkeypatc
         raise AssertionError(f"Unexpected setup or paid call: {method} {path}")
     state = {"plan_trip": 7, "proposal_task": "proposal-task", "proposal_before": before,
              "proposal_preview": preview, "proposal_version": 1, "conversation": "conversation"}
+    state.update(proposal_id=8, proposal_locked=before["plan"]["days"][1]["attractions"][0], proposal_slot=slot)
+    if mismatch:
+        if mismatch == "unverified":
+            state.pop("proposal_preview")
+        else:
+            state["proposal_" + mismatch] = 99
     args, calls = setup(monkeypatch, sampler, tmp_path, "proposal", state, handler)
-    assert sampler.run(args)["passed"]
+    if mismatch:
+        with pytest.raises(AssertionError, match="recorded preview"):
+            sampler.run(args)
+        assert not any(path.endswith("/confirm") for _, path, _ in calls)
+        return
+    result = sampler.run(args)
+    assert result["workflow_passed"]
+    assert result["quality_passed"] is False and result["passed"] is False
     persisted = json.loads((args.private_dir / "state.json").read_text(encoding="utf-8"))
     assert persisted["confirmed"] is True
     assert len([path for method, path, _ in calls if method == "POST"]) == 2  # login and negative duplicate confirm
+
+@pytest.mark.parametrize("status,valid", [
+    ("supported_excerpt_answer", True), ("extractive_fallback", False), ("insufficient_evidence", False)
+])
+def test_research_generation_and_fallback_are_distinct(monkeypatch, sampler, tmp_path, status, valid):
+    def handler(method, path, kwargs):
+        assert (method, path) == ("POST", "/api/research/answer")
+        return Response(200, {"data": {"answer": "核实开放日期。[1]", "answer_status": status,
+            "generation_calls": 1, "support_check": {"passed": valid}, "sources": [{"index": 1, "source": "guide"}],
+            "evidence": [{"eligible_for_answer": True, "source": "guide", "citation_index": 1}]}})
+    args, calls = setup(monkeypatch, sampler, tmp_path, "research", {}, handler)
+    for _ in range(2):
+        report = sampler.run(args)
+        assert report["workflow_passed"]
+        assert report["passed"] is report["quality_passed"] is valid
+    assert sum(path == "/api/research/answer" for _, path, _ in calls) == 1
+
+
+@pytest.mark.parametrize("citation,source", [(2, "guide"), (1, "unrelated")])
+def test_research_rejects_mismatched_citation(monkeypatch, sampler, tmp_path, citation, source):
+    data = {"answer": f"核实开放日期。[{citation}]", "answer_status": "supported_excerpt_answer",
+            "generation_calls": 1, "support_check": {"passed": True},
+            "sources": [{"index": 1, "source": source}],
+            "evidence": [{"eligible_for_answer": True, "source": "guide", "citation_index": 1}]}
+    args, _ = setup(monkeypatch, sampler, tmp_path, "research", {"research": {"data": data}},
+                    lambda *_: pytest.fail("must use the persisted response"))
+    with pytest.raises(AssertionError, match="citations map"):
+        sampler.run(args)
+    assert not json.loads(args.output.read_text(encoding="utf-8"))["passed"]
+
+def test_reentry_cannot_replace_original_quality_with_updated_plan(monkeypatch, sampler, tmp_path):
+    frozen = record()
+    current = record(version=2)
+    current["quality"].update(outcome="complete", rules_passed=True)
+    current["plan"]["days"][1]["description"] = "revised"
+
+    def handler(method, path, kwargs):
+        if path == "/api/trip/tasks/t":
+            return Response(200, {"data": {"status": "succeeded", "result": {"id": 7}}})
+        if path == "/api/history/7":
+            return Response(200, {"data": current})
+        pytest.fail("no new planning request expected")
+
+    state = {"plan_task": "t", "plan_trip": 7, "confirmed": True, "proposal_preview": current["plan"]}
+    args, _ = setup(monkeypatch, sampler, tmp_path, "plan", state, handler)
+    path = args.private_dir / "plan-plan.json"
+    path.write_text(json.dumps(frozen), encoding="utf8")
+    report = sampler.run(args)
+    assert report["workflow_passed"] and not report["passed"]
+    assert json.loads(path.read_bytes()) == frozen
+
+def test_tighter_durable_cap_blocks_research_before_post(monkeypatch, sampler, tmp_path):
+    args, calls = setup(monkeypatch, sampler, tmp_path, "research", {}, lambda *_: pytest.fail("paid call"))
+    monkeypatch.setattr(sampler, "sql", lambda *_: "campaign:1:0:0:50:1:40:120:800000")
+    with pytest.raises(AssertionError, match="budget remains"):
+        sampler.run(args)
+    assert not any(path.startswith("/api/research") for _, path, _ in calls)
+
+
+def test_current_run_id_precedes_legacy_id(monkeypatch, sampler, tmp_path):
+    args, calls = setup(monkeypatch, sampler, tmp_path, "plan", {}, lambda *_: pytest.fail("no HTTP"))
+    monkeypatch.setattr(sampler, "inspect", lambda _: {"Config": {
+        "Env": ["FINAL_RUN_ID=current", "FINAL_ACCEPTANCE_RUN_ID=test-run"]}})
+    with pytest.raises(RuntimeError, match="not pinned"):
+        sampler.run(args)
+    assert not calls

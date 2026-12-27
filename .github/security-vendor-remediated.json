@@ -70,7 +70,7 @@
     "backend/app/services/time_planner.py": "649ca3fdeb52476baf6b050449fce9a1c4c60405038fdad6fd30c1369552e6f9",
     "backend/app/services/travel_facts.py": "3737af75556438efd900dac9d859f794adb58fd0b66ccea1a6f6e76ca5678b4f",
     "backend/app/services/__init__.py": "94339787272cfe40a2821c9839506698136d95861fc221d9213ff73e96963e3b",
-    "backend/Dockerfile": "5359efc5fbb9647a4f8155487001685ea2713553a772a0febeead3d05fcc6d35",
+    "backend/Dockerfile": "f2e8f565924c1abcb52349af4b2ebece559848a85ccb704eae098c34722c14ce",
     "backend/scripts/restrict_runtime_tools.py": "81a7c044062c51dafe3bf5862df253d395f54a39692c8d43387e91f340290858",
     "backend/runtime-security-packages.json": "4208d20a130e8783eb4152fb9d63e111613830fab9f63177b12b2bd5a347dfb4",
     "backend/requirements-lock.txt": "407143ceb905e2cdb80a530741d300e79d3235e174e5a08ef55831a9cae1e975",
@@ -185,7 +185,7 @@
     "docs/evidence/native-security-20261110/documentation-binding-delta.json": "0128b7c855e4c73cf1ebfd45baad13238e0c4d4e75b3de3f0f3e679db1c0e396",
     "docs/evidence/native-security-20261110/pre-activation-review-readme.md": "2293df793b42435f236fa9e9703d36ac5062d0769aa4ff0bd5e0319cc831aae8",
     "tools/sarif_rules.py": "dbf1a07b1e9c749977e57a3ca5f0143e3717fda0d4ed0d880c33703936ebe5db",
-    ".github/workflows/security.yml": "1e2628998f58b3dd3725b1f189305f7fe1322430a02f1310c80c4b73804903dd",
+    ".github/workflows/security.yml": "1ccca3120f0439dc090d19e241158ade35267683e6c5acae2c56d9f9582dcc94",
     "docs/evidence/native-security-20261110/all-severity-scope-review.json": "26420794c46988c6b8bdd5f73773a20be3ca41875f44fb7bdc7361a6bac803a6",
     "docs/evidence/runtime-support-security-20261110/gate-review/activation-review.json": "a8fa28a70b61872b9e0ca436c7f8537817fc062a216522e6fd172b42116b588a",
     "docs/evidence/runtime-support-security-20261110/gate-review/actual-receiver-contract.json": "03e28292eba59f7de2c9cee12f01bf62977cff877339f97d2603384744dd03d2",
@@ -286,7 +286,7 @@
     "docs/evidence/security-20261224/agent-trip7-package-review.json": "a14b36d2b5e4322ff903f72f48996332e3b1c2f7d67ffdef647d7418563accd8",
     "docs/evidence/security-v0.4.0/agent-pg-inventory.md": "81201a83733291630c3b86d8e878b720fc7a89f2875cbd05350c317a4d87cfb5",
     "docs/evidence/security-20261224/agent-trip7-manifest-review.md": "fc924763f93ad4d717cbd387fd1ae61f2f07f4ae2f49bfb101e2e53c73ec32eb",
-    "backend/.dockerignore": "606cb99669fa2306952c43c7d284c571172972798e091f53b0bf9c986b9d9a31",
+    "backend/.dockerignore": "d2d36ba8c1191574abcd6cc8e1fad74aeae1518bb5cf7f1c86d5b642959ab89e",
     "backend/app/evals/agent_benchmark.py": "fc8bc12328b0c335e095606304c8ddc7e8fb31903e959a58b1069ff05c50f91d",
     "backend/app/evals/agent_replay.py": "dbac0605c8545adea8e4a30e4eef5ca04a531ab3a264f5f0ab3797a9a5893203",
     "backend/app/evals/provider_stream.py": "bce07e94314777ef0e60b4633398de7046abfa406a65b5b0eafe7b1e56706af8",
@@ -6117,15 +6117,8 @@
         "/app/app/core/rag_metrics.py": "a171f227b13689a58195fce32d7ffe36a2fd69ac8f9dfaf8c1f33254075d86d8",
         "/app/app/core/trip_metrics.py": "d0de78eded33f5fb7461f9097920b4e99ad704c8a4daf29da2325122cf390215",
         "/app/app/evals/__init__.py": "30c94bf8a1a3fd7a9e85838dae1938690cb17b42a06eb39593f0c146c01a49ff",
-        "/app/app/evals/agent_benchmark.py": "fc8bc12328b0c335e095606304c8ddc7e8fb31903e959a58b1069ff05c50f91d",
-        "/app/app/evals/agent_replay.py": "dbac0605c8545adea8e4a30e4eef5ca04a531ab3a264f5f0ab3797a9a5893203",
-        "/app/app/evals/constraint_benchmark.py": "9388c7544c719a58a46d127193ec6459f7a60cb5c808abb14027567d07b20543",
-        "/app/app/evals/planning_benchmark.py": "4bc61adc36de4b86da17fd07936b610db00239c5ec7e4fb875f517af5ed3fdec",
         "/app/app/evals/provider_stream.py": "bce07e94314777ef0e60b4633398de7046abfa406a65b5b0eafe7b1e56706af8",
         "/app/app/evals/provider_usage.py": "dc4c8fc2364683b24e1b7231cd2e07f4c877f374140a5c617133831fcbabc281",
-        "/app/app/evals/rag_benchmark.py": "91d65324f8408a1cfa55cf279bec7ac99347ce6caa097b0843f415d8eb6a806b",
-        "/app/app/evals/scenario_contracts.py": "4e2b84803fbeb9318f5ae73ff4ecb93e3346da5ff1a11014ef473bdfc5ddeaaa",
-        "/app/app/evals/time_window_benchmark.py": "c3fa0f76da8cf8fe7d71f5d806c4bf206236fdd0fee0c0141d72e4f9328dd0ed",
         "/app/app/models/__init__.py": "e30fad7b184746685738a20fae62c71c7be233ec162cefb1b6299c93f33aca80",
         "/app/app/models/planning.py": "14c105ef175dd3cccf5901320b23d4b804d34a785fb4d45eb2c4981a5f98f486",
         "/app/app/models/schemas.py": "3b45b39fd5b1e39a540422daa0a11a04ccfb852fe99dab0a0a1d596a146026e5",
@@ -6171,7 +6164,6 @@
         "/app/app/storage/ledger.py": "4b2c7dc3c76f7c1fdf3563c21c626552756bfa5055401b422158bc23278d740f",
         "/app/app/storage/migrations/001_agent_storage.sql": "1dd6d93cb4d5e932b7148875794c4ea695d30c08a967fc0a832a6522ffd8b73f",
         "/app/app/storage/postgres_index.py": "cc9aa0ff4379a0508a478b26bd3705f9054c408c0752289cfaf3e8df2af00e51",
-        "/app/run.py": "0a201098dabeed66227c6199e6dc654212bd661a6a25609a80968cac8484736f",
         "/usr/local/lib/python3.13/base64.py": "a80fc2454f7a0ad644f02259184de5b52084392ddb8b41c1ce372e50a09f3993",
         "/usr/local/lib/python3.13/ctypes/__init__.py": "f9ae3729cdf1792f614f47b1008d82216f7db824cb26a01134de40a20aba9106",
         "/usr/local/lib/python3.13/glob.py": "e6693972d5999ae0be42f49f6192e1c3d24f3f1e6eeca1f95dfa0b5dae74fe07",
@@ -6206,7 +6198,17 @@
         "/usr/local/lib/python3.13/lib-dynload/_sqlite3.cpython-313-x86_64-linux-gnu.so": "2d8cdca9effa78f6b417214ba0587f28dd11b44f747574dc5561e1d46ae446ad",
         "/usr/local/lib/python3.13/site-packages/meteorjson/meteorjson.cpython-313-x86_64-linux-gnu.so": "77415c2b381738f2c3924562a738afc05c5f349967bda0e824fab20b5d810e17",
         "/usr/local/lib/python3.13/site-packages/pypdfium2_raw/libpdfium.so": "1197ece1d0d65b55c7e91b42a1e0be94cfe22a68fe1c456cd9116f02e096f840"
-      }
+      },
+      "absent_paths": [
+        "/app/app/evals/agent_benchmark.py",
+        "/app/app/evals/agent_replay.py",
+        "/app/app/evals/constraint_benchmark.py",
+        "/app/app/evals/planning_benchmark.py",
+        "/app/app/evals/rag_benchmark.py",
+        "/app/app/evals/scenario_contracts.py",
+        "/app/app/evals/time_window_benchmark.py",
+        "/app/run.py"
+      ]
     },
     {
       "distribution": "debian",
@@ -6261,15 +6263,8 @@
         "/app/app/core/rag_metrics.py": "a171f227b13689a58195fce32d7ffe36a2fd69ac8f9dfaf8c1f33254075d86d8",
         "/app/app/core/trip_metrics.py": "d0de78eded33f5fb7461f9097920b4e99ad704c8a4daf29da2325122cf390215",
         "/app/app/evals/__init__.py": "30c94bf8a1a3fd7a9e85838dae1938690cb17b42a06eb39593f0c146c01a49ff",
-        "/app/app/evals/agent_benchmark.py": "fc8bc12328b0c335e095606304c8ddc7e8fb31903e959a58b1069ff05c50f91d",
-        "/app/app/evals/agent_replay.py": "dbac0605c8545adea8e4a30e4eef5ca04a531ab3a264f5f0ab3797a9a5893203",
-        "/app/app/evals/constraint_benchmark.py": "9388c7544c719a58a46d127193ec6459f7a60cb5c808abb14027567d07b20543",
-        "/app/app/evals/planning_benchmark.py": "4bc61adc36de4b86da17fd07936b610db00239c5ec7e4fb875f517af5ed3fdec",
         "/app/app/evals/provider_stream.py": "bce07e94314777ef0e60b4633398de7046abfa406a65b5b0eafe7b1e56706af8",
         "/app/app/evals/provider_usage.py": "dc4c8fc2364683b24e1b7231cd2e07f4c877f374140a5c617133831fcbabc281",
-        "/app/app/evals/rag_benchmark.py": "91d65324f8408a1cfa55cf279bec7ac99347ce6caa097b0843f415d8eb6a806b",
-        "/app/app/evals/scenario_contracts.py": "4e2b84803fbeb9318f5ae73ff4ecb93e3346da5ff1a11014ef473bdfc5ddeaaa",
-        "/app/app/evals/time_window_benchmark.py": "c3fa0f76da8cf8fe7d71f5d806c4bf206236fdd0fee0c0141d72e4f9328dd0ed",
         "/app/app/models/__init__.py": "e30fad7b184746685738a20fae62c71c7be233ec162cefb1b6299c93f33aca80",
         "/app/app/models/planning.py": "14c105ef175dd3cccf5901320b23d4b804d34a785fb4d45eb2c4981a5f98f486",
         "/app/app/models/schemas.py": "3b45b39fd5b1e39a540422daa0a11a04ccfb852fe99dab0a0a1d596a146026e5",
@@ -6315,7 +6310,6 @@
         "/app/app/storage/ledger.py": "4b2c7dc3c76f7c1fdf3563c21c626552756bfa5055401b422158bc23278d740f",
         "/app/app/storage/migrations/001_agent_storage.sql": "1dd6d93cb4d5e932b7148875794c4ea695d30c08a967fc0a832a6522ffd8b73f",
         "/app/app/storage/postgres_index.py": "cc9aa0ff4379a0508a478b26bd3705f9054c408c0752289cfaf3e8df2af00e51",
-        "/app/run.py": "0a201098dabeed66227c6199e6dc654212bd661a6a25609a80968cac8484736f",
         "/usr/local/lib/python3.13/base64.py": "a80fc2454f7a0ad644f02259184de5b52084392ddb8b41c1ce372e50a09f3993",
         "/usr/local/lib/python3.13/ctypes/__init__.py": "f9ae3729cdf1792f614f47b1008d82216f7db824cb26a01134de40a20aba9106",
         "/usr/local/lib/python3.13/glob.py": "e6693972d5999ae0be42f49f6192e1c3d24f3f1e6eeca1f95dfa0b5dae74fe07",
@@ -6350,7 +6344,17 @@
         "/usr/local/lib/python3.13/lib-dynload/_sqlite3.cpython-313-x86_64-linux-gnu.so": "2d8cdca9effa78f6b417214ba0587f28dd11b44f747574dc5561e1d46ae446ad",
         "/usr/local/lib/python3.13/site-packages/meteorjson/meteorjson.cpython-313-x86_64-linux-gnu.so": "77415c2b381738f2c3924562a738afc05c5f349967bda0e824fab20b5d810e17",
         "/usr/local/lib/python3.13/site-packages/pypdfium2_raw/libpdfium.so": "1197ece1d0d65b55c7e91b42a1e0be94cfe22a68fe1c456cd9116f02e096f840"
-      }
+      },
+      "absent_paths": [
+        "/app/app/evals/agent_benchmark.py",
+        "/app/app/evals/agent_replay.py",
+        "/app/app/evals/constraint_benchmark.py",
+        "/app/app/evals/planning_benchmark.py",
+        "/app/app/evals/rag_benchmark.py",
+        "/app/app/evals/scenario_contracts.py",
+        "/app/app/evals/time_window_benchmark.py",
+        "/app/run.py"
+      ]
     },
     {
       "distribution": "debian",
@@ -6410,15 +6414,8 @@
         "/app/app/core/rag_metrics.py": "a171f227b13689a58195fce32d7ffe36a2fd69ac8f9dfaf8c1f33254075d86d8",
         "/app/app/core/trip_metrics.py": "d0de78eded33f5fb7461f9097920b4e99ad704c8a4daf29da2325122cf390215",
         "/app/app/evals/__init__.py": "30c94bf8a1a3fd7a9e85838dae1938690cb17b42a06eb39593f0c146c01a49ff",
-        "/app/app/evals/agent_benchmark.py": "fc8bc12328b0c335e095606304c8ddc7e8fb31903e959a58b1069ff05c50f91d",
-        "/app/app/evals/agent_replay.py": "dbac0605c8545adea8e4a30e4eef5ca04a531ab3a264f5f0ab3797a9a5893203",
-        "/app/app/evals/constraint_benchmark.py": "9388c7544c719a58a46d127193ec6459f7a60cb5c808abb14027567d07b20543",
-        "/app/app/evals/planning_benchmark.py": "4bc61adc36de4b86da17fd07936b610db00239c5ec7e4fb875f517af5ed3fdec",
         "/app/app/evals/provider_stream.py": "bce07e94314777ef0e60b4633398de7046abfa406a65b5b0eafe7b1e56706af8",
         "/app/app/evals/provider_usage.py": "dc4c8fc2364683b24e1b7231cd2e07f4c877f374140a5c617133831fcbabc281",
-        "/app/app/evals/rag_benchmark.py": "91d65324f8408a1cfa55cf279bec7ac99347ce6caa097b0843f415d8eb6a806b",
-        "/app/app/evals/scenario_contracts.py": "4e2b84803fbeb9318f5ae73ff4ecb93e3346da5ff1a11014ef473bdfc5ddeaaa",
-        "/app/app/evals/time_window_benchmark.py": "c3fa0f76da8cf8fe7d71f5d806c4bf206236fdd0fee0c0141d72e4f9328dd0ed",
         "/app/app/models/__init__.py": "e30fad7b184746685738a20fae62c71c7be233ec162cefb1b6299c93f33aca80",
         "/app/app/models/planning.py": "14c105ef175dd3cccf5901320b23d4b804d34a785fb4d45eb2c4981a5f98f486",
         "/app/app/models/schemas.py": "3b45b39fd5b1e39a540422daa0a11a04ccfb852fe99dab0a0a1d596a146026e5",
@@ -6464,7 +6461,6 @@
         "/app/app/storage/ledger.py": "4b2c7dc3c76f7c1fdf3563c21c626552756bfa5055401b422158bc23278d740f",
         "/app/app/storage/migrations/001_agent_storage.sql": "1dd6d93cb4d5e932b7148875794c4ea695d30c08a967fc0a832a6522ffd8b73f",
         "/app/app/storage/postgres_index.py": "cc9aa0ff4379a0508a478b26bd3705f9054c408c0752289cfaf3e8df2af00e51",
-        "/app/run.py": "0a201098dabeed66227c6199e6dc654212bd661a6a25609a80968cac8484736f",
         "/usr/local/lib/python3.13/base64.py": "a80fc2454f7a0ad644f02259184de5b52084392ddb8b41c1ce372e50a09f3993",
         "/usr/local/lib/python3.13/ctypes/__init__.py": "f9ae3729cdf1792f614f47b1008d82216f7db824cb26a01134de40a20aba9106",
         "/usr/local/lib/python3.13/glob.py": "e6693972d5999ae0be42f49f6192e1c3d24f3f1e6eeca1f95dfa0b5dae74fe07",
@@ -6499,7 +6495,17 @@
         "/usr/local/lib/python3.13/lib-dynload/_sqlite3.cpython-313-x86_64-linux-gnu.so": "2d8cdca9effa78f6b417214ba0587f28dd11b44f747574dc5561e1d46ae446ad",
         "/usr/local/lib/python3.13/site-packages/meteorjson/meteorjson.cpython-313-x86_64-linux-gnu.so": "77415c2b381738f2c3924562a738afc05c5f349967bda0e824fab20b5d810e17",
         "/usr/local/lib/python3.13/site-packages/pypdfium2_raw/libpdfium.so": "1197ece1d0d65b55c7e91b42a1e0be94cfe22a68fe1c456cd9116f02e096f840"
-      }
+      },
+      "absent_paths": [
+        "/app/app/evals/agent_benchmark.py",
+        "/app/app/evals/agent_replay.py",
+        "/app/app/evals/constraint_benchmark.py",
+        "/app/app/evals/planning_benchmark.py",
+        "/app/app/evals/rag_benchmark.py",
+        "/app/app/evals/scenario_contracts.py",
+        "/app/app/evals/time_window_benchmark.py",
+        "/app/run.py"
+      ]
     }
   ],
   "documentation_binding_delta": {
@@ -6851,6 +6857,14 @@
       "compose.yaml",
       "deploy/compose/production.yml",
       "tools/release/container_sources.py"
+    ]
+  },
+  "agent_packaging_review": {
+    "scope": "The image contains the usage accounting modules and seven operational scripts. Validation fixtures, evaluation datasets and offline tools stay outside the image. CI verifies runtime files and uses read-only fixtures for isolated scenarios. No changes to package versions, advisory matches or the accepted risk scope.",
+    "reviewed_paths": [
+      ".github/workflows/security.yml",
+      "backend/.dockerignore",
+      "backend/Dockerfile"
     ]
   }
 }

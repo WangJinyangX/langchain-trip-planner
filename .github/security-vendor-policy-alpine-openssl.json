@@ -3,7 +3,7 @@
   "review_policy": "source_and_artifact_bound",
   "scope": "Exact Alpine 3.24.4 amd64 OpenSSL 3.5.10 APK revisions and installed ELF review for six upstream fixes and the remaining DTLS backport. Grype raw findings are retained.",
   "source_bindings": {
-    ".github/workflows/security.yml": "1e2628998f58b3dd3725b1f189305f7fe1322430a02f1310c80c4b73804903dd",
+    ".github/workflows/security.yml": "1ccca3120f0439dc090d19e241158ade35267683e6c5acae2c56d9f9582dcc94",
     "business-backend/Dockerfile": "2f12149a99745a75b14a5cd984550c792ce84fc3592c12c36c8f6aa0a6f4cdb9",
     "deploy/docker/openssl-backport/build.sh": "7aac4b2530d8bf8da6f09a3bd714c221785ee01d1fc835981eafd26b0518e6fc",
     "deploy/docker/openssl-backport/cli.sha256": "9ca8a7a22af6ffa2a350004ff95c906155c157b2a055000c4286324be1001640",
@@ -232,6 +232,12 @@
       "deploy/docker/alert-receiver.Dockerfile.dockerignore",
       "deploy/docker/openssl-backport/README.md",
       "frontend/Dockerfile"
+    ]
+  },
+  "agent_packaging_review": {
+    "scope": "The image contains the usage accounting modules and seven operational scripts. Validation fixtures, evaluation datasets and offline tools stay outside the image. CI verifies runtime files and uses read-only fixtures for isolated scenarios. No changes to package versions, advisory matches or the accepted risk scope.",
+    "reviewed_paths": [
+      ".github/workflows/security.yml"
     ]
   }
 }
