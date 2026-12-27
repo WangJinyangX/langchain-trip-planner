@@ -1,17 +1,21 @@
 # AI 旅行规划助手
 
-输入日期、预算、必去景点和固定预约，生成一份带路线、时间轴和费用说明的国内自由行计划。计划有变时，在 **我的行程** 里选一天改排。先看方案，确认后才更新原行程。
+把日期、预算、必去景点和预约交给 AI，得到一份可编辑的国内自由行计划。在地图上看景点顺序，沿时间轴核对路程、费用和待确认事项。临时想少走路，可以只改一天，对照新旧方案后再决定是否采用。
 
-当前正式版本：以 [Releases](https://github.com/WangJinyangX/langchain-trip-planner/releases) 为准。[v0.4.1 发布页](https://github.com/WangJinyangX/langchain-trip-planner/releases/tag/v0.4.1) 尚未开放时，请使用 [v0.4.0 安装指南](https://github.com/WangJinyangX/langchain-trip-planner/blob/v0.4.0/README.md#选择启动方式)。
+当前正式版本以 [Releases](https://github.com/WangJinyangX/langchain-trip-planner/releases) 为准。[v0.4.1 发布页](https://github.com/WangJinyangX/langchain-trip-planner/releases/tag/v0.4.1) 尚未开放时，请使用 [v0.4.0 安装指南](https://github.com/WangJinyangX/langchain-trip-planner/blob/v0.4.0/README.md#选择启动方式)。
 
 [安装与启动](#选择启动方式) · [首次规划](#4-首次使用) · [系统架构](#架构与目录) · [真实调用与验收](docs/evidence/README.md) · [开发指南](CONTRIBUTING.md)
 
-![杭州一日游，高德地图上标出 1-1 和 1-2 两个景点，左侧列出门票、餐饮和交通等预算共 175 元](docs/screenshots/v0.3.0/hangzhou-map.png)
+## 杭州一日游 · 从地图看当天安排
 
-[杭州实拍 · v0.3.0](docs/evidence/README.md#杭州一日游运行实拍)　隔离环境使用真实模型和高德服务。数字标记对应当天的景点，虚线表示游览顺序，不能当作导航路线。预计 **175 元** 包含 80 元门票预留、65 元餐费和 30 元交通费，实际票价仍要核实。
+![杭州一日游的高德地图，西湖风景名胜区湖滨公园和千年银杏按游览顺序编号，左侧为预算明细](docs/screenshots/v0.3.0/hangzhou-map.png)
+
+**09:00 出发 → 09:30 湖滨公园 → 11:35 吴记餐厅（西湖湖滨店）→ 13:05 千年银杏 → 13:45 结束**
+
+[这次实拍](docs/evidence/README.md#杭州一日游运行实拍)使用 v0.3.0、真实模型和高德服务。虚线连接两处景点，表示游览顺序。午餐和接驳见[完整时间轴](docs/screenshots/v0.3.0/hangzhou-timeline.png)。当天没有填写出发地点，首段 30 分钟为估算。预计 **175 元** 包含 80 元门票预留、65 元餐费和 30 元交通费，需自行核实实际票价。
 
 <details>
-<summary>查看杭州景点卡片、每日时间轴和手机首页</summary>
+<summary>查看景点卡片、时间轴和手机首页</summary>
 
 杭州案例在自由文本里提到了花港观鱼和雷峰塔，实际排入的是湖滨公园和千年银杏。不能错过的地点请填入 **必去景点**。此次结果标为部分条件待核实。
 
@@ -23,9 +27,7 @@
 
 </details>
 
-## 界面预览
-
-### 北京一日游 · 从规划到改排
+## 北京一日游 · 从规划到改排
 
 [另一次隔离验收](docs/evidence/README.md#北京一日游与改排)使用 v0.4.0 开发期间的候选代码和合成账号。旅行者要求必去故宫、避开八达岭，得到计划后又问「调整第 1 天，少走路，保留故宫博物院」。
 
@@ -50,6 +52,8 @@
 </details>
 
 ### 怎样让助手改行程
+
+- **调整路线**　规划时选择公共交通、自驾、步行或混合，可填写景点间步行上限。在结果页核对每一段的时间和距离。遇到路线缺失，先核对起终点，再调整当天安排。景区内部步行不计入上限。
 
 - **自动识别**　多日行程里说“别太累，想吃火锅”，助手会先追问日期。回复“第二天”生成当日方案，回复“取消”结束追问。
 - **只问攻略**　开启 RAG 后，例如“故宫博物院的地址在哪？”可查看资料摘录和引用，证据不足时会提示。提问不会修改行程。
