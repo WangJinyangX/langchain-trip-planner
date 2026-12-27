@@ -77,8 +77,8 @@
     "deploy/compose/production.yml": "aa6e6957662079a09cfb240a3cb31fa04896d6a5363f6f7bf6030a98eb0b46ce",
     "business-backend/src/main/java/com/tripplanner/domain/KnowledgeService.java": "adef1c4dcabf75c49bf079bef80c4e22286379b4cae3425242450c5f9e03c38c",
     "business-backend/src/main/java/com/tripplanner/domain/UploadStorage.java": "cb2fd92ae5537d7d6e41250abd79bbe1f3475a9377959b4d518eb515dac355dc",
-    "tools/image_policy.py": "4c6048a1b760bde39ae0d246ceda9c7e1ab0962442c93df64f54f7628ba08d4f",
-    "tools/security_gate.py": "0714bfa7f902bee858ff54aea853d84e383bf715f6598f75cd12a1820bfafdd2",
+    "tools/image_policy.py": "3ddd53b654a034dbc04793bfe4a3d8b8282cdcfbf55bf56c34ff6a7143aca417",
+    "tools/security_gate.py": "361558eba7ed569c089da7da76239912aef8a56c602c168842a34bb9b70f1daa",
     "backend/security/native-backports/build-glibc.sh": "516cee3b15baf7acf848ffbefde606cbf912c1360d38dd89d802a0a7b9a2a4a1",
     "backend/security/native-backports/build-inputs.sh": "7b3b62cdc3b2e8aa0bfe4ff8367a51d76912d14811948b7e42990d712d184658",
     "backend/security/native-backports/build-libstdcxx.sh": "91a56c9b9c4ec3bf8ecb3d7c10c859f74d3b1aa42c4422753807a07e808fc54d",
@@ -616,5 +616,9 @@
   "release_input_review_20261227": {
     "baseline": "d62d693449d53d504d3572b1fe4c477bb758545a",
     "reservation_scope": "The Agent classifies USER_OUTBOUND_QUOTA alongside the two existing HTTP 429 budget codes, before any provider send or local reservation. No new call path, decoder, execution profile, package, patch or exception. Candidate verification remains mandatory."
+  },
+  "inventory_lifecycle_review": {
+    "previous_revision": "1d4603f2a1e1e624d93bcc0c3f460070e73dcee1",
+    "scope": "Inventory now uses the full stopped container ID, retains only borrowed objects, and records an export digest without retaining the temporary root filesystem. Package and file extraction rules, native evidence, source validation, classification and thresholds remain unchanged. The gate CLI documents the cleanup behavior."
   }
 }

@@ -20,8 +20,8 @@
     "deploy/docker/postgres.Dockerfile": "b44c0f0b4d0c6d25124d7084b2a32efb37253d9d35aacecf945901b95842d5f2",
     "deploy/docker/prometheus.Dockerfile": "4ac7ef7e1b91a5a57623fa8b8eaaa29f05429a1773a89760954bbb45f2c1d02a",
     "frontend/Dockerfile": "a6a445abd0faf65dc3f7a1d1031a83d76eee2cdfc5452d3191805e123583f81f",
-    "tools/image_policy.py": "4c6048a1b760bde39ae0d246ceda9c7e1ab0962442c93df64f54f7628ba08d4f",
-    "tools/security_gate.py": "0714bfa7f902bee858ff54aea853d84e383bf715f6598f75cd12a1820bfafdd2",
+    "tools/image_policy.py": "3ddd53b654a034dbc04793bfe4a3d8b8282cdcfbf55bf56c34ff6a7143aca417",
+    "tools/security_gate.py": "361558eba7ed569c089da7da76239912aef8a56c602c168842a34bb9b70f1daa",
     "docs/evidence/security-20261225/alpine-curl-maintenance-source-review.json": "caee13313b750032d2daeb15b9e939703b999cbffb1ac33b06a4ae038b47ceb2"
   },
   "assessments": [
@@ -251,5 +251,9 @@
   "release_input_review_20261227": {
     "baseline": "d62d693449d53d504d3572b1fe4c477bb758545a",
     "builder_inputs": "Maven, Node and Go FROM now pin exactly the three Docker Hub indexes observed in main CI run 52066358699 (job 160990755204). Verified the linux/amd64 descriptors and manifest bytes against those indexes. The PostgreSQL recipe changes only the gosu builder pin, with the same downstream curl exclusion. These inputs do not establish security results for intermediate stages."
+  },
+  "inventory_lifecycle_review": {
+    "previous_revision": "1d4603f2a1e1e624d93bcc0c3f460070e73dcee1",
+    "scope": "Inventory now uses the full stopped container ID, retains only borrowed objects, and records an export digest without retaining the temporary root filesystem. Package and file extraction rules, native evidence, source validation, classification and thresholds remain unchanged. The gate CLI documents the cleanup behavior."
   }
 }

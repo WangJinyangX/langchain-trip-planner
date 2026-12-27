@@ -5,8 +5,8 @@ python tools/security_gate.py secrets --reports security-reports
 python tools/security_gate.py image --image candidate:tag --reports security-reports
 python tools/security_gate.py sarif --directory security-reports/codeql
 No container is started, stopped, rebuilt or pruned by this script. Explicit
---vendor-policy extracts inventory through a stopped UUID-owned container retained
-locally by default; it never executes image commands. Explicit CI cleanup only.
+--vendor-policy uses stopped containers without executing image commands.
+Owned containers are removed on exit. Borrowed containers are retained.
 """
 from __future__ import annotations
 
@@ -444,7 +444,7 @@ def main():
     parser.add_argument('--risk-acceptance', type=Path, help='Explicit human-approved, expiring local-demo-only acceptance with exact business/native/package/runtime bindings; never a fix')
     parser.add_argument('--runtime-proof', type=Path, help='Fresh actual-container proof from tools/runtime_constraint_probe.py; mandatory for residual risk acceptance')
     parser.add_argument('--inventory-container', help='Reuse exact-image UUID-owned stopped inventory object that has never started; always retained even with CI cleanup flag')
-    parser.add_argument('--cleanup-owned-resources', action='store_true', help='CI ephemeral runner only: remove only stopped UUID-owned inventory objects; local default retains them for the authorized cleanup window')
+    parser.add_argument('--cleanup-owned-resources', action='store_true', help='Record an explicit cleanup request. Owned inventory objects are always removed. Borrowed objects are never removed.')
     args = parser.parse_args()
     destination = args.reports.resolve()
     destination.mkdir(parents=True, exist_ok=True)

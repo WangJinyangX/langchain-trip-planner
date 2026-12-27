@@ -14,4 +14,6 @@
 
 [安全工作流](.github/workflows/security.yml)检查密钥、依赖、CodeQL 和实际运行镜像；已审告警保留其适用条件，相关代码或组件变化后重新复核，规则见[安全复核手册](docs/operations/security-review-policy.md)。部署者按[公开部署手册](docs/operations/public-deployment.md)配置 HTTPS、私有凭据、最小权限及备份，并完成所选外部平台的联调。
 
+本地与 CI 的镜像清单检查只读取停止状态的容器。检查结束或异常退出时清理本次创建的容器和临时导出，保留清单、摘要及资源状态。显式借用的容器保持原状。进程被强制终止或 Docker 不可用时，先核对报告目录中 `trip-security-inventory-*-resource.json` 的名称、标签和 Docker 实际状态，再按完整 ID 处理遗留对象。
+
 GitHub Actions 的安全制品仅保留本次提交、扫描类别、计数和摘要，不分发容器根文件系统、源码副本或原始扫描报告。CodeQL 结果仍由 GitHub 原生代码扫描接收。失败任务可以留下脱敏诊断，但诊断不能替代安全检查或作为发布批准。

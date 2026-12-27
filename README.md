@@ -1,6 +1,11 @@
 # AI 旅行规划助手
 
-把日期、预算、必去景点和预约交给 AI，得到一份可编辑的国内自由行计划。在地图上看景点顺序，沿时间轴核对路程、费用和待确认事项。临时想少走路，可以只改一天，对照新旧方案后再决定是否采用。
+给出日期、预算和必去景点，AI 帮你安排国内自由行。沿地图核对路线，临时想少走路时，可以只改一天，对照新旧行程再决定。
+
+<picture>
+  <source media="(max-width: 600px)" srcset="docs/screenshots/v0.4.1/shanghai-walk-mobile.png">
+  <img alt="上海手工行程的高德步行路线，依次经过外滩源33、外滩观景大道和南京路步行街" src="docs/screenshots/v0.4.1/shanghai-walk-desktop.png">
+</picture>
 
 当前正式版本：[查看最新 Release](https://github.com/WangJinyangX/langchain-trip-planner/releases/latest)。本页对应 [v0.4.1 发布页](https://github.com/WangJinyangX/langchain-trip-planner/releases/tag/v0.4.1)。如该版本尚未发布，请使用 [v0.4.0 安装指南](https://github.com/WangJinyangX/langchain-trip-planner/blob/v0.4.0/README.md#选择启动方式)。
 
@@ -8,11 +13,9 @@
 
 ## 上海一日游 · 沿江走到南京路
 
-![上海手工行程的预算与高德步行路线，依次经过外滩源33、外滩观景大道和南京路步行街](docs/screenshots/v0.4.1/shanghai-walk-desktop.png)
+**外滩源33 → 外滩观景大道 → 南京路步行街**　[桌面端行程](docs/screenshots/v0.4.1/shanghai-walk-desktop.png) · [手机端地图](docs/screenshots/v0.4.1/shanghai-walk-mobile.png)
 
-**外滩源33 → 外滩观景大道 → 南京路步行街**　[手机端实拍](docs/screenshots/v0.4.1/shanghai-walk-mobile.png)
-
-用 v0.4.1 的界面手工选择三个地点，点击 **查看步行路线**。高德返回两段步行轨迹，共 1,937 米，预计 26 分钟。切换日期可查另一天，路线缺段时只显示景点位置。图中 240 元是三处景点的门票预留，实际票价、预约和开放时间仍需确认。
+用 v0.4.1 的界面手工选择三个地点，点击 **查看步行路线**。高德返回两段步行轨迹，共 1,937 米，预计 26 分钟。切换日期可查另一天，路线缺段时只显示景点位置。桌面图中 240 元是三处景点的门票预留，实际票价、预约和开放时间仍需确认。
 
 想让 AI 排一天的行程，可以先看[杭州案例的景点卡片和时间轴](docs/evidence/README.md#杭州一日游运行实拍)。不能错过的地点请填入 **必去景点**。
 
