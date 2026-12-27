@@ -2,10 +2,17 @@
 $ErrorActionPreference = 'Stop'
 $root = (Resolve-Path "$PSScriptRoot\..\..").Path
 $migration = Join-Path $root 'tools\configure_silent_backup_task.ps1'
-$pythonw = Join-Path $root '.cache\improvement-venv\Scripts\pythonw.exe'
-if (-not (Test-Path -LiteralPath $pythonw)) { throw 'Existing host pythonw fixture unavailable.' }
+$pythonw = & python -c "from pathlib import Path; import sys; print(Path(sys.executable).with_name('pythonw.exe'))"
+if (-not (Test-Path -LiteralPath $pythonw -PathType Leaf)) { throw 'The active Python installation needs pythonw.exe.' }
+$private = (Get-Item -LiteralPath $PSScriptRoot).FullName
+$backup = Join-Path $root 'backups\private copies'
+$plan = & $migration -PythonPath $pythonw -BackupRoot ($backup + '\') -PrivateConfigDir $private
+if ($plan.Installed -or -not $plan.Arguments.Contains('windows_backup_runner.pyw" backup --execute --private-config-dir "' + $private + '" --backup-root "' + $backup + '"')) { throw 'Incomplete installation preview.' }
+$rejected = $false
+try { & $migration -PythonPath $pythonw -BackupRoot $root -PrivateConfigDir $private | Out-Null } catch { $rejected=$true }
+if (-not $rejected) { throw 'Outside backup target accepted.' }
 $legacy = Join-Path $root 'backend\scripts\automated_maintenance.py'
-$tail = ' backup --execute --project langchain-trip-planner --backup-root "E:\private backups\trip" --output "E:\private backups\trip\last-run.json"'
+$tail = ' backup --execute --project langchain-trip-planner --backup-root "' + $backup + '" --output "' + $backup + '\last-run.json"'
 $global:TripSilentTaskFixture = [pscustomobject]@{ Actions=@([pscustomobject]@{ Execute=$pythonw; Arguments=('"'+$legacy+'"'+$tail); WorkingDirectory=$root }) }
 $global:TripSilentTaskSetCalls = 0
 function Get-ScheduledTask { param($TaskName,$TaskPath); $global:TripSilentTaskFixture }
@@ -16,14 +23,37 @@ function Set-ScheduledTask {
   if (@($PSBoundParameters.Keys | Where-Object {$_ -notin @('TaskName','TaskPath','Action')}).Count) { throw 'Unexpected mutation parameter' }
   $global:TripSilentTaskSetCalls++;$global:TripSilentTaskFixture.Actions=@($Action);$global:TripSilentTaskFixture
 }
-$preview = & $migration
+$rejected = $false
+try { & $migration -UpdateExistingAction | Out-Null } catch { $rejected = $true }
+if (-not $rejected -or $global:TripSilentTaskSetCalls -ne 0) { throw 'Missing configuration allowed a migration.' }
+$global:TripSilentTaskFixture.Actions[0].Arguments = '"' + $legacy + '"' + $tail.Replace($backup,$root)
+$rejected = $false
+try { & $migration -PrivateConfigDir $private -UpdateExistingAction | Out-Null } catch { $rejected=$true }
+if (-not $rejected -or $global:TripSilentTaskSetCalls -ne 0) { throw 'Outside backup destination was silently accepted.' }
+$global:TripSilentTaskFixture.Actions[0].Arguments = '"' + $legacy + '"' + $tail
+$global:TripSilentTaskFixture.Actions[0].WorkingDirectory = $PSScriptRoot
+foreach ($option in @(' --replica-root .\mirror',' --private-config-dir E:relative',' --output ".\report with spaces.json"')) {
+  $global:TripSilentTaskFixture.Actions[0].Arguments = '"' + $legacy + '"' + $tail + $option
+  $rejected = $false
+  try { & $migration -PrivateConfigDir $private -UpdateExistingAction | Out-Null } catch { $rejected = $_.Exception.Message -like '*relative paths*' }
+  if (-not $rejected -or $global:TripSilentTaskSetCalls -ne 0) { throw 'Relative destination changed.' }
+}
+$global:TripSilentTaskFixture.Actions[0].WorkingDirectory = $root
+$global:TripSilentTaskFixture.Actions[0].Arguments = '"' + $legacy + '"' + $tail
+$preview = & $migration -PrivateConfigDir $private
+$tail += ' --private-config-dir "' + $private + '"'
 if ($global:TripSilentTaskSetCalls -ne 0 -or $preview.Applied) { throw 'Default preview mutated the task.' }
 if (-not $preview.ProposedArguments.EndsWith($tail,[StringComparison]::Ordinal)) { throw 'Original argument tail changed.' }
-$applied = & $migration -UpdateExistingAction
+$applied = & $migration -PrivateConfigDir $private -UpdateExistingAction
 if ($global:TripSilentTaskSetCalls -ne 1 -or -not $applied.Applied -or $global:TripSilentTaskFixture.Actions[0].Execute -cne $pythonw) { throw 'Action-only migration failed.' }
 if (-not $global:TripSilentTaskFixture.Actions[0].Arguments.EndsWith($tail,[StringComparison]::Ordinal)) { throw 'Backup arguments changed.' }
+$again = & $migration
+if ($again.ProposedArguments -cne $applied.ProposedArguments) { throw 'Existing configuration argument was not preserved.' }
+$rejected = $false
+try { & $migration -PrivateConfigDir $private -UpdateExistingAction | Out-Null } catch { $rejected = $true }
+if (-not $rejected -or $global:TripSilentTaskSetCalls -ne 1) { throw 'An existing configuration was silently replaced.' }
 $global:TripSilentTaskFixture.Actions[0].Arguments = '"C:\other\maintenance.py"' + $tail
 $rejected = $false
 try { & $migration -UpdateExistingAction | Out-Null } catch { $rejected=$true }
 if (-not $rejected -or $global:TripSilentTaskSetCalls -ne 1) { throw 'Unreviewed script was not rejected before mutation.' }
-[pscustomobject]@{passed=$true;cases=3;taskSchedulerMocked=$true;realTaskMutations=0;dockerCalls=0}
+[pscustomobject]@{passed=$true;cases=12;taskSchedulerMocked=$true;realTaskMutations=0;dockerCalls=0}

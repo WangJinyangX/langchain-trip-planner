@@ -211,9 +211,9 @@ RUN --mount=type=cache,id=trip-agent-trixie-lists,target=/var/lib/apt/lists,shar
     && apt-get upgrade -y \
     && apt-mark unhold libssl3t64 openssl openssl-provider-legacy \
     && rm -rf /tmp/openssl-backports
-COPY runtime-security-packages.json /tmp/runtime-security-packages.json
-COPY scripts/install_runtime_security_patches.py /tmp/install_runtime_security_patches.py
-RUN --mount=type=cache,id=trip-agent-trixie-lists,target=/var/lib/apt/lists,sharing=locked \
+RUN --mount=type=bind,source=runtime-security-packages.json,target=/tmp/runtime-security-packages.json \
+    --mount=type=bind,source=scripts/install_runtime_security_patches.py,target=/tmp/install_runtime_security_patches.py \
+    --mount=type=cache,id=trip-agent-trixie-lists,target=/var/lib/apt/lists,sharing=locked \
     --mount=type=cache,id=trip-agent-trixie-archives,target=/var/cache/apt/archives,sharing=locked \
     TRIP_SECURITY_IMAGE_BUILD=1 python /tmp/install_runtime_security_patches.py --lock /tmp/runtime-security-packages.json \
     && rm -f /usr/bin/infocmp && test ! -e /usr/bin/infocmp \
@@ -242,9 +242,7 @@ COPY --from=openssl-backport /out/provenance/ /usr/local/share/tripplanner/opens
 COPY --from=glibc-backport /hardening-proof/ /usr/local/share/tripplanner/glibc-hardening/
 # 2. 复制应用代码
 COPY app ./app
-COPY evals ./evals
-COPY run.py .
-COPY scripts ./scripts
+COPY scripts/backup_agent_database.py scripts/deployment_assets.py scripts/initialize_agent_storage.py scripts/operational_alert_receiver.py scripts/prepare_java_deployment.py scripts/provision_agent_database.py scripts/restrict_runtime_tools.py ./scripts/
 # 手工维护的旅游知识随镜像发布；运行数据通过 Compose 绑定到宿主机持久化。
 COPY data/knowledge ./data/knowledge
 

@@ -90,6 +90,16 @@ class RepositoryScanTests(unittest.TestCase):
 
 
 class GateFailureTests(unittest.TestCase):
+    def test_expired_delta_cli_cannot_select_alternate_sources(self):
+        for flag, value in (('--source-equivalence', 'restore-response-v1'), ('--codeql-language', 'python')):
+            with self.subTest(flag=flag), patch('sys.argv', ['security_gate.py', 'sarif', flag, value]), \
+                 patch('sys.stderr', new_callable=io.StringIO) as errors, patch.object(gate, 'sarif') as scan:
+                with self.assertRaises(SystemExit) as failure:
+                    gate.main()
+                self.assertEqual(2, failure.exception.code)
+                self.assertIn('unrecognized arguments', errors.getvalue())
+                scan.assert_not_called()
+
     def test_fixed_receiver_vendor_requires_actual_profile_and_exact_current_source(self):
         from tools.tests.test_image_policy import AlpineBackportTests
         policy, match, evidence = AlpineBackportTests().sample()
@@ -144,8 +154,8 @@ class GateFailureTests(unittest.TestCase):
         self.assertTrue(expected <= set(entries))
         for service in expected:
             with self.subTest(service=service):
-                self.assertEqual('.' if service == 'alert-receiver' else 'deploy/images', entries[service]['context'])
-                self.assertTrue((gate.ROOT / 'deploy/images' / entries[service]['dockerfile']).is_file())
+                self.assertEqual('.' if service == 'alert-receiver' else 'deploy/docker', entries[service]['context'])
+                self.assertTrue((gate.ROOT / 'deploy/docker' / entries[service]['dockerfile']).is_file())
         self.assertIn('RUNTIME_BUILD_CONTEXT: ${{ matrix.context }}', runtime)
         build = next(line for line in runtime.splitlines() if 'run: docker build ' in line)
         self.assertIn('"$RUNTIME_BUILD_CONTEXT"', build)
@@ -153,7 +163,7 @@ class GateFailureTests(unittest.TestCase):
     def test_only_receiver_uses_its_fixed_vendor_policy_and_real_installed_runtime_probe(self):
         workflow = (gate.ROOT / '.github/workflows/security.yml').read_text(encoding='utf-8')
         runtime = workflow.split('  runtime-image-scan:\n', 1)[1].split('\n  dependency-scan:', 1)[0]
-        self.assertTrue((gate.ROOT / 'deploy/images/tests/receiver_security_check.py').is_file())
+        self.assertTrue((gate.ROOT / 'deploy/docker/tests/receiver_security_check.py').is_file())
         probe = runtime.split('      - name: Verify installed receiver backports', 1)[1].split('      - name: Scan ', 1)[0]
         self.assertIn("if: matrix.service == 'alert-receiver'", probe)
         for required in ('--network none', '--hostname receiver-smoke', '--add-host receiver-smoke:127.0.0.1',
@@ -226,7 +236,7 @@ class GateFailureTests(unittest.TestCase):
                  patch.object(gate, 'sarif', return_value=[{'status': 'pass'}]) as sarif:
                 allowed = mode in ('image', 'dependencies', 'sarif')
                 self.assertEqual(0 if allowed else 2, gate.main())
-                if mode == 'image': self.assertTrue(image.call_args.args[-1])
+                if mode == 'image': self.assertTrue(image.call_args.kwargs['all_severities'])
                 elif mode == 'dependencies': self.assertTrue(dependencies.call_args.kwargs['all_severities'])
                 elif mode == 'sarif': self.assertTrue(sarif.call_args.kwargs['all_severities'])
                 else:

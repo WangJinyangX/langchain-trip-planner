@@ -36,7 +36,7 @@ services:
   edge:
     image: ${PUBLIC_EDGE_CADDY_IMAGE:-trip-planner-caddy:2.11.9-security1}
     build:
-      context: ../../images
+      context: ../../docker
       dockerfile: caddy.Dockerfile
       args:
         VCS_REF: ${BUILD_REVISION:-unknown}
@@ -63,20 +63,19 @@ services:
     image: ${PUBLIC_VALIDATION_AGENT_IMAGE:-trip-public-validation-agent:20261107}
     entrypoint: [python, /app/scripts/fixtures/edge_notification_fixture.py]
     environment: {APP_ENV: validation, VALIDATION_ALLOW_FIXTURES: 'yes'}
-    volumes: [../../../backend/scripts:/app/scripts:ro]
+    volumes: [../../../backend/scripts/fixtures/edge_notification_fixture.py:/app/scripts/fixtures/edge_notification_fixture.py:ro]
     networks: [notifications]
   alert-receiver:
     image: ${PUBLIC_VALIDATION_AGENT_IMAGE:-trip-public-validation-agent:20261107}
     entrypoint: [python, /app/scripts/operational_alert_receiver.py]
     environment: {ALERT_INBOX: /app/runtime/alerts.jsonl}
     volumes:
-      - ../../../backend/scripts:/app/scripts:ro
       - edge_alert_inbox:/app/runtime
     networks: [notifications]
   alertmanager:
     image: ${PUBLIC_EDGE_ALERTMANAGER_IMAGE:-trip-planner-alertmanager:0.35.1-security2}
     build:
-      context: ../../images
+      context: ../../docker
       dockerfile: alertmanager.Dockerfile
       args:
         VCS_REF: ${BUILD_REVISION:-unknown}
@@ -95,7 +94,7 @@ services:
   prometheus:
     image: ${PUBLIC_EDGE_PROMETHEUS_IMAGE:-trip-planner-prometheus:3.16.0-security1}
     build:
-      context: ../../images
+      context: ../../docker
       dockerfile: prometheus.Dockerfile
       args:
         VCS_REF: ${BUILD_REVISION:-unknown}

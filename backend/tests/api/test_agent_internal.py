@@ -164,7 +164,7 @@ def test_duplicate_execution_never_calls_planner_twice(client, monkeypatch):
     assert validation_routes == [route_planner]
 
 
-@pytest.mark.parametrize("code", ["OUTBOUND_BUDGET_EXHAUSTED", "CAMPAIGN_BUDGET_EXHAUSTED"])
+@pytest.mark.parametrize("code", ["OUTBOUND_BUDGET_EXHAUSTED", "CAMPAIGN_BUDGET_EXHAUSTED", "USER_OUTBOUND_QUOTA"])
 def test_execution_forwards_existing_budget_code_without_result(client, monkeypatch, code):
     from types import SimpleNamespace
     from app.agents import trip_planner_agent

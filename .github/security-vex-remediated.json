@@ -51,7 +51,7 @@
     "backend/app/services/attraction_names.py": "4b8adbb18abeababc3976374c638e97e5dc6722a7eb4fd454908db454f01a973",
     "backend/app/services/call_budget.py": "8df8847e138915ac4cdb2d5b53c702a5e5ff04872a980ad9dddd6a421b6a1e13",
     "backend/app/services/dataset_identity.py": "e0f06c09f34d89033a4ff505bb52ab0bf4d3cff686ac8d90c8d6eda1fdd290ca",
-    "backend/app/services/durable_execution.py": "118c6fa28ced1c0fda31e28f4fde74d6adcf0b15449971e54e8340c8d837cbf8",
+    "backend/app/services/durable_execution.py": "0b0ff26215b2ec78397c7f319cdcb2e6ff35eb6ab93cb35899acadf64fb3972a",
     "backend/app/services/embedding_identity.py": "b259f862fbdbe10ad6bc28c55e267332d16e0d808a1e6227b07327c11f0853e3",
     "backend/app/services/eval_budget.py": "98d815c2494252ff266cdc62ef6f41df1a37a86096f8963cabfc874c74bfec39",
     "backend/app/services/execution.py": "6bd95a79c6e4c3a973f3664d1c857dbb094d4f18b1d60e7f96c74ba8d677e0e9",
@@ -69,16 +69,16 @@
     "backend/app/services/time_planner.py": "649ca3fdeb52476baf6b050449fce9a1c4c60405038fdad6fd30c1369552e6f9",
     "backend/app/services/travel_facts.py": "3737af75556438efd900dac9d859f794adb58fd0b66ccea1a6f6e76ca5678b4f",
     "backend/app/services/__init__.py": "94339787272cfe40a2821c9839506698136d95861fc221d9213ff73e96963e3b",
-    "backend/Dockerfile": "5359efc5fbb9647a4f8155487001685ea2713553a772a0febeead3d05fcc6d35",
+    "backend/Dockerfile": "f2e8f565924c1abcb52349af4b2ebece559848a85ccb704eae098c34722c14ce",
     "backend/scripts/restrict_runtime_tools.py": "81a7c044062c51dafe3bf5862df253d395f54a39692c8d43387e91f340290858",
     "backend/runtime-security-packages.json": "4208d20a130e8783eb4152fb9d63e111613830fab9f63177b12b2bd5a347dfb4",
     "backend/requirements-lock.txt": "407143ceb905e2cdb80a530741d300e79d3235e174e5a08ef55831a9cae1e975",
-    "docker-compose.yml": "499c174ddaf9d9ed0ec1cc422a550b923a14584428d135259ee2f7b965f7d425",
-    "deploy/compose/production.yml": "c0ddaa3603af257ce725d370c5ba2bc580a9714941a1c0ba99a3daae3bb574dd",
+    "compose.yaml": "ee0a0efc05817e4466ebd183a45c402874cf593837512f19772d8a4a9628ac20",
+    "deploy/compose/production.yml": "aa6e6957662079a09cfb240a3cb31fa04896d6a5363f6f7bf6030a98eb0b46ce",
     "business-backend/src/main/java/com/tripplanner/domain/KnowledgeService.java": "adef1c4dcabf75c49bf079bef80c4e22286379b4cae3425242450c5f9e03c38c",
     "business-backend/src/main/java/com/tripplanner/domain/UploadStorage.java": "cb2fd92ae5537d7d6e41250abd79bbe1f3475a9377959b4d518eb515dac355dc",
-    "tools/image_policy.py": "4c6048a1b760bde39ae0d246ceda9c7e1ab0962442c93df64f54f7628ba08d4f",
-    "tools/security_gate.py": "d2c2c052acb7b1e974dd767950aedf3d2ae5e1da7530fa798885f17612688acc",
+    "tools/image_policy.py": "3ddd53b654a034dbc04793bfe4a3d8b8282cdcfbf55bf56c34ff6a7143aca417",
+    "tools/security_gate.py": "361558eba7ed569c089da7da76239912aef8a56c602c168842a34bb9b70f1daa",
     "backend/security/native-backports/build-glibc.sh": "516cee3b15baf7acf848ffbefde606cbf912c1360d38dd89d802a0a7b9a2a4a1",
     "backend/security/native-backports/build-inputs.sh": "7b3b62cdc3b2e8aa0bfe4ff8367a51d76912d14811948b7e42990d712d184658",
     "backend/security/native-backports/build-libstdcxx.sh": "91a56c9b9c4ec3bf8ecb3d7c10c859f74d3b1aa42c4422753807a07e808fc54d",
@@ -184,7 +184,7 @@
     "docs/evidence/native-security-20261110/documentation-binding-delta.json": "0128b7c855e4c73cf1ebfd45baad13238e0c4d4e75b3de3f0f3e679db1c0e396",
     "docs/evidence/native-security-20261110/pre-activation-review-readme.md": "2293df793b42435f236fa9e9703d36ac5062d0769aa4ff0bd5e0319cc831aae8",
     "tools/sarif_rules.py": "dbf1a07b1e9c749977e57a3ca5f0143e3717fda0d4ed0d880c33703936ebe5db",
-    ".github/workflows/security.yml": "a22cef5bc12ea3d751bb4f05aac1a4452e69a00fd48137f7963583a5f3e0cab2",
+    ".github/workflows/security.yml": "1ccca3120f0439dc090d19e241158ade35267683e6c5acae2c56d9f9582dcc94",
     "docs/evidence/native-security-20261110/all-severity-scope-review.json": "26420794c46988c6b8bdd5f73773a20be3ca41875f44fb7bdc7361a6bac803a6",
     "docs/evidence/runtime-support-security-20261110/gate-review/activation-review.json": "a8fa28a70b61872b9e0ca436c7f8537817fc062a216522e6fd172b42116b588a",
     "docs/evidence/runtime-support-security-20261110/gate-review/actual-receiver-contract.json": "03e28292eba59f7de2c9cee12f01bf62977cff877339f97d2603384744dd03d2",
@@ -230,7 +230,7 @@
     "backend/app/services/retrieval/indexing.py": "ab3b6e81922cdbb30d22bc897554207774fb7df595fd2043b91627d0aff7a4bb",
     "backend/tests/api/test_agent_extraction.py": "0cbcba20e0d4688cc76c263119c4c296376f7fe8c504be813c1578046238afa9",
     "backend/scripts/openai_check.py": "8c90f60a023b21b7f50967a2f2f27aab7aaebd6ffd69be9851bea24b5847cde4",
-    "backend/.dockerignore": "606cb99669fa2306952c43c7d284c571172972798e091f53b0bf9c986b9d9a31",
+    "backend/.dockerignore": "d2d36ba8c1191574abcd6cc8e1fad74aeae1518bb5cf7f1c86d5b642959ab89e",
     "backend/app/evals/agent_benchmark.py": "fc8bc12328b0c335e095606304c8ddc7e8fb31903e959a58b1069ff05c50f91d",
     "backend/app/evals/agent_replay.py": "dbac0605c8545adea8e4a30e4eef5ca04a531ab3a264f5f0ab3797a9a5893203",
     "backend/app/evals/provider_stream.py": "bce07e94314777ef0e60b4633398de7046abfa406a65b5b0eafe7b1e56706af8",
@@ -246,12 +246,12 @@
     "backend/app/storage/postgres_index.py": "cc9aa0ff4379a0508a478b26bd3705f9054c408c0752289cfaf3e8df2af00e51",
     "backend/scripts/backup_agent_database.py": "0d220847ce5a23f5e9c05803952c8ee8b9cffdb93bf3a2e6e68aac7e89f106da",
     "backend/scripts/provision_agent_database.py": "b28f4fee1b0bb5094907189f6f3c8f470490e9241763283f76eea5171005364c",
-    "backend/scripts/restore_java_backup.py": "8f5c37f8eb1ec4e8d38258ed3c578432c39f7888c70d9321b55490183919f6ea",
+    "backend/scripts/restore_java_backup.py": "7a6b3d932f431a9637ef025742ebd73966373f3879eb48d930b5767039e92ab8",
     "backend/security/libpq/build.sh": "9885a49012b3d37158ea4a1142a53296b43daa768670ca54401b1e74841445c6",
     "backend/security/libpq/inputs.sha256": "0a18f5d30f6070734cb301f3da902baaf886f0001207d813a0d64c1456db5310",
     "backend/scripts/initialize_agent_storage.py": "12cdc2e148cc90ce6b1b825747dd42ec05ad7f69b721f90d028c7e2b0d394583",
     "backend/scripts/prepare_java_deployment.py": "a4c72d128aa741adfb417b35d7322db27d2b656a84a4b8fbe7b63a7ff46b9eb4",
-    "backend/scripts/backup_java_deployment.py": "3944881ef78fd6b337df741ddc257a027a971eb1eecc657e73b852a854bbeb49"
+    "backend/scripts/backup_java_deployment.py": "39f8a6892d4d13b58a2f9155293da0ce57fc274b82d17de260692b7d68d8416c"
   },
   "assumptions_tests": [
     "backend/tests/api/test_agent_extraction.py::test_real_image_decoder_then_one_vision_call",
@@ -578,6 +578,23 @@
     "scope": "Only GHSA-rr9w-vmjp-9cg9 and its CVE alias at the exact package version and reviewed source. Keep Dependabot #41 and #42 open. Reassess for a new version, fix or application path. No exception transfers to another release.",
     "verification": "Real decoder and PDFium regression with isolated provider responses. The image ABI and entry point checks are separate requirements."
   },
+  "build_input_review_20261227": {
+    "scope": "Use one tracked Alpine source per component via BuildKit for both dependent services. Compose contexts and receiver paths relocated together. Unchanged package identities, reviewed patches, runtime checks and advisory scope.",
+    "reviewed_changes": [
+      ".github/workflows/security.yml",
+      "backend/scripts/restore_java_backup.py",
+      "compose.yaml",
+      "deploy/compose/production.yml"
+    ]
+  },
+  "agent_packaging_review": {
+    "scope": "The image contains the usage accounting modules and seven operational scripts. Validation fixtures, evaluation datasets and offline tools stay outside the image. CI verifies runtime files and uses read-only fixtures for isolated scenarios. No changes to package versions, advisory matches or the accepted risk scope.",
+    "reviewed_paths": [
+      ".github/workflows/security.yml",
+      "backend/.dockerignore",
+      "backend/Dockerfile"
+    ]
+  },
   "route_facts_review_20261227": {
     "baseline": "d5274734dfe39cc537a1ac841801fd313d194bc1",
     "reviewed": "b7fbf3818332c4c218a00475c35d59ca4554aaea",
@@ -586,5 +603,22 @@
   "repository_scan_review_20261227": {
     "baseline": "d5274734dfe39cc537a1ac841801fd313d194bc1",
     "scope": "Only scan_repository changed. The temporary Gitleaks export now has a content inventory and a bounded lifetime. All other module statements and function bodies match the baseline AST. No change to assessment scope or image checks."
+  },
+  "backup_config_preflight_review": {
+    "original_revision": "83f02c88394f87055551c698b350742fb6bb8a7f",
+    "bound_source": "backend/scripts/backup_java_deployment.py",
+    "scope": "Extract the existing required-file check for reuse before scheduled downtime. The entire backup module matches the previous AST when the check is inlined. No change to format, archive contents, credentials, restore logic, runtime images or package findings."
+  },
+  "retired_restore_response_delta": {
+    "previous_revision": "a0892aa0109bf8f1aaf67a5a00b077a50f51319a",
+    "scope": "Remove expired optional restore-response-v1 activation. Only exact source checks remain. The historical recipe set and Git tree comparison, native artifact verification, applicable rules and severity thresholds are unchanged. The retired CLI arguments are rejected."
+  },
+  "release_input_review_20261227": {
+    "baseline": "d62d693449d53d504d3572b1fe4c477bb758545a",
+    "reservation_scope": "The Agent classifies USER_OUTBOUND_QUOTA alongside the two existing HTTP 429 budget codes, before any provider send or local reservation. No new call path, decoder, execution profile, package, patch or exception. Candidate verification remains mandatory."
+  },
+  "inventory_lifecycle_review": {
+    "previous_revision": "1d4603f2a1e1e624d93bcc0c3f460070e73dcee1",
+    "scope": "Inventory now uses the full stopped container ID, retains only borrowed objects, and records an export digest without retaining the temporary root filesystem. Package and file extraction rules, native evidence, source validation, classification and thresholds remain unchanged. The gate CLI documents the cleanup behavior."
   }
 }

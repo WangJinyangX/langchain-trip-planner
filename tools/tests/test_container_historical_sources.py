@@ -43,6 +43,28 @@ class PostgresRuntimePackageTests(unittest.TestCase):
         self.enterContext(patch.object(sources, 'POSTGRES_RUNDEPS_RECORD', hashlib.sha256(meta).hexdigest()))
         self.enterContext(patch.object(sources, 'POSTGRES_RUNDEPS_DATABASE', self.origin['sha256']))
 
+    def test_postgres_recipe_and_unexpected_downstream_curl_both_block_collection(self):
+        # Keep the reviewed Dockerfile and curl lock real. Substitute only the image inventory.
+        self.enterContext(patch.object(sources, 'docker', return_value=b''))
+        inventory = self.enterContext(patch.object(sources, 'apk_inventory', return_value=[]))
+        self.enterContext(patch.object(sources, 'busybox_provenance', return_value=({}, {})))
+        self.enterContext(patch.object(sources, 'alpine_openssl_provenance', return_value=set()))
+        def collect():
+            sources.alpine_sources(self.collector, 'fixture', 'postgres', profile=sources.PGVECTOR_PYTHON_PROFILE)
+
+        directory = self.root / 'deploy/docker'
+        directory.mkdir(parents=True)
+        reviewed = sources.ROOT / 'deploy/docker/postgres.Dockerfile'
+        (directory / reviewed.name).write_bytes(reviewed.read_bytes() + b'RUN apk add curl\n')
+        with patch.object(sources, 'ROOT', self.root), self.assertRaisesRegex(RuntimeError, 'PostgreSQL source recipe changed'):
+            collect()
+        lock = (sources.ROOT / 'deploy/docker/curl-maintenance/source.lock').read_text()
+        version = next(line.partition('=')[2] for line in lock.splitlines() if line.startswith('PACKAGE_VERSION='))
+        for name in ('curl', 'libcurl'):
+            inventory.return_value = [{'P': name, 'V': version}]
+            with self.subTest(package=name), self.assertRaisesRegex(RuntimeError, 'Unexpected downstream curl'):
+                collect()
+
     def test_retains_package_and_direct_and_virtual_providers_in_each_inventory(self):
         for label, database in [('4', self.origin), ('12', dict(self.origin, layer_index=12)), ('final', None)]:
             rows = sources.apk_inventory(self.collector, self.raw, 'postgres', database)
@@ -119,6 +141,23 @@ class HistoricalAlpineSourcesTests(unittest.TestCase):
                     with self.assertRaisesRegex(RuntimeError, message):
                         sources.historical_alpine_sources(sources.Collector(root / 'sources'), archive, {'backend': image})
                 collect.assert_not_called()
+
+    def test_docker_inspect_defaults_and_exact_config_evidence(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            archive, image = self.make_archive(root, debian=True)
+            image['Config'].update(AttachStdin=False, AttachStdout=False, AttachStderr=False,
+                                   Domainname='', Entrypoint=None, Hostname='', Image='', OnBuild=None,
+                                   OpenStdin=False, StdinOnce=False, Tty=False, Volumes=None)
+            result = sources.historical_debian_packages(sources.Collector(root / 'history'), archive, image)
+            self.assertEqual(len(result['databases']), 2)
+            for key, value in [('Env', None), ('AttachStdin', 0), ('Tty', True), ('Unknown', None),
+                               ('Entrypoint', []), ('Volumes', {}), ('Image', 'different')]:
+                with self.subTest(key=key):
+                    altered = dict(image, Config={**image['Config'], key: value})
+                    with self.assertRaisesRegex(RuntimeError, 'actual image'):
+                        sources.historical_debian_packages(sources.Collector(root / key), archive, altered)
+            self.assertFalse(sources.archive_config_matches({'Tty': False}, {}))
 
     def test_debian_history_keeps_distinct_updates_epochs_and_downstream_patch_state(self):
         with tempfile.TemporaryDirectory() as temporary:

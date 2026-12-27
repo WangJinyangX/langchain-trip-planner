@@ -72,6 +72,12 @@
 
 [首页](../screenshots/v0.3.0/home.png) · [手机首页](../screenshots/v0.3.0/mobile-home.png) · [我的行程](../screenshots/v0.3.0/my-trips.png) · [问答与改排](../screenshots/v0.3.0/assistant.png) · [地图不可用](../screenshots/v0.3.0/map-unavailable.png)
 
+### 上海步行路线实拍
+
+2026-12-27，使用 v0.4.1 开发期间的 Java JAR、前端生产构建和更新的 Agent 地图适配器，在 v0.4.0 的运行环境中隔离验证。用测试账号调用高德 MCP 搜索地点，经 Java 手工创建行程，再由 Edge 登录并读取已保存的记录。照片不在本次截图范围，截取时已阻止照片代理请求。路线来自高德 REST，底图由高德 JS SDK 加载。[桌面地图和预算](../screenshots/v0.4.1/shanghai-walk-desktop.png)和[手机地图](../screenshots/v0.4.1/shanghai-walk-mobile.png)保留了高德署名和审图号。
+
+外滩源33 至外滩观景大道 617 米、494 秒，接着到南京路步行街 1,320 米、1,056 秒。两段分别显示 26 和 48 个坐标点。首次核对后在短时缓存有效期内切换到 390 像素宽度，三个标记和完整路径均在视图内。手工计划的检查结果为 `degraded`，餐宿接驳、景区内步行、开放与预约信息仍需核实。这一案例展示手工选点与步行路线，不用于评价生成模型或正式镜像。
+
 ### 杭州一日游运行实拍
 
 2026-12-12 在隔离环境使用 v0.3.0 正式应用镜像和测试账号，调用真实文本模型和高德服务生成行程。浏览器重新登录并从「我的行程」打开已保存的记录，截取[地图和预算](../screenshots/v0.3.0/hangzhou-map.png)、[景点卡片](../screenshots/v0.3.0/hangzhou-attractions.png)和[每日时间轴](../screenshots/v0.3.0/hangzhou-timeline.png)。地图保留高德署名和审图号。
@@ -128,4 +134,14 @@
 
 ### 历史证据与当前镜像
 
-v0.3.3 的[旧构建输入清单](optimization-20261026/historical-build-inputs/manifest.json)和原审核摘要保持不变。完整历史检出中的 `python tools/verify_historical_build_inputs.py` 从固定 Git 提交逐项核对 12 个原始文件，不把它们放进新镜像。当前公开的旧评测标准错误记录只保留出处和原摘要；两份旧接收器扫描仅保留计数与摘要。使用同一命令加 `--scope receiver` 可从原始 Git 对象重新生成并核对摘要，同时检查原审核、签名说明及历史契约；这些记录不代表当前镜像检查。
+v0.3.3 的[旧构建输入清单](optimization-20261026/historical-build-inputs/manifest.json)和原审核摘要保持不变。完整历史检出中的 `python tools/verify_historical_build_inputs.py` 从固定 Git 提交逐项核对 12 个原始文件，不把它们放进新镜像。12 份旧评测输入的[公开归档](https://github.com/WangJinyangX/langchain-trip-planner/tree/v0.4.0/docs/evidence/optimization-20261026/historical-build-inputs/evals-results)保留在 v0.4.0，其中标准错误记录已脱敏。两份旧接收器扫描仅保留计数与摘要。使用同一命令加 `--scope receiver` 可从原始 Git 对象重新生成并核对摘要，同时检查原审核、签名说明及历史契约；这些记录不代表当前镜像检查。
+
+## 历史 CodeQL 原件
+
+早期评审的 `predecessor_review` 历史路径以 [v0.4.0 提交](https://github.com/WangJinyangX/langchain-trip-planner/tree/049efbc58b0fa00888fae433f829cc854245e0a4/docs/evidence)为准。下列 SHA-256 对应各组 `source-review.json`，其中列有原始报告的校验值。
+
+- [2026-11-27 的分析原件](https://github.com/WangJinyangX/langchain-trip-planner/tree/v0.4.0/docs/evidence/security-20261127/codeql) · `2ab3fa108063cb150c33ff95976543e2a28b26ece698d5f31e2e57d3e6bc5037`
+- [v0.1.10 的分析原件](https://github.com/WangJinyangX/langchain-trip-planner/tree/v0.4.0/docs/evidence/security-v0.1.10/codeql) · `ff80e778f708434249cf2ca586a0f8ffdaad86ad1eaeff80f023eb19040d5c27`
+- [v0.1.11 的分析原件](https://github.com/WangJinyangX/langchain-trip-planner/tree/v0.4.0/docs/evidence/security-v0.1.11/codeql) · `e5500625afeb8baaa4d010a9b5eeda4c4856e0d30b45ffdab2aa48bdd8c3ba4d`
+
+2026 年 10 月的排程基准只覆盖拆分前的三个模块。原始[脚本](https://github.com/WangJinyangX/langchain-trip-planner/blob/e04a5cab5188068dacf572a8918f82b5117658c4/backend/scripts/improvement_benchmark.py)、[数据集](https://github.com/WangJinyangX/langchain-trip-planner/blob/e04a5cab5188068dacf572a8918f82b5117658c4/backend/evals/improvement_cases_20261025.json)和[冻结摘要](https://github.com/WangJinyangX/langchain-trip-planner/blob/e04a5cab5188068dacf572a8918f82b5117658c4/docs/evidence/improvement-20261025/dataset-freeze.json)按固定提交保留。当前回归见[排程说明](../architecture/planning.md)。

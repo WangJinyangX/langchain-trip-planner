@@ -79,7 +79,7 @@ def verify_release_version(root, version, notes, *, profile=container_sources.LE
             if set(versions) != {version}:
                 raise RuntimeError(f'{name}: {command} must specify {version} (found {versions})')
 
-    compose = ['docker', 'compose', '-f', 'docker-compose.yml', '-f', 'deploy/compose/images.yml',
+    compose = ['docker', 'compose', '-f', 'compose.yaml', '-f', 'deploy/compose/images.yml',
                'config', '--no-env-resolution', '--format', 'json']
     env = {**os.environ, 'COMPOSE_DISABLE_ENV_FILE': '1', 'AMAP_WEB_JS_KEY': '', 'TRIP_VERSION': version}
     env.pop('COMPOSE_ENV_FILES', None)
@@ -92,7 +92,7 @@ def verify_release_version(root, version, notes, *, profile=container_sources.LE
     # never open, copy, create or alter credentials in the user's checkout.
     with TemporaryDirectory(prefix='trip-release-compose-') as tmp:
         render = Path(tmp)
-        for name in ('docker-compose.yml', 'deploy/compose/images.yml'):
+        for name in ('compose.yaml', 'deploy/compose/images.yml'):
             (render / name).parent.mkdir(parents=True, exist_ok=True)
             shutil.copyfile(root / name, render / name)
         runtime = render / 'deploy/runtime'

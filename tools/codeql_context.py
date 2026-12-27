@@ -133,7 +133,7 @@ def finding_identity(rule, result, run):
             'semantic_flow_sha256': semantic_flow_hash(result, run)}
 
 
-def load(path, root, now=None, source_mode=None):
+def load(path, root, now=None):
     now = now or datetime.now(timezone.utc)
     policy = json.loads(Path(path).read_text(encoding='utf-8'))
     schema = policy.get('schema_version')
@@ -165,18 +165,9 @@ def load(path, root, now=None, source_mode=None):
         raise RuntimeError('CodeQL reviewed finding count differs from the explicit scope')
     head = git(root, 'rev-parse', 'HEAD')
     revision = policy['reviewed_business_revision']
-    source_identity = None
-    if source_mode is not None:
-        try:
-            from . import source_equivalence_delta
-        except ImportError:
-            import source_equivalence_delta
-        source_identity = source_equivalence_delta.validate_release(root, source_mode, now)
-        if source_identity['current_policy_revision'] != head:
-            raise RuntimeError('CodeQL delta proof does not bind actual HEAD')
     for name, oid in policy['business_tree_bindings'].items():
         if (git(root, 'rev-parse', revision + ':' + name) != oid
-                or (source_identity is None and git(root, 'rev-parse', head + ':' + name) != oid)
+                or git(root, 'rev-parse', head + ':' + name) != oid
                 or git(root, 'rev-parse', review['sarif_source_revision'] + ':' + name) != oid):
             raise RuntimeError('CodeQL business source tree changed: ' + name)
     if git(root, 'status', '--porcelain', '--untracked-files=all', '--', *BUSINESS_DIRECTORIES):
@@ -201,7 +192,7 @@ def load(path, root, now=None, source_mode=None):
                                ('semantic_flow_sha256', 'security_severity', 'classification')):
             raise RuntimeError('CodeQL entry differs from the independently reviewed identity')
         seen.add(key)
-    return {**policy, 'source_equivalence_identity': source_identity} if source_identity is not None else policy
+    return policy
 
 
 def assess(policy, rule, result, run, now=None):

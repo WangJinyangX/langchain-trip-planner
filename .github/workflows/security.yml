@@ -30,7 +30,6 @@ jobs:
           python-version: '3.11.18'
       - name: Verify gate failure policy
         run: |
-          python tools/sync_busybox_inputs.py --check
           python -m unittest discover -s tools/tests -v
       - name: Checksum-verified Gitleaks CLI (redacted reports)
         id: strict_gate
@@ -61,19 +60,19 @@ jobs:
           - service: postgres
             image: trip-security-postgres:${{ github.sha }}
             dockerfile: postgres.Dockerfile
-            context: deploy/images
+            context: deploy/docker
           - service: caddy
             image: trip-security-caddy:${{ github.sha }}
             dockerfile: caddy.Dockerfile
-            context: deploy/images
+            context: deploy/docker
           - service: prometheus
             image: trip-security-prometheus:${{ github.sha }}
             dockerfile: prometheus.Dockerfile
-            context: deploy/images
+            context: deploy/docker
           - service: alertmanager
             image: trip-security-alertmanager:${{ github.sha }}
             dockerfile: alertmanager.Dockerfile
-            context: deploy/images
+            context: deploy/docker
           - service: alert-receiver
             image: trip-security-alert-receiver:${{ github.sha }}
             dockerfile: alert-receiver.Dockerfile
@@ -94,7 +93,7 @@ jobs:
           RUNTIME_IMAGE: ${{ matrix.image }}
           MONITOR_DOCKERFILE: ${{ matrix.dockerfile }}
           RUNTIME_BUILD_CONTEXT: ${{ matrix.context }}
-        run: docker build --pull --build-arg VCS_REF=${{ github.sha }} --file "deploy/images/$MONITOR_DOCKERFILE" --tag "$RUNTIME_IMAGE" "$RUNTIME_BUILD_CONTEXT"
+        run: docker build --pull --build-arg VCS_REF=${{ github.sha }} --file "deploy/docker/$MONITOR_DOCKERFILE" --tag "$RUNTIME_IMAGE" "$RUNTIME_BUILD_CONTEXT"
       - name: Verify Caddy standard ACME and reverse proxy modules
         if: matrix.service == 'caddy'
         env:
@@ -121,7 +120,7 @@ jobs:
         if: matrix.service == 'alert-receiver'
         env:
           RUNTIME_IMAGE: ${{ matrix.image }}
-        run: docker run --rm --network none --hostname receiver-smoke --add-host receiver-smoke:127.0.0.1 --read-only --tmpfs /tmp:rw,noexec,nosuid,size=32m,uid=1000,gid=1000 --cap-drop ALL --security-opt no-new-privileges:true --mount "type=bind,source=$PWD/deploy/images/tests/receiver_security_check.py,target=/proof.py,readonly" --entrypoint python "$RUNTIME_IMAGE" -B /proof.py
+        run: docker run --rm --network none --hostname receiver-smoke --add-host receiver-smoke:127.0.0.1 --read-only --tmpfs /tmp:rw,noexec,nosuid,size=32m,uid=1000,gid=1000 --cap-drop ALL --security-opt no-new-privileges:true --mount "type=bind,source=$PWD/deploy/docker/tests/receiver_security_check.py,target=/proof.py,readonly" --entrypoint python "$RUNTIME_IMAGE" -B /proof.py
       - name: Scan the actual pulled immutable image ID
         id: strict_gate
         env:
@@ -292,12 +291,31 @@ jobs:
         id: candidate_build
         run: |
           build_options=(--pull --build-arg VCS_REF=${{ github.sha }} --tag "$SECURITY_IMAGE")
+          if [[ "${{ matrix.context }}" == frontend || "${{ matrix.context }}" == business-backend ]]; then
+            build_options+=(--build-context trip-alpine=deploy/docker)
+          fi
           docker build "${build_options[@]}" "${{ matrix.context }}"
-      - name: Verify current Agent image contains no historical evaluation outputs
+      - name: Verify Agent runtime inputs and exclude evaluation artifacts
         if: matrix.service == 'agent'
         run: |
-          docker run --rm --read-only --network none --cap-drop ALL --security-opt no-new-privileges:true \
-            --entrypoint python "$SECURITY_IMAGE" -I -c "from pathlib import Path; import sys; r=Path('/app/evals'); f=r/'agent_cases_v1.json'; p=r/'results'; sys.exit(0 if r.is_dir() and not r.is_symlink() and f.is_file() and not f.is_symlink() and not p.exists() and not p.is_symlink() else 'unexpected evaluation input/output layout')"
+          docker run --rm --read-only --network none --cap-drop ALL --security-opt no-new-privileges:true -i \
+            --entrypoint python "$SECURITY_IMAGE" -I - <<'PY'
+          from pathlib import Path
+          root = Path('/app')
+          for folder, expected in {
+              'scripts': {'backup_agent_database.py', 'deployment_assets.py', 'initialize_agent_storage.py',
+                          'operational_alert_receiver.py', 'prepare_java_deployment.py',
+                          'provision_agent_database.py', 'restrict_runtime_tools.py'},
+              'app/evals': {'__init__.py', 'provider_stream.py', 'provider_usage.py'},
+          }.items():
+              directory = root / folder
+              if directory.is_symlink() or {p.name for p in directory.iterdir()} != expected:
+                  raise SystemExit('Unexpected Agent runtime inventory: ' + folder)
+              if any(p.is_symlink() or not p.is_file() for p in directory.iterdir()):
+                  raise SystemExit('Expected regular runtime files')
+          if any(p.exists() or p.is_symlink() for p in (root / 'evals', root / 'run.py')):
+              raise SystemExit('Unexpected development or evaluation material')
+          PY
       - name: Prove actual Agent runtime constraints
         if: matrix.service == 'agent'
         run: |

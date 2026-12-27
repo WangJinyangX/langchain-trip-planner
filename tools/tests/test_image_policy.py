@@ -218,8 +218,11 @@ class DistributionPolicyTests(unittest.TestCase):
         calls = []
         def docker(command, **kwargs):
             calls.append(command)
+            if command[1] == 'rm':
+                self.assertEqual(['docker', 'rm', '--volumes', 'a' * 64], command)
+                return type('Result', (), {'returncode': 0})()
             if command[1] == 'create':
-                return type('Result', (), {'returncode': 0, 'stdout': 'container-fixture\n'})()
+                return type('Result', (), {'returncode': 0, 'stdout': 'a' * 64 + '\n'})()
             if command[1] == 'cp':
                 path = command[-2].split(':', 1)[1]
                 payload = io.BytesIO()
@@ -243,7 +246,8 @@ class DistributionPolicyTests(unittest.TestCase):
             self.assertEqual('amd64', evidence['architecture'])
             self.assertEqual(['PRIVATE_KEY'], evidence['environment_names'])
             self.assertNotIn('never-persist-this-secret', (Path(folder)/'distribution-inventory.json').read_text())
-            self.assertFalse(any(command[1] in ('start', 'run', 'rm', 'exec') for command in calls))
+            self.assertFalse(any(command[1] in ('start', 'run', 'exec') for command in calls))
+            self.assertEqual(1, sum(c[1] == 'rm' for c in calls))
 
     def test_export_resolves_parent_and_soname_links_without_host_extraction(self):
         with tempfile.TemporaryDirectory() as folder:
@@ -268,8 +272,11 @@ class DistributionPolicyTests(unittest.TestCase):
         calls = []
         def docker(command, **kwargs):
             calls.append(command)
+            if command[1] == 'rm':
+                self.assertEqual(['docker', 'rm', '--volumes', 'a' * 64], command)
+                return type('Result', (), {'returncode': 0})()
             if command[1] == 'create':
-                return type('Result', (), {'returncode': 0, 'stdout': 'container-fixture\n'})()
+                return type('Result', (), {'returncode': 0, 'stdout': 'a' * 64 + '\n'})()
             if command[1] == 'cp':
                 requested = command[-2].split(':', 1)[1]
                 if requested not in paths:
@@ -294,7 +301,8 @@ class DistributionPolicyTests(unittest.TestCase):
             self.assertEqual(['/usr/bin/removed'], evidence['absent_paths'])
             self.assertEqual(hashlib.sha256(b'present').hexdigest(), evidence['file_sha256']['/usr/lib/alias.so'])
             self.assertEqual(1, sum(command[1] == 'export' for command in calls))
-            self.assertFalse(any(command[1] in ('start', 'run', 'exec', 'rm') for command in calls))
+            self.assertFalse(any(command[1] in ('start', 'run', 'exec') for command in calls))
+            self.assertEqual(1, sum(c[1] == 'rm' for c in calls))
 
     def test_expanding_image_link_is_not_misreported_as_absent(self):
         with tempfile.TemporaryDirectory() as folder:
@@ -517,8 +525,11 @@ class AlpineBackportTests(unittest.TestCase):
         files.update(extra or {})
         def docker(command, **kwargs):
             calls.append(command)
+            if command[1] == 'rm':
+                self.assertEqual(['docker', 'rm', '--volumes', 'a' * 64], command)
+                return type('Result', (), {'returncode': 0})()
             if command[1] == 'create':
-                return type('Result', (), {'returncode': 0, 'stdout': 'container-fixture\n'})()
+                return type('Result', (), {'returncode': 0, 'stdout': 'a' * 64 + '\n'})()
             if command[1] == 'export':
                 with tarfile.open(command[3], 'w') as archive:
                     link = tarfile.TarInfo('etc/os-release'); link.type = tarfile.SYMTYPE
@@ -547,7 +558,91 @@ class AlpineBackportTests(unittest.TestCase):
             self.assertIn('/var/lib/dpkg/status', evidence['absent_paths'])
             self.assertEqual('fixed_by_pinned_security_upgrade', image_policy.assess(policy, match, evidence))
             self.assertNotIn('must-not-persist', (Path(folder) / 'distribution-inventory.json').read_text())
-            self.assertFalse(any(c[1] in ('run', 'start', 'exec', 'rm', 'cp') for c in calls))
+            self.assertFalse(any(c[1] in ('run', 'start', 'exec', 'cp') for c in calls))
+
+            self.assertEqual(1, sum(c[1] == 'rm' for c in calls))
+            self.assertEqual(64, len(evidence['rootfs_archive']['sha256']))
+            self.assertGreater(evidence['rootfs_archive']['bytes'], 0)
+            self.assertFalse(list(Path(folder).rglob('*.tar')))
+            self.assertEqual('cleaned', json.loads(Path(evidence['resource_manifest']).read_bytes())['status'])
+
+    def test_inventory_interrupted_export_removes_only_owned_objects_and_allows_retry(self):
+        policy, _, _ = self.sample()
+        docker, calls = self.inventory_fixture()
+        def interrupted(command, **kwargs):
+            if command[1] == 'export':
+                Path(command[3]).write_bytes(b'incomplete')
+                raise KeyboardInterrupt
+            return docker(command, **kwargs)
+        with tempfile.TemporaryDirectory() as folder:
+            other = Path(folder) / 'existing.tar'
+            other.write_bytes(b'original')
+            with patch.object(image_policy.subprocess, 'run', side_effect=interrupted), self.assertRaises(KeyboardInterrupt):
+                image_policy.inventory('sha256:fixture', policy, Path(folder))
+            self.assertEqual(1, sum(c[1] == 'rm' for c in calls))
+            with patch.object(image_policy.subprocess, 'run', side_effect=docker):
+                image_policy.inventory('sha256:fixture', policy, Path(folder), cleanup_owned_resources=True)
+            self.assertEqual(2, sum(c[1] == 'rm' for c in calls))
+            self.assertEqual([other], list(Path(folder).rglob('*.tar')))
+            self.assertEqual(b'original', other.read_bytes())
+            self.assertEqual(1, len(list(Path(folder).glob('*-resource.json'))))
+
+    def test_lost_create_response_recovers_only_the_unique_stopped_container(self):
+        policy, _, _ = self.sample()
+        for found in ['', 'a' * 64, 'a' * 64 + '\n' + 'b' * 64]:
+            docker, calls = self.inventory_fixture()
+            identity = []
+            def lost(command, **kwargs):
+                if command[1] == 'create':
+                    pending = json.loads((Path(folder) / (command[3] + '-resource.json')).read_bytes())
+                    self.assertEqual((command[3], command[5], 'creating'), (pending['name'], pending['label'], pending['status']))
+                    identity.extend((command[3], command[5]))
+                    raise TimeoutError
+                if command[1] == 'ps':
+                    self.assertIn('name=^/' + identity[0] + '$', command)
+                    self.assertIn('label=' + identity[1], command)
+                    self.assertIn('status=created', command)
+                    return type('Result', (), {'stdout': found})()
+                return docker(command, **kwargs)
+            with tempfile.TemporaryDirectory() as folder, patch.object(image_policy.subprocess, 'run', side_effect=lost):
+                with self.assertRaises(RuntimeError if '\n' in found else TimeoutError):
+                    image_policy.inventory('sha256:fixture', policy, Path(folder))
+                self.assertEqual(int(len(found) == 64), sum(c[1] == 'rm' for c in calls))
+
+    def test_borrowed_inventory_is_never_removed(self):
+        policy, _, _ = self.sample()
+        docker, calls = self.inventory_fixture()
+        def borrow(command, **kwargs):
+            if command[1] == 'inspect':
+                record = {'Name': '/trip-security-inventory-0123456789ab', 'Image': 'sha256:fixture', 'Id': 'b' * 64,
+                          'State': {'Running': False, 'StartedAt': '0001-01-01T00:00:00Z'}, 'Config': {'Entrypoint': ['/bin/false']}}
+                return type('Result', (), {'stdout': json.dumps([record])})()
+            return docker(command, **kwargs)
+        with tempfile.TemporaryDirectory() as folder, patch.object(image_policy.subprocess, 'run', side_effect=borrow):
+            evidence = image_policy.inventory('sha256:fixture', policy, Path(folder), True, retained_container='b' * 64)
+            self.assertFalse(any(c[1] in ('rm', 'create') for c in calls))
+            self.assertEqual('retained', json.loads(Path(evidence['resource_manifest']).read_bytes())['status'])
+            self.assertFalse(list(Path(folder).rglob('*.tar')))
+
+    def test_cleanup_failure_and_report_write_failure_are_visible(self):
+        policy, _, _ = self.sample()
+        docker, calls = self.inventory_fixture()
+        def failure(command, **kwargs):
+            if command[1] == 'rm':
+                return type('Result', (), {'returncode': 1})()
+            return docker(command, **kwargs)
+        with tempfile.TemporaryDirectory() as folder:
+            with patch.object(image_policy.subprocess, 'run', side_effect=failure), self.assertRaisesRegex(RuntimeError, 'cleanup failed'):
+                image_policy.inventory('sha256:fixture', policy, Path(folder))
+            failed = next(Path(folder).glob('trip-security-inventory-*-resource.json'))
+            self.assertEqual('cleanup_failed', json.loads(failed.read_bytes())['status'])
+            with patch.object(image_policy.subprocess, 'run', side_effect=docker):
+                image_policy.inventory('sha256:fixture', policy, Path(folder))
+            self.assertEqual('cleanup_failed', json.loads(failed.read_bytes())['status'])
+            calls.clear()
+            with patch.object(image_policy.subprocess, 'run', side_effect=docker), patch.object(Path, 'write_text', side_effect=OSError), self.assertRaises(OSError):
+                image_policy.inventory('sha256:fixture', policy, Path(folder))
+            self.assertEqual(1, sum(c[1] == 'rm' for c in calls))
 
     def test_wrong_manager_arch_or_unparseable_apk_export_is_not_component_absence(self):
         policy, _, _ = self.sample()

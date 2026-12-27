@@ -1,11 +1,11 @@
 """Exact distribution assessments; never a whole-package ignore.
 
 Inventory is copied from an exact immutable image using a stopped UUID-owned
-container. No image command is executed. Local objects are retained by default;
-explicit cleanup is available for the CI runner's own ephemeral environment.
+container. No image command is executed. Only borrowed containers are retained.
 """
 from __future__ import annotations
 
+from contextlib import contextmanager
 from datetime import date, datetime, timezone
 import hashlib
 import io
@@ -16,6 +16,7 @@ from pathlib import Path
 from pathlib import PurePosixPath
 import subprocess
 import tarfile
+import tempfile
 import uuid
 try:
     from . import risk_acceptance
@@ -444,10 +445,8 @@ def exported_requested_files(archive_path, paths):
     return result
 
 
-def inventory(image, policy, destination, cleanup_owned_resources=False, include_native_elf=False, retained_container=None):
-    apk = any('requires_apk' in entry for entry in policy['assessments'])
-    if apk and any(assessment_package_manager(entry) != 'apk' for entry in policy['assessments']):
-        raise RuntimeError('Mixed or missing APK package manager requirements')
+@contextmanager
+def _inventory_container(image, destination, retained_container, cleanup_owned_resources):
     reused = retained_container is not None
     if reused:
         inspected = subprocess.run(['docker', 'inspect', retained_container], capture_output=True, text=True, timeout=30, check=True)
@@ -460,16 +459,53 @@ def inventory(image, policy, destination, cleanup_owned_resources=False, include
         container_id = observed['Id']
     else:
         name = 'trip-security-inventory-' + uuid.uuid4().hex[:12]
-        result = subprocess.run(['docker', 'create', '--name', name, '--entrypoint', '/bin/false', image],
-                                capture_output=True, text=True, timeout=30)
-        if result.returncode:
-            raise RuntimeError('Cannot create stopped inventory object')
-        container_id = result.stdout.strip()
-    resource = {'name': name, 'container_id': container_id, 'image_id': image,
-                'purpose': 'stopped image inventory extraction; no image command executed',
-                'business_data': False, 'status': 'retained', 'cleanup_explicit': cleanup_owned_resources, 'reused': reused}
-    resource_path = destination / (name + '-resource.json')
-    resource_path.write_text(json.dumps(resource, indent=2) + '\n', encoding='utf-8')
+        label = 'io.tripplanner.inventory=' + uuid.uuid4().hex
+        container_id = None
+    resource = {'name': name, 'image_id': image, 'purpose': 'stopped image inventory extraction; no image command executed',
+                'business_data': False, 'cleanup_explicit': cleanup_owned_resources, 'reused': reused}
+    resource_path = destination / 'inventory-resource.json'
+    journal = resource_path if reused else destination / (name + '-resource.json')
+    if not reused:
+        resource.update(label=label, status='creating')
+        with journal.open('x', encoding='utf-8') as stream:
+            json.dump(resource, stream, indent=2)
+    try:
+        if not reused:
+            result = subprocess.run(['docker', 'create', '--name', name, '--label', label, '--entrypoint', '/bin/false', image],
+                                    capture_output=True, text=True, timeout=30)
+            if result.returncode or not re.fullmatch('[a-f0-9]{64}', result.stdout.strip()):
+                raise RuntimeError('Cannot identify created inventory object: ' + name)
+            container_id = result.stdout.strip()
+        resource.update(container_id=container_id, status='retained' if reused else 'created')
+        journal.write_text(json.dumps(resource, indent=2) + '\n', encoding='utf-8')
+        yield container_id, resource_path
+    finally:
+        if not reused:
+            # A timeout can occur after the daemon created the container. Never remove by name.
+            if container_id is None:
+                found = subprocess.run(['docker', 'ps', '-aq', '--no-trunc', '--filter', 'label=' + label,
+                                        '--filter', 'name=^/' + name + '$', '--filter', 'status=created'],
+                                       capture_output=True, text=True, check=True, timeout=30)
+                container_id = found.stdout.strip()
+                if container_id and not re.fullmatch('[a-f0-9]{64}', container_id):
+                    raise RuntimeError('Ambiguous inventory object: ' + name)
+            if container_id:
+                resource.update(container_id=container_id, status='cleanup_failed')
+                try:
+                    cleaned = subprocess.run(['docker', 'rm', '--volumes', container_id], capture_output=True, timeout=30)
+                    if cleaned.returncode:
+                        raise RuntimeError('Exact stopped inventory object cleanup failed: ' + name)
+                    resource['status'] = 'cleaned'
+                finally:
+                    journal.write_text(json.dumps(resource, indent=2) + '\n', encoding='utf-8')
+                # Only completed runs replace the last receipt. Failed runs keep their own journal.
+                journal.replace(resource_path)
+
+
+def inventory(image, policy, destination, cleanup_owned_resources=False, include_native_elf=False, retained_container=None):
+    apk = any('requires_apk' in entry for entry in policy['assessments'])
+    if apk and any(assessment_package_manager(entry) != 'apk' for entry in policy['assessments']):
+        raise RuntimeError('Mixed or missing APK package manager requirements')
     copied = {}
     metadata = {}
     absent = []
@@ -483,7 +519,7 @@ def inventory(image, policy, destination, cleanup_owned_resources=False, include
         paths.update(entry.get('file_sha256', {}))
         paths.update(entry.get('requires_source_lf_sha256', {}))
         paths.update(entry.get('requires_file_metadata', {}))
-    try:
+    with _inventory_container(image, destination, retained_container, cleanup_owned_resources) as (container_id, resource_path):
         # Alpine identity/DB links are resolved only inside the stopped image
         # export. A failed Docker cp is never proof of package absence.
         if apk:
@@ -491,7 +527,7 @@ def inventory(image, policy, destination, cleanup_owned_resources=False, include
         for path in ([] if apk else sorted(paths)):
             if not path.startswith('/') or '..' in Path(path).parts:
                 raise RuntimeError('Unsafe inventory path')
-            output = subprocess.run(['docker', 'cp', '--follow-link', name + ':' + path, '-'], capture_output=True, timeout=30)
+            output = subprocess.run(['docker', 'cp', '--follow-link', container_id + ':' + path, '-'], capture_output=True, timeout=30)
             if output.returncode:
                 if b'Could not find the file' in output.stderr or b'No such file or directory' in output.stderr:
                     unresolved.append(path)
@@ -506,31 +542,23 @@ def inventory(image, policy, destination, cleanup_owned_resources=False, include
                 metadata[path] = {'mode': files[0].mode, 'uid': files[0].uid, 'gid': files[0].gid}
         native_evidence = {}
         if include_native_elf or unresolved:
-            export_path = destination / (name + '-rootfs.tar')
-            exported = subprocess.run(['docker', 'export', '--output', str(export_path), container_id],
-                                      capture_output=True, timeout=900)
-            if exported.returncode:
-                raise RuntimeError('Complete stopped-image export failed; no partial inventory accepted')
-            if include_native_elf:
-                native_evidence = exported_file_inventory(export_path)
-            if unresolved:
-                for path, record in exported_requested_files(export_path, unresolved).items():
-                    if record is None:
-                        absent.append(path)
-                    else:
-                        copied[path], metadata[path] = record
-            hasher = hashlib.sha256()
-            with export_path.open('rb') as stream:
-                while block := stream.read(1024 * 1024):
-                    hasher.update(block)
-            native_evidence['retained_rootfs_archive'] = {'path': str(export_path), 'sha256': hasher.hexdigest(), 'bytes': export_path.stat().st_size}
-    finally:
-        if cleanup_owned_resources and not reused:
-            cleaned = subprocess.run(['docker', 'rm', '--volumes', name], capture_output=True, timeout=30)
-            resource['status'] = 'cleaned_explicit_ci' if cleaned.returncode == 0 else 'cleanup_failed'
-            resource_path.write_text(json.dumps(resource, indent=2) + '\n', encoding='utf-8')
-            if cleaned.returncode:
-                raise RuntimeError('Exact stopped inventory object cleanup failed: ' + name)
+            with tempfile.TemporaryDirectory(prefix='inventory-', dir=destination) as folder:
+                export_path = Path(folder) / 'rootfs.tar'
+                exported = subprocess.run(['docker', 'export', '--output', str(export_path), container_id],
+                                          capture_output=True, timeout=900)
+                if exported.returncode:
+                    raise RuntimeError('Complete stopped-image export failed; no partial inventory accepted')
+                if include_native_elf:
+                    native_evidence = exported_file_inventory(export_path)
+                if unresolved:
+                    for path, record in exported_requested_files(export_path, unresolved).items():
+                        if record is None:
+                            absent.append(path)
+                        else:
+                            copied[path], metadata[path] = record
+                with export_path.open('rb') as stream:
+                    native_evidence['rootfs_archive'] = {'sha256': hashlib.file_digest(stream, 'sha256').hexdigest(),
+                                                         'bytes': export_path.stat().st_size}
     if apk:
         if '/var/lib/dpkg/status' in copied:
             raise RuntimeError('Mixed APK/dpkg package manager inventory is unsupported')
@@ -571,7 +599,7 @@ def inventory(image, policy, destination, cleanup_owned_resources=False, include
                 'source_lf_sha256': {path: hashlib.sha256(raw.replace(b'\r\n', b'\n')).hexdigest() for path, raw in copied.items()},
                 'file_metadata': metadata, 'architecture': architecture,
                 'absent_paths': absent, 'resource_manifest': str(resource_path),
-                'method': 'docker cp from exact stopped UUID-owned container; unresolved paths verified through image-only rootfs export/link resolution; no image commands executed; retained locally by default'}
+                'method': 'docker cp from exact stopped UUID-owned container; unresolved paths verified through image-only rootfs export/link resolution; no image commands executed'}
     if apk:
         evidence.update(apk_architecture='x86_64', apk_package_architectures=package_architectures,
                         image_configuration=image_configuration,

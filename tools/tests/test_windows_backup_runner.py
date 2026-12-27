@@ -82,9 +82,8 @@ print('captured stderr',file=sys.stderr)
 
     def test_pythonw_none_streams_get_private_report_and_maintenance_return_or_exception_survives(self):
         proof = {'passed': True, 'allowed_principals': 3, 'before_log_creation': True}
-        with patch.object(runner, 'ensure_private_backup_root', return_value=proof):
-            root = runner.ROOT / '.cache/windows-backup-main-guards' / uuid4().hex
-            root.mkdir(parents=True)
+        with tempfile.TemporaryDirectory() as folder, patch.object(runner, 'ensure_private_backup_root', return_value=proof):
+            root = Path(folder)
             original = subprocess.Popen
             def fake_main(argv):
                 print('{"passed":false,"synthetic_only":true}'); return 11
@@ -98,6 +97,36 @@ print('captured stderr',file=sys.stderr)
                 self.assertEqual(1, runner.run_main(['backup', '--backup-root', str(root)]))
             logs = '\n'.join(p.read_text(encoding='utf-8') for p in (root / 'task-logs').glob('*.log'))
             self.assertIn('host synthetic failure', logs); self.assertIn('synthetic_only', logs)
+
+
+class MaintenanceEntryTests(unittest.TestCase):
+    def test_actual_argument_parser_reaches_locked_backup_with_late_imports(self):
+        from contextlib import nullcontext
+        for configured in (False, True):
+            with self.subTest(configured=configured), tempfile.TemporaryDirectory() as folder:
+                root = Path(folder)
+                private = root / "private settings" if configured else None
+                argv = ["backup", "--backup-root", str(root)]
+                if configured:
+                    argv.extend(["--private-config-dir", str(private)])
+                observed = []
+                original = runner.load_maintenance
+                def load():
+                    maintenance = original()
+                    maintenance.maintenance_lock = lambda _: nullcontext()
+                    def operation(project, destination, replica, execute, private_config_dir=None):
+                        import backup_agent_database, joint_backup_point
+                        observed.append((project, destination, replica, execute, private_config_dir))
+                        return {"passed": True}
+                    maintenance._run_backup_locked = operation
+                    return maintenance
+                paths = sys.path[:]
+                with patch.object(runner, "ensure_private_backup_root", return_value={"passed": True}), \
+                     patch.object(runner, "load_maintenance", side_effect=load):
+                    result = runner.run_main(argv)
+                self.assertEqual(sys.path, paths)
+                self.assertEqual(result, 0)
+                self.assertEqual(observed, [("langchain-trip-planner", root, None, False, private)])
 
 
 class PrivatePrelogGuards(unittest.TestCase):

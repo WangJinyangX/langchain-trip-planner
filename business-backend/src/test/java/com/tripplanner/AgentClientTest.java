@@ -14,6 +14,66 @@ import org.junit.jupiter.api.Test;
 import tools.jackson.databind.json.JsonMapper;
 
 class AgentClientTest {
+  @Test
+  void streamedPlanningQuotaDoesNotOpenTheSharedCircuit() throws Exception {
+    var server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
+    var calls = new AtomicInteger();
+    server.createContext("/internal/v1/executions", exchange -> {
+      String event = calls.incrementAndGet() <= 6
+          ? "event: error\ndata: {\"code\":\"USER_OUTBOUND_QUOTA\"}\n\n" : "event: result\ndata: {}\n\n";
+      byte[] bytes = event.getBytes(StandardCharsets.UTF_8);
+      exchange.sendResponseHeaders(200, bytes.length);
+      exchange.getResponseBody().write(bytes);
+      exchange.close();
+    });
+    server.start();
+    try {
+      var client = new AgentClient("http://127.0.0.1:" + server.getAddress().getPort(), "test-key", new JsonMapper());
+      java.util.function.BiConsumer<String, tools.jackson.databind.JsonNode> handle = (event, data) -> {
+        if (event.equals("error")) throw ApiException.planningFailure(data.path("code").asText());
+        assertEquals("result", event);
+      };
+      for (int i = 0; i < 6; i++) {
+        var error = assertThrows(ApiException.class, () -> client.generate(Map.of(), Duration.ofSeconds(3), handle));
+        assertEquals(429, error.status);
+        assertEquals("USER_OUTBOUND_QUOTA", error.code);
+      }
+      client.generate(Map.of(), Duration.ofSeconds(3), handle);
+      assertEquals(7, calls.get());
+      assertEquals(503, ApiException.planningFailure("GENERATION_FAILED").status);
+    } finally {
+      server.stop(0);
+    }
+  }
+
+  @org.junit.jupiter.params.ParameterizedTest
+  @org.junit.jupiter.params.provider.ValueSource(strings = {"USER_OUTBOUND_QUOTA", "OUTBOUND_BUDGET_EXHAUSTED", "CAMPAIGN_BUDGET_EXHAUSTED"})
+  void quotaRejectionStays429AndDoesNotBlockOtherUsers(String code) throws Exception {
+    var server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
+    var calls = new AtomicInteger();
+    server.createContext("/internal/v1/capabilities/poi-search", exchange -> {
+      boolean rejected = calls.incrementAndGet() <= 6;
+      byte[] body = (rejected ? new JsonMapper().writeValueAsString(Map.of("code", code)) : "{}")
+          .getBytes(StandardCharsets.UTF_8);
+      exchange.sendResponseHeaders(rejected ? 429 : 200, body.length);
+      exchange.getResponseBody().write(body);
+      exchange.close();
+    });
+    server.start();
+    try {
+      var client = new AgentClient("http://127.0.0.1:" + server.getAddress().getPort(), "test-key", new JsonMapper());
+      for (int i = 0; i < 6; i++) {
+        var error = assertThrows(ApiException.class, () -> client.get("/capabilities/poi-search", Map.of()));
+        assertEquals(429, error.status);
+        assertEquals(code, error.code);
+      }
+      assertNotNull(client.get("/capabilities/poi-search", Map.of()));
+      assertEquals(7, calls.get());
+    } finally {
+      server.stop(0);
+    }
+  }
+
   @Test void readCapabilitiesUseAnAuthenticatedGetWithEncodedQueryParameters() throws Exception {
     var server=HttpServer.create(new InetSocketAddress("127.0.0.1",0),0);
     var observed=new java.util.concurrent.atomic.AtomicReference<Map<String,String>>();

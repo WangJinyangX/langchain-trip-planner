@@ -285,7 +285,9 @@ public class AmapGateway {
     // PlanRules supplies the normalized location nodes directly.
     String l = coordinate(left), r = coordinate(right);
     if (l.isBlank() || r.isBlank()) throw new ApiException(503, "无法确认路线端点", "ROUTE_UNVERIFIED");
-    return routeWithShortWalkingFallback(l, r, type, city, city);
+    var fact = routeWithShortWalkingFallback(l, r, type, city, city);
+    fact.remove("polyline");
+    return fact;
   }
 
   private ObjectNode routeWithShortWalkingFallback(
@@ -303,7 +305,8 @@ public class AmapGateway {
           walking.put("description", "公交未返回短途方案，已核验步行路线：" + walking.path("description").asText(""));
           return walking;
         }
-      } catch (ApiException ignored) {
+      } catch (ApiException fallback) {
+        if (fallback.status == 429 && ApiException.isOutboundQuota(fallback.code)) throw fallback;
         // Preserve the original transit failure when walking cannot be verified either.
       }
       throw original;
@@ -353,6 +356,7 @@ public class AmapGateway {
     result.put("observed_at",observed.toString()).put("expires_at",observed.plusSeconds(PlanningSemantics.CONTRACT.path("fact_ttl_seconds").path("route").asLong(1800)).toString());
     if (walking == null) result.putNull("walking_distance");
     else result.put("walking_distance", walking.doubleValue());
+    if ("walking".equals(type)) addWalkingPath(result, first.path("steps"));
     routeCache.put(cacheKey, result.deepCopy());
     return result;
   }
@@ -399,5 +403,35 @@ public class AmapGateway {
     if (safe.length() > 24) safe = safe.substring(0, 24);
     String svg = "<svg xmlns='http://www.w3.org/2000/svg' width='800' height='450'><rect width='100%' height='100%' fill='#eef3f8'/><text x='50%' y='48%' text-anchor='middle' font-size='28' fill='#52606d'>" + safe + "</text><text x='50%' y='58%' text-anchor='middle' font-size='18' fill='#7b8794'>暂无可信实景图片</text></svg>";
     return new Image(svg.getBytes(StandardCharsets.UTF_8), "image/svg+xml", true);
+  }
+
+  // Missing geometry does not invalidate a verified duration. Never bridge a missing step.
+  private void addWalkingPath(ObjectNode route, JsonNode steps) {
+    if (!steps.isArray() || steps.isEmpty()) return;
+    var path = json.createArrayNode();
+    try {
+      for (var step : steps) {
+        var points = step.path("polyline").asText("").split(";", -1);
+        boolean hasSegment = false;
+        for (int i = 0; i < points.length; i++) {
+          var pair = points[i].split(",", -1);
+          if (pair.length != 2) return;
+          double lon = Double.parseDouble(pair[0]), lat = Double.parseDouble(pair[1]);
+          if (!Double.isFinite(lon) || !Double.isFinite(lat) || Math.abs(lon) > 180 || Math.abs(lat) > 90) return;
+          if (!path.isEmpty()) {
+            var last = path.get(path.size() - 1);
+            if (last.get(0).asDouble() == lon && last.get(1).asDouble() == lat) continue;
+            // Amap rounds each step independently. Retain both samples at sub-metre joins.
+            if (i == 0 && Math.hypot(last.get(0).asDouble() - lon, last.get(1).asDouble() - lat) * 112_000 > 1) return;
+          }
+          if (i > 0) hasSegment = true;
+          path.addArray().add(lon).add(lat);
+        }
+        if (!hasSegment) return;
+      }
+    } catch (NumberFormatException invalidCoordinate) {
+      return;
+    }
+    route.set("polyline", path);
   }
 }

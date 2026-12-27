@@ -5,8 +5,8 @@ python tools/security_gate.py secrets --reports security-reports
 python tools/security_gate.py image --image candidate:tag --reports security-reports
 python tools/security_gate.py sarif --directory security-reports/codeql
 No container is started, stopped, rebuilt or pruned by this script. Explicit
---vendor-policy extracts inventory through a stopped UUID-owned container retained
-locally by default; it never executes image commands. Explicit CI cleanup only.
+--vendor-policy uses stopped containers without executing image commands.
+Owned containers are removed on exit. Borrowed containers are retained.
 """
 from __future__ import annotations
 
@@ -262,7 +262,7 @@ def scan_repository(destination: Path, include_untracked=False):
 
 
 def image(destination: Path, name: str, policy=None, vendor_policy=None, cleanup_owned_resources=False,
-          approval=None, runtime_proof=None, retained_inventory=None, source_mode=None, all_severities=False):
+          approval=None, runtime_proof=None, retained_inventory=None, all_severities=False):
     rows = vendor_policy.get('assessments', []) if vendor_policy else []
     apk_vendor = any('requires_apk' in row for row in rows)
     receiver_vendor = any('requires_apk' in row and row.get('artifact_type') != 'apk' for row in rows)
@@ -275,12 +275,6 @@ def image(destination: Path, name: str, policy=None, vendor_policy=None, cleanup
             raise RuntimeError('Alpine vendor policy lacks the exact fixed APK backport contract')
     if all_severities and approval:
         raise RuntimeError('All-severity release verification does not accept residual vulnerable findings')
-    if source_mode is not None:
-        try:
-            from . import source_equivalence_delta
-        except ImportError:
-            import source_equivalence_delta
-        source_equivalence_delta.validate_release(ROOT, source_mode)
     executable = tool('grype')
     inspected = subprocess.run(['docker', 'image', 'inspect', '--format', '{{json .Id}}', name], capture_output=True, text=True, timeout=30)
     if inspected.returncode:
@@ -313,9 +307,7 @@ def image(destination: Path, name: str, policy=None, vendor_policy=None, cleanup
         context_verified = embedded_entrypoint and same_revision
         openssl_context_verified = openssl_vendor and same_revision
         if embedded_entrypoint and revision_info.returncode == 0 and approval:
-            # Default requires complete tree equality. The explicit delta mode
-            # requires its separate pinned activation and real clean HEAD proof.
-            risk_acceptance.validate_sources(approval, ROOT, revision_info.stdout.strip(), source_mode=source_mode)
+            risk_acceptance.validate_sources(approval, ROOT, revision_info.stdout.strip())
             context_verified = True
         if approval and not context_verified:
             raise RuntimeError('Risk acceptance requires the exact approved embedded Agent command and business source context')
@@ -347,7 +339,7 @@ def image(destination: Path, name: str, policy=None, vendor_policy=None, cleanup
         evidence = image_policy.inventory(identity, vendor_policy, destination, cleanup_owned_resources,
                                           include_native_elf=approval is not None, retained_container=retained_inventory)
         if approval:
-            acceptance_metadata = risk_acceptance.verify(approval, evidence, runtime_proof, ROOT, revision_info.stdout.strip(), source_mode=source_mode)
+            acceptance_metadata = risk_acceptance.verify(approval, evidence, runtime_proof, ROOT, revision_info.stdout.strip())
             acceptance_metadata['scan_identity_proof'] = scan_receipt
             write(destination / 'risk-acceptance-verification.json', acceptance_metadata)
         for match in matches:
@@ -387,16 +379,7 @@ def image(destination: Path, name: str, policy=None, vendor_policy=None, cleanup
              'openssl_vendor_context_verified': openssl_context_verified}]
 
 
-def sarif(directory: Path, context=None, source_mode=None, language=None, all_severities=False):
-    delta_proof = None
-    if source_mode is not None:
-        try:
-            from . import source_equivalence_delta
-        except ImportError:
-            import source_equivalence_delta
-        if not context:
-            raise RuntimeError('Explicit delta CodeQL mode requires original exact contextual policy')
-        delta_proof = source_equivalence_delta.verify_codeql_job(ROOT, directory, context, source_mode, language)
+def sarif(directory: Path, context=None, all_severities=False):
     files = list(directory.rglob('*.sarif'))
     if not files:
         raise RuntimeError('CodeQL SARIF output missing; analysis is not a passing gate')
@@ -443,8 +426,6 @@ def sarif(directory: Path, context=None, source_mode=None, language=None, all_se
                         'context_review_policy': context.get('review_policy', 'time_limited') if context else None,
                         'blocking_findings': remaining,
                         'status': 'blocked_findings' if remaining else 'pass_codeql_context' if contextual else 'pass'})
-        if delta_proof is not None:
-            records[-1]['source_equivalence_job_proof'] = delta_proof
     return records
 
 
@@ -454,8 +435,6 @@ def main():
     parser.add_argument('--reports', type=Path, default=Path('security-reports'))
     parser.add_argument('--directory', type=Path)
     parser.add_argument('--codeql-context', type=Path, help='Explicit exact query/location/source/semantic-flow false-positive review; raw severity/findings are preserved, not vulnerability acceptance')
-    parser.add_argument('--source-equivalence', choices=['restore-response-v1'], help='Named exact delta; disabled until separate pinned activation, never a CLI grant')
-    parser.add_argument('--codeql-language', choices=['java-kotlin', 'python', 'javascript-typescript', 'actions'])
     parser.add_argument('--image')
     parser.add_argument('--tool', choices=['gitleaks', 'osv-scanner', 'grype'])
     parser.add_argument('--include-untracked', action='store_true', help='Also scan new nonignored local files before commit')
@@ -465,7 +444,7 @@ def main():
     parser.add_argument('--risk-acceptance', type=Path, help='Explicit human-approved, expiring local-demo-only acceptance with exact business/native/package/runtime bindings; never a fix')
     parser.add_argument('--runtime-proof', type=Path, help='Fresh actual-container proof from tools/runtime_constraint_probe.py; mandatory for residual risk acceptance')
     parser.add_argument('--inventory-container', help='Reuse exact-image UUID-owned stopped inventory object that has never started; always retained even with CI cleanup flag')
-    parser.add_argument('--cleanup-owned-resources', action='store_true', help='CI ephemeral runner only: remove only stopped UUID-owned inventory objects; local default retains them for the authorized cleanup window')
+    parser.add_argument('--cleanup-owned-resources', action='store_true', help='Record an explicit cleanup request. Owned inventory objects are always removed. Borrowed objects are never removed.')
     args = parser.parse_args()
     destination = args.reports.resolve()
     destination.mkdir(parents=True, exist_ok=True)
@@ -479,25 +458,23 @@ def main():
         if (args.runtime_proof or args.inventory_container) and not args.risk_acceptance:
             raise RuntimeError('Runtime/inventory acceptance options require --risk-acceptance')
         approval = risk_acceptance.load(args.risk_acceptance, ROOT) if args.risk_acceptance else None
-        if args.source_equivalence and not ((args.mode == 'image' and approval) or (args.mode == 'sarif' and args.codeql_context and args.codeql_language)):
-            raise RuntimeError('Source equivalence applies only to explicit Agent acceptance or current CodeQL language context')
         runtime_proof = report(args.runtime_proof) if args.runtime_proof else None
         if args.runtime_proof and not isinstance(runtime_proof, dict):
             raise RuntimeError('Runtime constraint receipt missing or malformed')
         if args.codeql_context and args.mode != 'sarif':
             raise RuntimeError('--codeql-context applies only to SARIF source-context review')
-        context = codeql_context.load(args.codeql_context, ROOT, source_mode=args.source_equivalence) if args.codeql_context else None
+        context = codeql_context.load(args.codeql_context, ROOT) if args.codeql_context else None
         if args.mode == 'install':
             print(tool(args.tool or 'osv-scanner'))
             return 0
         if args.mode == 'sarif':
-            records = sarif(args.directory or destination, context, args.source_equivalence, args.codeql_language,
+            records = sarif(args.directory or destination, context,
                             all_severities=args.all_severities)
         elif args.mode == 'image':
             if not args.image:
                 raise RuntimeError('--image is required')
             records = image(destination, args.image, policy, vendor_policy, args.cleanup_owned_resources,
-                            approval, runtime_proof, args.inventory_container, args.source_equivalence, args.all_severities)
+                            approval, runtime_proof, args.inventory_container, all_severities=args.all_severities)
         elif args.mode == 'secrets':
             records = scan_repository(destination, args.include_untracked)
         else:

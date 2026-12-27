@@ -106,7 +106,9 @@ def prepare(root, project, dataset, images):
             run("setfacl", "-m", f"u:{uid}:r--", config / filename)
     spec["secrets"] = {key: {"file": str(config / name)} for key, name in secret_files.items()}
     services["agent"].update(secrets=["agent_runtime_dsn"],
-                             volumes=["runtime:/app/runtime", "legacy:/app/data/chroma"])
+                             volumes=["runtime:/app/runtime", "legacy:/app/data/chroma",
+                                      f"{SCRIPTS / 'fixtures'}:/app/scripts/fixtures:ro"])
+    services["amap-fixture"]["volumes"] = [f"{SCRIPTS / 'fixtures'}:/app/scripts/fixtures:ro"]
     services["setup"] = {"image": images["agent"], "pull_policy": "never", "logging": {"driver": "none"},
                          "read_only": True, "security_opt": ["no-new-privileges:true"], "cap_drop": ["ALL"],
                          "command": ["python", "-B", "-m", "scripts.initialize_agent_storage"],
@@ -314,7 +316,9 @@ def restored_application(work, images, network, target, backend, dataset, busine
     docker("start", backend["Id"])
     try:
         mock = run(*common, "-d", "--network-alias", "amap-fixture", "-e", "VALIDATION_AMAP_ONLY=yes",
-                   "-e", "VALIDATION_JOINT_PG=yes", images["agent"], "python", "-B",
+                   "-e", "VALIDATION_JOINT_PG=yes",
+                   "--mount", f"type=bind,src={SCRIPTS / 'fixtures'},dst=/app/scripts/fixtures,readonly",
+                   images["agent"], "python", "-B",
                    "scripts/fixtures/validation_server.py").decode().strip()
         require(re.fullmatch("[a-f0-9]{64}", mock))
         try:

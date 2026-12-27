@@ -1,31 +1,25 @@
 # AI 旅行规划助手
 
-输入日期、预算、必去景点和固定预约，生成一份带路线、时间轴和费用说明的国内自由行计划。计划有变时，在 **我的行程** 里选一天改排。先看方案，确认后才更新原行程。
+给出日期、预算和必去景点，AI 帮你安排国内自由行。沿地图核对路线，临时想少走路时，可以只改一天，对照新旧行程再决定。
 
-当前正式版本：以 [Releases](https://github.com/WangJinyangX/langchain-trip-planner/releases) 为准。[v0.4.1 发布页](https://github.com/WangJinyangX/langchain-trip-planner/releases/tag/v0.4.1) 尚未开放时，请使用 [v0.4.0 安装指南](https://github.com/WangJinyangX/langchain-trip-planner/blob/v0.4.0/README.md#选择启动方式)。
+<picture>
+  <source media="(max-width: 600px)" srcset="docs/screenshots/v0.4.1/shanghai-walk-mobile.png">
+  <img alt="上海手工行程的高德步行路线，依次经过外滩源33、外滩观景大道和南京路步行街" src="docs/screenshots/v0.4.1/shanghai-walk-desktop.png">
+</picture>
+
+当前正式版本：[查看最新 Release](https://github.com/WangJinyangX/langchain-trip-planner/releases/latest)。本页对应 [v0.4.1 发布页](https://github.com/WangJinyangX/langchain-trip-planner/releases/tag/v0.4.1)。如该版本尚未发布，请使用 [v0.4.0 安装指南](https://github.com/WangJinyangX/langchain-trip-planner/blob/v0.4.0/README.md#选择启动方式)。
 
 [安装与启动](#选择启动方式) · [首次规划](#4-首次使用) · [系统架构](#架构与目录) · [真实调用与验收](docs/evidence/README.md) · [开发指南](CONTRIBUTING.md)
 
-![杭州一日游，高德地图上标出 1-1 和 1-2 两个景点，左侧列出门票、餐饮和交通等预算共 175 元](docs/screenshots/v0.3.0/hangzhou-map.png)
+## 上海一日游 · 沿江走到南京路
 
-[杭州实拍 · v0.3.0](docs/evidence/README.md#杭州一日游运行实拍)　隔离环境使用真实模型和高德服务。数字标记对应当天的景点，虚线表示游览顺序，不能当作导航路线。预计 **175 元** 包含 80 元门票预留、65 元餐费和 30 元交通费，实际票价仍要核实。
+**外滩源33 → 外滩观景大道 → 南京路步行街**　[桌面端行程](docs/screenshots/v0.4.1/shanghai-walk-desktop.png) · [手机端地图](docs/screenshots/v0.4.1/shanghai-walk-mobile.png)
 
-<details>
-<summary>查看杭州景点卡片、每日时间轴和手机首页</summary>
+用 v0.4.1 的界面手工选择三个地点，点击 **查看步行路线**。高德返回两段步行轨迹，共 1,937 米，预计 26 分钟。切换日期可查另一天，路线缺段时只显示景点位置。桌面图中 240 元是三处景点的门票预留，实际票价、预约和开放时间仍需确认。
 
-杭州案例在自由文本里提到了花港观鱼和雷峰塔，实际排入的是湖滨公园和千年银杏。不能错过的地点请填入 **必去景点**。此次结果标为部分条件待核实。
+想让 AI 排一天的行程，可以先看[杭州案例的景点卡片和时间轴](docs/evidence/README.md#杭州一日游运行实拍)。不能错过的地点请填入 **必去景点**。
 
-![杭州行程的景点卡片](docs/screenshots/v0.3.0/hangzhou-attractions.png)
-
-![杭州一日游时间轴](docs/screenshots/v0.3.0/hangzhou-timeline.png)
-
-<img src="docs/screenshots/v0.3.0/mobile-home.png" width="293" alt="v0.3.0 手机端规划首页">
-
-</details>
-
-## 界面预览
-
-### 北京一日游 · 从规划到改排
+## 北京一日游 · 从规划到改排
 
 [另一次隔离验收](docs/evidence/README.md#北京一日游与改排)使用 v0.4.0 开发期间的候选代码和合成账号。旅行者要求必去故宫、避开八达岭，得到计划后又问「调整第 1 天，少走路，保留故宫博物院」。
 
@@ -50,6 +44,8 @@
 </details>
 
 ### 怎样让助手改行程
+
+- **调整路线**　规划时选择公共交通、自驾、步行或混合，可填写景点间步行上限。在结果页核对每一段的时间和距离。遇到路线缺失，先核对起终点，再调整当天安排。景区内部步行不计入上限。
 
 - **自动识别**　多日行程里说“别太累，想吃火锅”，助手会先追问日期。回复“第二天”生成当日方案，回复“取消”结束追问。
 - **只问攻略**　开启 RAG 后，例如“故宫博物院的地址在哪？”可查看资料摘录和引用，证据不足时会提示。提问不会修改行程。
@@ -130,7 +126,7 @@ AMAP_WEB_JS_KEY=
 先加载根目录的四服务编排，再叠加[镜像配置](deploy/compose/images.yml)。配置已指向 `ghcr.io/wangjinyangx/`。逐条执行，遇到错误先停止并检查原因。
 
 ```powershell
-$imageCompose = @('-f', 'docker-compose.yml', '-f', 'deploy/compose/images.yml')
+$imageCompose = @('-f', 'compose.yaml', '-f', 'deploy/compose/images.yml')
 docker compose @imageCompose config --quiet
 docker compose @imageCompose pull postgres backend agent frontend
 docker compose @imageCompose up -d --no-build --wait postgres backend
@@ -219,7 +215,7 @@ Java 负责账号、行程版本、任务调度与权限判定。LangGraph 并�
 | `frontend` | [frontend/](frontend/) | [Dockerfile](frontend/Dockerfile) | 页面、行程工作台、导出与浏览器地图 |
 | `backend` | [business-backend/](business-backend/) | [Dockerfile](business-backend/Dockerfile) | Java 业务服务、Flyway 迁移与任务调度 |
 | `agent` | [backend/](backend/) | [Dockerfile](backend/Dockerfile) | Python Agent、LangGraph、高德工具和 RAG |
-| `postgres` | [deploy/images/](deploy/images/) | [postgres.Dockerfile](deploy/images/postgres.Dockerfile) | 固定 PostgreSQL 17.12 + pgvector 1.0.0 镜像与独立业务、Agent 数据库 |
+| `postgres` | [deploy/docker/](deploy/docker/) | [postgres.Dockerfile](deploy/docker/postgres.Dockerfile) | 固定 PostgreSQL 17.12 + pgvector 1.0.0 镜像与独立业务、Agent 数据库 |
 
 [接口契约](contracts/README.md)区分公开运营 API 与 Java 调用 Agent 的内部协议。[开发指南](AGENTS.md)介绍各模块的调用关系和测试入口。[脚本索引](docs/operations/scripts.md)列出服务脚本和仓库维护工具。
 
@@ -232,13 +228,15 @@ Java 负责账号、行程版本、任务调度与权限判定。LangGraph 并�
 
 | 用途 | 配置及顺序 |
 | --- | --- |
-| 本地四服务 | [docker-compose.yml](docker-compose.yml) 从源码构建。使用已发布应用时再叠加 [images.yml](deploy/compose/images.yml) |
+| 本地四服务 | [compose.yaml](compose.yaml) 从源码构建。使用已发布应用时再叠加 [images.yml](deploy/compose/images.yml) |
 | 新建单机环境 | [production.yml](deploy/compose/production.yml) 独立使用，可选 `--profile monitoring`。已有部署保留原编排和挂载 |
 | 公开入口与外部数据库 | 在 production.yml 后追加 [public.yml](deploy/compose/public.yml)。[cloud-db.yml](deploy/compose/cloud-db.yml) 只覆盖原 Java 外部数据库配置。使用外部数据库前请查阅[双库部署限制](docs/operations/public-deployment.md) |
 | 离线迁移与整栈回归 | [migration.yml](deploy/compose/validation/migration.yml) 验证迁移，[validation.yml](deploy/compose/validation/validation.yml) 包含监控与通知验证 |
 | 开发和公开功能测试 | [public-validation.yml](deploy/compose/validation/public-validation.yml) 提供测试依赖，[public-e2e.yml](deploy/compose/validation/public-e2e.yml) 用于浏览器回归，[public-edge-validation.yml](deploy/compose/validation/public-edge-validation.yml) 用于代理和通知验证，其[专用配置](deploy/edge/validation/)与生产边缘入口放在一起 |
 
-[配套镜像目录](deploy/images/)还提供 [Caddy](deploy/images/caddy.Dockerfile)、[Prometheus](deploy/images/prometheus.Dockerfile) 和 [Alertmanager](deploy/images/alertmanager.Dockerfile) 的构建文件。生产模板的告警接收器复用 Agent 构建上下文并指定[接收脚本](backend/scripts/operational_alert_receiver.py)。[独立接收器镜像](deploy/images/alert-receiver.Dockerfile)以仓库根目录为构建上下文，使用[专属排除规则](deploy/images/alert-receiver.Dockerfile.dockerignore)。
+前端和 Java 共用同一套 Alpine 构建材料。Compose 自动传入共享上下文，使用 Docker CLI 时请按[单独构建说明](docs/operations/container-distribution.md#单独构建前端和-java-服务)指定 trip-alpine。
+
+[配套镜像目录](deploy/docker/)还提供 [Caddy](deploy/docker/caddy.Dockerfile)、[Prometheus](deploy/docker/prometheus.Dockerfile) 和 [Alertmanager](deploy/docker/alertmanager.Dockerfile) 的构建文件。生产模板的告警接收器复用 Agent 构建上下文并指定[接收脚本](backend/scripts/operational_alert_receiver.py)。[独立接收器镜像](deploy/docker/alert-receiver.Dockerfile)以仓库根目录为构建上下文，使用[专属排除规则](deploy/docker/alert-receiver.Dockerfile.dockerignore)。
 
 </details>
 

@@ -19,7 +19,7 @@ import httpx
 from deployment_assets import inspect, sql
 
 ROOT=Path(__file__).resolve().parents[2]
-LIMITS={"text":12,"embedding":40,"amap":400}
+LIMITS={"text":12,"embedding":40,"amap":120,"token":800000}
 
 
 def business_database(backend_env, postgres_env):
@@ -52,23 +52,43 @@ def run(args):
     # own the single durable campaign before any daily deployment is changed.
     deployed=inspect(getattr(args,"backend_container","langchain-trip-planner-backend-1"))
     env=dict(x.split("=",1) for x in deployed["Config"]["Env"] if "=" in x)
-    if env.get("FINAL_ACCEPTANCE_RUN_ID")!=args.run_id:
+    if env.get("FINAL_RUN_ID",env.get("FINAL_ACCEPTANCE_RUN_ID","")).strip()!=args.run_id:
         raise RuntimeError("Backend is not pinned to the requested acceptance run")
     postgres=inspect(getattr(args,"database_container","langchain-trip-planner-postgres-1"))
     pg_env=dict(x.split("=",1) for x in postgres["Config"]["Env"] if "=" in x)
     database=business_database(env,pg_env)
+    limits={k:max(1,min(v,int(env.get(f"FINAL_CAMPAIGN_{k.upper()}_LIMIT",v)))) for k,v in LIMITS.items()}
+
     def counts():
-        rows=sql(postgres["Id"],database,f"SELECT kind||':'||used FROM outbound_budget_counters WHERE scope='acceptance:{args.run_id}'",pg_env.get("POSTGRES_USER","trip"))
-        result={k:0 for k in LIMITS}
-        result.update({kind:int(used) for kind,used in (row.split(":") for row in rows.splitlines())})
+        # CampaignBudgetService imports historical counters only on the first reservation.
+        rows=sql(postgres["Id"],database,f"""
+SELECT kind||':'||used FROM outbound_budget_counters WHERE scope='acceptance:{args.run_id}'
+UNION ALL SELECT 'binding:'||campaign_id FROM outbound_campaign_binding WHERE singleton=1
+UNION ALL SELECT 'campaign:'||concat_ws(':',text_used,embedding_used,amap_used,reserved_tokens,
+    text_limit,embedding_limit,amap_limit,token_limit) FROM outbound_campaigns WHERE id='{args.run_id}'
+UNION ALL SELECT 'legacy:1' WHERE EXISTS(SELECT 1 FROM outbound_reservations
+    WHERE run_id='{args.run_id}' AND kind IN ('text','embedding'))
+""",pg_env.get("POSTGRES_USER","trip"))
+        data=dict(row.split(":",1) for row in rows.splitlines())
+        if data.get("binding",args.run_id)!=args.run_id:
+            raise RuntimeError("Database is bound to another acceptance run")
+        result={k:int(data.get(k,0)) for k in LIMITS}
+        if "campaign" in data:
+            values=list(map(int,data["campaign"].split(":")))
+            for kind,used,cap in zip(LIMITS,values[:4],values[4:],strict=True):
+                limits[kind]=min(limits[kind],cap)
+                result[kind]=max(result[kind],used)
+        elif "legacy" in data:
+            result["token"]=limits["token"]
         return result
+
     private.mkdir(parents=True,exist_ok=True)
     path=private/"state.json"
     state=json.loads(path.read_text(encoding="utf-8")) if path.exists() else {"run_id":args.run_id,"username":"final_live_"+uuid4().hex[:9],"password":secrets.token_urlsafe(24)}
     if state["run_id"]!=args.run_id:
         raise RuntimeError("Refusing a different run for existing private state")
-    report={"mode":"live_providers_http","run_id":args.run_id,"stage":args.stage,"passed":False,
-            "started_at":datetime.now(timezone.utc).isoformat(),"limits":LIMITS,"before":counts(),"checks":[],
+    report={"mode":"live_providers_http","run_id":args.run_id,"stage":args.stage,"passed":False,"workflow_passed":False,"quality_passed":None,
+            "started_at":datetime.now(timezone.utc).isoformat(),"limits":limits,"before":counts(),"checks":[],
             "boundary":"Independent live-provider sample; cross-city transport is a hypothetical user-confirmed input, not a real booking. No SLA or generalization claim."}
     def persist():path.write_text(json.dumps(state,ensure_ascii=False,indent=2),encoding="utf-8")
     def check(name,condition):
@@ -80,6 +100,12 @@ def run(args):
             if r.status_code not in expected:raise AssertionError(f"{url}: HTTP {r.status_code}: {r.text[:300]}")
             return r.json() if r.content else {}
         def history(identity):return req("GET",f"/api/history/{identity}")["data"]
+        def verify_confirmation(proposal):
+            check("confirmed proposal belongs to target",proposal["quality"].get("applied_to")==state["plan_trip"]
+                  and proposal["quality"].get("assistant_proposal_status")=="confirmed"
+                  and proposal["version"]==state["proposal_version"]+1
+                  and proposal["id"]==state["proposal_id"] and proposal["plan"]==state["proposal_preview"]
+                  and proposal["quality"].get("validated_outcome") in {"complete","degraded"})
         def wait(identity):
             until=time.monotonic()+300
             while time.monotonic()<until:
@@ -91,7 +117,7 @@ def run(args):
                 time.sleep(1)
             raise AssertionError("Task exceeded bounded live wait; ID retained for inspection")
         try:
-            check("existing acceptance counters respect fixed caps",all(report["before"][kind]<=limit for kind,limit in LIMITS.items()))
+            check("existing acceptance counters respect fixed caps",all(report["before"][kind]<=limit for kind,limit in limits.items()))
             check("no fixture route",c.get("/api/validation/fixture").status_code==404)
             persist()
             auth=c.post("/api/auth/login",json={k:state[k] for k in ("username","password")})
@@ -103,7 +129,7 @@ def run(args):
                 if stage+"_task" not in state:
                     if stage+"_request" not in state:
                         current=counts()
-                        check("budget remains before generation",current["text"]<=LIMITS["text"]-2 and current["amap"]<=LIMITS["amap"]-40)
+                        check("budget remains before generation",current["text"]<=limits["text"]-2 and current["amap"]<=limits["amap"]-40 and current["token"]<limits["token"])
                         planning={"timezone":"Asia/Shanghai","day_start":"09:00","day_end":"20:00","budget_mode":"estimate","budget_cents":200000}
                         if stage=="crosscity":
                             planning.update(day_windows=[{"day_index":1,"start":"07:00","end":"20:00"}],
@@ -114,7 +140,22 @@ def run(args):
                     # Replay exactly the durable snapshot/key after a lost HTTP response.
                     submitted=req("POST","/api/trip/tasks",(202,),json=state[stage+"_request"],headers={"Idempotency-Key":state[stage+"_key"]})
                     state[stage+"_task"]=submitted["data"]["id"];persist()
-                record=wait(state[stage+"_task"]);state[stage+"_trip"]=record["id"];persist()
+                record=wait(state[stage+"_task"])
+                check("task matches saved trip",state.get(stage+"_trip",record["id"])==record["id"])
+                snapshot=private/(stage+"-plan.json")
+                if snapshot.exists():
+                    frozen=json.loads(snapshot.read_text(encoding="utf-8"))
+                    check("snapshot matches trip",record["id"]==frozen["id"])
+                    if stage=="plan" and state.get("confirmed"):
+                        check("confirmed revision matches persisted preview",record["plan"]==state["proposal_preview"]
+                              and record["version"]==frozen["version"]+1)
+                    else:
+                        check("saved plan did not drift",record["plan"]==frozen["plan"]
+                              and record["version"]==frozen["version"])
+                    record=frozen
+                elif stage=="plan":
+                    check("original plan evidence required once revision starts",not any(
+                        k in state for k in ("proposal_setup","proposal_request","proposal_task","proposal_before","confirmed")))
                 check("two days persisted",len(record["plan"]["days"])==2)
                 check("no blocking draft",record["quality"].get("outcome") in {"complete","degraded"})
                 check("each day has stable trusted POIs",all(d["attractions"] and all(a.get("poi_id") and a.get("activity_id") for a in d["attractions"]) for d in record["plan"]["days"]))
@@ -128,12 +169,21 @@ def run(args):
                     train=next(item for item in persisted if item.get("activity_id")=="commitment:sample-train")
                     check("cross-city booking keeps confirmed integer cents",train["status"]=="confirmed" and train["amount_cents"]==55000 and train["version"]>=1)
                     check("cross-city quality counts confirmed booking cost",record["quality"].get("cost_summary",{}).get("confirmed_cents")==55000)
-                (private/(stage+"-plan.json")).write_text(json.dumps(record,ensure_ascii=False,indent=2),encoding="utf-8")
+                if not snapshot.exists():
+                    with snapshot.open("x",encoding="utf-8") as out:
+                        json.dump(record,out,ensure_ascii=False,indent=2)
+                state[stage+"_trip"]=record["id"];persist()
                 report.update(record_id=record["id"],quality=record["quality"],days=[{"city":d.get("city"),"names":[a["name"] for a in d["attractions"]],"feasibility":d.get("feasibility"),"timeline":d.get("timeline")} for d in record["plan"]["days"]])
             elif args.stage=="proposal":
                 identity=state["plan_trip"]
+                original=private/"plan-plan.json"
+                check("original plan evidence required before revision",original.is_file()
+                      and json.loads(original.read_bytes())["id"]==identity)
                 if "proposal_task" not in state:
                     if "proposal_request" not in state:
+                        current=counts()
+                        check("budget remains before revision",current["text"]<limits["text"]
+                              and current["amap"]<=limits["amap"]-40 and current["token"]<limits["token"])
                         if "proposal_setup" not in state:
                             initial=state.get("proposal_before") or history(identity)
                             selected=state.get("proposal_locked") or initial["plan"]["days"][1]["attractions"][0]
@@ -164,32 +214,34 @@ def run(args):
                         state["proposal_input_revision"]=cfg["planning_revision"]
                         state["proposal_request"]={"content":"只调整第2天，保留确认预约和锁定活动，尽量少走路，其他日期完全不变","mode":"revise","record_id":identity,"version":state["proposal_before"]["version"],"day_index":1,"planning_revision":cfg["planning_revision"],"revision_scope":{"day_indices":[1]}}
                         persist()
-                        check("budget remains before revision",counts()["text"]<12 and counts()["amap"]<360)
                     submitted=req("POST",f"/api/assistant/conversations/{state['conversation']}/messages",(202,),json=state["proposal_request"],headers={"Idempotency-Key":state["proposal_key"]})
                     state["proposal_task"]=submitted["task_id"];persist()
                 proposal=wait(state["proposal_task"]);before=state["proposal_before"]
                 check("revision has usable validated outcome",proposal["quality"].get("validated_outcome") in {"complete","degraded"})
                 status=proposal["quality"].get("assistant_proposal_status")
                 check("stored record is a proposal in known state",status in {"pending","confirmed"})
-                state.setdefault("proposal_preview",proposal["plan"]);state.setdefault("proposal_id",proposal["id"]);state.setdefault("proposal_version",proposal["version"]);persist()
+                if status=="pending" and "proposal_preview" not in state:
+                    state.update(proposal_preview=proposal["plan"],proposal_id=proposal["id"],
+                                 proposal_version=proposal["version"])
+                    persist()
+                check("proposal matches recorded preview",state.get("proposal_id")==proposal["id"]
+                      and state.get("proposal_preview")==proposal["plan"]
+                      and state.get("proposal_version")==proposal["version"]-int(status=="confirmed"))
                 preview=state["proposal_preview"]
                 url=f"/api/assistant/conversations/{state['conversation']}/proposals/{proposal['id']}/confirm"
+                check("first day unchanged",preview["days"][0]==before["plan"]["days"][0])
+                selected=state["proposal_locked"]
+                check("locked activity unchanged",selected in preview["days"][1]["attractions"])
+                slot=next(r for r in preview["days"][1]["timeline"] if r["activity_id"]==selected["activity_id"])
+                check("confirmed appointment unchanged",all(instant(slot[k])==instant(state["proposal_slot"][k]) for k in ("start_at","end_at")))
                 if status=="pending":
                     dependency=proposal["quality"].get("revision_parent",{})
                     check("proposal binds trip and planning input revisions",dependency.get("record_id")==identity and dependency.get("version")==before["version"] and dependency.get("planning_revision")==state["proposal_input_revision"])
                     original=history(identity)
                     check("preview leaves original intact",original["version"]==before["version"] and original["plan"]==before["plan"])
-                    check("first day unchanged",preview["days"][0]==before["plan"]["days"][0])
-                    selected=state["proposal_locked"]
-                    check("locked activity unchanged",selected in preview["days"][1]["attractions"])
-                    slot=next(r for r in preview["days"][1]["timeline"] if r["activity_id"]==selected["activity_id"])
-                    check("confirmed appointment unchanged",all(instant(slot[k])==instant(state["proposal_slot"][k]) for k in ("start_at","end_at")))
-                    confirmed=req("POST",url,(200,409),json={},headers={"If-Match":str(state["proposal_version"])})
-                    if confirmed.get("success") is not True:
-                        latest=history(proposal["id"])
-                        check("confirmation conflict is an already applied same proposal",latest["quality"].get("assistant_proposal_status")=="confirmed" and latest["quality"].get("applied_to")==identity)
-                else:
-                    check("recovered confirmed proposal belongs to target",proposal["quality"].get("applied_to")==identity)
+                    req("POST",url,(200,409),json={},headers={"If-Match":str(state["proposal_version"])})
+                    proposal=history(state["proposal_id"])
+                verify_confirmation(proposal)
                 req("POST",url,(409,),json={},headers={"If-Match":str(state["proposal_version"])})
                 after=history(identity)
                 check("confirmation stores exact preview once",after["version"]==before["version"]+1 and after["plan"]==preview)
@@ -199,15 +251,27 @@ def run(args):
                 if "research" not in state:
                     if state.get("research_attempted"):
                         raise RuntimeError("Research response is unknown after an earlier send; inspect that attempt rather than implicitly retrying a paid request")
-                    check("budget remains before research",counts()["text"]<12 and counts()["embedding"]<40)
+                    current=counts()
+                    check("budget remains before research",all(current[k]<limits[k] for k in ("text","embedding","token")))
                     state["research_attempted"]=True;persist()
-                    state["research"]=req("POST","/api/research",json={"city":"北京","query":"故宫参观前有哪些需要核实的信息？请区分攻略与已确认事实。"});persist()
+                    state["research"]=req("POST","/api/research/answer",json={"city":"北京","query":"故宫参观前有哪些需要核实的信息？请区分攻略与已确认事实。"});persist()
                 data=state["research"].get("data",{})
                 check("research has nonempty answer",isinstance(data.get("answer"),str) and bool(data["answer"].strip()))
-                check("research classifies evidence availability",data.get("answer_status") in {"grounded_answer","extractive_fallback","insufficient_evidence"})
+                check("research classifies evidence availability",data.get("answer_status") in {"supported_excerpt_answer","extractive_fallback","insufficient_evidence"})
                 check("research exposes evidence and sources",isinstance(data.get("sources"),list) and isinstance(data.get("evidence"),list))
                 if data["answer_status"]!="insufficient_evidence":
                     check("grounded result has supporting sources",bool(data["sources"]) and bool(data["evidence"]))
+                supported=data["answer_status"]=="supported_excerpt_answer"
+                if supported:
+                    check("generation and textual support checked",data.get("generation_calls")==1
+                          and data.get("support_check",{}).get("passed") is True)
+                    citations={int(n) for n in re.findall(r"\[(\d+)\]",data["answer"])}
+                    sources={item["index"]:item["source"] for item in data["sources"]}
+                    eligible={item["citation_index"]:item["source"] for item in data["evidence"]
+                              if item.get("eligible_for_answer") is True}
+                    check("citations map to eligible sources",bool(citations) and
+                          all(n in sources and sources[n]==eligible.get(n) for n in citations))
+                report["quality_passed"]=supported
                 report["research"]=state["research"]
             else:
                 for stage in ("plan","crosscity"):
@@ -216,27 +280,33 @@ def run(args):
                     snapshot=json.loads((private/(stage+"-plan.json")).read_text(encoding="utf-8"))
                     expected=state["proposal_preview"] if stage=="plan" else snapshot["plan"]
                     expected_version=state["proposal_before"]["version"]+1 if stage=="plan" else snapshot["version"]
-                    check(stage+" exact persisted plan survives rebuild",record["plan"]==expected and record["version"]==expected_version)
-                check("confirmed proposal persists",state.get("confirmed") is True)
-            report["passed"]=True
+                    check(stage+" exact persisted plan survives rebuild",record["id"]==snapshot["id"]==state[stage+"_trip"] and record["plan"]==expected and record["version"]==expected_version)
+                check("proposal confirmed before rebuild",state.get("confirmed") is True)
+                verify_confirmation(history(state["proposal_id"]))
+            if args.stage in {"plan","proposal","crosscity"}:
+                field="validated_outcome" if args.stage=="proposal" else "outcome"
+                quality=report["quality"]
+                report["quality_passed"]=quality[field]=="complete" and quality.get("rules_passed") is True
+            report["workflow_passed"]=True
+            report["passed"]=report["quality_passed"] is not False
         except Exception as exc:
             report["error"]=f"{type(exc).__name__}: {exc}"[:1200]
             raise
         finally:
             report.update(after=counts(),finished_at=datetime.now(timezone.utc).isoformat())
-            if any(report["after"][kind]>limit for kind,limit in LIMITS.items()):
-                report["passed"]=False;report["budget_error"]="Durable acceptance counter exceeded fixed cap"
+            if any(report["after"][kind]>limit for kind,limit in limits.items()):
+                report["passed"]=report["workflow_passed"]=False;report["budget_error"]="Durable acceptance counter exceeded fixed cap"
 
             args.output.parent.mkdir(parents=True,exist_ok=True)
             args.output.write_text(json.dumps(report,ensure_ascii=False,indent=2)+"\n",encoding="utf-8")
-    if not report["passed"]:
+    if not report["workflow_passed"]:
         raise RuntimeError(report.get("budget_error", "Live acceptance failed"))
     return report
 
 
 if __name__=="__main__":
     p=argparse.ArgumentParser(description=__doc__)
-    p.add_argument("--base-url",default="http://127.0.0.1:8380")
+    p.add_argument("--base-url",required=True)
     p.add_argument("--run-id",required=True)
     p.add_argument("--backend-container",default="langchain-trip-planner-backend-1")
     p.add_argument("--database-container",default="langchain-trip-planner-postgres-1")
@@ -244,4 +314,5 @@ if __name__=="__main__":
     p.add_argument("--output",type=Path,required=True)
     p.add_argument("--stage",choices=("plan","proposal","crosscity","research","readback"),required=True)
     result=run(p.parse_args())
-    print(json.dumps({"stage":result["stage"],"passed":result["passed"],"counts":result["after"]}))
+    print(json.dumps({k:result[k] for k in ("stage","passed","workflow_passed","quality_passed","after")}))
+    raise SystemExit(0 if result["passed"] else 1)

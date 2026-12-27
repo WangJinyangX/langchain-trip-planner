@@ -5,6 +5,7 @@
 用假 key 隔离真实的高德/LLM 凭据, 保证测试不发任何真实外部请求。
 """
 
+import logging
 import os
 import sys
 from pathlib import Path
@@ -21,7 +22,8 @@ os.environ["LLM_MODEL_ID"] = "test-model"
 # 开发机可能在 backend/.env 指向 PostgreSQL。测试必须独立于该本机配置，
 # 否则收集阶段会因未安装的 PostgreSQL 驱动而失败。
 import tempfile
-_TEST_ROOT = Path(tempfile.mkdtemp(prefix="trip-tests-"))
+_TEST_DIR = tempfile.TemporaryDirectory(prefix="trip-tests-")
+_TEST_ROOT = Path(_TEST_DIR.name)
 os.environ["DATA_DIR"] = str(_TEST_ROOT)
 os.environ["CHROMA_DIR"] = str(_TEST_ROOT / "chroma")
 os.environ["UPLOAD_DIR"] = str(_TEST_ROOT / "knowledge_uploads")
@@ -45,3 +47,13 @@ for name in ("AGENT_DB_DSN","AGENT_DB_DSN_FILE","DATASET_ID",
     os.environ.pop(name,None)
 
 from rag_fixtures import rag
+
+
+def pytest_unconfigure(config):
+    # Windows keeps rotating logs open across session teardown and collection.
+    root = logging.getLogger()
+    for handler in root.handlers[:]:
+        if isinstance(handler, logging.FileHandler) and Path(handler.baseFilename).is_relative_to(_TEST_ROOT):
+            root.removeHandler(handler)
+            handler.close()
+    _TEST_DIR.cleanup()

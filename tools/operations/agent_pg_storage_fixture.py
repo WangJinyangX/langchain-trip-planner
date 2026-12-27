@@ -21,7 +21,7 @@ from types import SimpleNamespace
 
 ROOT=Path(__file__).resolve().parents[2]
 IMAGE_TAG="trip-planner-postgres:17.12-pgvector1.0.0"
-TRACKED_FIXTURE_INPUTS=(".github/workflows/ci.yml","deploy/images/postgres.Dockerfile",
+TRACKED_FIXTURE_INPUTS=(".github/workflows/ci.yml","deploy/docker/postgres.Dockerfile",
     "backend/app/storage/database.py","backend/app/storage/migrations/001_agent_storage.sql",
     "backend/scripts/provision_agent_database.py","backend/tests/storage/test_postgres_integration.py",
     "backend/tests/storage/test_legacy_import_integration.py","backend/tests/storage/test_ledger_migration_integration.py",

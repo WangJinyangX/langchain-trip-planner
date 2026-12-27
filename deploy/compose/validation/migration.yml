@@ -3,7 +3,7 @@ services:
   postgres:
     image: trip-planner-postgres:17.12-pgvector1.0.0
     build:
-      context: ../../images
+      context: ../../docker
       dockerfile: postgres.Dockerfile
       args:
         VCS_REF: ${BUILD_REVISION:-unknown}
@@ -22,6 +22,8 @@ services:
   backend:
     build:
       context: ../../../business-backend
+      additional_contexts:
+        trip-alpine: ../../docker
       args:
         VCS_REF: ${BUILD_REVISION:-unknown}
     environment:
@@ -62,6 +64,15 @@ services:
       args:
         VCS_REF: ${BUILD_REVISION:-unknown}
     command: [python, scripts/fixtures/validation_server.py]
+    volumes:
+      - ../../../backend/scripts/fixtures:/app/scripts/fixtures:ro
+      - ../../../backend/scripts/smoke_http.py:/app/scripts/smoke_http.py:ro
+      - ../../../backend/scripts/assistant_proposal_acceptance.py:/app/scripts/assistant_proposal_acceptance.py:ro
+      - ../../../backend/scripts/business_benchmark.py:/app/scripts/business_benchmark.py:ro
+      - ../../../backend/scripts/final_acceptance.py:/app/scripts/final_acceptance.py:ro
+      - ../../../backend/scripts/final_scenarios.py:/app/scripts/final_scenarios.py:ro
+      - ../../../backend/evals/business_cases.json:/app/evals/business_cases.json:ro
+      - ../../../backend/app/evals/scenario_contracts.py:/app/app/evals/scenario_contracts.py:ro
     environment:
       APP_ENV: validation
       VALIDATION_ALLOW_FIXTURES: "yes"
@@ -91,6 +102,8 @@ services:
       args:
         VCS_REF: ${BUILD_REVISION:-unknown}
     command: [python, scripts/fixtures/validation_server.py]
+    volumes:
+      - ../../../backend/scripts/fixtures:/app/scripts/fixtures:ro
     environment:
       APP_ENV: validation
       VALIDATION_ALLOW_FIXTURES: "yes"
@@ -109,6 +122,8 @@ services:
       AMAP_WEB_JS_KEY: ${VALIDATION_AMAP_WEB_JS_KEY:-}
     build:
       context: ../../../frontend
+      additional_contexts:
+        trip-alpine: ../../docker
       args:
         VCS_REF: ${BUILD_REVISION:-unknown}
     ports: ["127.0.0.1:18080:80"]

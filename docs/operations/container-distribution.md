@@ -2,6 +2,8 @@
 
 四个核心镜像的命名空间为 `ghcr.io/wangjinyangx/langchain-trip-planner-{agent,backend,frontend,postgres}`，平台 `linux/amd64`。Prometheus、Alertmanager、告警接收器和可选 Caddy 作为配套组件单独构建。
 
+四个核心配方的外部基础镜像使用摘要固定。Java 的 Maven/JDK、前端的 Node 和 PostgreSQL 中构建 gosu 的 Go 属于构建环境。Agent 的 Python 3.11 构建环境与最终 Python 3.13 运行环境各有独立摘要。复核时从同次构建记录确认目标平台、实际材料及复制到成品的文件。镜像清单中的 `base_id` 对应补充许可前的应用镜像，不能据此判断各个构建阶段的安全检查结果。
+
 本页的 v0.4.1 示例在对应标签、附件和四个镜像正式可用后执行。在此之前沿用 [v0.4.0 分发说明](https://github.com/WangJinyangX/langchain-trip-planner/blob/v0.4.0/docs/operations/container-distribution.md)。
 
 从 v0.4.0 更新请读 [v0.4.1 升级与回退](#v041-升级与回退)。从 v0.3.3 更新请读 [v0.4.0 升级与回退](#v040-升级与回退)；更早版本先看 [v0.3.3 的兼容性说明](#v033-升级与回退)和 [v0.3.1 升级](#v031-升级)。
@@ -17,7 +19,7 @@ AMAP_WEB_JS_KEY=
 
 浏览器 Key 可留空，填写后会公开给浏览器。模型、Embedding 和服务端高德 Key 只能放在后端。自 v0.3.1 起，预构建镜像和源码 Compose 在启动时通过 `runtime-config.js` 加载浏览器 Key，更新后重建前端容器即可。`frontend/.env` 仅供宿主 Vite 开发。v0.3.0 标签的源码 Compose 未传入该 Key。
 
-原生 Linux 先按 README 准备三个持久目录及写入权限。然后执行 [2A 预构建应用镜像](../../README.md#2a-使用预构建应用镜像)中的命令，拉取全部四个核心镜像，先启动 PostgreSQL 与 Java，再明确初始化新 Agent 数据库。根目录的 `docker-compose.yml` 必须排在 `deploy/compose/images.yml` 前面。
+原生 Linux 先按 README 准备三个持久目录及写入权限。然后执行 [2A 预构建应用镜像](../../README.md#2a-使用预构建应用镜像)中的命令，拉取全部四个核心镜像，先启动 PostgreSQL 与 Java，再明确初始化新 Agent 数据库。根目录的 `compose.yaml` 必须排在 `deploy/compose/images.yml` 前面。
 
 ## 核对镜像与附件
 
@@ -70,14 +72,18 @@ v0.4.0 已发布四套镜像，含 PostgreSQL。发布窗口内应避免其他�
 2. **构建并收集来源。** 为四个核心镜像传入该提交的完整 `VCS_REF`，从各自的 Dockerfile 构建，完成业务、浏览器和安全检查。用 `docker image save --output <审计归档> <Agent镜像> <Java镜像> <前端镜像> <PostgreSQL镜像>` 保存未封装的四个实际输入。以下示例使用同一组镜像引用，收集目录必须为空。请替换镜像名、版本和输入输出路径，逐条执行并核对退出码。
 
    ```powershell
+   New-Item -ItemType Directory ../pg-inputs
+   python -m tools.release.postgres.prepare ../pg-inputs
    $images = @('--agent', 'trip-agent:candidate', '--backend', 'trip-backend:candidate', '--frontend', 'trip-frontend:candidate', '--postgres', 'trip-postgres:candidate')
    git -c core.autocrlf=false archive --format=zip --output=../canonical-git-source.zip HEAD
-   python tools/release/container_sources.py --profile pgvector-agent-v1 --prepare-current-core --postgres-source-evidence ../postgres-evidence --canonical-git-archive ../canonical-git-source.zip --gosu-signature-receipt ../gosu-signature.json --approved-gosu-signature-sha256 $approvedSignature --current-gosu-go-source ../go1.27.4.src.tar.gz @images --image-archive ../inputs.tar --output ../sources
+   python tools/release/container_sources.py --profile pgvector-agent-v1 --prepare-current-core --postgres-source-evidence ../pg-inputs/postgres-evidence --canonical-git-archive ../canonical-git-source.zip --gosu-signature-receipt tools/release/postgres/gosu-signature.json --approved-gosu-signature-sha256 $approvedSignature --current-gosu-go-source ../pg-inputs/go1.27.4.src.tar.gz @images --image-archive ../inputs.tar --output ../sources
    python tools/release/container_license_supplements.py --sources ../sources --candidate-dossier ../candidate-dossier.json --bundle ../container-sources-vX.Y.Z.zip
    python tools/release/container_release.py --version vX.Y.Z seal --profile pgvector-agent-v1 --notes ../notes.md @images --sources ../sources --output ../sealed
    ```
 
-   运行前将独立验签回执的已审 SHA-256 赋给 `$approvedSignature`。核对 PostgreSQL 镜像内 Gosu 的实际工具链、源码和证书。保留候选材料的独立审批记录。发布时由仓库所有者手动填写 `approved_source_dossier_sha256` 和 `approved_release_checksums_sha256`，分别对应已审的 `candidate-dossier.json` 和最终 `SHA256SUMS`。工作流在推送前匿名下载源码包并与已审核的附件比对，推送后另行核对公开下载和四个镜像。
+   从干净的仓库根目录执行。准备命令校验 32 个已固定的公开材料，另取 Docker 官方 PostgreSQL 的两个层和五个上游文件，并校验 Go 工具链源码。重试时复用同一专用目录，已有文件须与原始长度和摘要一致。遇到不匹配应先核对来源，禁止替换预期摘要。成功封装并核验来源包后可回收工作目录和输入归档。
+
+   仓库中的 Gosu 签名回执是构建输入，签收审批独立于仓库内容。运行前将独立验签回执的已审 SHA-256 赋给 `$approvedSignature`。核对 PostgreSQL 镜像内 Gosu 的实际工具链、源码和证书。保留候选材料的独立审批记录。发布时由仓库所有者手动填写 `approved_source_dossier_sha256` 和 `approved_release_checksums_sha256`，分别对应已审的 `candidate-dossier.json` 和最终 `SHA256SUMS`。工作流在推送前匿名下载源码包并与已审核的附件比对，推送后另行核对公开下载和四个镜像。
 
    收集器按 Git 跟踪清单选取项目材料，核对归档配置、全部有序层和解压层摘要。历史层的 APK 或 dpkg 数据库中已被替换或移除的组件也在收集范围内。收集步骤不传 `--version`。由许可补充步骤补齐 wheel 通知、Rust 源码锁对应的来源和许可，并生成最终 ZIP 与完整摘要清单。下载不完整、摘要不符或来源缺失时停止。
    对当前 PostgreSQL 17.12 官方基础镜像，`.postgresql-rundeps` 是由官方 Dockerfile 创建的无文件虚拟包。主线采集器将它保留在最终与历史清单中，逐层核对首次出现的层、原始记录、官方配方以及 22 个依赖的实际提供者。来源包的 `runtime-provenance/postgres/rundeps-*.json` 分别记录最终状态和相关层。依赖 `nss_wrapper` 的对应配方位于 Alpine 的 [community 目录](https://github.com/alpinelinux/aports/tree/44ce39a091100c59a3bd90df6c0312d302be3171/community/nss_wrapper)，采集时核对该提交的 `APKBUILD`、补丁和上游源码摘要。换基础镜像需重新审核来源，不能直接沿用这些身份或跳过缺少 aports 提交的包。
@@ -103,7 +109,7 @@ v0.4.1 修复了行程切换后旧请求仍会覆盖内容或清除当前提案�
 
 ## v0.4.0 升级与回退
 
-此架构包含独立 Agent PostgreSQL/pgvector 数据库。必须先在独立恢复环境验证旧索引、删除版本、原账本、Java 业务数据及全部真实恢复；不能沿用旧版只替换三个镜像的升级方法，也不能直接对已有数据集运行全新初始化。参见 [Agent 存储迁移](agent-postgresql-storage.md)。保留 v0.3.3 历史证据与离线回退材料。未通过完整正式门禁的候选不能用于日常升级。
+此架构包含独立 Agent PostgreSQL/pgvector 数据库。必须先在独立恢复环境验证旧索引、删除版本、原账本、Java 业务数据及全部真实恢复；不能沿用旧版只替换三个镜像的升级方法，也不能直接对已有数据集运行全新初始化。参见 [Agent 存储迁移](agent-postgresql-storage.md)。回退窗口内保留实际升级源版本和对应数据的恢复材料。旧数据读回、业务与重启验收通过并确认不再需要回退后，清退独立演练副本，保留必要核验摘要、恢复工具及常规备份。未通过完整正式门禁的候选不能用于日常升级。
 
 ## v0.3.3 升级与回退
 
@@ -167,22 +173,22 @@ Agent 的 Debian 软件源由构建参数 `DEBIAN_MIRROR` 指定。默认沿用�
 
 使用[源码 Docker 路线](../../README.md#2b-从源码构建)时，前端若需刷新基础镜像和系统包缓存，可先执行 `docker compose build --pull --no-cache frontend`。重建结果可能与已发布镜像不同。
 
-普通源码构建不恢复历史评测产物。Agent 构建上下文禁止 `evals/results/`；安全 CI 也从相同源码边界构建，并实查镜像中不存在这个目录。不要把本机日志或报告复制回项目。 评测的用例、基线和知识资料继续随源码保留。合并已有规划报告时显式传入输入文件；在只读容器运行评测时，用 `--output` 指向隔离环境获准写入的挂载目录，不依赖镜像中的旧报告。
+Agent 运行镜像保留服务程序、调用计量与实际运维脚本。评测用例、测试夹具、基准报告和开发入口留在源码侧。安全 CI 在实际镜像中逐项检查运维脚本与计量模块清单。使用同一版本的隔离编排，`image-tests` 只读挂载契约、测试及导出工具，验证镜像中的真实服务与配置实现。`tests` 还挂载源码侧维护和评测程序，供完整离线测试使用。评测输出应使用专用目录，勿将本机账本或报告加入镜像。
 
 在带 v0.3.3 历史的完整 Git 检出中，可运行 `python tools/verify_historical_build_inputs.py`。它只读已发布提交中的 12 个原始 Git 对象，以冻结的清单和原审核哈希逐项核对，不写入运行目录、不生成新的模型结果。加 `--scope receiver` 可独立核验两份旧扫描摘要及其审核记录。当前源码包不包含完整 Git 历史；仅运行或构建不需要这项历史复核。
 
 ## 配套服务与已有环境
 
-核心首次安装只有四服务。本地支持配方在 `deploy/images/`：
+核心首次安装只有四服务。本地支持配方在 `deploy/docker/`：
 
 | 配方 | 构建上下文 | 实际边界 |
 | --- | --- | --- |
-| `postgres.Dockerfile` | `deploy/images` | PostgreSQL 17.12；核心Compose已接线，先 `build postgres` |
-| `prometheus.Dockerfile` | `deploy/images` | Prometheus3.16.0，本地监控镜像 |
-| `alertmanager.Dockerfile` | `deploy/images` | Alertmanager 0.35.1，本地监控镜像 |
+| `postgres.Dockerfile` | `deploy/docker` | PostgreSQL 17.12；核心Compose已接线，先 `build postgres` |
+| `prometheus.Dockerfile` | `deploy/docker` | Prometheus3.16.0，本地监控镜像 |
+| `alertmanager.Dockerfile` | `deploy/docker` | Alertmanager 0.35.1，本地监控镜像 |
 | `alert-receiver.Dockerfile` | 仓库根目录 `.` | 独立stdlib接收器，UID1000、`/inbox/alerts.jsonl`、9088 |
 
-例如前三者使用 `docker build --platform linux/amd64 --build-arg VCS_REF=<实际源码SHA> -f deploy/images/<配方> -t <本地名称> deploy/images`；receiver的context必须是仓库根。可选Caddy也有本地配方，不是第四个公开应用包，更不代表公网TLS已验收。
+例如前三者使用 `docker build --platform linux/amd64 --build-arg VCS_REF=<实际源码SHA> -f deploy/docker/<配方> -t <本地名称> deploy/docker`；receiver 的构建上下文必须是仓库根目录。Caddy 仅为可选本地配套，不属于四个公开镜像。公网 TLS 需另行验收。
 
 升级旧告警接收器时，先核对构建上下文、入口、UID、收件箱路径和持久挂载。早期版本使用完整 Agent 配方，切换到独立接收器后需要重新验证告警投递和读回。
 
@@ -195,3 +201,12 @@ Agent 的 Debian 软件源由构建参数 `DEBIAN_MIRROR` 指定。默认沿用�
 ## 历史版本
 
 [旧版本升级步骤、镜像摘要及失败记录](https://github.com/WangJinyangX/langchain-trip-planner/blob/bc0312b6eab2dbf6d60ec1ed28028f41959ea2eb/docs/operations/container-distribution.md#v025-升级)保存在固定提交中。查阅历史材料时，请同时核对对应的 [Release](https://github.com/WangJinyangX/langchain-trip-planner/releases) 和源码标签。
+
+## 单独构建前端和 Java 服务
+
+从仓库根目录执行。Compose 会自动传入相同的附加构建上下文。单独构建时需要支持命名上下文的 BuildKit，前端和 Java 服务只从共享目录读取 BusyBox、OpenSSL 和 Curl 材料。
+
+~~~sh
+docker build --build-context trip-alpine=deploy/docker -f frontend/Dockerfile -t trip-web:local frontend
+docker build --build-context trip-alpine=deploy/docker -f business-backend/Dockerfile -t trip-api:local business-backend
+~~~

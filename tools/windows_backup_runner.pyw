@@ -12,6 +12,7 @@ from contextlib import contextmanager, redirect_stdout, redirect_stderr
 import copy
 from datetime import datetime, timezone
 import importlib.util
+from functools import partial
 import inspect
 import json
 import os
@@ -144,22 +145,17 @@ def silent_processes(log):
 
 def load_maintenance():
     scripts = ROOT / 'backend/scripts'
-    sys.path.insert(0, str(scripts))
+    spec = importlib.util.spec_from_file_location('trip_silent_scheduled_maintenance', scripts / 'automated_maintenance.py')
+    maintenance = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(maintenance)
+    # Recovery is an external host wrapper; frozen application/image bytes
+    # stay unchanged. Missing recovery code fails before any backup starts.
     try:
-        spec = importlib.util.spec_from_file_location('trip_silent_scheduled_maintenance', scripts / 'automated_maintenance.py')
-        maintenance = importlib.util.module_from_spec(spec)
-        spec.loader.exec_module(maintenance)
-        # Recovery is an external host wrapper; frozen application/image bytes
-        # stay unchanged. Missing recovery code fails before any backup starts.
-        try:
-            from tools.windows_backup_recovery import execute_backup
-        except ModuleNotFoundError:
-            from windows_backup_recovery import execute_backup
-        maintenance.run_backup = lambda project, root, replica_root=None, execute=False: execute_backup(
-            maintenance, project, root, replica_root, execute)
-        return maintenance
-    finally:
-        sys.path.pop(0)
+        from tools.windows_backup_recovery import execute_backup
+    except ModuleNotFoundError:
+        from windows_backup_recovery import execute_backup
+    maintenance.run_backup = partial(execute_backup, maintenance)
+    return maintenance
 
 
 def run_main(argv=None):
@@ -189,7 +185,13 @@ def run_main(argv=None):
             try:
                 with silent_processes(log) as audit:
                     report['process_audit'] = audit
-                    result = load_maintenance().main(argv)
+                    # The backup imports storage helpers only after entering the lock.
+                    original_path = sys.path[:]
+                    sys.path.insert(0, str(ROOT / 'backend/scripts'))
+                    try:
+                        result = load_maintenance().main(argv)
+                    finally:
+                        sys.path[:] = original_path
                     report['exit_code'] = int(result or 0)
             except SystemExit as error:
                 report['exit_code'] = error.code if isinstance(error.code, int) else 1

@@ -78,7 +78,7 @@ def test_each_retry_needs_a_new_irrevocable_reservation_key(monkeypatch):
     assert sum(call["reserved_tokens"] for call in calls)==10000
 
 
-@pytest.mark.parametrize("code", ["OUTBOUND_BUDGET_EXHAUSTED", "CAMPAIGN_BUDGET_EXHAUSTED"])
+@pytest.mark.parametrize("code", ["OUTBOUND_BUDGET_EXHAUSTED", "CAMPAIGN_BUDGET_EXHAUSTED", "USER_OUTBOUND_QUOTA"])
 def test_java_budget_rejection_preserves_code_before_local_accounting(code, monkeypatch):
     fake = install_database(monkeypatch)
     ledger = budget_campaign(monkeypatch, fake)

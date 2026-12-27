@@ -181,7 +181,8 @@ GOSU_ORIGINAL_TOOLCHAIN_SHA256 = 'e1cb5582aab588668bc04c07de18688070f6b8c9b2aaf3
 GOSU_KEY_FINGERPRINT = 'B42F6819007F00F88E364FD4036A9C25BF357DD4'
 # Immutable public upstream source identities only. They do not claim that
 # either version is the actual newly built final Go runtime. Final candidate,
-# approval, and signature-receipt hashes are EXTERNAL to the release commit.
+# approval and the independently accepted signature digest are supplied
+# externally at seal time. The public receipt is a reproducible input only.
 GOSU_GO_UPSTREAM_SOURCE_PINS = {
     'go1.24.6': ('https://go.dev/dl/go1.24.6.src.tar.gz', 30794139,
                   'e1cb5582aab588668bc04c07de18688070f6b8c9b2aaf361f821e19bd47cfdbd'),
@@ -392,7 +393,7 @@ PROJECT_SOURCE_PATHS = (
     '.gitattributes', 'AGENTS.md', 'LICENSE', 'THIRD_PARTY_NOTICES.md', 'docs/licenses', 'backend/security/native-backports',
     'backend/security/glibc-hardening', 'backend/security/cpython-backports', 'backend/security/sqlite-backport',
     'backend/security/pam-backport', 'backend/security/dash-backport', 'backend/security/openssl-backport',
-    'deploy/images/busybox-backport', 'deploy/images/openssl-backport', 'deploy/images/curl-maintenance', 'tools/sync_busybox_inputs.py',
+    'deploy/docker/busybox-backport', 'deploy/docker/openssl-backport', 'deploy/docker/curl-maintenance',
     'backend/Dockerfile', 'business-backend/Dockerfile', 'frontend/Dockerfile',
     'tools/release/container_sources.py', 'tools/release/container_license_supplements.py',
     'tools/release/container_release.py', 'tools/release/container-wheel-sources.json',
@@ -564,7 +565,7 @@ def alpine_recipe_sources(collector, origin, commit, recipe_sha256=None, recipe_
                           relative, recipe_sha256, immutable=True)
     if recipe_archive:
         collector.downloads[relative].update(url=url, acquisition='vendored_project_input',
-                                             project_path='deploy/images/busybox-backport/' + recipe_archive.name)
+                                             project_path='deploy/docker/busybox-backport/' + recipe_archive.name)
     with tarfile.open(raw) as archive:
         members = [member for member in archive if not member.isdir()]
         if nss_wrapper and (len(members) != 2 or any(not member.isfile() for member in members)
@@ -624,7 +625,7 @@ def busybox_provenance(collector, image, service, packages):
     names = {'busybox', 'busybox-binsh', 'ssl_client'}
     installed = {p['P']: p for p in packages if p['P'] in names}
     root = ROOT
-    canonical = root / 'deploy/images/busybox-backport'
+    canonical = root / 'deploy/docker/busybox-backport'
     lock = dict(line.split('=', 1) for line in (canonical / 'source.lock').read_text().splitlines())
     if set(installed) != names or any(p['V'] != lock['PACKAGE_VERSION'] + '-r0' or p['o'] != 'busybox' for p in installed.values()):
         raise RuntimeError('Unexpected installed downstream BusyBox package identity')
@@ -645,7 +646,7 @@ def busybox_provenance(collector, image, service, packages):
 
 
 def alpine_openssl_provenance(collector, image, service, packages):
-    canonical = ROOT / 'deploy/images/openssl-backport'
+    canonical = ROOT / 'deploy/docker/openssl-backport'
     lock = dict(line.split('=', 1) for line in (canonical / 'source.lock').read_text().splitlines())
     names = {'libcrypto3', 'libssl3', 'openssl'}
     installed = {row['P']: row for row in packages if row['P'] in names}
@@ -700,7 +701,7 @@ def curl_checksum_listing(content, paths):
 
 
 def alpine_curl_provenance(collector, image, service, packages):
-    canonical = ROOT / 'deploy/images/curl-maintenance'
+    canonical = ROOT / 'deploy/docker/curl-maintenance'
     lock = dict(line.split('=', 1) for line in (canonical / 'source.lock').read_text().splitlines())
     installed = curl_package_rows(packages, lock)
     prefix = '/usr/local/share/tripplanner/curl-maintenance/'
@@ -997,10 +998,10 @@ def alpine_sources(collector, image, service, *, profile=LEGACY_PYTHON_PROFILE):
         # The current distinct PostgreSQL Dockerfile installs the reviewed
         # BusyBox/OpenSSL downstream source, not the Java/Web curl recipe.
         # A new downstream curl is an identity change, not a source exemption.
-        path = ROOT / 'deploy/images/postgres.Dockerfile'
-        if checksum(path) != 'c20b0f257a82d6c236df6c1e7daeddbfe4356012ca1f78496f2bbba1d20519e6':
+        path = ROOT / 'deploy/docker/postgres.Dockerfile'
+        if checksum(path) != 'b44c0f0b4d0c6d25124d7084b2a32efb37253d9d35aacecf945901b95842d5f2':
             raise RuntimeError('PostgreSQL source recipe changed; independent review required')
-        curl = dict(line.split('=', 1) for line in (ROOT / 'deploy/images/curl-maintenance/source.lock').read_text().splitlines())
+        curl = dict(line.split('=', 1) for line in (ROOT / 'deploy/docker/curl-maintenance/source.lock').read_text().splitlines())
         if any(row['P'] in {'curl', 'libcurl'} and row['V'] == curl['PACKAGE_VERSION'] for row in packages):
             raise RuntimeError('Unexpected downstream curl in the exact PostgreSQL source recipe')
         # All ordinary upstream APKs, including any actual upstream curl,
@@ -1020,7 +1021,7 @@ def alpine_sources(collector, image, service, *, profile=LEGACY_PYTHON_PROFILE):
     for origin, commit in sorted(origins):
         files = alpine_recipe_sources(collector, origin, commit,
                                       lock['APKBUILD_SHA256'] if origin == 'busybox' else None,
-                                      ROOT / 'deploy/images/busybox-backport/aports-busybox.tar.gz'
+                                      ROOT / 'deploy/docker/busybox-backport/aports-busybox.tar.gz'
                                       if origin == 'busybox' else None)
         if origin == 'busybox':
             verify_busybox_recipe(files['APKBUILD'].decode(), provenance['APKBUILD'].decode(),
@@ -1284,6 +1285,26 @@ def verify_full_git_source_archive(archive, revision, tree, root=ROOT):
         'tracked_files': len(observed), 'tracked_members_sha256': canonical_dossier_digest(observed)}}
 
 
+# Docker 28 image inspect emits these unset container fields even when absent
+# from the OCI image config. Do not normalize values actually present in OCI.
+_INSPECT_DEFAULTS = {
+    'AttachStderr': False, 'AttachStdin': False, 'AttachStdout': False,
+    'Domainname': '', 'Entrypoint': None, 'Hostname': '', 'Image': '',
+    'OnBuild': None, 'OpenStdin': False, 'StdinOnce': False, 'Tty': False, 'Volumes': None,
+}
+
+
+def archive_config_matches(config, inspected):
+    if not isinstance(config, dict) or not isinstance(inspected, dict):
+        return False
+    expected = dict(config)
+    for key in inspected.keys() - config.keys():
+        if key not in _INSPECT_DEFAULTS:
+            return False
+        expected[key] = _INSPECT_DEFAULTS[key]
+    return json.dumps(expected, sort_keys=True) == json.dumps(inspected, sort_keys=True)
+
+
 def verify_preseal_archive(archive_path, images, revision):
     """Bind exact four actual inspected images to all byte-verified source layers."""
     archive_path = archive_path.absolute()
@@ -1308,7 +1329,7 @@ def verify_preseal_archive(archive_path, images, revision):
             for number, entry in enumerate(entries):
                 config_raw = archive.extractfile(entry['Config']).read()
                 config = json.loads(config_raw)
-                if (config['rootfs']['diff_ids'] == layers and config['config'] == image['Config']
+                if (config['rootfs']['diff_ids'] == layers and archive_config_matches(config['config'], image['Config'])
                         and config.get('architecture') == 'amd64' and config.get('os') == 'linux'):
                     matched.append((number, entry, config_raw))
             if len(matched) != 1 or matched[0][0] in used:
@@ -1410,7 +1431,7 @@ def source_core_identity(folder, source):
     return source_core_identity_from_rows(rows, source)
 
 
-def source_core_identity_from_rows(rows, source):
+def source_core_identity_from_rows(rows, source, *, revision=None):
     """Public or private core inventory of ACTUALLY hash-checked members.
 
     Anonymous consumer supplies rows from real ZIP bytes and keeps its
@@ -1444,7 +1465,7 @@ def source_core_identity_from_rows(rows, source):
     if any(name not in expected and not name.startswith('project/') for name in rows):
         raise RuntimeError('Unexpected actual core source file')
     project_names = {name.removeprefix('project/') for name in rows if name.startswith('project/')}
-    if required_project_files(project_names, profile=PGVECTOR_PYTHON_PROFILE) != project_names:
+    if required_project_files(project_names, profile=PGVECTOR_PYTHON_PROFILE, revision=revision) != project_names:
         raise RuntimeError('Unexpected current corresponding project rebuild inventory')
     # Core metadata also binds the actual official source identities/URLs,
     # source receipts and collected role inventories. The later embedded
@@ -2129,7 +2150,7 @@ def image_layer_databases(collector, archive_path, images, database_path, databa
             matches = []
             for entry in entries:
                 configuration = json.load(archive.extractfile(entry['Config']))
-                if configuration['rootfs']['diff_ids'] == expected and configuration['config'] == image['Config']:
+                if configuration['rootfs']['diff_ids'] == expected and archive_config_matches(configuration['config'], image['Config']):
                     matches.append(entry)
             if len(matches) != 1 or len(matches[0]['Layers']) != len(expected):
                 raise RuntimeError('Layer archive does not uniquely describe the actual image: ' + service)
@@ -2202,7 +2223,7 @@ def historical_alpine_sources(collector, archive_path, images):
     """Read APK identities from every actual base layer, including later whiteouts."""
     result = image_layer_databases(collector, archive_path, images, 'lib/apk/db/installed', 'apk-installed')
     origins = set()
-    source_root = ROOT / 'deploy/images'
+    source_root = ROOT / 'deploy/docker'
     busybox_lock = dict(line.split('=', 1) for line in (source_root / 'busybox-backport/source.lock').read_text().splitlines())
     openssl_lock = dict(line.split('=', 1) for line in (source_root / 'openssl-backport/source.lock').read_text().splitlines())
     curl_lock_path = source_root / 'curl-maintenance/source.lock'
@@ -2253,7 +2274,7 @@ def historical_alpine_sources(collector, archive_path, images):
         vendored = origin == 'busybox' and commit == busybox_lock['APKBUILD_COMMIT']
         alpine_recipe_sources(collector, origin, commit,
                               busybox_lock['APKBUILD_SHA256'] if vendored else None,
-                              ROOT / 'deploy/images/busybox-backport/aports-busybox.tar.gz'
+                              ROOT / 'deploy/docker/busybox-backport/aports-busybox.tar.gz'
                               if vendored else None)
     # Newly discovered lower-layer components retain their own notices alongside
     # the complete source archives; source-package labels do not replace them.
@@ -2596,7 +2617,7 @@ def profile_project_paths(profile):
     if profile == PGVECTOR_PYTHON_PROFILE:
         return (*PROJECT_SOURCE_PATHS, 'backend/security/libpq', 'backend/requirements-lock.txt', 'backend/requirements.in',
                 'backend/requirements-no-orjson.txt', 'backend/requirements-security-constraints.txt',
-                'backend/install_requirements.py', 'deploy/images/postgres.Dockerfile',
+                'backend/install_requirements.py', 'deploy/docker/postgres.Dockerfile', 'tools/release/postgres',
                 'backend/app/storage',
                 'backend/scripts/inspect_legacy_index_source.py', 'backend/scripts/export_legacy_index.py',
                 'backend/scripts/import_legacy_index.py', 'backend/scripts/finalize_legacy_storage.py',
@@ -2605,9 +2626,27 @@ def profile_project_paths(profile):
     return PROJECT_SOURCE_PATHS
 
 
-def required_project_files(names, *, profile=LEGACY_PYTHON_PROFILE):
+# Only these published source commits have the pre-migration bundle layout.
+# An absent input on any newer tag must not select an earlier inventory.
+_HISTORICAL_BUNDLES = {
+    '13f7489dccfef00b7b133faf55d872d22404a86e': LEGACY_PYTHON_PROFILE,  # v0.3.2
+    '0a09701632bca676bfb6be0bc8ed7d149750227b': LEGACY_PYTHON_PROFILE,  # v0.3.3
+    '049efbc58b0fa00888fae433f829cc854245e0a4': PGVECTOR_PYTHON_PROFILE,  # v0.4.0
+}
+
+
+def required_project_files(names, *, profile=LEGACY_PYTHON_PROFILE, revision=None):
+    paths = profile_project_paths(profile)
+    if revision in _HISTORICAL_BUNDLES:
+        if profile != _HISTORICAL_BUNDLES[revision]:
+            raise RuntimeError('Published source profile differs')
+        excluded = {'tools/release/postgres'}
+        if profile == LEGACY_PYTHON_PROFILE:
+            excluded.add('deploy/docker/curl-maintenance')
+        paths = [path.replace('deploy/docker/', 'deploy/images/') for path in paths if path not in excluded]
+        paths.append('tools/sync_busybox_inputs.py')
     required = set()
-    for relative in profile_project_paths(profile):
+    for relative in paths:
         entries = {name for name in names if name == relative or name.startswith(relative + '/')}
         if not entries:
             raise RuntimeError('Missing tracked rebuild input: ' + relative)

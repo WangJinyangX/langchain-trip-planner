@@ -157,3 +157,62 @@ def test_remote_unc_is_configuration_only_never_verified_failure_domain(tmp_path
     assert result["configured_remote_target"] is True
     assert result["verified"] is True
     assert result["off_host"] is False and result["failure_domain_verified"] is False
+
+
+@pytest.mark.parametrize("directory", ["absent", "incomplete"])
+def test_pg_backup_configuration_is_required_before_stopping_writers(tmp_path, monkeypatch, directory):
+    current, calls, _ = environment(monkeypatch)
+    services = maintenance.services
+    def postgres_profile(project):
+        deployed = services(project)
+        deployed["agent"]["Config"]["Env"].append("AGENT_DB_DSN_FILE=/run/secrets/agent_runtime_dsn")
+        return deployed
+    monkeypatch.setattr(maintenance, "services", postgres_profile)
+    private = None
+    if directory == "incomplete":
+        private = tmp_path / "private"
+        private.mkdir()
+        for name in ("agent-db-runtime.dsn", "agent-db-migration.dsn", "postgres.env", "agent-db-provision.env"):
+            (private / name).write_text("fixture", encoding="utf8")
+    with pytest.raises(maintenance.MaintenanceFailure) as error:
+        maintenance.run_backup("isolated", tmp_path / "backups", execute=True, private_config_dir=private)
+    assert error.value.report["execution_started"] is False
+    assert error.value.report["no_container_mutations_attempted"] is True
+    assert not any(call[0] in ("stop", "start", "restart") for call in calls)
+    assert all(current.values())
+    maintenance.backup.assert_not_called()
+
+
+def test_unready_postgres_never_creates_dump_and_restores_original_state(tmp_path, monkeypatch):
+    original = {"frontend": False, "agent": False, "backend": False, "postgres": False}
+    current, calls, invoke = environment(monkeypatch, original)
+    def unavailable(*args):
+        if args[0] == "exec" and args[2] == "pg_isready":
+            raise RuntimeError("not ready")
+        return invoke(*args)
+    monkeypatch.setattr(maintenance.time, "sleep", lambda _: None)
+    monkeypatch.setattr(maintenance, "docker", unavailable)
+    with pytest.raises(maintenance.MaintenanceFailure) as error:
+        maintenance.run_backup("isolated", tmp_path / "backups", execute=True)
+    assert error.value.report["passed"] is False
+    assert current == original
+    assert ("stop", "postgres-selected") in calls
+    maintenance.backup.assert_not_called()
+
+
+def test_complete_pg_configuration_is_forwarded(tmp_path, monkeypatch):
+    current, _, _ = environment(monkeypatch)
+    services = maintenance.services
+    def postgres_profile(project):
+        deployed = services(project)
+        deployed["agent"]["Config"]["Env"].append("AGENT_DB_DSN_FILE=/run/secrets/agent_runtime_dsn")
+        return deployed
+    monkeypatch.setattr(maintenance, "services", postgres_profile)
+    private = tmp_path / "settings"
+    private.mkdir()
+    for name in ("agent-db-runtime.dsn", "agent-db-migration.dsn", "postgres.env", "agent-db-provision.env", "agent-db-embedding.json"):
+        (private / name).write_text("fixture", encoding="utf8")
+    root = tmp_path / "backups"
+    report = maintenance.run_backup("isolated", root, execute=True, private_config_dir=private)
+    assert report["passed"] and all(current.values())
+    assert maintenance.backup.call_args.kwargs == {"archive_images": True, "private_config_dir": private}

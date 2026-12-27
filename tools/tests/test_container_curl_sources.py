@@ -12,7 +12,7 @@ from tools.release import container_sources as sources
 
 class CurlSourceTests(unittest.TestCase):
     def fixture(self, root, cli=True):
-        source_root = root / 'project/deploy/images/curl-maintenance'
+        source_root = root / 'project/deploy/docker/curl-maintenance'
         source_root.mkdir(parents=True)
         source = root / 'official-curl.tar.xz'
         copying = b'fixture permissive license'
@@ -122,7 +122,7 @@ class CurlSourceTests(unittest.TestCase):
                 source, lock, fixed, packages, container, collector = self.fixture(root)
                 lock[key] = '0' * len(lock[key])
                 fixed['source.lock'] = ''.join(f'{k}={v}\n' for k, v in lock.items()).encode()
-                (root / 'project/deploy/images/curl-maintenance/source.lock').write_bytes(fixed['source.lock'])
+                (root / 'project/deploy/docker/curl-maintenance/source.lock').write_bytes(fixed['source.lock'])
                 with patch.object(sources, 'ROOT', root / 'project'), \
                         patch.object(sources, 'docker', side_effect=container), \
                         patch.object(collector, 'fetch', return_value=source):
@@ -131,7 +131,7 @@ class CurlSourceTests(unittest.TestCase):
 
     def test_historical_downstream_requires_actual_current_source_receipt_and_keeps_old_layers(self):
         project = Path(__file__).resolve().parents[2]
-        lock_path = project / 'deploy/images/curl-maintenance/source.lock'
+        lock_path = project / 'deploy/docker/curl-maintenance/source.lock'
         lock = dict(line.split('=', 1) for line in lock_path.read_text().splitlines())
         for valid in (False, True):
             with self.subTest(valid=valid), tempfile.TemporaryDirectory() as temporary:
