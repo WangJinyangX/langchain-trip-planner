@@ -11,6 +11,12 @@ from backup_database import DatabaseClient, private_directory
 ROOT=Path(__file__).resolve().parents[2]
 
 
+def require_agent_configuration(private_config_dir):
+    if private_config_dir is None or not all((private_config_dir/name).is_file() for name in
+            ("agent-db-runtime.dsn","agent-db-migration.dsn","postgres.env","agent-db-provision.env","agent-db-embedding.json")):
+        raise ValueError("Current PG Agent backup requires the explicit complete private configuration")
+
+
 def backup(output, project="langchain-trip-planner", archive_images=False, private_config_dir=None):
     """Version two uses container-side archives for bind mounts AND named volumes."""
     deployed = services(project, require_postgres=False)
@@ -33,9 +39,7 @@ def backup(output, project="langchain-trip-planner", archive_images=False, priva
     from backup_agent_database import agent_source,verify_private_config
     agent_dataset=agent_source(deployed,client)
     if agent_dataset is not None:
-        if private_config_dir is None or not all((private_config_dir/name).is_file() for name in
-                ("agent-db-runtime.dsn","agent-db-migration.dsn","postgres.env","agent-db-provision.env","agent-db-embedding.json")):
-            raise ValueError("Current PG Agent backup requires the explicit complete private configuration")
+        require_agent_configuration(private_config_dir)
         verify_private_config(deployed,client,private_config_dir)
         client.include_agent = True
     private_directory(output)

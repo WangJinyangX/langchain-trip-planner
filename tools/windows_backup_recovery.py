@@ -106,12 +106,12 @@ def restore_original(maintenance, original, project, *, inspect=None, wait_ready
     return result
 
 
-def execute_backup(maintenance, project, backup_root, replica_root=None, execute=False):
+def execute_backup(maintenance, project, backup_root, replica_root=None, execute=False, private_config_dir=None):
     """Keep compensation inside the existing lock; never turn failure green."""
     with maintenance.maintenance_lock(project):
         original = maintenance.services(project) if execute else None
         try:
-            return maintenance._run_backup_locked(project, backup_root, replica_root, execute)
+            return maintenance._run_backup_locked(project, backup_root, replica_root, execute, private_config_dir)
         except maintenance.MaintenanceFailure as error:
             if execute and error.report.get('execution_started'):
                 error.report['failure_recovery'] = restore_original(maintenance, original, project)

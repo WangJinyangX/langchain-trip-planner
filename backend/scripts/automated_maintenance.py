@@ -17,7 +17,7 @@ import tempfile
 import time
 from urllib.parse import urlsplit
 from deployment_assets import services, docker, validate_manifest, digest, sql
-from backup_java_deployment import backup
+from backup_java_deployment import backup, require_agent_configuration
 
 
 class MaintenanceFailure(RuntimeError):
@@ -211,6 +211,20 @@ def _run_backup_locked(project,root,replica_root=None,execute=False,private_conf
             "targets_are_objectives_not_measured_guarantees":True}
     if not execute:return report
     _preflight_images(before,report)
+    # Scheduled v3 backups require an explicit local configuration. The
+    # stopped-write backup still verifies the actual mount and both DSNs.
+    from backup_agent_database import env_dict
+    deployed=services(project)
+    try:
+        if any(deployed[name]["Id"]!=before[name]["id"] for name in ("backend","agent","postgres")):
+            raise RuntimeError("Deployment changed during backup preflight")
+        if env_dict(deployed["agent"]).get("AGENT_DB_DSN_FILE"):
+            require_agent_configuration(private_config_dir)
+    except (RuntimeError, ValueError, OSError) as exc:
+        report.update(passed=False,execution_started=False,no_container_mutations_attempted=True,
+                      last_success_updated=False)
+        _failure(report,"private_config_preflight","agent",exc)
+        raise MaintenanceFailure(report) from exc
     report["execution_started"]=True
     stamp=datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
     destination=root.resolve()/f"scheduled-{stamp}"
@@ -224,6 +238,8 @@ def _run_backup_locked(project,root,replica_root=None,execute=False,private_conf
         for _ in range(30):
             try:docker("exec",before["postgres"]["id"],"pg_isready","-U","trip");break
             except RuntimeError:time.sleep(1)
+        else:
+            raise RuntimeError("PostgreSQL did not become ready for backup")
         if private_config_dir is None:
             backup(destination,project,archive_images=True)
         else:

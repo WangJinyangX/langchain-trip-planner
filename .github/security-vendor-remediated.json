@@ -307,7 +307,7 @@
     "backend/security/libpq/inputs.sha256": "0a18f5d30f6070734cb301f3da902baaf886f0001207d813a0d64c1456db5310",
     "backend/scripts/initialize_agent_storage.py": "12cdc2e148cc90ce6b1b825747dd42ec05ad7f69b721f90d028c7e2b0d394583",
     "backend/scripts/prepare_java_deployment.py": "a4c72d128aa741adfb417b35d7322db27d2b656a84a4b8fbe7b63a7ff46b9eb4",
-    "backend/scripts/backup_java_deployment.py": "3944881ef78fd6b337df741ddc257a027a971eb1eecc657e73b852a854bbeb49",
+    "backend/scripts/backup_java_deployment.py": "39f8a6892d4d13b58a2f9155293da0ce57fc274b82d17de260692b7d68d8416c",
     "docs/evidence/security-v0.4.0/agent-runtime-paths.md": "7bdbf62d7bc820151a1f1493afdad901e5f13caec690ef998f1c10e24e171b06",
     "backend/run.py": "0a201098dabeed66227c6199e6dc654212bd661a6a25609a80968cac8484736f",
     "backend/app/storage/migrations/001_agent_storage.sql": "1dd6d93cb4d5e932b7148875794c4ea695d30c08a967fc0a832a6522ffd8b73f",
@@ -6875,5 +6875,10 @@
   "repository_scan_review_20261227": {
     "baseline": "d5274734dfe39cc537a1ac841801fd313d194bc1",
     "scope": "Only scan_repository changed. The temporary Gitleaks export now has a content inventory and a bounded lifetime. All other module statements and function bodies match the baseline AST. No change to assessment scope or image checks."
+  },
+  "backup_config_preflight_review": {
+    "original_revision": "83f02c88394f87055551c698b350742fb6bb8a7f",
+    "bound_source": "backend/scripts/backup_java_deployment.py",
+    "scope": "Extract the existing required-file check for reuse before scheduled downtime. The entire backup module matches the previous AST when the check is inlined. No change to format, archive contents, credentials, restore logic, runtime images or package findings."
   }
 }
