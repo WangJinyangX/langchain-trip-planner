@@ -147,6 +147,7 @@ def test_confirmation_recovers_server_success_before_local_flag_saved(monkeypatc
         else:
             state["proposal_" + mismatch] = 99
     args, calls = setup(monkeypatch, sampler, tmp_path, "proposal", state, handler)
+    (args.private_dir / "plan-plan.json").write_text(json.dumps(before), encoding="utf8")
     if mismatch:
         with pytest.raises(AssertionError, match="recorded preview"):
             sampler.run(args)
@@ -224,3 +225,92 @@ def test_current_run_id_precedes_legacy_id(monkeypatch, sampler, tmp_path):
     with pytest.raises(RuntimeError, match="not pinned"):
         sampler.run(args)
     assert not calls
+
+
+@pytest.mark.parametrize("bad", [None, "missing", "owner", "status", "version", "preview"])
+def test_readback_requires_persisted_server_proposal(monkeypatch, sampler, tmp_path, bad):
+    before = record()
+    after = record(version=2)
+    after["plan"]["days"][1]["description"] = "confirmed"
+    cross = record(9)
+    proposal = deepcopy(after)
+    proposal.update(id=8, quality={"assistant_proposal_status": "confirmed", "applied_to": 7, "validated_outcome": "complete"})
+    if bad == "owner":
+        proposal["quality"]["applied_to"] = 9
+    elif bad == "status":
+        proposal["quality"]["assistant_proposal_status"] = "pending"
+    elif bad == "version":
+        proposal["version"] += 1
+    elif bad == "preview":
+        proposal["plan"] = before["plan"]
+
+    def handler(method, path, kwargs):
+        assert method == "GET"
+        if path == "/api/history/8" and bad == "missing":
+            return Response(404, {})
+        return Response(200, {"data": {"/api/history/7": after, "/api/history/8": proposal, "/api/history/9": cross}[path]})
+
+    state = {"plan_trip": 7, "crosscity_trip": 9, "proposal_before": before, "proposal_preview": after["plan"],
+             "proposal_id": 8, "proposal_version": 1, "confirmed": True}
+    args, calls = setup(monkeypatch, sampler, tmp_path, "readback", state, handler)
+    for stage, data in (("plan", before), ("crosscity", cross)):
+        (args.private_dir / (stage + "-plan.json")).write_text(json.dumps(data), encoding="utf8")
+    if bad:
+        with pytest.raises(AssertionError, match="HTTP 404|confirmed proposal belongs"):
+            sampler.run(args)
+        assert not json.loads(args.output.read_bytes())["passed"]
+    else:
+        assert sampler.run(args)["passed"]
+    assert [path for _, path, _ in calls].count("/api/history/8") == 1
+
+
+@pytest.mark.parametrize("stage", ["proposal", "plan"])
+def test_missing_original_blocks_revision_and_reconstruction(monkeypatch, sampler, tmp_path, stage):
+    def handler(method, path, kwargs):
+        if path == "/api/trip/tasks/t":
+            return Response(200, {"data": {"status": "succeeded", "result": {"id": 7}}})
+        if path == "/api/history/7":
+            return Response(200, {"data": record(version=2)})
+        pytest.fail("must not start revision")
+
+    state = {"plan_task": "t", "plan_trip": 7}
+    if stage == "plan":
+        state.update(confirmed=True, proposal_task="proposal-task")
+    args, _ = setup(monkeypatch, sampler, tmp_path, stage, state, handler)
+    with pytest.raises(AssertionError, match="original plan evidence"):
+        sampler.run(args)
+    assert not (args.private_dir / "plan-plan.json").exists()
+
+
+def test_first_confirmation_rereads_before_duplicate_check(monkeypatch, sampler, tmp_path):
+    before = record()
+    slot = before["plan"]["days"][1]["timeline"][0]
+    slot.update(start_at="2026-01-02T09:00:00+08:00", end_at="2026-01-02T10:00:00+08:00")
+    preview = deepcopy(before["plan"])
+    preview["days"][1]["description"] = "changed"
+    attempts = []
+
+    def handler(method, path, kwargs):
+        if path == "/api/trip/tasks/task":
+            return Response(200, {"data": {"status": "needs_attention", "result": {"id": 8}}})
+        if path == "/api/history/7":
+            return Response(200, {"data": {"id": 7, "version": 2, "plan": preview} if attempts else before})
+        if path == "/api/history/8":
+            quality = {"validated_outcome": "complete", "rules_passed": True,
+                       "revision_parent": {"record_id": 7, "version": 1, "planning_revision": 3},
+                       "assistant_proposal_status": "confirmed" if attempts else "pending"}
+            if attempts:
+                quality["applied_to"] = 7
+            return Response(200, {"data": {"id": 8, "version": 2 if attempts else 1, "plan": preview, "quality": quality}})
+        assert path.endswith("/proposals/8/confirm") and method == "POST"
+        assert kwargs["headers"] == {"If-Match": "1"}
+        attempts.append(path)
+        return Response(200 if len(attempts) == 1 else 409, {})
+
+    state = {"plan_trip": 7, "proposal_task": "task", "proposal_before": before, "proposal_input_revision": 3,
+             "conversation": "session", "proposal_locked": before["plan"]["days"][1]["attractions"][0], "proposal_slot": slot}
+    args, calls = setup(monkeypatch, sampler, tmp_path, "proposal", state, handler)
+    (args.private_dir / "plan-plan.json").write_text(json.dumps(before), encoding="utf8")
+    assert sampler.run(args)["passed"]
+    assert len(attempts) == 2
+    assert [path for _, path, _ in calls][-4:] == [attempts[0], "/api/history/8", attempts[1], "/api/history/7"]

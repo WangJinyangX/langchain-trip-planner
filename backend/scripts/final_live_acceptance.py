@@ -100,6 +100,12 @@ UNION ALL SELECT 'legacy:1' WHERE EXISTS(SELECT 1 FROM outbound_reservations
             if r.status_code not in expected:raise AssertionError(f"{url}: HTTP {r.status_code}: {r.text[:300]}")
             return r.json() if r.content else {}
         def history(identity):return req("GET",f"/api/history/{identity}")["data"]
+        def verify_confirmation(proposal):
+            check("confirmed proposal belongs to target",proposal["quality"].get("applied_to")==state["plan_trip"]
+                  and proposal["quality"].get("assistant_proposal_status")=="confirmed"
+                  and proposal["version"]==state["proposal_version"]+1
+                  and proposal["id"]==state["proposal_id"] and proposal["plan"]==state["proposal_preview"]
+                  and proposal["quality"].get("validated_outcome") in {"complete","degraded"})
         def wait(identity):
             until=time.monotonic()+300
             while time.monotonic()<until:
@@ -147,7 +153,9 @@ UNION ALL SELECT 'legacy:1' WHERE EXISTS(SELECT 1 FROM outbound_reservations
                         check("saved plan did not drift",record["plan"]==frozen["plan"]
                               and record["version"]==frozen["version"])
                     record=frozen
-                state[stage+"_trip"]=record["id"];persist()
+                elif stage=="plan":
+                    check("original plan evidence required once revision starts",not any(
+                        k in state for k in ("proposal_setup","proposal_request","proposal_task","proposal_before","confirmed")))
                 check("two days persisted",len(record["plan"]["days"])==2)
                 check("no blocking draft",record["quality"].get("outcome") in {"complete","degraded"})
                 check("each day has stable trusted POIs",all(d["attractions"] and all(a.get("poi_id") and a.get("activity_id") for a in d["attractions"]) for d in record["plan"]["days"]))
@@ -164,9 +172,13 @@ UNION ALL SELECT 'legacy:1' WHERE EXISTS(SELECT 1 FROM outbound_reservations
                 if not snapshot.exists():
                     with snapshot.open("x",encoding="utf-8") as out:
                         json.dump(record,out,ensure_ascii=False,indent=2)
+                state[stage+"_trip"]=record["id"];persist()
                 report.update(record_id=record["id"],quality=record["quality"],days=[{"city":d.get("city"),"names":[a["name"] for a in d["attractions"]],"feasibility":d.get("feasibility"),"timeline":d.get("timeline")} for d in record["plan"]["days"]])
             elif args.stage=="proposal":
                 identity=state["plan_trip"]
+                original=private/"plan-plan.json"
+                check("original plan evidence required before revision",original.is_file()
+                      and json.loads(original.read_bytes())["id"]==identity)
                 if "proposal_task" not in state:
                     if "proposal_request" not in state:
                         current=counts()
@@ -229,11 +241,7 @@ UNION ALL SELECT 'legacy:1' WHERE EXISTS(SELECT 1 FROM outbound_reservations
                     check("preview leaves original intact",original["version"]==before["version"] and original["plan"]==before["plan"])
                     req("POST",url,(200,409),json={},headers={"If-Match":str(state["proposal_version"])})
                     proposal=history(state["proposal_id"])
-                check("confirmed proposal belongs to target",proposal["quality"].get("applied_to")==identity
-                      and proposal["quality"].get("assistant_proposal_status")=="confirmed"
-                      and proposal["version"]==state["proposal_version"]+1
-                      and proposal["id"]==state["proposal_id"] and proposal["plan"]==preview
-                      and proposal["quality"].get("validated_outcome") in {"complete","degraded"})
+                verify_confirmation(proposal)
                 req("POST",url,(409,),json={},headers={"If-Match":str(state["proposal_version"])})
                 after=history(identity)
                 check("confirmation stores exact preview once",after["version"]==before["version"]+1 and after["plan"]==preview)
@@ -272,8 +280,9 @@ UNION ALL SELECT 'legacy:1' WHERE EXISTS(SELECT 1 FROM outbound_reservations
                     snapshot=json.loads((private/(stage+"-plan.json")).read_text(encoding="utf-8"))
                     expected=state["proposal_preview"] if stage=="plan" else snapshot["plan"]
                     expected_version=state["proposal_before"]["version"]+1 if stage=="plan" else snapshot["version"]
-                    check(stage+" exact persisted plan survives rebuild",record["plan"]==expected and record["version"]==expected_version)
-                check("confirmed proposal persists",state.get("confirmed") is True)
+                    check(stage+" exact persisted plan survives rebuild",record["id"]==snapshot["id"]==state[stage+"_trip"] and record["plan"]==expected and record["version"]==expected_version)
+                check("proposal confirmed before rebuild",state.get("confirmed") is True)
+                verify_confirmation(history(state["proposal_id"]))
             if args.stage in {"plan","proposal","crosscity"}:
                 field="validated_outcome" if args.stage=="proposal" else "outcome"
                 quality=report["quality"]
