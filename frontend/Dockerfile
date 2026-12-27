@@ -1,20 +1,20 @@
 FROM alpine:3.24@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf AS openssl-security
 RUN apk upgrade --no-cache && apk add --no-cache alpine-sdk linux-headers perl
-COPY security/openssl-backport /trip-openssl
+COPY --from=trip-alpine /openssl-backport /trip-openssl
 RUN --mount=type=cache,id=trip-alpine-openssl-source,target=/sources,sharing=locked \
     sh /trip-openssl/build.sh
 
 FROM alpine:3.24@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf AS busybox-security
 RUN apk upgrade --no-cache \
     && apk add --no-cache alpine-sdk linux-headers openssl-dev utmps-dev utmps-static perl zip
-COPY security/busybox-backport /trip-busybox
+COPY --from=trip-alpine /busybox-backport /trip-busybox
 RUN sh /trip-busybox/build.sh
 
 FROM alpine:3.24@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf AS curl-maintenance
 RUN apk upgrade --no-cache \
     && apk add --no-cache alpine-sdk git curl gnupg brotli-dev c-ares-dev libidn2-dev libpsl-dev \
        nghttp2-dev openssl-dev zlib-dev zstd-dev nghttp2 python3 groff perl
-COPY security/curl-maintenance /trip-curl
+COPY --from=trip-alpine /curl-maintenance /trip-curl
 RUN --mount=type=cache,id=trip-alpine-curl-maintenance-source,target=/sources,sharing=locked \
     sh /trip-curl/fetch-and-verify.sh --download
 RUN --network=none --mount=type=cache,id=trip-alpine-curl-maintenance-source,target=/sources,sharing=locked \

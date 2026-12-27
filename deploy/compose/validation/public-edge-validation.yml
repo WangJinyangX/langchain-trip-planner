@@ -36,7 +36,7 @@ services:
   edge:
     image: ${PUBLIC_EDGE_CADDY_IMAGE:-trip-planner-caddy:2.11.9-security1}
     build:
-      context: ../../images
+      context: ../../docker
       dockerfile: caddy.Dockerfile
       args:
         VCS_REF: ${BUILD_REVISION:-unknown}
@@ -76,7 +76,7 @@ services:
   alertmanager:
     image: ${PUBLIC_EDGE_ALERTMANAGER_IMAGE:-trip-planner-alertmanager:0.35.1-security2}
     build:
-      context: ../../images
+      context: ../../docker
       dockerfile: alertmanager.Dockerfile
       args:
         VCS_REF: ${BUILD_REVISION:-unknown}
@@ -95,7 +95,7 @@ services:
   prometheus:
     image: ${PUBLIC_EDGE_PROMETHEUS_IMAGE:-trip-planner-prometheus:3.16.0-security1}
     build:
-      context: ../../images
+      context: ../../docker
       dockerfile: prometheus.Dockerfile
       args:
         VCS_REF: ${BUILD_REVISION:-unknown}

@@ -1,6 +1,6 @@
 # BusyBox 下游安全回补
 
-此目录为共享构建输入的唯一维护入口。`frontend/security/busybox-backport/` 与 `business-backend/security/busybox-backport/` 由 `python tools/sync_busybox_inputs.py` 生成；修改此处后重新生成，不手工修改副本。
+此目录为 BusyBox 构建输入的唯一维护入口。前端和 Java 镜像通过名为 trip-alpine 的构建上下文使用相同文件。
 
 基于原 Alpine `busybox 1.37.0-r35` 的精确 aports 提交，先校验原始配方、所有补丁和上游源码，核对配方中 0044 补丁与仓库保存的原件完全一致。Alpine 已采纳 Radoslav Kolev 的修复，不再重复应用。保留原配方测试，四项 wget 检查对构建容器内的回环 HTTP 夹具发起实际请求，构建明确标注的 `1.37.0_p20261218-r0` 下游 APK；没有把未修改的版本号改大冒充修复。
 

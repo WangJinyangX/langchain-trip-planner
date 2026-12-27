@@ -3,14 +3,14 @@ ARG PYTHON_BASE=python:3.13.18-alpine3.24@sha256:1e1f6334529d1fb26a2ef619d7cffb3
 FROM ${PYTHON_BASE} AS python-upstream
 FROM alpine:3.24@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf AS openssl-security
 RUN apk upgrade --no-cache && apk add --no-cache alpine-sdk linux-headers perl
-COPY deploy/images/openssl-backport /trip-openssl
+COPY deploy/docker/openssl-backport /trip-openssl
 RUN --mount=type=cache,id=trip-alpine-openssl-source,target=/sources,sharing=locked \
     sh /trip-openssl/build.sh
 
 FROM alpine:3.24@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf AS busybox-security
 RUN apk upgrade --no-cache \
     && apk add --no-cache alpine-sdk linux-headers openssl-dev utmps-dev utmps-static perl zip
-COPY deploy/images/busybox-backport /trip-busybox
+COPY deploy/docker/busybox-backport /trip-busybox
 RUN sh /trip-busybox/build.sh
 
 FROM busybox-security AS cpython-security

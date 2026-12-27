@@ -3,7 +3,7 @@ services:
   postgres:
     image: trip-planner-postgres:17.12-pgvector1.0.0
     build:
-      context: ../../images
+      context: ../../docker
       dockerfile: postgres.Dockerfile
       args:
         VCS_REF: ${BUILD_REVISION:-unknown}
@@ -22,6 +22,8 @@ services:
   backend:
     build:
       context: ../../../business-backend
+      additional_contexts:
+        trip-alpine: ../../docker
       args:
         VCS_REF: ${BUILD_REVISION:-unknown}
     environment:
@@ -109,6 +111,8 @@ services:
       AMAP_WEB_JS_KEY: ${VALIDATION_AMAP_WEB_JS_KEY:-}
     build:
       context: ../../../frontend
+      additional_contexts:
+        trip-alpine: ../../docker
       args:
         VCS_REF: ${BUILD_REVISION:-unknown}
     ports: ["127.0.0.1:18080:80"]

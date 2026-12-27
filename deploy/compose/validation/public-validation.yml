@@ -4,7 +4,7 @@ services:
   postgres:
     image: trip-planner-postgres:17.12-pgvector1.0.0
     build:
-      context: ../../images
+      context: ../../docker
       dockerfile: postgres.Dockerfile
       args:
         VCS_REF: ${BUILD_REVISION:-unknown}

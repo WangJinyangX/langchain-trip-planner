@@ -426,7 +426,7 @@ class ReleaseVersionChecks(unittest.TestCase):
         self.addCleanup(directory.cleanup)
         self.root = Path(directory.name)
         (self.root / 'README.md').write_text(self.readme, encoding='utf-8')
-        for name in ('docker-compose.yml', 'deploy/compose/images.yml'):
+        for name in ('compose.yaml', 'deploy/compose/images.yml'):
             (self.root / name).parent.mkdir(parents=True, exist_ok=True)
             shutil.copyfile(ROOT / name, self.root / name)
 
@@ -454,7 +454,7 @@ class ReleaseVersionChecks(unittest.TestCase):
             for name in names:
                 # The synthetic copies must not contain any runtime secrets.
                 self.assertEqual((directory / 'deploy/runtime' / name).read_bytes(), b'')
-            for name in ('docker-compose.yml', 'deploy/compose/images.yml'):
+            for name in ('compose.yaml', 'deploy/compose/images.yml'):
                 self.assertEqual((directory / name).read_bytes(), (self.root / name).read_bytes())
             renders.append(directory)
             return original(command, **kwargs)
@@ -524,7 +524,7 @@ class ReleaseVersionChecks(unittest.TestCase):
             for key in ('', 'public-js-fixture'):
                 with self.subTest(overlay=overlay, key=key):
                     config = subprocess.check_output(
-                        ['docker', 'compose', '-f', 'docker-compose.yml', *overlay,
+                        ['docker', 'compose', '-f', 'compose.yaml', *overlay,
                          'config', '--no-env-resolution', '--format', 'json'],
                         cwd=self.root, env={**env, 'AMAP_WEB_JS_KEY': key})
                     services = json.loads(config)['services']

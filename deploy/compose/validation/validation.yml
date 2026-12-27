@@ -10,7 +10,7 @@ services:
   alertmanager:
     image: trip-planner-alertmanager:0.35.1-security2
     build:
-      context: ../../images
+      context: ../../docker
       dockerfile: alertmanager.Dockerfile
       args:
         VCS_REF: ${BUILD_REVISION:-unknown}
@@ -19,7 +19,7 @@ services:
   prometheus:
     image: trip-planner-prometheus:3.16.0-security1
     build:
-      context: ../../images
+      context: ../../docker
       dockerfile: prometheus.Dockerfile
       args:
         VCS_REF: ${BUILD_REVISION:-unknown}

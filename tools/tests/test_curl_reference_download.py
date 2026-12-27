@@ -9,7 +9,7 @@ import tempfile
 import unittest
 
 ROOT = Path(__file__).resolve().parents[2]
-CANONICAL = ROOT / "deploy/images/curl-maintenance/fetch-and-verify.sh"
+CANONICAL = ROOT / "deploy/docker/curl-maintenance/fetch-and-verify.sh"
 GOOD = b"synthetic public recipe bytes\n"
 BAD = b"incorrect recipe bytes\n"
 COMMIT = "c" * 40
@@ -128,12 +128,8 @@ class CurlReferenceDownloadTests(unittest.TestCase):
     def test_preexisting_partial_is_never_overwritten_or_deleted(self):
         self.assertEqual(self.run_fetch(preexisting=True), (1, 0, b"preexisting partial evidence"))
 
-    def test_mirrored_scripts_are_exact_and_parse_in_posix_shell(self):
-        original = CANONICAL.read_bytes()
-        for file in (CANONICAL, ROOT / "frontend/security/curl-maintenance/fetch-and-verify.sh",
-                     ROOT / "business-backend/security/curl-maintenance/fetch-and-verify.sh"):
-            self.assertEqual(file.read_bytes(), original)
-            subprocess.run([shell(), "-n"], input=original, check=True, capture_output=True, timeout=30)
+    def test_official_reference_fetch_parses_in_posix_shell(self):
+        subprocess.run([shell(), "-n"], input=CANONICAL.read_bytes(), check=True, capture_output=True, timeout=30)
 
 
 if __name__ == "__main__":

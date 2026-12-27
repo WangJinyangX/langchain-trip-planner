@@ -1,0 +1,15 @@
+*
+!backend/
+!backend/scripts/
+!backend/scripts/operational_alert_receiver.py
+!backend/security/
+!backend/security/cpython-backports/
+!backend/security/cpython-backports/**
+!deploy/
+!deploy/docker/
+!deploy/docker/alert-receiver.Dockerfile
+!deploy/docker/alert-receiver.Dockerfile.dockerignore
+!deploy/docker/busybox-backport/
+!deploy/docker/busybox-backport/**
+!deploy/docker/openssl-backport/
+!deploy/docker/openssl-backport/**

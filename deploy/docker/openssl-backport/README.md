@@ -20,5 +20,4 @@ matching CLI package. The final image records its recipe, source lock and ELF
 digests. Grype findings remain visible and each applicable assessment binds
 the exact installed package, ELF and source evidence.
 
-Run `python tools/sync_busybox_inputs.py` to regenerate the frontend and business
-backend copy after changing the canonical inputs.
+The frontend and Java images consume this directory from the trip-alpine build context.

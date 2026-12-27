@@ -16,7 +16,7 @@ services:
   edge:
     image: ${PUBLIC_CADDY_IMAGE:-trip-planner-caddy:2.11.9-security1}
     build:
-      context: ../images
+      context: ../docker
       dockerfile: caddy.Dockerfile
       args:
         VCS_REF: ${BUILD_REVISION:-unknown}

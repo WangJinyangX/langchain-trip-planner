@@ -91,7 +91,7 @@ Java 重启中的运行任务标为 `PROCESS_INTERRUPTED`，用户显式重试�
 
 ### 常用操作与配置更新
 
-以下命令用于根目录 `docker-compose.yml` 的四核心服务环境。用预构建镜像安装的读者继续为每条 Compose 命令传入 `-f docker-compose.yml -f deploy/compose/images.yml`，执行 `up` 时加上 `--no-build`。本机现有七服务环境使用[私有 Compose 文件](#现有七服务部署操作)及对应 `runtime/` 目录。
+以下命令用于根目录 `compose.yaml` 的四核心服务环境。用预构建镜像安装的读者继续为每条 Compose 命令传入 `-f compose.yaml -f deploy/compose/images.yml`，执行 `up` 时加上 `--no-build`。本机现有七服务环境使用[私有 Compose 文件](#现有七服务部署操作)及对应 `runtime/` 目录。
 
 ```powershell
 # 查看启动问题与最近日志
@@ -120,7 +120,7 @@ docker compose start --wait agent frontend
 | Java 服务端高德 Key | `deploy/runtime/business.env` 的 `AMAP_REST_API_KEY` | `docker compose up -d --force-recreate backend` |
 | Agent 高德 Key | `deploy/runtime/agent.env` 的 `AMAP_API_KEY`（脚本从 `AMAP_MCP_API_KEY` 转入） | `docker compose up -d --force-recreate agent` |
 | 前端地图 Key（源码构建） | 项目根 `.env` 的 `AMAP_WEB_JS_KEY` | `docker compose up -d --no-deps --no-build --force-recreate frontend`，完成后刷新浏览器 |
-| 前端地图 Key（预构建镜像） | 项目根 `.env` 的 `AMAP_WEB_JS_KEY` | `docker compose -f docker-compose.yml -f deploy/compose/images.yml up -d --no-deps --no-build --force-recreate frontend`，完成后刷新浏览器 |
+| 前端地图 Key（预构建镜像） | 项目根 `.env` 的 `AMAP_WEB_JS_KEY` | `docker compose -f compose.yaml -f deploy/compose/images.yml up -d --no-deps --no-build --force-recreate frontend`，完成后刷新浏览器 |
 
 浏览器 Key 在容器启动时写入 `runtime-config.js`。仅宿主 Vite 开发读取 `frontend/.env` 的 `VITE_AMAP_WEB_JS_KEY`。v0.3.0 标签的源码构建不传入该 Key，使用该旧标签时请选择预构建路线。
 

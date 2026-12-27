@@ -20,11 +20,11 @@
 | `backend/security/glibc-hardening/stack-randomization.h`、`stack-randomization-regression.c` | 新增代码明确采用 LGPL-2.1-or-later，保留 `Copyright (C) 2026 W205614`；头文件以相同字节嵌入 stack 补丁，不受仓库默认 MIT 覆盖 |
 | `backend/security/glibc-hardening/tls-guard-regression.c`、`arena-regression.c` | TLS 回归保留其上游衍生代码的 Free Software Foundation 版权及 LGPL-2.1-or-later；arena 回归文件明确使用 LGPL-2.1-or-later。各文件声明分别保留 |
 | `backend/security/cpython-backports/` | CPython 3.13.18 及所列 Python 官方提交；源码归档随附 [CPython 3.13.18 完整上游 LICENSE](docs/licenses/CPython-3.13.18-LICENSE.txt)（[官方 v3.13.18 原文](https://github.com/python/cpython/blob/v3.13.18/LICENSE)），保留完整许可链、PSF 及历史贡献者声明。对应源码材料包含固定的原始发行源码、[安全回补清单](backend/security/cpython-backports/README.md)中列出的补丁和保留的 POP3 上游原补丁及构建说明 |
-| `backend/security/openssl-backport/`、`deploy/images/openssl-backport/` 及镜像构建上下文中的配方副本 | OpenSSL 3.5.9 使用 Apache-2.0，源码归档随附 [OpenSSL 3.5.9 上游 LICENSE](docs/licenses/OpenSSL-3.5.9-LICENSE.txt)（[官方 openssl-3.5.9 原文](https://github.com/openssl/openssl/blob/openssl-3.5.9/LICENSE.txt)）。Debian 与 Alpine 构建保留各自配方、版权和固定的上游源码。新增补丁保留来源和提案提交，对应源码材料同时提供补丁、配方及许可。见 [Debian 回补](backend/security/openssl-backport/README.md) 和 [Alpine 回补](deploy/images/openssl-backport/README.md) |
+| `backend/security/openssl-backport/`、`deploy/docker/openssl-backport/` | Debian 使用 OpenSSL 3.5.9，Alpine 使用 3.5.10_p20261202-r0，均采用 Apache-2.0，源码归档随附 [OpenSSL 3.5.9 上游 LICENSE](docs/licenses/OpenSSL-3.5.9-LICENSE.txt)（[官方 openssl-3.5.9 原文](https://github.com/openssl/openssl/blob/openssl-3.5.9/LICENSE.txt)）。Debian 与 Alpine 构建保留各自配方、版权和固定的上游源码。新增补丁保留来源和提案提交，对应源码材料同时提供补丁、配方及许可。见 [Debian 回补](backend/security/openssl-backport/README.md) 和 [Alpine 回补](deploy/docker/openssl-backport/README.md) |
 | `backend/security/pam-backport/` | Linux-PAM 完整上游安全提交及 Debian 原配方。`pam_userdb.c` 保留 Cristian Gafton 的原 BSD 风格条款及 GPL 替代许可；其他文件按各自原声明处理，实际 Debian copyright 随包保留，不把整个 PAM 概括为单一许可 |
 | `backend/security/dash-backport/` | 保留 dash 原始源码、Debian 全部补丁及逐文件版权/许可；本项目只修改已有 `fnmatch` 构建选项并记录下游版本，原 Debian copyright 随实际包保留 |
-| `deploy/images/busybox-backport/` 及两份生成的镜像构建输入 | BusyBox 1.37.0、原 Alpine 配方及其补丁、Radoslav Kolev 的上游 wget 修复；BusyBox 和配方中的 `bbsuid.c` 使用 GPL-2.0-only，其他材料保留各自原声明、作者和条款。仓库携带的 `aports-busybox.tar.gz` 是既定摘要的完整 80 文件原配方归档；原字节、配置、补丁与构建/安装脚本一起保留在对应源码材料中。下游包不代表新的 BusyBox 上游发行版 |
-| [Alpine 3.24 Curl 8.24.0](deploy/images/curl-maintenance/README.md) | Curl 原版软件遵循原始 curl 许可，保留原 COPYING、官方源、签名和公开验签证书；本项目独立维护本地 APK 配方。Alpine 官方配方仅作固定来源只读校验，不执行、不再分发；候选实际 ABI、功能与对应源需同时验收。 |
+| `deploy/docker/busybox-backport/` | BusyBox 1.37.0、原 Alpine 配方及其补丁、Radoslav Kolev 的上游 wget 修复；BusyBox 和配方中的 `bbsuid.c` 使用 GPL-2.0-only，其他材料保留各自原声明、作者和条款。仓库携带的 `aports-busybox.tar.gz` 是既定摘要的完整 80 文件原配方归档；原字节、配置、补丁与构建/安装脚本一起保留在对应源码材料中。下游包不代表新的 BusyBox 上游发行版 |
+| [Alpine 3.24 Curl 8.24.0](deploy/docker/curl-maintenance/README.md) | Curl 原版软件遵循原始 curl 许可，保留原 COPYING、官方源、签名和公开验签证书；本项目独立维护本地 APK 配方。Alpine 官方配方仅作固定来源只读校验，不执行、不再分发；候选实际 ABI、功能与对应源需同时验收。 |
 
 上游版权与逐文件声明保存在 [NATIVE-NOTICES.txt](docs/licenses/NATIVE-NOTICES.txt)，包括 ISC、public domain 和 Berkeley BSD 原文。其他适用许可全文：[LGPL-2.1](docs/licenses/LGPL-2.1.txt)、[GPL-2.0](docs/licenses/GPL-2.0.txt)、[GPL-3.0](docs/licenses/GPL-3.0.txt)、[GCC Runtime Library Exception 3.1](docs/licenses/GCC-exception-3.1.txt)。补丁的来源提交、变更说明和固定摘要见 [native-backports/README.md](backend/security/native-backports/README.md)、`patches.sha256`、`sources.sha256` 及构建脚本；添加通知不改变补丁字节。
 
@@ -58,6 +58,8 @@ PostgreSQL 17.12 和 pgvector 服务器扩展 1.0.0 保留各自原 PostgreSQL �
 
 `v0.1.0` 至 `v0.1.2` 的 GitHub Release 只发布项目源码。`v0.1.3` 新增三个应用容器的分发流程；实际发布结果以对应 Release 的制品与校验清单为准，获取和许可材料见[应用镜像与源码材料](docs/operations/container-distribution.md)。Dockerfile 下载的第三方源代码和基底镜像仍受各自许可约束；本项目的构建脚本不授予额外分发权。
 
-Prometheus 和 Alertmanager 的镜像构建保留各自上游 `LICENSE`、`NOTICE`，Caddy 沿用官方运行镜像。Agent 中回补的 glibc、libstdc++、util-linux、PAM 与 dash 保留发行版版权文件；CPython 和 BusyBox 的原源码、补丁、构建说明及运行时来源记录纳入对应源码收集。公开分发镜像或其他二进制前，须针对实际产物准备所需的许可、通知、对应源码及修改与重建材料，并完成该产物的核验；来源缺失的制品不发布。本文件记录已检查的来源和适用边界，不代表对所有第三方材料的法律保证。
+[PostgreSQL 来源材料](tools/release/postgres/)中的公开回执、上游配方、签名与 Gosu 依赖元数据用于核对官方镜像及其构建来源。source-receipts.zip 保留上游 LICENSE 文件，各文件的出处及校验值见[来源采集工具](tools/release/container_sources.py)。构建与分发时仍须提供经核验的实际对应源码与许可。
+
+Prometheus 和 Alertmanager 的镜像构建保留各自上游 `LICENSE`、`NOTICE`，Caddy 使用官方基础镜像及本仓库重新构建并回补的 Go 二进制。Agent 中回补的 glibc、libstdc++、util-linux、PAM 与 dash 保留发行版版权文件；CPython 和 BusyBox 的原源码、补丁、构建说明及运行时来源记录纳入对应源码收集。公开分发镜像或其他二进制前，须针对实际产物准备所需的许可、通知、对应源码及修改与重建材料，并完成该产物的核验；来源缺失的制品不发布。本文件记录已检查的来源和适用边界，不代表对所有第三方材料的法律保证。
 
 高德地图、景点图片和模型 API 的使用还受供应商服务条款约束，项目 MIT 不授予地图或景点图片的再分发许可。演示知识库中的价格、线路为示例；上传者须对其上传和共享材料拥有相应权利。

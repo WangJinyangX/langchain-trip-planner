@@ -74,8 +74,8 @@
     "backend/scripts/restrict_runtime_tools.py": "81a7c044062c51dafe3bf5862df253d395f54a39692c8d43387e91f340290858",
     "backend/runtime-security-packages.json": "4208d20a130e8783eb4152fb9d63e111613830fab9f63177b12b2bd5a347dfb4",
     "backend/requirements-lock.txt": "407143ceb905e2cdb80a530741d300e79d3235e174e5a08ef55831a9cae1e975",
-    "docker-compose.yml": "499c174ddaf9d9ed0ec1cc422a550b923a14584428d135259ee2f7b965f7d425",
-    "deploy/compose/production.yml": "c0ddaa3603af257ce725d370c5ba2bc580a9714941a1c0ba99a3daae3bb574dd",
+    "compose.yaml": "ee0a0efc05817e4466ebd183a45c402874cf593837512f19772d8a4a9628ac20",
+    "deploy/compose/production.yml": "aa6e6957662079a09cfb240a3cb31fa04896d6a5363f6f7bf6030a98eb0b46ce",
     "business-backend/src/main/java/com/tripplanner/domain/KnowledgeService.java": "adef1c4dcabf75c49bf079bef80c4e22286379b4cae3425242450c5f9e03c38c",
     "business-backend/src/main/java/com/tripplanner/domain/UploadStorage.java": "cb2fd92ae5537d7d6e41250abd79bbe1f3475a9377959b4d518eb515dac355dc",
     "tools/image_policy.py": "4c6048a1b760bde39ae0d246ceda9c7e1ab0962442c93df64f54f7628ba08d4f",
@@ -185,7 +185,7 @@
     "docs/evidence/native-security-20261110/documentation-binding-delta.json": "0128b7c855e4c73cf1ebfd45baad13238e0c4d4e75b3de3f0f3e679db1c0e396",
     "docs/evidence/native-security-20261110/pre-activation-review-readme.md": "2293df793b42435f236fa9e9703d36ac5062d0769aa4ff0bd5e0319cc831aae8",
     "tools/sarif_rules.py": "dbf1a07b1e9c749977e57a3ca5f0143e3717fda0d4ed0d880c33703936ebe5db",
-    ".github/workflows/security.yml": "a22cef5bc12ea3d751bb4f05aac1a4452e69a00fd48137f7963583a5f3e0cab2",
+    ".github/workflows/security.yml": "1e2628998f58b3dd3725b1f189305f7fe1322430a02f1310c80c4b73804903dd",
     "docs/evidence/native-security-20261110/all-severity-scope-review.json": "26420794c46988c6b8bdd5f73773a20be3ca41875f44fb7bdc7361a6bac803a6",
     "docs/evidence/runtime-support-security-20261110/gate-review/activation-review.json": "a8fa28a70b61872b9e0ca436c7f8537817fc062a216522e6fd172b42116b588a",
     "docs/evidence/runtime-support-security-20261110/gate-review/actual-receiver-contract.json": "03e28292eba59f7de2c9cee12f01bf62977cff877339f97d2603384744dd03d2",
@@ -194,7 +194,7 @@
     "docs/evidence/runtime-support-security-20261110/gate-review/public-signing-fingerprint-review.json": "5d68f59e59b9c297ebc36201c72f86d94cbf264a0f287c1c8afd46c5c2bcf256",
     "docs/evidence/native-security-20261110/budget-source-e81765b/source-delta-review.json": "45cf4b1500069701ef5c8102b49aae45557770e1176b4c11c72bde3d62d3f079",
     "docs/evidence/native-security-20261110/budget-source-e81765b/budget-source.patch": "55e96861556f19e57097ed7552e1996c2a556cd29542416b018972c7f618783f",
-    "tools/release/container_sources.py": "f3dafe2f85f1dbf9784caf28290bc5d7ed205dab3a7712678dab0a1cd9feeace",
+    "tools/release/container_sources.py": "9a76fa993d847b6fe2f4c59ed6fa35290609cb3e0ba721c9f81a39009a389372",
     "backend/tests/runtime/test_openssl_security_backport.py": "97c87362aa7c8c020d637194954233048cfa74e9831387cd2243ae577c400133",
     "backend/security/openssl-backport/adapt_aad_regression.py": "8a3659bead4b7bb6bc0e4a1b1859eee052e4b7f21bae3a7742b01705f2c6f427",
     "backend/security/openssl-backport/build-inputs.sh": "cc78312a1964b49ea4274fe2860021c0861b78f512231df277daf07a8ba16c92",
@@ -302,7 +302,7 @@
     "backend/app/storage/postgres_index.py": "cc9aa0ff4379a0508a478b26bd3705f9054c408c0752289cfaf3e8df2af00e51",
     "backend/scripts/backup_agent_database.py": "0d220847ce5a23f5e9c05803952c8ee8b9cffdb93bf3a2e6e68aac7e89f106da",
     "backend/scripts/provision_agent_database.py": "b28f4fee1b0bb5094907189f6f3c8f470490e9241763283f76eea5171005364c",
-    "backend/scripts/restore_java_backup.py": "8f5c37f8eb1ec4e8d38258ed3c578432c39f7888c70d9321b55490183919f6ea",
+    "backend/scripts/restore_java_backup.py": "7a6b3d932f431a9637ef025742ebd73966373f3879eb48d930b5767039e92ab8",
     "backend/security/libpq/build.sh": "9885a49012b3d37158ea4a1142a53296b43daa768670ca54401b1e74841445c6",
     "backend/security/libpq/inputs.sha256": "0a18f5d30f6070734cb301f3da902baaf886f0001207d813a0d64c1456db5310",
     "backend/scripts/initialize_agent_storage.py": "12cdc2e148cc90ce6b1b825747dd42ec05ad7f69b721f90d028c7e2b0d394583",
@@ -6842,5 +6842,15 @@
     "baseline": "049efbc58b0fa00888fae433f829cc854245e0a4",
     "change": "The collector now binds the no-files PostgreSQL virtual APK to its reviewed Dockerfile, exact database layer and package record. It verifies the dependency providers in each inventory. The package remains inventoried. For its nss_wrapper dependency the official community recipe and patch are bound to the same bytes as the reviewed mirror at the exact APK commit.",
     "unchanged": "No changes to Agent packages, resolver settings, executable paths, entry points, advisory classifications or image verification. Ordinary APKs still require their source provenance."
+  },
+  "build_input_review_20261227": {
+    "scope": "Use one tracked Alpine source per component via BuildKit for both dependent services. Compose contexts and receiver paths relocated together. Unchanged package identities, reviewed patches, runtime checks and advisory scope.",
+    "reviewed_changes": [
+      ".github/workflows/security.yml",
+      "backend/scripts/restore_java_backup.py",
+      "compose.yaml",
+      "deploy/compose/production.yml",
+      "tools/release/container_sources.py"
+    ]
   }
 }

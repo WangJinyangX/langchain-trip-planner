@@ -32,7 +32,7 @@ Get-ScheduledTask -TaskName TripPlanner-AutomatedBackup | Select-Object TaskName
 
 ## 升级与全新部署
 
-仓库默认 `docker-compose.yml` 提供四核心服务模板；既有部署升级必须继续使用原 Compose 文件、项目名、私有配置与挂载。已有七服务请沿用原私有编排，参见[单机升级说明](single-host.md#现有七服务部署操作)。`deploy/compose/production.yml` 是独立的新环境，默认项目名为 `trip-production`，读取 `deploy/runtime-production/*.env`，不能通过换 Compose 文件来迁移已有资料。
+仓库默认 `compose.yaml` 提供四核心服务模板；既有部署升级必须继续使用原 Compose 文件、项目名、私有配置与挂载。已有七服务请沿用原私有编排，参见[单机升级说明](single-host.md#现有七服务部署操作)。`deploy/compose/production.yml` 是独立的新环境，默认项目名为 `trip-production`，读取 `deploy/runtime-production/*.env`，不能通过换 Compose 文件来迁移已有资料。
 
 下列命令只适用于空数据集和模板内置的 PostgreSQL。按顺序分步执行，任一步失败都应停止。原生 Linux 用户生成配置后，若宿主 UID 与 Agent 不同，请按[文件 ACL 说明](../../README.md#选择启动方式)只对 `deploy/runtime-production` 下的 `postgres.env`、两个 DSN 文件和 `agent-db-embedding.json` 授予 UID 1000 读取权限。
 

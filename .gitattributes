@@ -46,18 +46,10 @@ backend/security/glibc-hardening/*.sh text eol=lf
 backend/security/glibc-hardening/*.md text eol=lf
 backend/security/glibc-hardening/*.txt text eol=lf
 backend/security/glibc-hardening/test-include/*.h text eol=lf
-deploy/images/busybox-backport/*.sh text eol=lf
-deploy/images/busybox-backport/source.lock text eol=lf
-deploy/images/busybox-backport/*.patch -text -whitespace
-deploy/images/busybox-backport/README.md text eol=lf
-frontend/security/busybox-backport/*.sh text eol=lf
-frontend/security/busybox-backport/source.lock text eol=lf
-frontend/security/busybox-backport/*.patch -text -whitespace
-frontend/security/busybox-backport/README.md text eol=lf
-business-backend/security/busybox-backport/*.sh text eol=lf
-business-backend/security/busybox-backport/source.lock text eol=lf
-business-backend/security/busybox-backport/*.patch -text -whitespace
-business-backend/security/busybox-backport/README.md text eol=lf
+deploy/docker/busybox-backport/*.sh text eol=lf
+deploy/docker/busybox-backport/source.lock text eol=lf
+deploy/docker/busybox-backport/*.patch -text -whitespace
+deploy/docker/busybox-backport/README.md text eol=lf
 .github/codeql-context-remediated.json -text whitespace=trailing-space,space-before-tab,cr-at-eol
 contracts/openapi-3.1.schema.json -text
 contracts/openapi-3.1.LICENSE -text
@@ -83,7 +75,7 @@ docs/evidence/maintenance-v0.1.7-20261115/dpkg-source-applicability/** -text whi
 # Original upstream diff context is hash-bound; retain its whitespace.
 docs/evidence/maintenance-v0.1.7-20261115/dpkg-source-applicability/*.patch -text -whitespace
 
-# Alpine native OpenSSL inputs are mirrored into the independent build contexts.
+# Preserve the exact bytes of Alpine native OpenSSL inputs.
 **/openssl-backport/source.lock text eol=lf
 **/openssl-backport/*.sha256 text eol=lf
 **/openssl-backport/*.sh text eol=lf
@@ -115,7 +107,10 @@ docs/evidence/security-20261224/codeql-privacy-scope-review.json -text
 
 # These reviewed byte streams must match Git blobs on Windows as well as Linux.
 backend/requirements-lock.txt text eol=lf
-deploy/images/postgres.Dockerfile text eol=lf
+deploy/docker/postgres.Dockerfile text eol=lf
 docs/evidence/security-v0.4.0/codeql-storage-review.json text eol=lf
 docs/evidence/security-v0.4.1/codeql-itinerary-review.json text eol=lf
 docs/evidence/security-v0.4.1/codeql-curl-reference-review.json text eol=lf
+tools/release/postgres/gosu-signature.json -text
+tools/release/postgres/source-receipts.zip -text
+tools/release/postgres/prepare.py text eol=lf

@@ -124,7 +124,7 @@ class PythonScopeTests(unittest.TestCase):
         new = set(source.profile_project_paths(source.PGVECTOR_PYTHON_PROFILE))
         self.assertEqual(new - original, {'backend/security/libpq', 'backend/requirements-lock.txt', 'backend/requirements.in',
             'backend/requirements-no-orjson.txt', 'backend/requirements-security-constraints.txt',
-            'backend/install_requirements.py', 'deploy/images/postgres.Dockerfile',
+            'backend/install_requirements.py', 'deploy/docker/postgres.Dockerfile', 'tools/release/postgres',
             'backend/app/storage','backend/scripts/inspect_legacy_index_source.py',
             'backend/scripts/export_legacy_index.py','backend/scripts/import_legacy_index.py',
             'backend/scripts/finalize_legacy_storage.py','backend/scripts/migrate_agent_ledgers.py',
@@ -399,6 +399,45 @@ class PythonScopeTests(unittest.TestCase):
         with self.assertRaises(RuntimeError):
             source.verify_candidate_source_dossier(source.canonical_dossier_bytes(tamper), **actual)
 
+    def test_published_rebuild_inventories_are_commit_specific(self):
+        for revision, profile in (
+            ('13f7489dccfef00b7b133faf55d872d22404a86e', source.LEGACY_PYTHON_PROFILE),
+            ('0a09701632bca676bfb6be0bc8ed7d149750227b', source.LEGACY_PYTHON_PROFILE),
+            ('049efbc58b0fa00888fae433f829cc854245e0a4', source.PGVECTOR_PYTHON_PROFILE),
+        ):
+            with self.subTest(revision=revision):
+                old = set("""
+                    .gitattributes AGENTS.md LICENSE THIRD_PARTY_NOTICES.md docs/licenses
+                    backend/security/native-backports backend/security/glibc-hardening
+                    backend/security/cpython-backports backend/security/sqlite-backport
+                    backend/security/pam-backport backend/security/dash-backport backend/security/openssl-backport
+                    deploy/images/busybox-backport deploy/images/openssl-backport
+                    backend/Dockerfile business-backend/Dockerfile frontend/Dockerfile
+                    tools/release/container_sources.py tools/release/container_license_supplements.py
+                    tools/release/container_release.py tools/release/container-wheel-sources.json
+                    tools/release/container-java-dependencies.json
+                """.split())
+                if profile == source.PGVECTOR_PYTHON_PROFILE:
+                    old.update("""
+                        deploy/images/curl-maintenance deploy/images/postgres.Dockerfile backend/security/libpq
+                        backend/requirements-lock.txt backend/requirements.in backend/requirements-no-orjson.txt
+                        backend/requirements-security-constraints.txt backend/install_requirements.py backend/app/storage
+                        backend/scripts/inspect_legacy_index_source.py backend/scripts/export_legacy_index.py
+                        backend/scripts/import_legacy_index.py backend/scripts/finalize_legacy_storage.py
+                        backend/scripts/migrate_agent_ledgers.py backend/scripts/provision_agent_database.py
+                        backend/scripts/rag_migrate.py
+                    """.split())
+                with self.assertRaisesRegex(RuntimeError, 'sync_busybox_inputs'):
+                    source.required_project_files(old, profile=profile, revision=revision)
+                old.add('tools/sync_busybox_inputs.py')
+                self.assertEqual(source.required_project_files(old, profile=profile, revision=revision), old)
+                with self.assertRaisesRegex(RuntimeError, 'deploy/docker/'):
+                    source.required_project_files(old, profile=profile, revision='b'*40)
+                with self.assertRaisesRegex(RuntimeError, 'profile'):
+                    other = (source.PGVECTOR_PYTHON_PROFILE if profile == source.LEGACY_PYTHON_PROFILE
+                             else source.LEGACY_PYTHON_PROFILE)
+                    source.required_project_files(old, profile=other, revision=revision)
+
     def test_core_has_no_self_reference_and_preserves_metadata(self):
         profile = source.PGVECTOR_PYTHON_PROFILE
         original = source.CANONICAL_GIT_SOURCE_MATERIAL
@@ -525,6 +564,13 @@ class PythonScopeTests(unittest.TestCase):
             self.assertEqual(set(receipt['images']),set(source.CURRENT_SOURCE_ROLES))
             self.assertTrue(receipt['ordered_layer_bytes_verified'])
             self.assertEqual(receipt['archive']['sha256'],source.checksum(path))
+            legacy=copy.deepcopy(images)
+            for image in legacy.values():
+                image['Config'].update(Tty=False, Entrypoint=None, Hostname='')
+            self.assertEqual(source.verify_preseal_archive(path,legacy,revision), receipt)
+            legacy['backend']['Config']['Tty']=True
+            with self.assertRaisesRegex(RuntimeError, 'config/diff-ID'):
+                source.verify_preseal_archive(path,legacy,revision)
             changed=dict(blobs);changed['postgres/layer.tar']=b'invalid layer';archive(changed)
             with self.assertRaises(RuntimeError):
                 source.verify_preseal_archive(path,images,revision)

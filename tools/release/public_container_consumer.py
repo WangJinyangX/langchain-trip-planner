@@ -93,7 +93,7 @@ def verify_current_source_dossier(archive, source, manifest, actual_core_rows, *
             shutil.copyfileobj(stream, output)
         current_source = container_sources.verify_full_git_source_archive(
             path, manifest['source'], candidate['source']['tree'], root=root)
-    core = container_sources.source_core_identity_from_rows(actual_core_rows, source)
+    core = container_sources.source_core_identity_from_rows(actual_core_rows, source, revision=manifest['source'])
     receipt = 'runtime-provenance/postgres/gosu-signature-receipt.json'
     require(receipt in actual_core_rows and 0 < archive.getinfo(receipt).file_size <= 65536,
             'Exact bounded independent signature receipt required')
@@ -138,7 +138,7 @@ def verify_source_bundle(path, manifest, project_archive):
         tag_names = {item.filename for item in tag.infolist() if not item.is_dir()}
         # Older releases predate the generated material inventory and public guide.
         if 'tools/release/container_sources.py' in tag_names:
-            expected = {'project/' + name for name in required_project_files(tag_names,profile=profile)}
+            expected = {'project/' + name for name in required_project_files(tag_names, profile=profile, revision=manifest['source'])}
             require(set(project) == expected, 'Different project rebuild inventory')
             other = {name: digest for name, digest in sums.items()
                      if name != 'manifest.json' and name not in expected}

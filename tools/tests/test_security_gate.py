@@ -69,8 +69,8 @@ class GateFailureTests(unittest.TestCase):
         self.assertTrue(expected <= set(entries))
         for service in expected:
             with self.subTest(service=service):
-                self.assertEqual('.' if service == 'alert-receiver' else 'deploy/images', entries[service]['context'])
-                self.assertTrue((gate.ROOT / 'deploy/images' / entries[service]['dockerfile']).is_file())
+                self.assertEqual('.' if service == 'alert-receiver' else 'deploy/docker', entries[service]['context'])
+                self.assertTrue((gate.ROOT / 'deploy/docker' / entries[service]['dockerfile']).is_file())
         self.assertIn('RUNTIME_BUILD_CONTEXT: ${{ matrix.context }}', runtime)
         build = next(line for line in runtime.splitlines() if 'run: docker build ' in line)
         self.assertIn('"$RUNTIME_BUILD_CONTEXT"', build)
@@ -78,7 +78,7 @@ class GateFailureTests(unittest.TestCase):
     def test_only_receiver_uses_its_fixed_vendor_policy_and_real_installed_runtime_probe(self):
         workflow = (gate.ROOT / '.github/workflows/security.yml').read_text(encoding='utf-8')
         runtime = workflow.split('  runtime-image-scan:\n', 1)[1].split('\n  dependency-scan:', 1)[0]
-        self.assertTrue((gate.ROOT / 'deploy/images/tests/receiver_security_check.py').is_file())
+        self.assertTrue((gate.ROOT / 'deploy/docker/tests/receiver_security_check.py').is_file())
         probe = runtime.split('      - name: Verify installed receiver backports', 1)[1].split('      - name: Scan ', 1)[0]
         self.assertIn("if: matrix.service == 'alert-receiver'", probe)
         for required in ('--network none', '--hostname receiver-smoke', '--add-host receiver-smoke:127.0.0.1',

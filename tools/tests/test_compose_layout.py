@@ -26,13 +26,17 @@ def resolve(*files, profiles=()):
 class ComposeLayout(unittest.TestCase):
     def check_builds(self, services):
         contexts = {
-            'postgres': 'deploy/images', 'agent': 'backend', 'backend': 'business-backend',
-            'frontend': 'frontend', 'edge': 'deploy/images', 'amap-fixture': 'backend',
-            'prometheus': 'deploy/images', 'alertmanager': 'deploy/images',
+            'postgres': 'deploy/docker', 'agent': 'backend', 'backend': 'business-backend',
+            'frontend': 'frontend', 'edge': 'deploy/docker', 'amap-fixture': 'backend',
+            'prometheus': 'deploy/docker', 'alertmanager': 'deploy/docker',
         }
         for name, relative in contexts.items():
             if name in services:
                 build = services[name]['build']
+                if name in ('backend', 'frontend'):
+                    extra = build['additional_contexts']
+                    self.assertEqual(set(extra), {'trip-alpine'})
+                    self.assertEqual(Path(extra['trip-alpine']).resolve(), ROOT / 'deploy/docker')
                 if name in ('prometheus', 'alertmanager'):
                     self.assertEqual(build['args']['VCS_REF'], 'a' * 40, name)
                 self.assertEqual(Path(build['context']), ROOT / relative, name)

@@ -120,6 +120,23 @@ class HistoricalAlpineSourcesTests(unittest.TestCase):
                         sources.historical_alpine_sources(sources.Collector(root / 'sources'), archive, {'backend': image})
                 collect.assert_not_called()
 
+    def test_docker_inspect_defaults_and_exact_config_evidence(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            archive, image = self.make_archive(root, debian=True)
+            image['Config'].update(AttachStdin=False, AttachStdout=False, AttachStderr=False,
+                                   Domainname='', Entrypoint=None, Hostname='', Image='', OnBuild=None,
+                                   OpenStdin=False, StdinOnce=False, Tty=False, Volumes=None)
+            result = sources.historical_debian_packages(sources.Collector(root / 'history'), archive, image)
+            self.assertEqual(len(result['databases']), 2)
+            for key, value in [('Env', None), ('AttachStdin', 0), ('Tty', True), ('Unknown', None),
+                               ('Entrypoint', []), ('Volumes', {}), ('Image', 'different')]:
+                with self.subTest(key=key):
+                    altered = dict(image, Config={**image['Config'], key: value})
+                    with self.assertRaisesRegex(RuntimeError, 'actual image'):
+                        sources.historical_debian_packages(sources.Collector(root / key), archive, altered)
+            self.assertFalse(sources.archive_config_matches({'Tty': False}, {}))
+
     def test_debian_history_keeps_distinct_updates_epochs_and_downstream_patch_state(self):
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)

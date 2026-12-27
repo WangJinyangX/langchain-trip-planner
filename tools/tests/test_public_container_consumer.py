@@ -78,7 +78,7 @@ class CurrentSourceDossierAdapterTests(unittest.TestCase):
                 patch.object(consumer.container_sources,'source_core_identity_from_rows',return_value={'fixture':1}) as core, \
                 patch.object(consumer.container_sources,'verify_public_dossier_binding',return_value=result) as binding:
                 self.assertEqual(consumer.verify_current_source_dossier(bundle,source,manifest,rows,root=root),result)
-                core.assert_called_once_with(rows,source)
+                core.assert_called_once_with(rows, source, revision=revision)
                 self.assertEqual(binding.call_args.kwargs['current_source'],actual)
                 self.assertEqual(binding.call_args.kwargs['signature_receipt_raw'],signature)
                 self.assertFalse(result['publication_authorized'])
@@ -220,7 +220,7 @@ class PublicConsumerTests(unittest.TestCase):
     def test_complete_distribution_requires_exact_project_and_generated_inventory(self):
         from unittest.mock import patch
         images = {service: {'id': service, 'layers': [service]} for service in consumer.SERVICES}
-        manifest = {'images': {s: {'base_id': s, 'base_layers': [s]} for s in images}}
+        manifest = {'source': 'c' * 40, 'images': {s: {'base_id': s, 'base_layers': [s]} for s in images}}
         tag = {'tools/release/container_sources.py': b'script', 'AGENTS.md': b'guide',
                'LICENSE': b'license', 'docs/licenses/notice': b'notice', 'README.md': b'docs'}
         files = {'project/' + k: v for k, v in tag.items() if k != 'README.md'}

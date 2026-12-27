@@ -214,7 +214,7 @@ jobs:
           data = json.load(sys.stdin)["services"]["postgres"]
           build = data.get("build", {})
           if (data.get("image") != sys.argv[1] or
-              pathlib.Path(build.get("context", "")).resolve() != pathlib.Path("deploy/images").resolve() or
+              pathlib.Path(build.get("context", "")).resolve() != pathlib.Path("deploy/docker").resolve() or
               build.get("dockerfile") != "postgres.Dockerfile" or
               build.get("args") != {"VCS_REF": os.environ["BUILD_REVISION"]}):
               raise SystemExit("PostgreSQL build/source identity differs")
@@ -257,7 +257,7 @@ jobs:
           }
           docker compose -p langchain-trip-planner --env-file backend/.env config --format json agent | check_agent_config
           docker compose -p trip-validation -f deploy/compose/validation/validation.yml config --format json agent | check_agent_config
-          docker build --file deploy/images/postgres.Dockerfile --tag "$postgres_tag" --build-arg "VCS_REF=$BUILD_REVISION" deploy/images
+          docker build --file deploy/docker/postgres.Dockerfile --tag "$postgres_tag" --build-arg "VCS_REF=$BUILD_REVISION" deploy/docker
           postgres_before="$(standalone_identity "$postgres_tag")"
           docker build --file backend/Dockerfile --tag "$agent_tag" --build-arg "VCS_REF=$BUILD_REVISION" backend
           agent_before="$(standalone_identity "$agent_tag")"

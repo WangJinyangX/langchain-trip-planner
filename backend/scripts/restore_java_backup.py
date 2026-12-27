@@ -21,7 +21,7 @@ from deployment_assets import validate_manifest, extract_safe, docker, database_
 from enroll_dataset import tar_inventory
 
 ROOT=Path(__file__).resolve().parents[2]
-COMPOSE=["docker","compose","-f",str(ROOT/"docker-compose.yml")]
+COMPOSE=["docker","compose","-f",str(ROOT/"compose.yaml")]
 V16_WATERMARK_MIGRATION={"version":"16","type":"SQL","script":"V16__object_storage.sql",
                          "checksum":-2146005944,"success":True}
 

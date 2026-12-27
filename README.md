@@ -130,7 +130,7 @@ AMAP_WEB_JS_KEY=
 先加载根目录的四服务编排，再叠加[镜像配置](deploy/compose/images.yml)。配置已指向 `ghcr.io/wangjinyangx/`。逐条执行，遇到错误先停止并检查原因。
 
 ```powershell
-$imageCompose = @('-f', 'docker-compose.yml', '-f', 'deploy/compose/images.yml')
+$imageCompose = @('-f', 'compose.yaml', '-f', 'deploy/compose/images.yml')
 docker compose @imageCompose config --quiet
 docker compose @imageCompose pull postgres backend agent frontend
 docker compose @imageCompose up -d --no-build --wait postgres backend
@@ -219,7 +219,7 @@ Java 负责账号、行程版本、任务调度与权限判定。LangGraph 并�
 | `frontend` | [frontend/](frontend/) | [Dockerfile](frontend/Dockerfile) | 页面、行程工作台、导出与浏览器地图 |
 | `backend` | [business-backend/](business-backend/) | [Dockerfile](business-backend/Dockerfile) | Java 业务服务、Flyway 迁移与任务调度 |
 | `agent` | [backend/](backend/) | [Dockerfile](backend/Dockerfile) | Python Agent、LangGraph、高德工具和 RAG |
-| `postgres` | [deploy/images/](deploy/images/) | [postgres.Dockerfile](deploy/images/postgres.Dockerfile) | 固定 PostgreSQL 17.12 + pgvector 1.0.0 镜像与独立业务、Agent 数据库 |
+| `postgres` | [deploy/docker/](deploy/docker/) | [postgres.Dockerfile](deploy/docker/postgres.Dockerfile) | 固定 PostgreSQL 17.12 + pgvector 1.0.0 镜像与独立业务、Agent 数据库 |
 
 [接口契约](contracts/README.md)区分公开运营 API 与 Java 调用 Agent 的内部协议。[开发指南](AGENTS.md)介绍各模块的调用关系和测试入口。[脚本索引](docs/operations/scripts.md)列出服务脚本和仓库维护工具。
 
@@ -232,13 +232,15 @@ Java 负责账号、行程版本、任务调度与权限判定。LangGraph 并�
 
 | 用途 | 配置及顺序 |
 | --- | --- |
-| 本地四服务 | [docker-compose.yml](docker-compose.yml) 从源码构建。使用已发布应用时再叠加 [images.yml](deploy/compose/images.yml) |
+| 本地四服务 | [compose.yaml](compose.yaml) 从源码构建。使用已发布应用时再叠加 [images.yml](deploy/compose/images.yml) |
 | 新建单机环境 | [production.yml](deploy/compose/production.yml) 独立使用，可选 `--profile monitoring`。已有部署保留原编排和挂载 |
 | 公开入口与外部数据库 | 在 production.yml 后追加 [public.yml](deploy/compose/public.yml)。[cloud-db.yml](deploy/compose/cloud-db.yml) 只覆盖原 Java 外部数据库配置。使用外部数据库前请查阅[双库部署限制](docs/operations/public-deployment.md) |
 | 离线迁移与整栈回归 | [migration.yml](deploy/compose/validation/migration.yml) 验证迁移，[validation.yml](deploy/compose/validation/validation.yml) 包含监控与通知验证 |
 | 开发和公开功能测试 | [public-validation.yml](deploy/compose/validation/public-validation.yml) 提供测试依赖，[public-e2e.yml](deploy/compose/validation/public-e2e.yml) 用于浏览器回归，[public-edge-validation.yml](deploy/compose/validation/public-edge-validation.yml) 用于代理和通知验证，其[专用配置](deploy/edge/validation/)与生产边缘入口放在一起 |
 
-[配套镜像目录](deploy/images/)还提供 [Caddy](deploy/images/caddy.Dockerfile)、[Prometheus](deploy/images/prometheus.Dockerfile) 和 [Alertmanager](deploy/images/alertmanager.Dockerfile) 的构建文件。生产模板的告警接收器复用 Agent 构建上下文并指定[接收脚本](backend/scripts/operational_alert_receiver.py)。[独立接收器镜像](deploy/images/alert-receiver.Dockerfile)以仓库根目录为构建上下文，使用[专属排除规则](deploy/images/alert-receiver.Dockerfile.dockerignore)。
+前端和 Java 共用同一套 Alpine 构建材料。Compose 自动传入共享上下文，使用 Docker CLI 时请按[单独构建说明](docs/operations/container-distribution.md#单独构建前端和-java-服务)指定 trip-alpine。
+
+[配套镜像目录](deploy/docker/)还提供 [Caddy](deploy/docker/caddy.Dockerfile)、[Prometheus](deploy/docker/prometheus.Dockerfile) 和 [Alertmanager](deploy/docker/alertmanager.Dockerfile) 的构建文件。生产模板的告警接收器复用 Agent 构建上下文并指定[接收脚本](backend/scripts/operational_alert_receiver.py)。[独立接收器镜像](deploy/docker/alert-receiver.Dockerfile)以仓库根目录为构建上下文，使用[专属排除规则](deploy/docker/alert-receiver.Dockerfile.dockerignore)。
 
 </details>
 

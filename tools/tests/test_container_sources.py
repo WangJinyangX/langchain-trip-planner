@@ -96,7 +96,7 @@ class SourceCollectionTests(unittest.TestCase):
                 rebuild_materials(folder)
 
     def test_busybox_runtime_cannot_supply_an_archive_different_from_the_canonical_input(self):
-        canonical = Path(__file__).resolve().parents[2] / 'deploy/images/busybox-backport'
+        canonical = Path(__file__).resolve().parents[2] / 'deploy/docker/busybox-backport'
         lock = dict(line.split('=', 1) for line in (canonical / 'source.lock').read_text().splitlines())
         packages = [{'P': name, 'V': lock['PACKAGE_VERSION'] + '-r0', 'o': 'busybox'}
                     for name in ('busybox', 'busybox-binsh', 'ssl_client')]

@@ -3,7 +3,7 @@ services:
   postgres:
     image: trip-planner-postgres:17.12-pgvector1.0.0
     build:
-      context: ./deploy/images
+      context: ./deploy/docker
       dockerfile: postgres.Dockerfile
       args:
         VCS_REF: ${BUILD_REVISION:-unknown}
@@ -23,6 +23,8 @@ services:
   backend:
     build:
       context: ./business-backend
+      additional_contexts:
+        trip-alpine: ./deploy/docker
       args:
         VCS_REF: ${BUILD_REVISION:-unknown}
     env_file: ./deploy/runtime/business.env
@@ -106,6 +108,8 @@ services:
   frontend:
     build:
       context: ./frontend
+      additional_contexts:
+        trip-alpine: ./deploy/docker
       args:
         VCS_REF: ${BUILD_REVISION:-unknown}
     environment:
