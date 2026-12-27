@@ -114,6 +114,33 @@ class RagService(IndexWriter, HybridSearch):
             return "amap_live"
         return "community"
 
+    @staticmethod
+    def _research_source_metadata(document):
+        """Keep public dynamic POI cites attached to their real repository IDs.
+
+        Existing indexes predate chunk_id/source_type metadata. Recognize only
+        the actual stored identity for a known city POI, including the legacy
+        ordinal form; never synthesize a replacement ID from a POI name.
+        """
+        metadata = document.metadata
+        source_type = metadata.get("source_type", "unknown")
+        chunk_id = metadata.get("chunk_id", "")
+        city, poi_id = metadata.get("city"), metadata.get("poi_id")
+        if (isinstance(city, str) and city and isinstance(poi_id, str) and poi_id
+                and metadata.get("source") == f"{_GAODE_SOURCE_PREFIX}{city}"
+                and metadata.get("document_id") is None and metadata.get("user_id") is None
+                and metadata.get("record_id") is None and isinstance(document.id, str) and chunk_id in (None, "", document.id)
+                and source_type in (None, "", "unknown", "amap_poi")):
+            prefix = f"{_GAODE_SOURCE_PREFIX}{city}:"
+            suffix = document.id.removeprefix(prefix)
+            if document.id.startswith(prefix) and (
+                    suffix == f"poi:{poi_id}" or suffix.isascii() and suffix.isdecimal()):
+                if not chunk_id:
+                    chunk_id = document.id
+                if source_type in (None, "", "unknown"):
+                    source_type = "amap_poi"
+        return {"source_type": source_type, "chunk_id": chunk_id}
+
     @serialized
     def retrieve_research_evidence(self, query: str, city: str, k: int = 5, *, local_only: bool = False) -> List[dict]:
         """返回可直接展示的公开资料证据，不读取任何用户私有历史。"""
@@ -140,9 +167,8 @@ class RagService(IndexWriter, HybridSearch):
                     "content": document.page_content,
                     "source": document.metadata.get("source", "未知来源"),
                     "page": document.metadata.get("page"),
-                    "source_type": document.metadata.get("source_type", "unknown"),
+                    **self._research_source_metadata(document),
                     "source_tier": self._source_tier_for_document(document.metadata),
-                    "chunk_id": document.metadata.get("chunk_id", ""),
                     **{key: document.metadata[key] for key in ("observed_at", "expires_at", "updated_at", "verified_at", "demo", "is_demo", "is_fixture", "data_classification") if key in document.metadata},
                     **self._research_file_classification(document.metadata),
                 }

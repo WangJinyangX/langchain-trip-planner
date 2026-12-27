@@ -123,3 +123,15 @@ def test_preference_policy_recomputes_dependent_checkpoints_but_preserves_raw_fa
 
     assert checkpoint_compatible(stage, prior, current) is compatible
     assert not checkpoint_compatible(stage, prior, {**current, "model": "different"})
+
+
+@pytest.mark.parametrize(("stage", "compatible"), [
+    ("attractions:digest", True), ("hotels:digest", True), ("restaurants:digest", True), ("weather:digest", True),
+    ("day_draft:2026-12-07", False), ("draft", False), ("routes", False), ("schedule", False),
+])
+def test_meal_policy_preserves_provider_results_not_old_candidate_filtered_draft(stage, compatible):
+    old = {"rules": "time-windows-v12-fact-recovery", "generation": "day-candidates-v4-named-preference",
+           "model": "fixture", "prompt": "same", "schema": "planning-v1"}
+    new = {**old, "generation": "day-candidates-v5-meal-coverage"}
+    assert checkpoint_compatible(stage, old, new) is compatible
+    assert not checkpoint_compatible(stage, old, {**new, "model": "different"})

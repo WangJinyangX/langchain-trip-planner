@@ -7,7 +7,7 @@ from ..services.attraction_names import normalized_name, resolve_name, valid_att
 from ..services.travel_facts import suspected_same_visit
 
 DAILY_CANDIDATES = 4
-GENERATION_POLICY_VERSION = "day-candidates-v4-named-preference"
+GENERATION_POLICY_VERSION = "day-candidates-v5-meal-coverage"
 
 
 def day_candidate_limit(request: TripRequest) -> int:
@@ -120,11 +120,23 @@ def day_candidate_anchors(request, index, hotels=()):
 
 
 def restaurants_for_day(restaurants, attractions, request, day_index, hotels=()):
-    from ..services.plan_quality import haversine_km
+    from ..services.plan_quality import haversine_km, expected_meal_types
+    from .day_completion import _restaurant_meal_assignment
     points = [*attractions, *day_candidate_anchors(request, day_index, hotels)]
-    if not points:
-        return restaurants[:8]
-    return sorted(restaurants, key=lambda poi: sum(haversine_km(poi, point) for point in points) / len(points))[:8]
+    ranked = list({poi.id: poi for poi in restaurants if poi.id}.values())
+    if points:
+        ranked.sort(key=lambda poi: sum(haversine_km(poi, point) for point in points) / len(points))
+    if len(ranked) <= 8:
+        return ranked
+    date = (datetime.fromisoformat(request.start_date) + timedelta(days=day_index)).date().isoformat()
+    assignment = _restaurant_meal_assignment(ranked, expected_meal_types(request, day_index, date))
+    keep = {poi.id for poi in assignment.values()}
+    for poi in ranked:
+        if len(keep) == 8:
+            break
+        keep.add(poi.id)
+    # Keep the original distance order among the selected candidates.
+    return [poi for poi in ranked if poi.id in keep]
 
 
 def _allocate_for_windows(pois, days, request, hotels, preferred_id):

@@ -1,5 +1,6 @@
 import logging
 import re
+from itertools import product
 from typing import List
 from ..models.schemas import (
     TripRequest, DayPlan, DayPlanDraft, Attraction, Meal, Location, Hotel, POIInfo,
@@ -8,12 +9,15 @@ from .state import GraphState
 
 logger = logging.getLogger(__name__)
 
+_MEAL_ORDER = ("breakfast", "lunch", "dinner")
+_RESTAURANT_HOURS = re.compile(r"(\d{1,2}):(\d{2})\s*[-~–—至]\s*(\d{1,2}):(\d{2})")
+
 
 def _restaurant_open_for_meal(opening_hours: str | None, meal_type: str) -> bool:
     """Reject a known incompatible time range; unknown hours remain unverified."""
     if not opening_hours:
         return True
-    ranges = re.findall(r"(\d{1,2}):(\d{2})\s*[-~–—至]\s*(\d{1,2}):(\d{2})", opening_hours)
+    ranges = _RESTAURANT_HOURS.findall(opening_hours)
     if not ranges:
         return True
     meal_windows = {"breakfast": (6 * 60, 10 * 60), "lunch": (11 * 60, 14 * 60), "dinner": (17 * 60, 21 * 60)}
@@ -28,6 +32,38 @@ def _restaurant_open_for_meal(opening_hours: str | None, meal_type: str) -> bool
         if max(opened, start) < min(closed, end):
             return True
     return False
+
+
+def _restaurant_meal_assignment(restaurants, meal_types, preferred=None, required=()):
+    """Bounded distinct restaurant assignment; never interpret missing hours as confirmed.
+
+    The caller supplies the distance-ranked, bounded POI pool (at most twelve)
+    and at most three ordinary meal types. Existing tentative selections are
+    preferred when feasible. Unknown hours remain allowed but lower priority
+    than known compatible opening windows when preserving the same choices.
+    """
+    preferred = preferred or {}
+    pool = list({p.id: p for p in restaurants if p.id}.values())
+    meals = [kind for kind in _MEAL_ORDER if kind in meal_types]
+    choices = [[(i, p) for i, p in enumerate(pool)
+                if _restaurant_open_for_meal(p.opening_hours, kind)] + [(len(pool), None)]
+               for kind in meals]
+    best_score = None
+    best = {}
+    for selection in product(*choices):
+        chosen = [(kind, i, p) for kind, (i, p) in zip(meals, selection) if p is not None]
+        if (len({p.id for _, _, p in chosen}) != len(chosen)
+                or not set(required).issubset(kind for kind, _, _ in chosen)):
+            continue
+        score = (len(chosen),
+                 sum(preferred.get(kind) == p.id for kind, _, p in chosen),
+                 sum(bool(_RESTAURANT_HOURS.search(p.opening_hours or "")) for _, _, p in chosen),
+                 -sum(i for _, i, _ in chosen),
+                 tuple(-i for i, _ in selection))
+        if best_score is None or score > best_score:
+            best_score = score
+            best = {kind: p for kind, _, p in chosen}
+    return best
 
 
 class DayCompletion:
@@ -169,21 +205,46 @@ class DayCompletion:
         from ..services.plan_quality import expected_meal_types
         meal_types = expected_meal_types(request, day.day_index, day.date)
         day.meals = [meal for meal in day.meals if meal.type not in {"breakfast", "lunch", "dinner"} or meal.type in meal_types]
+        # Preserve existing selections unless assigning a distinct trusted
+        # candidate can actually cover one more required meal. A flexible
+        # restaurant must not consume the sole candidate for another meal.
         existing_meal_types = {meal.type for meal in day.meals}
-        used_restaurant_ids = {meal.poi_id for meal in day.meals if meal.poi_id}
-        available_restaurants = [p for p in restaurants if p.id not in used_restaurant_ids]
-        for meal_type, default_cost in (("breakfast", 30), ("lunch", 60), ("dinner", 90)):
-            if meal_type in existing_meal_types or meal_type not in meal_types:
-                continue
-            poi = next((p for p in available_restaurants if _restaurant_open_for_meal(p.opening_hours, meal_type)), None)
-            if poi is None:
-                continue
-            available_restaurants.remove(poi)
-            day.meals.append(Meal(
-                type=meal_type, poi_id=poi.id, name=poi.name, address=poi.address or "",
-                location=poi.location, estimated_cost=default_cost,
-                opening_hours=poi.opening_hours, fact_source="高德 POI",
-            ))
+        targets = set(_MEAL_ORDER) & meal_types
+        missing = targets - existing_meal_types
+        if missing:
+            by_id = {p.id: p for p in restaurants if p.id}
+            protected = set(request.planning_input.completed_activity_ids) | {
+                lock.get("activity_id") for lock in request.planning_input.locks}
+            mutable = {
+                meal.type: meal for meal in day.meals
+                if meal.type in targets and meal.poi_id in by_id
+                and meal.activity_id not in protected
+                and sum(other.type == meal.type for other in day.meals) == 1
+            }
+            fixed = [meal for meal in day.meals if meal.type not in mutable]
+            used = {meal.poi_id for meal in fixed if meal.poi_id}
+            assignment = _restaurant_meal_assignment(
+                [p for p in restaurants if p.id not in used],
+                missing | set(mutable), {kind: meal.poi_id for kind, meal in mutable.items()},
+                required=mutable,
+            )
+            if len(assignment) > len(mutable):
+                # Keep a previously selected meal unchanged where possible.
+                # Any additional/reassigned POI comes from the trusted pool.
+                day.meals = fixed
+                for meal_type, default_cost in (("breakfast", 30), ("lunch", 60), ("dinner", 90)):
+                    poi = assignment.get(meal_type)
+                    if poi is None:
+                        continue
+                    previous = mutable.get(meal_type)
+                    if previous is not None and previous.poi_id == poi.id:
+                        day.meals.append(previous)
+                    else:
+                        day.meals.append(Meal(
+                            type=meal_type, poi_id=poi.id, name=poi.name, address=poi.address or "",
+                            location=poi.location, estimated_cost=default_cost,
+                            opening_hours=poi.opening_hours, fact_source="高德 POI",
+                        ))
         hotels = (state or {}).get("hotel_pois") or []
         needs_night = day.day_index < request.travel_days - 1 or request._include_last_night
         if not needs_night:
