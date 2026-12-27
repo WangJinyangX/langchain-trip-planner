@@ -216,3 +216,66 @@ def test_search_broadens_a_raw_sufficient_but_nonindependent_pool_once(monkeypat
     keywords = [call.args[0] for call in planner.amap_service.search_poi.call_args_list]
     assert sorted(keywords) == sorted(["历史文化", "景点", "博物馆", "公园"])
     assert len(result["attraction_pois"]) == 6
+
+
+def _full_day_meal_request():
+    return TripRequest(city="西安", start_date="2026-11-18", end_date="2026-11-18", travel_days=1,
+                       transportation="公共交通", accommodation="经济型酒店")
+
+
+def _meal_poi(identity, hours, longitude=108.94):
+    return poi(identity, "合成餐厅", longitude).model_copy(update={"opening_hours": hours})
+
+
+def test_meal_candidate_cap_reserves_unique_breakfast_outside_nearest_eight():
+    # Matches the witnessed ten-candidate shape: the only valid breakfast was
+    # tenth after the distance sort, even though the provider supplied it.
+    restaurants = [_meal_poi(f"late-{i}", "11:00-21:00", 108.941 + i/1000) for i in range(9)]
+    breakfast = _meal_poi("early", "06:00-10:00,10:30-21:30", 109.2)
+    ranked = restaurants_for_day([*restaurants, breakfast], [poi("stop", "合成景点")],
+                                 _full_day_meal_request(), 0)
+    assert len(ranked) == 8
+    assert [p.id for p in ranked] == [f"late-{i}" for i in range(7)] + ["early"]
+
+
+def test_meal_fill_uses_distinct_assignment_and_keeps_other_model_selection():
+    flexible = _meal_poi("only-breakfast", "06:00-14:00")
+    lunch = _meal_poi("lunch-only", "11:00-14:00")
+    dinner = _meal_poi("dinner-only", "17:00-21:00")
+    req = _full_day_meal_request()
+    kept = Meal(type="dinner", name=dinner.name, poi_id=dinner.id, estimated_cost=77)
+    day = DayPlan(day_index=0, date=req.start_date, description="测试", transportation="公共交通",
+                  accommodation="经济型酒店", meals=[Meal(type="lunch", name=flexible.name, poi_id=flexible.id), kept])
+    MultiAgentTripPlanner._complete_day(day, req, {"restaurant_pois": [flexible, lunch, dinner]})
+    assert {m.type: m.poi_id for m in day.meals} == {
+        "breakfast": flexible.id, "lunch": lunch.id, "dinner": dinner.id}
+    assert next(m for m in day.meals if m.type == "dinner").estimated_cost == 77
+    assert len({m.poi_id for m in day.meals}) == 3
+
+
+def test_missing_breakfast_does_not_replace_completed_or_fake_opening():
+    req = _full_day_meal_request()
+    req.planning_input.completed_activity_ids = ["meal:kept"]
+    flexible = _meal_poi("only-breakfast", "06:00-14:00")
+    lunch = _meal_poi("other", "11:00-14:00")
+    dinner = _meal_poi("dinner", "17:00-21:00")
+    day = DayPlan(day_index=0, date=req.start_date, description="测试", transportation="公共交通",
+                  accommodation="经济型酒店", meals=[
+                      Meal(type="lunch", name=flexible.name, poi_id=flexible.id, activity_id="meal:kept"),
+                      Meal(type="dinner", name=dinner.name, poi_id=dinner.id)])
+    MultiAgentTripPlanner._complete_day(day, req, {"restaurant_pois": [flexible, lunch, dinner]})
+    assert {m.type: m.poi_id for m in day.meals} == {"lunch": flexible.id, "dinner": dinner.id}
+
+
+def test_meal_candidate_assignment_prefer_known_hours_and_no_duplicate_identity():
+    from app.agents.day_completion import _restaurant_meal_assignment
+    unknown = _meal_poi("unknown", "")
+    early = _meal_poi("early", "06:00-10:00")
+    lunch = _meal_poi("lunch", "11:00-14:00")
+    dinner = _meal_poi("dinner", "17:00-21:00")
+    received = _restaurant_meal_assignment([unknown, early, early, lunch, dinner],
+                                           {"breakfast", "lunch", "dinner"})
+    assert {k:p.id for k,p in received.items()} == {
+        "breakfast": "early", "lunch": "lunch", "dinner": "dinner"}
+    unavailable = _restaurant_meal_assignment([lunch, dinner], {"breakfast", "lunch", "dinner"})
+    assert set(unavailable) == {"lunch", "dinner"}

@@ -370,3 +370,54 @@ def test_readiness_recovers_after_transient_repository_unavailability(rag):
         assert not rag.enabled
     assert rag.is_ready() and rag.enabled
     assert rag.repository.active_refs()==before
+
+
+@pytest.mark.parametrize("local_only", [True, False])
+def test_public_amap_research_cites_existing_stable_repository_ids_without_reembedding(rag, local_only):
+    from app.services.research_answer import _sources
+    metadata = {"city": "北京", "source": "gaode:北京", "poi_id": "fixtureA"}
+    docs = [
+        Document(page_content="合成测试故宫甲", metadata=metadata.copy()),
+        Document(page_content="合成测试故宫乙", metadata={**metadata, "poi_id": "fixtureB"}),
+        Document(page_content="合成测试故宫丙", metadata=metadata.copy()),
+        Document(page_content="合成测试故宫丁", metadata={"city": "北京", "source": "manual.md",
+                                                      "source_type": "markdown", "chunk_id": "manual:1"}),
+        Document(page_content="合成测试故宫冲突编号", metadata={**metadata, "poi_id": "fixtureC", "chunk_id": "prior:wrong"}),
+        Document(page_content="合成测试故宫冲突类别", metadata={**metadata, "poi_id": "fixtureD", "source_type": "markdown"}),
+        Document(page_content="合成测试故宫另一城", metadata={"city": "上海", "source": "gaode:上海", "poi_id":"fixtureA"}),
+    ]
+    rag.repository.seed(IndexFamily.KNOWLEDGE, docs,
+                        ids=["gaode:北京:poi:fixtureA", "gaode:北京:4",
+                             "gaode:北京:poi:different", "manual:1", "gaode:北京:poi:fixtureC",
+                             "gaode:北京:poi:fixtureD", "gaode:上海:poi:fixtureA"])
+    rag.repository.seed(IndexFamily.HISTORY, [Document(page_content="合成测试私人故宫",
+        metadata={"city":"北京", "record_id":1, "user_id":8, "record_version":1})], ids=["history-8-1"])
+    with patch.object(rag._embedding, "embed_query", wraps=rag._embedding.embed_query) as embedding, \
+            patch.object(rag.repository, "nearest", wraps=rag.repository.nearest) as nearest:
+        result = rag.retrieve_research_evidence("故宫", "北京", 8, local_only=local_only)
+        assert embedding.call_count == nearest.call_count == (0 if local_only else 1)
+    by_content = {x["content"]: x for x in result}
+    assert set(by_content) == {x.page_content for x in docs[:6]}
+    for content, identity in (("合成测试故宫甲", "gaode:北京:poi:fixtureA"), ("合成测试故宫乙", "gaode:北京:4")):
+        assert by_content[content]["chunk_id"] == identity
+        assert by_content[content]["source_type"] == "amap_poi"
+        assert _sources([by_content[content]])[0]["chunk_id"] == identity
+    assert by_content["合成测试故宫丙"]["chunk_id"] == ""
+    assert by_content["合成测试故宫丙"]["source_type"] == "unknown"
+    assert by_content["合成测试故宫丁"]["chunk_id"] == "manual:1"
+    assert by_content["合成测试故宫丁"]["source_type"] == "markdown"
+    assert by_content["合成测试故宫冲突编号"]["chunk_id"] == "prior:wrong"
+    assert by_content["合成测试故宫冲突编号"]["source_type"] == "unknown"
+    assert by_content["合成测试故宫冲突类别"]["chunk_id"] == ""
+    assert by_content["合成测试故宫冲突类别"]["source_type"] == "markdown"
+    # Even if a private record were incorrectly presented to this helper,
+    # it must not be relabelled as a public POI.
+    from app.services.rag_service import RagService
+    private = Document(id="gaode:北京:poi:fixtureA", page_content="合成测试", metadata={**metadata, "user_id": 8})
+    assert RagService._research_source_metadata(private) == {"chunk_id": "", "source_type": "unknown"}
+    record_only = Document(id=private.id, page_content=private.page_content, metadata={**metadata, "record_id": 1})
+    assert RagService._research_source_metadata(record_only) == {"chunk_id": "", "source_type": "unknown"}
+    # Metadata is a read-time projection only: no persisted write or changed source.
+    saved = read_public(rag)
+    original = saved["metadatas"][saved["ids"].index("gaode:北京:poi:fixtureA")]
+    assert original == metadata

@@ -36,6 +36,8 @@ def _sources(evidence: list[dict]) -> list[dict]:
         {
             "index": index,
             "source": str(item.get("source") or "未知来源"),
+            "chunk_id": item.get("chunk_id", ""),
+            "source_type": item.get("source_type", "unknown"),
             "page": item.get("page"),
             "source_tier": str(item.get("source_tier") or "unknown"),
             "freshness": item.get("freshness", "unknown"),

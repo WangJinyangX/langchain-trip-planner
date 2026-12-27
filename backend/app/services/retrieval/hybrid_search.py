@@ -34,8 +34,8 @@ class HybridSearch:
         if city not in self._lexical_cache:
             with observe_rag_operation("knowledge_lexical_search"):
                 stored = self.repository.list_scope(ref, IndexFilter(city=city))
-            rows = [(hit.content, hit.metadata) for hit in stored if hit.content]
-            tokenized = [self._lexical_terms(content) for content,_ in rows]
+            rows = [(hit.content, hit.metadata, hit.vector_id) for hit in stored if hit.content]
+            tokenized = [self._lexical_terms(content) for content, _, _ in rows]
             document_frequency = Counter(term for terms in tokenized for term in set(terms))
             average_length = sum(len(terms) for terms in tokenized) / max(1,len(tokenized))
             self._lexical_cache[city] = (rows, tokenized, document_frequency, average_length)
@@ -59,8 +59,8 @@ class HybridSearch:
                 )
                 score += inverse_frequency * (frequency * 2.5) / (frequency + 1.5 * length_norm)
             if score > 0:
-                content, metadata = rows[row_index]
-                scored.append((score, Document(page_content=content, metadata=metadata)))
+                content, metadata, identity = rows[row_index]
+                scored.append((score, Document(id=identity, page_content=content, metadata=metadata)))
         scored.sort(key=lambda item: item[0], reverse=True)
         return [document for _, document in scored[:k]]
 
@@ -85,7 +85,7 @@ class HybridSearch:
 
     def _nearest_documents(self, ref, embedding, criteria, limit):
         return [
-            Document(page_content=hit.content, metadata=hit.metadata)
+            Document(id=hit.vector_id, page_content=hit.content, metadata=hit.metadata)
             for hit in self.repository.nearest(ref, embedding, criteria, limit=limit)
         ]
 
