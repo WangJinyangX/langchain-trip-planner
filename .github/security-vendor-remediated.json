@@ -79,7 +79,7 @@
     "business-backend/src/main/java/com/tripplanner/domain/KnowledgeService.java": "adef1c4dcabf75c49bf079bef80c4e22286379b4cae3425242450c5f9e03c38c",
     "business-backend/src/main/java/com/tripplanner/domain/UploadStorage.java": "cb2fd92ae5537d7d6e41250abd79bbe1f3475a9377959b4d518eb515dac355dc",
     "tools/image_policy.py": "4c6048a1b760bde39ae0d246ceda9c7e1ab0962442c93df64f54f7628ba08d4f",
-    "tools/security_gate.py": "0add2049248e939c3a87c960b51b79be52166b493251229e03c09ff89c85a0b8",
+    "tools/security_gate.py": "d2c2c052acb7b1e974dd767950aedf3d2ae5e1da7530fa798885f17612688acc",
     "backend/security/native-backports/build-glibc.sh": "516cee3b15baf7acf848ffbefde606cbf912c1360d38dd89d802a0a7b9a2a4a1",
     "backend/security/native-backports/build-inputs.sh": "7b3b62cdc3b2e8aa0bfe4ff8367a51d76912d14811948b7e42990d712d184658",
     "backend/security/native-backports/build-libstdcxx.sh": "91a56c9b9c4ec3bf8ecb3d7c10c859f74d3b1aa42c4422753807a07e808fc54d",
@@ -6847,5 +6847,9 @@
     "baseline": "d5274734dfe39cc537a1ac841801fd313d194bc1",
     "reviewed": "b7fbf3818332c4c218a00475c35d59ca4554aaea",
     "scope": "MCP and REST validate directions, duration and walking fallback at the map provider boundary. No image decoding, ImageMath, dependency resolution, service entrypoint or runtime package changes. All existing assessments and verification conditions remain in force."
+  },
+  "repository_scan_review_20261227": {
+    "baseline": "d5274734dfe39cc537a1ac841801fd313d194bc1",
+    "scope": "Only scan_repository changed. The temporary Gitleaks export now has a content inventory and a bounded lifetime. All other module statements and function bodies match the baseline AST. No change to assessment scope or image checks."
   }
 }

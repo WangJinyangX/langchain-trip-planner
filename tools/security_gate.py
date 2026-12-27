@@ -234,23 +234,30 @@ def scan_repository(destination: Path, include_untracked=False):
     # application uploads, local database volumes or tool caches on a developer host.
     export_root = ROOT / '.cache/security-source-exports'
     export_root.mkdir(parents=True, exist_ok=True)
-    export = Path(tempfile.mkdtemp(prefix='tracked-', dir=export_root))
     command = ['git', 'ls-files', '--cached', '-z']
     if include_untracked:
         command.extend(['--others', '--exclude-standard'])
-    tracked = subprocess.check_output(command, cwd=ROOT).decode('utf-8').split('\0')
-    for relative in filter(None, tracked):
-        source = ROOT / relative
-        target = export / relative
-        if not source.is_file() or source.is_symlink() or not source.resolve().is_relative_to(ROOT):
-            raise RuntimeError('Tracked source unavailable or unsafe: ' + relative)
-        target.parent.mkdir(parents=True, exist_ok=True)
-        shutil.copyfile(source, target)
-    working = destination / 'gitleaks-tracked.json'
-    code = run([executable, 'dir', *common, '--report-path=' + str(working), str(export)], destination / 'gitleaks-tracked.log')
-    data = report(working)
-    records.append({'scanner': 'gitleaks-tracked', 'status': classify(code, data, len(data or [])), 'findings': len(data or []), 'exit_code': code})
-    # Retain the exact export for local review; no recursive deletion is performed.
+    paths = subprocess.check_output(command, cwd=ROOT).decode('utf-8').split('\0')
+    manifest = {}
+    with tempfile.TemporaryDirectory(prefix='tracked-', dir=export_root) as directory:
+        export = Path(directory)
+        for relative in sorted(filter(None, paths)):
+            source = ROOT / relative
+            if not source.is_file() or source.is_symlink() or not source.resolve().is_relative_to(ROOT):
+                raise RuntimeError('Tracked source unavailable or unsafe: ' + relative)
+            target = export / relative
+            target.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(source, target)
+            with target.open('rb') as stream:
+                manifest[relative] = hashlib.file_digest(stream, 'sha256').hexdigest()
+        snapshot = json.dumps(manifest, ensure_ascii=False, indent=2).encode('utf-8')
+        (destination / 'gitleaks-sources.json').write_bytes(snapshot)
+        working = destination / 'gitleaks-tracked.json'
+        code = run([executable, 'dir', *common, '--report-path=' + str(working), str(export)], destination / 'gitleaks-tracked.log')
+        data = report(working)
+        records.append({'scanner': 'gitleaks-tracked', 'status': classify(code, data, len(data or [])),
+                        'findings': len(data or []), 'exit_code': code, 'source_count': len(manifest),
+                        'source_manifest_sha256': hashlib.sha256(snapshot).hexdigest()})
     return records
 
 
