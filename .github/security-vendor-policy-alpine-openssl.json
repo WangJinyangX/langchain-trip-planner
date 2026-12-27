@@ -21,7 +21,7 @@
     "deploy/docker/prometheus.Dockerfile": "4ac7ef7e1b91a5a57623fa8b8eaaa29f05429a1773a89760954bbb45f2c1d02a",
     "frontend/Dockerfile": "8c817d65d000a0eb357ca06125f8d95232c760b9900be3471b6564a1a972cd92",
     "tools/image_policy.py": "4c6048a1b760bde39ae0d246ceda9c7e1ab0962442c93df64f54f7628ba08d4f",
-    "tools/security_gate.py": "0add2049248e939c3a87c960b51b79be52166b493251229e03c09ff89c85a0b8",
+    "tools/security_gate.py": "d2c2c052acb7b1e974dd767950aedf3d2ae5e1da7530fa798885f17612688acc",
     "docs/evidence/security-20261225/alpine-curl-maintenance-source-review.json": "caee13313b750032d2daeb15b9e939703b999cbffb1ac33b06a4ae038b47ceb2"
   },
   "assessments": [
@@ -239,5 +239,9 @@
     "reviewed_paths": [
       ".github/workflows/security.yml"
     ]
+  },
+  "repository_scan_review_20261227": {
+    "baseline": "d5274734dfe39cc537a1ac841801fd313d194bc1",
+    "scope": "Only scan_repository changed. The temporary Gitleaks export now has a content inventory and a bounded lifetime. All other module statements and function bodies match the baseline AST. No change to assessment scope or image checks."
   }
 }

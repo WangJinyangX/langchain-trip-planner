@@ -111,3 +111,4 @@ docs/evidence/security-v0.4.1/codeql-curl-reference-review.json text eol=lf
 tools/release/postgres/gosu-signature.json -text
 tools/release/postgres/source-receipts.zip -text
 tools/release/postgres/prepare.py text eol=lf
+docs/evidence/security-v0.4.1/codeql-routes-review.json text eol=lf
