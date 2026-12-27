@@ -8,6 +8,36 @@ case "${1:-}" in
   --download|--verify-only) mode=$1 ;;
   *) echo 'Curl source verification requires an explicit mode' >&2; exit 1 ;;
 esac
+# Fetch the same pinned public Git object through one official fallback only
+# when the primary CDN actually returns a transient gateway/service error.
+# Both byte identities must pass before the caller can publish the cache entry.
+fetch_reference() (
+  part=$1
+  test ! -e "$part" && test ! -L "$part" || exit 1
+  trap 'rm -f -- "$part"' 0
+  trap 'exit 1' HUP INT TERM
+  if status=$(curl --disable --fail --location --proto '=https' --proto-redir '=https' \
+      --connect-timeout 20 --max-time 120 --max-filesize 131072 \
+      --remove-on-error --write-out '%{http_code}' --output "$part" \
+      "https://raw.githubusercontent.com/alpinelinux/aports/$OFFICIAL_RECIPE_COMMIT/main/curl/APKBUILD"); then
+    test "$status" = 200 || exit 1
+  else
+    result=$?
+    test "$result" -eq 22 || exit 1
+    case "$status" in 502|503|504) ;; *) exit 1 ;; esac
+    # Respect rate limits, auth and TLS failures; do not reuse partial bytes.
+    test ! -e "$part" && test ! -L "$part" || exit 1
+    status=$(curl --disable --fail --proto '=https' --connect-timeout 20 --max-time 120 \
+      --max-filesize 131072 --remove-on-error --write-out '%{http_code}' \
+      --header 'Accept: application/vnd.github.raw+json' \
+      --header 'X-GitHub-Api-Version: 2022-11-28' --output "$part" \
+      "https://api.github.com/repos/alpinelinux/aports/git/blobs/$OFFICIAL_RECIPE_BLOB") || exit 1
+    test "$status" = 200 || exit 1
+  fi
+  echo "$OFFICIAL_RECIPE_SHA256  $part" | sha256sum -c - || exit 1
+  test "$(git hash-object "$part")" = "$OFFICIAL_RECIPE_BLOB" || exit 1
+  trap - 0 HUP INT TERM
+)
 src="/sources/curl-$UPSTREAM_VERSION.tar.xz"
 reference="/sources/curl-apkbuild-$OFFICIAL_RECIPE_COMMIT.reference"
 mkdir -p /sources
@@ -16,10 +46,7 @@ mkdir -p /sources
 if [ ! -f "$reference" ]; then
   test "$mode" = --download
   test ! -e "$reference.part"
-  curl --fail --location --proto '=https' --proto-redir '=https' \
-    --connect-timeout 20 --max-time 120 --output "$reference.part" \
-    "https://raw.githubusercontent.com/alpinelinux/aports/$OFFICIAL_RECIPE_COMMIT/main/curl/APKBUILD"
-  echo "$OFFICIAL_RECIPE_SHA256  $reference.part" | sha256sum -c -
+  fetch_reference "$reference.part"
   mv "$reference.part" "$reference"
 fi
 echo "$OFFICIAL_RECIPE_SHA256  $reference" | sha256sum -c -
