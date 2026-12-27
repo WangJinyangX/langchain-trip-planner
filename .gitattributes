@@ -118,3 +118,4 @@ backend/requirements-lock.txt text eol=lf
 deploy/images/postgres.Dockerfile text eol=lf
 docs/evidence/security-v0.4.0/codeql-storage-review.json text eol=lf
 docs/evidence/security-v0.4.1/codeql-itinerary-review.json text eol=lf
+docs/evidence/security-v0.4.1/codeql-curl-reference-review.json text eol=lf
