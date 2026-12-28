@@ -19,7 +19,7 @@ flowchart LR
 ```
 
 - 数据节点在 [data_nodes.py](../../backend/app/agents/data_nodes.py)。检索依赖景点候选，生成等待五个节点全部完成。检查阶段进度和首个模型响应时，区分并行采集、单日模型调用和结果解析。
-- [day_generation.py](../../backend/app/agents/day_generation.py) 读取检查点、传递剩余时间、预留调用预算并消费模型流。[day_completion.py](../../backend/app/agents/day_completion.py) 按候选 ID 回填事实，处理必去地点、用餐和降级。模型输出的自由文本不能确立地点身份。
+- [day_generation.py](../../backend/app/agents/day_generation.py) 读取检查点、传递剩余时间、预留调用预算并消费模型流。[day_completion.py](../../backend/app/agents/day_completion.py) 按候选 ID 回填事实，处理必去地点、用餐和降级。模型输出的自由文本不能确立地点身份。[candidates.py](../../backend/app/agents/candidates.py) 的餐厅候选先按 POI 去重及距离排序；超过八个时，先在期望餐次之间分配不同餐厅 POI；同等餐次覆盖情况下优先已知兼容营业窗，未知营业窗仍可作为待核候选而不作确认；再按原距离顺序补足上限。保留候选并不保证全部餐次可行，时间窗和有向接驳约束仍可能使某餐无法排入行程。
 - [revision.py](../../backend/app/agents/revision.py) 只生成指定日。Java 管理预览、确认和记录版本。排查锁定活动丢失时还要跟进 `protect_revision` 与最终约束检查。
 
 ## 时间窗和路线

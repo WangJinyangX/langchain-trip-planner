@@ -7,7 +7,7 @@
   <img alt="上海手工行程的高德步行路线，依次经过外滩源33、外滩观景大道和南京路步行街" src="docs/screenshots/v0.4.1/shanghai-walk-desktop.png">
 </picture>
 
-当前正式版本：[查看最新 Release](https://github.com/WangJinyangX/langchain-trip-planner/releases/latest)。本页对应 [v0.4.1 发布页](https://github.com/WangJinyangX/langchain-trip-planner/releases/tag/v0.4.1)。如该版本尚未发布，请使用 [v0.4.0 安装指南](https://github.com/WangJinyangX/langchain-trip-planner/blob/v0.4.0/README.md#选择启动方式)。
+当前最新正式版本：[v0.4.1](https://github.com/WangJinyangX/langchain-trip-planner/releases/tag/v0.4.1)（[Latest](https://github.com/WangJinyangX/langchain-trip-planner/releases/latest)），提供四个 Linux/amd64 镜像、对应源码及校验附件。另见 [历史发布](https://github.com/WangJinyangX/langchain-trip-planner/releases) 与 [本次真实验收](docs/evidence/README.md#v041-正式交付与运行验收)。
 
 [安装与启动](#选择启动方式) · [首次规划](#4-首次使用) · [系统架构](#架构与目录) · [真实调用与验收](docs/evidence/README.md) · [开发指南](CONTRIBUTING.md)
 
@@ -15,13 +15,13 @@
 
 **外滩源33 → 外滩观景大道 → 南京路步行街**　[桌面端行程](docs/screenshots/v0.4.1/shanghai-walk-desktop.png) · [手机端地图](docs/screenshots/v0.4.1/shanghai-walk-mobile.png)
 
-用 v0.4.1 的界面手工选择三个地点，点击 **查看步行路线**。高德返回两段步行轨迹，共 1,937 米，预计 26 分钟。切换日期可查另一天，路线缺段时只显示景点位置。桌面图中 240 元是三处景点的门票预留，实际票价、预约和开放时间仍需确认。
+在 v0.4.1 开发期间的隔离界面中手工选择三个地点，点击 **查看步行路线**。这是实际地图演示，不是最终镜像的模型规划结果。高德返回两段步行轨迹，共 1,937 米，预计 26 分钟。切换日期可查另一天，路线缺段时只显示景点位置。桌面图中 240 元是三处景点的门票预留，实际票价、预约和开放时间仍需确认。
 
 想让 AI 排一天的行程，可以先看[杭州案例的景点卡片和时间轴](docs/evidence/README.md#杭州一日游运行实拍)。不能错过的地点请填入 **必去景点**。
 
 ## 北京一日游 · 从规划到改排
 
-[另一次隔离验收](docs/evidence/README.md#北京一日游与改排)使用 v0.4.0 开发期间的候选代码和合成账号。旅行者要求必去故宫、避开八达岭，得到计划后又问「调整第 1 天，少走路，保留故宫博物院」。
+这次历史实拍来自[另一次隔离验收](docs/evidence/README.md#北京一日游与改排)，使用 v0.4.0 开发期间的候选代码和合成账号，不是最终 v0.4.1 镜像的重新测试。旅行者要求必去故宫、避开八达岭，得到计划后又问「调整第 1 天，少走路，保留故宫博物院」。
 
 | 操作 | 再次打开原行程时看到的内容 |
 | --- | --- |
@@ -43,6 +43,8 @@
 
 </details>
 
+v0.4.1 的[本次真实验收](docs/evidence/README.md#v041-正式交付与运行验收)另外验证了餐饮候选与公开引用身份修正。保留可信营业窗可安排的不同餐厅候选不等于全部餐次必能排入路线；天气超出近期预报范围、营业时间及预约仍按实际信息明确待核。公开知识引用可核对已存索引标识与来源类别，不替代原文支持或时效核验。
+
 ### 怎样让助手改行程
 
 - **调整路线**　规划时选择公共交通、自驾、步行或混合，可填写景点间步行上限。在结果页核对每一段的时间和距离。遇到路线缺失，先核对起终点，再调整当天安排。景区内部步行不计入上限。
@@ -57,7 +59,7 @@
 
 以下命令在项目根目录使用 **PowerShell** 执行，面向**全新四服务安装**。已有七服务环境请查看[日常启动方式](docs/operations/single-host.md#现有七服务部署操作)和 [升级步骤](docs/operations/container-distribution.md#v041-升级与回退)。
 
-选 **2A** 从 [GHCR](https://github.com/WangJinyangX?tab=packages&repo_name=langchain-trip-planner) 拉取四个核心镜像，或选 **2B** 从源码构建。下方命令在 v0.4.1 正式发布后使用。使用其他版本请按[对应版本](https://github.com/WangJinyangX/langchain-trip-planner/releases)的说明操作。另见[校验与离线导入](docs/operations/container-distribution.md)和[宿主开发](CONTRIBUTING.md)。
+选 **2A** 从 [GHCR](https://github.com/WangJinyangX?tab=packages&repo_name=langchain-trip-planner) 拉取四个核心镜像，或选 **2B** 从源码构建。下方命令对应 v0.4.1 的正式四镜像与发布源码。使用其他版本请按[对应版本](https://github.com/WangJinyangX/langchain-trip-planner/releases)的说明操作。另见[校验与离线导入](docs/operations/container-distribution.md)和[宿主开发](CONTRIBUTING.md)。
 
 > **从旧版升级**　v0.4.0 用户按[补丁升级步骤](docs/operations/container-distribution.md#v041-升级与回退)切换，保留现有双库。从更早版本升级时请注意，v0.4.0 将 Agent 索引与计量账本迁入独立的 PostgreSQL 数据库。请先按[迁移手册](docs/operations/agent-postgresql-storage.md)验证备份、隔离恢复和原向量转换。保留旧版完整回退副本，已有数据集禁止执行首次初始化。
 

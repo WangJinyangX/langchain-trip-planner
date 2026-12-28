@@ -2,6 +2,20 @@
 
 部分历史审查原件按文件摘要校验，保留了当时的仓库地址。访问其中的 GitHub 链接时，请将仓库路径替换为 `WangJinyangX/langchain-trip-planner`，保留后面的提交、版本或运行编号。
 
+## v0.4.1 正式交付与运行验收
+
+本版应用 Tag 指向 [9bd29819](https://github.com/WangJinyangX/langchain-trip-planner/commit/9bd29819b6fe753fe9b2a185f0b939529f4bc7c9)，四镜像由独立构建控制 [a0c8489](https://github.com/WangJinyangX/langchain-trip-planner/commit/a0c8489ffd825e87026737f9e279a583a70c0839) 绑定封装；[正式 Release](https://github.com/WangJinyangX/langchain-trip-planner/releases/tag/v0.4.1) 的附件、校验清单和对应源码先于镜像推广公开。与应用标签分开的构建工具见 [build-tools/v0.4.1](https://github.com/WangJinyangX/langchain-trip-planner/tree/build-tools/v0.4.1/.github/v041)，不会改变正式应用标签。同一正式 Release 已核为 [Latest](https://github.com/WangJinyangX/langchain-trip-planner/releases/latest)，未重新发布或替换四份附件。测试使用合成业务及已有受保护环境，未经证实的外部事实和费用不作完备声明。
+
+| 验收 | 真实结果与边界 |
+| --- | --- |
+| 源码与 CI | [主线 CI](https://github.com/WangJinyangX/langchain-trip-planner/actions/runs/52191117256) 四项通过，[Security](https://github.com/WangJinyangX/langchain-trip-planner/actions/runs/52191117250) 十四项通过；[修复 PR](https://github.com/WangJinyangX/langchain-trip-planner/pull/25) 修复餐厅候选数量截断时不同餐次候选的保留，以及公开动态 POI 引用与已存稳定标识的绑定。原候选的真实缺陷、失败及重新绑定回归分别记录。 |
+| 真实规划与改排 | 正式候选使用真实高德和文本模型，自然规划保留早、午、晚三餐，但行程日期超出天气预报范围，质量仍为 degraded（部分条件待核实）。确认改排及重复确认拒绝的业务流程通过；本次改排已取得早餐候选；在用户声明的时间窗与真实接口的有向接驳估时下，按原求解优先级选中的可行方案未安排早餐，最终仍不满足全部质量条件。通用餐饮提示未细分该原因，不能将该结果写成三餐齐全或事实全部核实。合成用户的营业窗、预约声明并非商户官方确认。 |
+| 公开知识与其他真实业务 | 正式候选公开动态 POI 检索的返回标识、来源和原文摘录逐项与实际已存索引一致，未新生成答案。较早候选（R9）的真实地图、导出、编辑恢复和付费知识回答文本支持证据，按未受影响的源码与业务边界复用；不声称在本次正式候选重复这些付费调用。Agent 账本原先未知的请求后来按同一请求身份结算，有真实回执；Java 侧完整供应商计量仍未知。未知不当作零费用，应用账本不等于供应商最终发票。 |
+| 构建、来源和匿名交付 | [候选封装](https://github.com/WangJinyangX/langchain-trip-planner/actions/runs/52213804788) 四镜像来源及许可、扫描和隔离启动全部通过；[正式推广和匿名消费者](https://github.com/WangJinyangX/langchain-trip-planner/actions/runs/52246576520) 确认四份公开附件完整字节、发行源码、四正式镜像配置/有序层、许可及运行命令。未把报告原始发现与阻断判定混为零告警。 |
+| 正式本机新装 | 同正式不可变摘要匿名拉取并验证真实运行环境。在禁止外发的隔离网络里，经真实 Agent 容器访问前端 API，完成一次合成普通注册、登录、持久重启与本地读取，无供应商请求。首次资源守卫拒绝继续、其后隔离栈宿主端口连接也曾实际拒绝；最终此门只证明隔离内部正式镜像新装，不能将其写成 Windows 宿主端口新装成功。正常日常宿主入口另行实测。 |
+| 双库恢复与本机日常 | 同一个静止旧版冻结点的真实隔离升级恢复、新版重启和受权限约束的既有向量读取已验证，旧版另一个独立恢复证明同样有效；不声称在已升级数据库直接降级。真实日常环境已按正式镜像受保护升级，宿主普通访问、既有检索和原有监控通过，且无新增供应商或邮件请求。原全数据字节比较并非完全相同；独立复核将差异归因为按原 90 天策略正常清理过期终态请求的载荷，原任务身份及非载荷业务字段、其余业务数据和索引核验一致；验收阶段同冻结点备份保有原载荷。此为原政策限定下的受保护数据验收，不宣称全量逐字不变。正式日常以原项目编排另一次直接启动，宿主入口、普通业务及监控复验通过；原保留策略处理后的预期数据与账本一致，并恢复原停止状态。旧 Docker 资源已按项目归属完成定向清退，保留的现役资源受检。 |
+| 依赖告警 | 保留 Pillow 一项上游组件公告在两个依赖清单的开放记录，尚未取得官方可兼容修复版本；原始扫描与适用性记录保留。见 [当前安全策略](../operations/security-review-policy.md)。 |
+
 ## 北京一日游与改排
 
 [v0.4.0 存储迁移 PR](https://github.com/WangJinyangX/langchain-trip-planner/pull/16) 的业务样例于 2026-12-26 在独立四服务环境完成。使用新数据集、合成账号和真实供应商。应用源码取自 [fe3dcbb](https://github.com/WangJinyangX/langchain-trip-planner/commit/fe3dcbb8f2e9a330c29dee9c77c3aeb7518fa170)。Java 和前端使用该版构建的 JAR 与静态资源，挂载到已有运行镜像。数据库为隔离构建的 PostgreSQL 17.12 和 pgvector 1.0.0。以下结果用于说明业务行为，正式安装和分发以发布清单与对应验收为准。

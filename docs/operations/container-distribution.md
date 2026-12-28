@@ -4,7 +4,7 @@
 
 四个核心配方的外部基础镜像使用摘要固定。Java 的 Maven/JDK、前端的 Node 和 PostgreSQL 中构建 gosu 的 Go 属于构建环境。Agent 的 Python 3.11 构建环境与最终 Python 3.13 运行环境各有独立摘要。复核时从同次构建记录确认目标平台、实际材料及复制到成品的文件。镜像清单中的 `base_id` 对应补充许可前的应用镜像，不能据此判断各个构建阶段的安全检查结果。
 
-本页的 v0.4.1 示例在对应标签、附件和四个镜像正式可用后执行。在此之前沿用 [v0.4.0 分发说明](https://github.com/WangJinyangX/langchain-trip-planner/blob/v0.4.0/docs/operations/container-distribution.md)。
+本页对应 [正式 v0.4.1](https://github.com/WangJinyangX/langchain-trip-planner/releases/tag/v0.4.1) 的应用标签、四份附件与四个 GHCR 镜像。旧版请参阅 [v0.4.0 分发说明](https://github.com/WangJinyangX/langchain-trip-planner/blob/v0.4.0/docs/operations/container-distribution.md)。
 
 从 v0.4.0 更新请读 [v0.4.1 升级与回退](#v041-升级与回退)。从 v0.3.3 更新请读 [v0.4.0 升级与回退](#v040-升级与回退)；更早版本先看 [v0.3.3 的兼容性说明](#v033-升级与回退)和 [v0.3.1 升级](#v031-升级)。
 
@@ -33,6 +33,17 @@ docker image inspect $image
 ```
 
 将示例中的 `agent` 分别换为 `backend` 、`frontend` 和 `postgres`。固定镜像时用仓库名加 `@sha256:…`，摘要取自远端顶层 `Digest`。原始清单中的 `config.digest` 对应发布清单的 `config_digest`，用途不同。拉取或导入后，核对本地镜像的 `RootFS.Layers` 与清单中的有序 `layers`，以及 `org.opencontainers.image.revision` 与 `source`。不一致时停止升级。
+
+本次 [正式推广与匿名消费者验收](https://github.com/WangJinyangX/langchain-trip-planner/actions/runs/52246576520) 和本机匿名拉取核实的 Linux/amd64 不可变镜像引用如下，适用且仅适用于 v0.4.1：
+
+```text
+ghcr.io/wangjinyangx/langchain-trip-planner-postgres@sha256:860ba4887c69b6c7fcff691827ac71101ad586615e9a0b9e00f9b469b9d2fe35
+ghcr.io/wangjinyangx/langchain-trip-planner-backend@sha256:6a0caff57c9135de5595c6b2ed18aa10878614118b58d5c5e5521989d9d7760b
+ghcr.io/wangjinyangx/langchain-trip-planner-agent@sha256:bd9c61d9be8e87bcd73716c865c0c031e5450107e5bfd9d5b49843ae0ddf8612
+ghcr.io/wangjinyangx/langchain-trip-planner-frontend@sha256:dd8fe6eaf4408cbcb866d81f10ade6abe14f7a3119797bc9a998683f06a7cd68
+```
+
+若采用逐镜像固定摘要，使用额外的本地 Compose 覆盖文件设置四个服务的完整 `image:` 引用；一次性 `agent-storage-provision` 也须使用同一个 Agent 摘要（仅新库初始化）。不要将摘要写进 `TRIP_VERSION`，该变量仍是版本标签。标签当前身份与上列摘要不一致时，先停止并核对正式发布，而不是混用其他版本。
 
 ### 从发布归档导入镜像
 
@@ -66,7 +77,7 @@ glibc、libstdc++ 和 util-linux 的项目修改见源码包 `project/backend/se
 
 ## 维护发布
 
-v0.4.0 已发布四套镜像，含 PostgreSQL。发布窗口内应避免其他客户端并发推送同一版本。写入远端前，分页查全标签、Release（含草稿）、附件和各包版本。遇到查询异常、已有包返回异常空页或同名内容冲突时停止，保留原件。
+自 v0.4.0 起发布四个核心镜像，含 PostgreSQL。发布窗口内应避免其他客户端并发推送同一版本。写入远端前，分页查全标签、Release（含草稿）、附件和各包版本。遇到查询异常、已有包返回异常空页或同名内容冲突时停止，保留原件。
 
 1. **准备版本。** 通过 PR 更新 README 的当前 Release 链接、检出命令和 `TRIP_VERSION`。在工作区外准备 UTF-8 Markdown 发布正文，包含相同版本的完整启动命令。合并后核对 `main` 的 CI 和 Security gates 均已通过。检出该提交，确保工作区干净，运行 `python tools/release/container_release.py --version vX.Y.Z check-version --profile pgvector-agent-v1 --notes <Release正文.md>`。后续构建和封装都使用同一提交。
 2. **构建并收集来源。** 为四个核心镜像传入该提交的完整 `VCS_REF`，从各自的 Dockerfile 构建，完成业务、浏览器和安全检查。用 `docker image save --output <审计归档> <Agent镜像> <Java镜像> <前端镜像> <PostgreSQL镜像>` 保存未封装的四个实际输入。以下示例使用同一组镜像引用，收集目录必须为空。请替换镜像名、版本和输入输出路径，逐条执行并核对退出码。
@@ -81,7 +92,7 @@ v0.4.0 已发布四套镜像，含 PostgreSQL。发布窗口内应避免其他�
    python tools/release/container_release.py --version vX.Y.Z seal --profile pgvector-agent-v1 --notes ../notes.md @images --sources ../sources --output ../sealed
    ```
 
-   从干净的仓库根目录执行。准备命令校验 32 个已固定的公开材料，另取 Docker 官方 PostgreSQL 的两个层和五个上游文件，并校验 Go 工具链源码。重试时复用同一专用目录，已有文件须与原始长度和摘要一致。遇到不匹配应先核对来源，禁止替换预期摘要。成功封装并核验来源包后可回收工作目录和输入归档。
+   从干净的仓库根目录执行。准备命令校验 32 个已固定的公开材料，另取 Docker 官方 PostgreSQL 的两个层和五个上游文件，并校验 Go 工具链源码。重试时复用同一专用目录，已有文件须与原始长度和摘要一致。v0.4.1 实际使用的固定来源工具与配方材料见 [本版对应构建工具](https://github.com/WangJinyangX/langchain-trip-planner/tree/build-tools/v0.4.1/.github/v041) 及 Release 正文的「复用本版构建与封装工具」附录；应用标签指向 `9bd29819`，工具标签另指向实际控制提交 `a0c8489f`，按附录核对七个工具原字节。此第二标签不是应用版本，不替换主线应用源码、原采集参数或发布校验条件。遇到不匹配应先核对来源，禁止替换预期摘要。成功封装并核验来源包后可回收工作目录和输入归档。
 
    仓库中的 Gosu 签名回执是构建输入，签收审批独立于仓库内容。运行前将独立验签回执的已审 SHA-256 赋给 `$approvedSignature`。核对 PostgreSQL 镜像内 Gosu 的实际工具链、源码和证书。保留候选材料的独立审批记录。发布时由仓库所有者手动填写 `approved_source_dossier_sha256` 和 `approved_release_checksums_sha256`，分别对应已审的 `candidate-dossier.json` 和最终 `SHA256SUMS`。工作流在推送前匿名下载源码包并与已审核的附件比对，推送后另行核对公开下载和四个镜像。
 
@@ -100,7 +111,7 @@ Packages 列表读取、指定版本读取、推送及公开可见性分别验�
 
 ## v0.4.1 升级与回退
 
-v0.4.1 修复了行程切换后旧请求仍会覆盖内容或清除当前提案的问题。Java 和 Agent 沿用 v0.4.0 的双库结构、索引和嵌入身份，无需转换向量。更早版本先按下节完成存储迁移。
+v0.4.1 修复了行程切换后旧请求仍会覆盖内容或清除当前提案的问题。本版同时修复可信不同餐次候选的保留与公开知识引用索引身份，不更换向量模型或增加外发。Java 和 Agent 沿用 v0.4.0 的双库结构、索引和嵌入身份，无需转换向量。更早版本先按下节完成存储迁移。
 
 1. 停止新任务和其他写入，按[单机部署手册](single-host.md)取得同一静止点的双库、配置和上传备份。保留原编排、镜像摘要及挂载。在独立网络和新卷上验证恢复，检查历史行程、检索、删除水位和预算，再演练回退。
 2. 按[核对镜像与附件](#核对镜像与附件)确认 v0.4.1 的四个镜像来自同一发布。使用已有项目名、数据卷和配置。预构建用户更新 `TRIP_VERSION` 或对应的固定摘要，保留原有覆盖文件。先启动 PostgreSQL 与 Java，确认就绪后启动其余服务。已有数据集跳过首次初始化。
