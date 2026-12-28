@@ -1,0 +1,3014 @@
+{
+  "package_identity_fields": [
+    "P",
+    "V",
+    "o",
+    "c",
+    "L",
+    "A",
+    "C"
+  ],
+  "payload_sha256": "e0bbc64fe3f1c012fb7b6d6cea8a950d3c7d829de93518737c21e9b7a109192b",
+  "previous_asset_id": 946289532,
+  "previous_core_metadata_sha256": "65158c78693d4a8a0f26b1a65684ede9415cda9dc2adf29f3d7b6cd92eefb928",
+  "previous_dossier_sha256": "097d521140f245511c0e3fcb54430597ffcd7d28bc5b67039e5e88603abaf699",
+  "previous_source_index_sha256": "6b813c0dc285f15fab841cbd514c66d6c813c16e04552dd3bee3adb5fbf754ac",
+  "previous_zip_sha256": "545dffd1406bb49ff2344a8968ab1d7e079106c41fd2bcda608fa2dfdf443bd6",
+  "prior_release_id": 498375480,
+  "prior_release_tag": "v0.4.0",
+  "recipes": {
+    "alpine/recipes/acl-8bac74716d06c84627ab02d101fd9d2bafd0a34c.tar.gz": {
+      "bytes": 867,
+      "commit": "8bac74716d06c84627ab02d101fd9d2bafd0a34c",
+      "members": 1,
+      "origin": "acl",
+      "package_identities": [
+        [
+          "acl-libs",
+          "2.3.2-r1",
+          "acl",
+          "8bac74716d06c84627ab02d101fd9d2bafd0a34c",
+          "LGPL-2.1-or-later AND GPL-2.0-or-later",
+          "x86_64",
+          "Q1jKUveSw3nvWaCR9eprC8phV8aqA="
+        ]
+      ],
+      "previous_bytes": 867,
+      "previous_sha256": "8757917ef528580ffc6efa56b3938b92f7c53c282e35a7cd24a4eb0574bf0a59",
+      "prior_acquisition": "v0.3.3/container-sources-v0.3.3.zip@sha256:aa6d5f15b95ac2536036e337a08669dcdeea2b0c10be946015de7467a2992752",
+      "prior_url": "https://gitlab.alpinelinux.org/alpine/aports/-/archive/8bac74716d06c84627ab02d101fd9d2bafd0a34c/aports-8bac74716d06c84627ab02d101fd9d2bafd0a34c.tar.gz?path=main/acl",
+      "root_tree": "15fc2a33889ed28a754879f36eb475956f6b7008",
+      "section": "main",
+      "sha256": "8757917ef528580ffc6efa56b3938b92f7c53c282e35a7cd24a4eb0574bf0a59",
+      "source_kind": "original-gitlab-archive",
+      "subtree": "9ee24d3cc6865741528b647649e79beba273bdf1"
+    },
+    "alpine/recipes/alpine-base-105b835acd9971b9770fb61f5a1ddcc133c180dc.tar.gz": {
+      "bytes": 972,
+      "commit": "105b835acd9971b9770fb61f5a1ddcc133c180dc",
+      "members": 1,
+      "origin": "alpine-base",
+      "package_identities": [
+        [
+          "alpine-release",
+          "3.24.4-r0",
+          "alpine-base",
+          "105b835acd9971b9770fb61f5a1ddcc133c180dc",
+          "MIT",
+          "x86_64",
+          "Q1h7+HsQcocLeEQ30mu7t6tN+FFZA="
+        ]
+      ],
+      "previous_bytes": 972,
+      "previous_sha256": "63070eceac11c09525c92ac442efceba23a91b976862f0375de246431bd583e5",
+      "prior_acquisition": "v0.3.3/container-sources-v0.3.3.zip@sha256:aa6d5f15b95ac2536036e337a08669dcdeea2b0c10be946015de7467a2992752",
+      "prior_url": "https://gitlab.alpinelinux.org/alpine/aports/-/archive/105b835acd9971b9770fb61f5a1ddcc133c180dc/aports-105b835acd9971b9770fb61f5a1ddcc133c180dc.tar.gz?path=main/alpine-base",
+      "root_tree": "86d046331ba1d35f14412c94636967225dd9d874",
+      "section": "main",
+      "sha256": "63070eceac11c09525c92ac442efceba23a91b976862f0375de246431bd583e5",
+      "source_kind": "original-gitlab-archive",
+      "subtree": "a3af2bd7d397d1907757514932ee7896f4fe63cd"
+    },
+    "alpine/recipes/alpine-baselayout-60a7585bbab2fa0f762504eb617dbca90216e31f.tar.gz": {
+      "bytes": 10775,
+      "commit": "60a7585bbab2fa0f762504eb617dbca90216e31f",
+      "members": 17,
+      "origin": "alpine-baselayout",
+      "package_identities": [
+        [
+          "alpine-baselayout",
+          "3.7.2-r1",
+          "alpine-baselayout",
+          "60a7585bbab2fa0f762504eb617dbca90216e31f",
+          "GPL-2.0-only",
+          "x86_64",
+          "Q18Pz9wvTaBYr2RzvEXE6rYpFiJbI="
+        ],
+        [
+          "alpine-baselayout-data",
+          "3.7.2-r1",
+          "alpine-baselayout",
+          "60a7585bbab2fa0f762504eb617dbca90216e31f",
+          "GPL-2.0-only",
+          "x86_64",
+          "Q1xvm97RfYRLbxsLtXZtLDXA1chQg="
+        ]
+      ],
+      "previous_bytes": 10775,
+      "previous_sha256": "511c70b4c1115fb9c2f7880c49eb84f4519bbd85222eb09ad36af98e98284d2c",
+      "prior_acquisition": "v0.3.3/container-sources-v0.3.3.zip@sha256:aa6d5f15b95ac2536036e337a08669dcdeea2b0c10be946015de7467a2992752",
+      "prior_url": "https://gitlab.alpinelinux.org/alpine/aports/-/archive/60a7585bbab2fa0f762504eb617dbca90216e31f/aports-60a7585bbab2fa0f762504eb617dbca90216e31f.tar.gz?path=main/alpine-baselayout",
+      "root_tree": "bd87df18fc6b55d69cd8115275ebca8e91fbf1ac",
+      "section": "main",
+      "sha256": "511c70b4c1115fb9c2f7880c49eb84f4519bbd85222eb09ad36af98e98284d2c",
+      "source_kind": "original-gitlab-archive",
+      "subtree": "09b8f57d1c2c06a9360f84c6aa1f7cc1076e9ae6"
+    },
+    "alpine/recipes/alpine-keys-b9f23becced4d7b3ccc0fa0f28530243ccd314a0.tar.gz": {
+      "bytes": 10460,
+      "commit": "b9f23becced4d7b3ccc0fa0f28530243ccd314a0",
+      "members": 19,
+      "origin": "alpine-keys",
+      "package_identities": [
+        [
+          "alpine-keys",
+          "2.6-r0",
+          "alpine-keys",
+          "b9f23becced4d7b3ccc0fa0f28530243ccd314a0",
+          "MIT",
+          "x86_64",
+          "Q12Na4DlPAWad+SRXaeLqWTz/+okA="
+        ]
+      ],
+      "previous_bytes": 10460,
+      "previous_sha256": "58b13e54351862742f60f152d2a783431325247b70fc8b8d9e2f29246c49e05c",
+      "prior_acquisition": "v0.3.3/container-sources-v0.3.3.zip@sha256:aa6d5f15b95ac2536036e337a08669dcdeea2b0c10be946015de7467a2992752",
+      "prior_url": "https://gitlab.alpinelinux.org/alpine/aports/-/archive/b9f23becced4d7b3ccc0fa0f28530243ccd314a0/aports-b9f23becced4d7b3ccc0fa0f28530243ccd314a0.tar.gz?path=main/alpine-keys",
+      "root_tree": "60bcbe1aa2ed1998253031e8b12722d46eaf9498",
+      "section": "main",
+      "sha256": "58b13e54351862742f60f152d2a783431325247b70fc8b8d9e2f29246c49e05c",
+      "source_kind": "original-gitlab-archive",
+      "subtree": "ce77b3572b098dcdd3ce7a81e24aa4454f5448a5"
+    },
+    "alpine/recipes/aom-ca6a710df98ad5e2b596cf06b44cd82a5ceefc4e.tar.gz": {
+      "bytes": 2591,
+      "commit": "ca6a710df98ad5e2b596cf06b44cd82a5ceefc4e",
+      "members": 3,
+      "origin": "aom",
+      "package_identities": [
+        [
+          "aom-libs",
+          "3.14.1-r0",
+          "aom",
+          "ca6a710df98ad5e2b596cf06b44cd82a5ceefc4e",
+          "BSD-2-Clause AND custom",
+          "x86_64",
+          "Q1+owZ+EjlRnyn+TuagGVfzNRP3fQ="
+        ]
+      ],
+      "previous_bytes": 2591,
+      "previous_sha256": "9eedfa3801ad34383b7aa77115575393608182d5595b3e63400e8b21cff45ae3",
+      "prior_acquisition": "v0.3.3/container-sources-v0.3.3.zip@sha256:aa6d5f15b95ac2536036e337a08669dcdeea2b0c10be946015de7467a2992752",
+      "prior_url": "https://gitlab.alpinelinux.org/alpine/aports/-/archive/ca6a710df98ad5e2b596cf06b44cd82a5ceefc4e/aports-ca6a710df98ad5e2b596cf06b44cd82a5ceefc4e.tar.gz?path=main/aom",
+      "root_tree": "8ca6d464067d74ebfed1767c11528c73a841d8b7",
+      "section": "main",
+      "sha256": "9eedfa3801ad34383b7aa77115575393608182d5595b3e63400e8b21cff45ae3",
+      "source_kind": "original-gitlab-archive",
+      "subtree": "056eff75d70ed488bb427e0d3ed3deb942c9cc01"
+    },
+    "alpine/recipes/apk-tools-13685e8f2cf1c103cbba2fb9efcfcf19f4918df0.tar.gz": {
+      "bytes": 2646,
+      "commit": "13685e8f2cf1c103cbba2fb9efcfcf19f4918df0",
+      "members": 2,
+      "origin": "apk-tools",
+      "package_identities": [
+        [
+          "apk-tools",
+          "3.0.9-r0",
+          "apk-tools",
+          "13685e8f2cf1c103cbba2fb9efcfcf19f4918df0",
+          "GPL-2.0-only",
+          "x86_64",
+          "Q1J7x4ZnVPz2sesSd0tcjmwIQjkNY="
+        ],
+        [
+          "libapk",
+          "3.0.9-r0",
+          "apk-tools",
+          "13685e8f2cf1c103cbba2fb9efcfcf19f4918df0",
+          "GPL-2.0-only",
+          "x86_64",
+          "Q1qU9Nf2fuR7pcUYWGSvHUsWETxZg="
+        ]
+      ],
+      "previous_bytes": 2646,
+      "previous_sha256": "6f65702f2a9805b1767b93cca8c5639ea2f1987c34457cb76970be679cd41e85",
+      "prior_acquisition": "v0.3.3/container-sources-v0.3.3.zip@sha256:aa6d5f15b95ac2536036e337a08669dcdeea2b0c10be946015de7467a2992752",
+      "prior_url": "https://gitlab.alpinelinux.org/alpine/aports/-/archive/13685e8f2cf1c103cbba2fb9efcfcf19f4918df0/aports-13685e8f2cf1c103cbba2fb9efcfcf19f4918df0.tar.gz?path=main/apk-tools",
+      "root_tree": "d35d3fbd318b12477eab75e69ed523b85b90e488",
+      "section": "main",
+      "sha256": "6f65702f2a9805b1767b93cca8c5639ea2f1987c34457cb76970be679cd41e85",
+      "source_kind": "original-gitlab-archive",
+      "subtree": "673ba2e9b8e6af2836712927054e750015130b4f"
+    },
+    "alpine/recipes/apk-tools-5c47f49251ba1169ace7b87cb772edd667668e90.tar.gz": {
+      "bytes": 2526,
+      "commit": "5c47f49251ba1169ace7b87cb772edd667668e90",
+      "members": 2,
+      "origin": "apk-tools",
+      "package_identities": [
+        [
+          "apk-tools",
+          "3.0.15-r0",
+          "apk-tools",
+          "5c47f49251ba1169ace7b87cb772edd667668e90",
+          "GPL-2.0-only",
+          "x86_64",
+          "Q1AdZ1tdrPV66OifUgF5hFd/ru2JY="
+        ],
+        [
+          "libapk",
+          "3.0.15-r0",
+          "apk-tools",
+          "5c47f49251ba1169ace7b87cb772edd667668e90",
+          "GPL-2.0-only",
+          "x86_64",
+          "Q1HusYxjPG3Icsh1Cg/9ZE06gh+Iw="
+        ]
+      ],
+      "previous_bytes": 2526,
+      "previous_sha256": "17f043542ad7ee291861942868e972688d4901363c4038444f4838f61d95f0f3",
+      "prior_acquisition": "Repackaged from the Alpine GitHub mirror, exact APK commit, file sizes and Git blob IDs verified",
+      "prior_url": "https://api.github.com/repos/alpinelinux/aports/contents/main/apk-tools?ref=5c47f49251ba1169ace7b87cb772edd667668e90",
+      "root_tree": "3fa3ce8ae255bbd20dbc8b9a03166cd68c63eeef",
+      "section": "main",
+      "sha256": "17f043542ad7ee291861942868e972688d4901363c4038444f4838f61d95f0f3",
+      "source_kind": "previous-official-mirror-repack",
+      "subtree": "cde84332bfe574fb5496adc1c6fa269db21bfa52"
+    },
+    "alpine/recipes/attr-40760f1909b662e8b9065217452a1782bad3dab1.tar.gz": {
+      "bytes": 1171,
+      "commit": "40760f1909b662e8b9065217452a1782bad3dab1",
+      "members": 2,
+      "origin": "attr",
+      "package_identities": [
+        [
+          "libattr",
+          "2.5.2-r2",
+          "attr",
+          "40760f1909b662e8b9065217452a1782bad3dab1",
+          "LGPL-2.1-or-later",
+          "x86_64",
+          "Q19MadSfxcJ6uKX1+x44zSMi5de1c="
+        ]
+      ],
+      "previous_bytes": 1171,
+      "previous_sha256": "2241374471e0722f8045f832236940060c290d773be66ca43ecec1a4fa521201",
+      "prior_acquisition": "v0.3.3/container-sources-v0.3.3.zip@sha256:aa6d5f15b95ac2536036e337a08669dcdeea2b0c10be946015de7467a2992752",
+      "prior_url": "https://gitlab.alpinelinux.org/alpine/aports/-/archive/40760f1909b662e8b9065217452a1782bad3dab1/aports-40760f1909b662e8b9065217452a1782bad3dab1.tar.gz?path=main/attr",
+      "root_tree": "156497b1a659ee3e6f508593f7cef8d35ac917a8",
+      "section": "main",
+      "sha256": "2241374471e0722f8045f832236940060c290d773be66ca43ecec1a4fa521201",
+      "source_kind": "original-gitlab-archive",
+      "subtree": "a79b02db19eaea2699f513764af9184cfdf3d38d"
+    },
+    "alpine/recipes/bash-1522c3193610902d8493f9790a2755c11f21f26d.tar.gz": {
+      "bytes": 3421,
+      "commit": "1522c3193610902d8493f9790a2755c11f21f26d",
+      "correction": {
+        "member": "bash.post-upgrade",
+        "official_blob": "85d6a8aac6bcf550f4e66ae65dc9884588d05e24",
+        "official_type": "symlink",
+        "previous_type": "regular",
+        "target": "bash.post-install"
+      },
+      "members": 7,
+      "origin": "bash",
+      "package_identities": [
+        [
+          "bash",
+          "5.3.9-r1",
+          "bash",
+          "1522c3193610902d8493f9790a2755c11f21f26d",
+          "GPL-3.0-or-later",
+          "x86_64",
+          "Q1LOlgbxwxQ4KXtA31h12862avtnU="
+        ]
+      ],
+      "previous_bytes": 3415,
+      "previous_sha256": "414ce098fb1570dbe9e713f51382bd259926aecff232ccbc2a81c6970910202e",
+      "prior_acquisition": "Repackaged from the Alpine GitHub mirror, exact APK commit, file sizes and Git blob IDs verified",
+      "prior_url": "https://api.github.com/repos/alpinelinux/aports/contents/main/bash?ref=1522c3193610902d8493f9790a2755c11f21f26d",
+      "root_tree": "adb3419ebe68b6f404d68d961b30383c570760b0",
+      "section": "main",
+      "sha256": "90e660ec2ed864bb3f9945d138e7846554654ac71997e13d316856ec5a660e1f",
+      "source_kind": "repacked-at-official-git-tree",
+      "subtree": "d6e649ca5daeddd606b0b782f0de01cc1ce993db"
+    },
+    "alpine/recipes/brotli-8313352127992a9d82e2c2024494f6c38a4dffb4.tar.gz": {
+      "bytes": 2662,
+      "commit": "8313352127992a9d82e2c2024494f6c38a4dffb4",
+      "members": 3,
+      "origin": "brotli",
+      "package_identities": [
+        [
+          "brotli-libs",
+          "1.2.1-r0",
+          "brotli",
+          "8313352127992a9d82e2c2024494f6c38a4dffb4",
+          "MIT",
+          "x86_64",
+          "Q19ILQ4/bsNv1JEDWEcsa0i+Y4hYQ="
+        ]
+      ],
+      "previous_bytes": 2662,
+      "previous_sha256": "94fb99a612de6f47e1dfc3ae2ce77ca971cd91616d4ad8838467f375feb196b5",
+      "prior_acquisition": "v0.3.3/container-sources-v0.3.3.zip@sha256:aa6d5f15b95ac2536036e337a08669dcdeea2b0c10be946015de7467a2992752",
+      "prior_url": "https://gitlab.alpinelinux.org/alpine/aports/-/archive/8313352127992a9d82e2c2024494f6c38a4dffb4/aports-8313352127992a9d82e2c2024494f6c38a4dffb4.tar.gz?path=main/brotli",
+      "root_tree": "e0beb336b8b46dd1a55d747e07dff00cc4784a3d",
+      "section": "main",
+      "sha256": "94fb99a612de6f47e1dfc3ae2ce77ca971cd91616d4ad8838467f375feb196b5",
+      "source_kind": "original-gitlab-archive",
+      "subtree": "2db8e3a4ce0dd70b5bef311282777c64f93c44bd"
+    },
+    "alpine/recipes/busybox-c3ef5d10e6ef6528852c51f0564963e2f8c1be19.tar.gz": {
+      "bytes": 75751,
+      "commit": "c3ef5d10e6ef6528852c51f0564963e2f8c1be19",
+      "members": 80,
+      "origin": "busybox",
+      "package_identities": [
+        [
+          "busybox",
+          "1.37.0-r31",
+          "busybox",
+          "c3ef5d10e6ef6528852c51f0564963e2f8c1be19",
+          "GPL-2.0-only",
+          "x86_64",
+          "Q1tUBevAL33YvpW2JlxUskPVRWq48="
+        ],
+        [
+          "busybox-binsh",
+          "1.37.0-r31",
+          "busybox",
+          "c3ef5d10e6ef6528852c51f0564963e2f8c1be19",
+          "GPL-2.0-only",
+          "x86_64",
+          "Q1XL0UrMbxgExbrGx33CxJLwELD8c="
+        ],
+        [
+          "ssl_client",
+          "1.37.0-r31",
+          "busybox",
+          "c3ef5d10e6ef6528852c51f0564963e2f8c1be19",
+          "GPL-2.0-only",
+          "x86_64",
+          "Q1wiD0pRJaMTr3M+mN75QTK7Hp1A0="
+        ]
+      ],
+      "previous_bytes": 75751,
+      "previous_sha256": "950940b6fa4239604286b6e9c7eade8161e071d76867c1ec075a22c2e3c38f4a",
+      "prior_acquisition": "v0.3.3/container-sources-v0.3.3.zip@sha256:aa6d5f15b95ac2536036e337a08669dcdeea2b0c10be946015de7467a2992752",
+      "prior_url": "https://gitlab.alpinelinux.org/alpine/aports/-/archive/c3ef5d10e6ef6528852c51f0564963e2f8c1be19/aports-c3ef5d10e6ef6528852c51f0564963e2f8c1be19.tar.gz?path=main/busybox",
+      "root_tree": "ba0e762bdb4768c3c7a13b71f961d6d171455f75",
+      "section": "main",
+      "sha256": "950940b6fa4239604286b6e9c7eade8161e071d76867c1ec075a22c2e3c38f4a",
+      "source_kind": "original-gitlab-archive",
+      "subtree": "873d57bf7455f5634d3ddf2731ab13062986771d"
+    },
+    "alpine/recipes/bzip2-33283848034c9885d984c8e8697c645c57324938.tar.gz": {
+      "bytes": 4420,
+      "commit": "33283848034c9885d984c8e8697c645c57324938",
+      "members": 7,
+      "origin": "bzip2",
+      "package_identities": [
+        [
+          "libbz2",
+          "1.0.8-r6",
+          "bzip2",
+          "33283848034c9885d984c8e8697c645c57324938",
+          "bzip2-1.0.6",
+          "x86_64",
+          "Q1CFZrpcevl8JUdL6LJOi0jwEWtn0="
+        ]
+      ],
+      "previous_bytes": 4420,
+      "previous_sha256": "7a8ffbac03aab73859fd92684e0bca80f45f6d062554a2af86bfcd7a48845702",
+      "prior_acquisition": "v0.3.3/container-sources-v0.3.3.zip@sha256:aa6d5f15b95ac2536036e337a08669dcdeea2b0c10be946015de7467a2992752",
+      "prior_url": "https://gitlab.alpinelinux.org/alpine/aports/-/archive/33283848034c9885d984c8e8697c645c57324938/aports-33283848034c9885d984c8e8697c645c57324938.tar.gz?path=main/bzip2",
+      "root_tree": "3f79f74b6c76ff18a5011c686a45acd1ec600894",
+      "section": "main",
+      "sha256": "7a8ffbac03aab73859fd92684e0bca80f45f6d062554a2af86bfcd7a48845702",
+      "source_kind": "original-gitlab-archive",
+      "subtree": "34aca0f780b66f10e5d064c6e4bef1d07b60a147"
+    },
+    "alpine/recipes/c-ares-50f178d7a4c30ea44b54b7d4731ab58558c38b14.tar.gz": {
+      "bytes": 1000,
+      "commit": "50f178d7a4c30ea44b54b7d4731ab58558c38b14",
+      "members": 1,
+      "origin": "c-ares",
+      "package_identities": [
+        [
+          "c-ares",
+          "1.34.9-r0",
+          "c-ares",
+          "50f178d7a4c30ea44b54b7d4731ab58558c38b14",
+          "MIT",
+          "x86_64",
+          "Q17RXrqEwqOyT57+GUGh3XDItYJdI="
+        ]
+      ],
+      "previous_bytes": 1000,
+      "previous_sha256": "7351edf1472fdd68de5529b9d997a497db2731090bf01a1dd2820e23f80a92e6",
+      "prior_acquisition": "v0.3.3/container-sources-v0.3.3.zip@sha256:aa6d5f15b95ac2536036e337a08669dcdeea2b0c10be946015de7467a2992752",
+      "prior_url": "https://gitlab.alpinelinux.org/alpine/aports/-/archive/50f178d7a4c30ea44b54b7d4731ab58558c38b14/aports-50f178d7a4c30ea44b54b7d4731ab58558c38b14.tar.gz?path=main/c-ares",
+      "root_tree": "a5357f37cc92fbec5cafebbb20a58133fb4f0cdf",
+      "section": "main",
+      "sha256": "7351edf1472fdd68de5529b9d997a497db2731090bf01a1dd2820e23f80a92e6",
+      "source_kind": "original-gitlab-archive",
+      "subtree": "5524f91b9819947f19b68326d26574576a036795"
+    },
+    "alpine/recipes/ca-certificates-e78f5987166c6ffbe23f6472e2e8f040298fe2da.tar.gz": {
+      "bytes": 1543,
+      "commit": "e78f5987166c6ffbe23f6472e2e8f040298fe2da",
+      "members": 3,
+      "origin": "ca-certificates",
+      "package_identities": [
+        [
+          "ca-certificates",
+          "20261020-r0",
+          "ca-certificates",
+          "e78f5987166c6ffbe23f6472e2e8f040298fe2da",
+          "MPL-2.0 AND MIT",
+          "x86_64",
+          "Q1u5EAmbDnuKr2yRSXmG/co6uxPTU="
+        ],
+        [
+          "ca-certificates-bundle",
+          "20261020-r0",
+          "ca-certificates",
+          "e78f5987166c6ffbe23f6472e2e8f040298fe2da",
+          "MPL-2.0 AND MIT",
+          "x86_64",
+          "Q1fG5jX4aq+0bLOwFdhQWzpfYRVr0="
+        ]
+      ],
+      "previous_bytes": 1543,
+      "previous_sha256": "2f90abaf403a4e1503f8bdb88f82740a5130cf3b6c756088a06e72779042fec3",
+      "prior_acquisition": "v0.3.3/container-sources-v0.3.3.zip@sha256:aa6d5f15b95ac2536036e337a08669dcdeea2b0c10be946015de7467a2992752",
+      "prior_url": "https://gitlab.alpinelinux.org/alpine/aports/-/archive/e78f5987166c6ffbe23f6472e2e8f040298fe2da/aports-e78f5987166c6ffbe23f6472e2e8f040298fe2da.tar.gz?path=main/ca-certificates",
+      "root_tree": "f8cf1b218b97cae3dde58903c8a6fe424f8b1e40",
+      "section": "main",
+      "sha256": "2f90abaf403a4e1503f8bdb88f82740a5130cf3b6c756088a06e72779042fec3",
+      "source_kind": "original-gitlab-archive",
+      "subtree": "cf049142e972ade53e9a4d9afbdaeb6b0a2cf277"
+    },
+    "alpine/recipes/coreutils-8e261cdab4fd1bc77881cbff73b9ea962e9bd49f.tar.gz": {
+      "bytes": 2769,
+      "commit": "8e261cdab4fd1bc77881cbff73b9ea962e9bd49f",
+      "members": 4,
+      "origin": "coreutils",
+      "package_identities": [
+        [
+          "coreutils",
+          "9.11-r0",
+          "coreutils",
+          "8e261cdab4fd1bc77881cbff73b9ea962e9bd49f",
+          "GPL-3.0-or-later",
+          "x86_64",
+          "Q14eIjTKNrYX47wLiklrV7GBnUurw="
+        ],
+        [
+          "coreutils-env",
+          "9.11-r0",
+          "coreutils",
+          "8e261cdab4fd1bc77881cbff73b9ea962e9bd49f",
+          "GPL-3.0-or-later",
+          "x86_64",
+          "Q1KgvmcVwMUS67bCUfJWykZ0tz8k0="
+        ],
+        [
+          "coreutils-fmt",
+          "9.11-r0",
+          "coreutils",
+          "8e261cdab4fd1bc77881cbff73b9ea962e9bd49f",
+          "GPL-3.0-or-later",
+          "x86_64",
+          "Q1rBTYl0SjGdTYD+WOwkTGXb/uuZI="
+        ],
+        [
+          "coreutils-sha512sum",
+          "9.11-r0",
+          "coreutils",
+          "8e261cdab4fd1bc77881cbff73b9ea962e9bd49f",
+          "GPL-3.0-or-later",
+          "x86_64",
+          "Q1/fQRmap1QHeAsDGxeniz16EUluk="
+        ]
+      ],
+      "previous_bytes": 2769,
+      "previous_sha256": "af0e7ea487ae5993e5922ae14d3d8bd7de77e6eef8f27998c30f5a589be436df",
+      "prior_acquisition": "v0.3.3/container-sources-v0.3.3.zip@sha256:aa6d5f15b95ac2536036e337a08669dcdeea2b0c10be946015de7467a2992752",
+      "prior_url": "https://gitlab.alpinelinux.org/alpine/aports/-/archive/8e261cdab4fd1bc77881cbff73b9ea962e9bd49f/aports-8e261cdab4fd1bc77881cbff73b9ea962e9bd49f.tar.gz?path=main/coreutils",
+      "root_tree": "5502627f0e3ad01a322f13779be613072e1136d4",
+      "section": "main",
+      "sha256": "af0e7ea487ae5993e5922ae14d3d8bd7de77e6eef8f27998c30f5a589be436df",
+      "source_kind": "original-gitlab-archive",
+      "subtree": "1465468dd0fde2011b1d73b9c38d04242a0f984e"
+    },
+    "alpine/recipes/curl-c65a7b3f6d6bc4b3c0a8a6fff759d8fd05a167ce.tar.gz": {
+      "bytes": 2572,
+      "commit": "c65a7b3f6d6bc4b3c0a8a6fff759d8fd05a167ce",
+      "members": 1,
+      "origin": "curl",
+      "package_identities": [
+        [
+          "curl",
+          "8.23.0-r0",
+          "curl",
+          "c65a7b3f6d6bc4b3c0a8a6fff759d8fd05a167ce",
+          "curl",
+          "x86_64",
+          "Q1k3m4nZR17Catv0Y97/QQ0BpafYA="
+        ],
+        [
+          "libcurl",
+          "8.23.0-r0",
+          "curl",
+          "c65a7b3f6d6bc4b3c0a8a6fff759d8fd05a167ce",
+          "curl",
+          "x86_64",
+          "Q1etqr/7fR+stc096aUitDvGM3O9Q="
+        ]
+      ],
+      "previous_bytes": 2572,
+      "previous_sha256": "852bbdb6b273abec6114aacae96d2401c653ebe7da637d1930adaec5dd3d4997",
+      "prior_acquisition": "v0.3.3/container-sources-v0.3.3.zip@sha256:aa6d5f15b95ac2536036e337a08669dcdeea2b0c10be946015de7467a2992752",
+      "prior_url": "https://gitlab.alpinelinux.org/alpine/aports/-/archive/c65a7b3f6d6bc4b3c0a8a6fff759d8fd05a167ce/aports-c65a7b3f6d6bc4b3c0a8a6fff759d8fd05a167ce.tar.gz?path=main/curl",
+      "root_tree": "70a0deab9f2f196d29098ed10cd3df7fbf07dc6b",
+      "section": "main",
+      "sha256": "852bbdb6b273abec6114aacae96d2401c653ebe7da637d1930adaec5dd3d4997",
+      "source_kind": "original-gitlab-archive",
+      "subtree": "0ccf4fe0a07882189b614492d616f3578aff619b"
+    },
+    "alpine/recipes/cyrus-sasl-fac808c0fddf93e8980ec1f55972e6f69b78ba6f.tar.gz": {
+      "bytes": 9103,
+      "commit": "fac808c0fddf93e8980ec1f55972e6f69b78ba6f",
+      "members": 5,
+      "origin": "cyrus-sasl",
+      "package_identities": [
+        [
+          "libsasl",
+          "2.1.28-r9",
+          "cyrus-sasl",
+          "fac808c0fddf93e8980ec1f55972e6f69b78ba6f",
+          "BSD-3-Clause-Attribution AND BSD-4-Clause",
+          "x86_64",
+          "Q1Qi6+je/UotKq6jRmL2/4U8/C+V8="
+        ]
+      ],
+      "previous_bytes": 9103,
+      "previous_sha256": "c31b7cedcd8c7667427be235fee12d6a6c6883ca7d79848fe1ad27e3aced694c",
+      "prior_acquisition": "v0.3.3/container-sources-v0.3.3.zip@sha256:aa6d5f15b95ac2536036e337a08669dcdeea2b0c10be946015de7467a2992752",
+      "prior_url": "https://gitlab.alpinelinux.org/alpine/aports/-/archive/fac808c0fddf93e8980ec1f55972e6f69b78ba6f/aports-fac808c0fddf93e8980ec1f55972e6f69b78ba6f.tar.gz?path=main/cyrus-sasl",
+      "root_tree": "2114909e4138392ac8898514750ef8aec6686044",
+      "section": "main",
+      "sha256": "c31b7cedcd8c7667427be235fee12d6a6c6883ca7d79848fe1ad27e3aced694c",
+      "source_kind": "original-gitlab-archive",
+      "subtree": "7fb10c8be8c456e9e00ed4c3fc4763d1c0564949"
+    },
+    "alpine/recipes/dav1d-6a13170ddff8fdf27712aa7d0e5437aa2407ff56.tar.gz": {
+      "bytes": 807,
+      "commit": "6a13170ddff8fdf27712aa7d0e5437aa2407ff56",
+      "members": 1,
+      "origin": "dav1d",
+      "package_identities": [
+        [
+          "libdav1d",
+          "1.5.3-r0",
+          "dav1d",
+          "6a13170ddff8fdf27712aa7d0e5437aa2407ff56",
+          "BSD-2-Clause",
+          "x86_64",
+          "Q19QMIkG43lvBAaJ48gBGbWDlGvKY="
+        ]
+      ],
+      "previous_bytes": 807,
+      "previous_sha256": "df7f3d6043802a9ac4352302fdfa37e5779adc17b77d60f6fa1bb7ac223a331a",
+      "prior_acquisition": "v0.3.3/container-sources-v0.3.3.zip@sha256:aa6d5f15b95ac2536036e337a08669dcdeea2b0c10be946015de7467a2992752",
+      "prior_url": "https://gitlab.alpinelinux.org/alpine/aports/-/archive/6a13170ddff8fdf27712aa7d0e5437aa2407ff56/aports-6a13170ddff8fdf27712aa7d0e5437aa2407ff56.tar.gz?path=main/dav1d",
+      "root_tree": "0e61cb8f67131448fcc95f2a9fb4d6f42e53f78d",
+      "section": "main",
+      "sha256": "df7f3d6043802a9ac4352302fdfa37e5779adc17b77d60f6fa1bb7ac223a331a",
+      "source_kind": "original-gitlab-archive",
+      "subtree": "7ea9de100bc6b0f7a7a694888b5eb6c4188a5aab"
+    },
+    "alpine/recipes/e2fsprogs-8683a6972cb245fbbdb535dad6435a9930bb9374.tar.gz": {
+      "bytes": 1352,
+      "commit": "8683a6972cb245fbbdb535dad6435a9930bb9374",
+      "members": 1,
+      "origin": "e2fsprogs",
+      "package_identities": [
+        [
+          "libcom_err",
+          "1.47.4-r0",
+          "e2fsprogs",
+          "8683a6972cb245fbbdb535dad6435a9930bb9374",
+          "GPL-2.0-or-later AND LGPL-2.0-or-later AND BSD-3-Clause AND MIT",
+          "x86_64",
+          "Q1S5+1iZ6gscDPuyosWVJwRDfU7O8="
+        ]
+      ],
+      "previous_bytes": 1352,
+      "previous_sha256": "1efd1832b4d39c73aef834945ca78439aa57fe33eb7044b99f763df4fca16e85",
+      "prior_acquisition": "Repackaged from the Alpine GitHub mirror, exact APK commit, file sizes and Git blob IDs verified",
+      "prior_url": "https://api.github.com/repos/alpinelinux/aports/contents/main/e2fsprogs?ref=8683a6972cb245fbbdb535dad6435a9930bb9374",
+      "root_tree": "772025d5adfcde99ceb1e87bb1e032dfbaa0ae73",
+      "section": "main",
+      "sha256": "1efd1832b4d39c73aef834945ca78439aa57fe33eb7044b99f763df4fca16e85",
+      "source_kind": "previous-official-mirror-repack",
+      "subtree": "0b67e9672930fcf4733bc76222bcf9fbab3c0ad8"
+    },
+    "alpine/recipes/encodings-c690d2215724c06db60faa7a7de4b8f0d2720682.tar.gz": {
+      "bytes": 762,
+      "commit": "c690d2215724c06db60faa7a7de4b8f0d2720682",
+      "members": 1,
+      "origin": "encodings",
+      "package_identities": [
+        [
+          "encodings",
+          "1.1.0-r0",
+          "encodings",
+          "c690d2215724c06db60faa7a7de4b8f0d2720682",
+          "Public Domain",
+          "x86_64",
+          "Q1dnp0cwnhYUc8Z++65c8UTOtMGGU="
+        ]
+      ],
+      "previous_bytes": 762,
+      "previous_sha256": "3765b41f67641ab658e55c17ad813ffafa735168de846230ea4500c10265ceb3",
+      "prior_acquisition": "v0.3.3/container-sources-v0.3.3.zip@sha256:aa6d5f15b95ac2536036e337a08669dcdeea2b0c10be946015de7467a2992752",
+      "prior_url": "https://gitlab.alpinelinux.org/alpine/aports/-/archive/c690d2215724c06db60faa7a7de4b8f0d2720682/aports-c690d2215724c06db60faa7a7de4b8f0d2720682.tar.gz?path=main/encodings",
+      "root_tree": "4d77818b38a01930e0807e0523956ab2ca898256",
+      "section": "main",
+      "sha256": "3765b41f67641ab658e55c17ad813ffafa735168de846230ea4500c10265ceb3",
+      "source_kind": "original-gitlab-archive",
+      "subtree": "acc1df4896e2df3f47488b6d8f97751c84390adf"
+    },
+    "alpine/recipes/expat-af0fa42036cd6e626768c0d65fddaa1d1b30cf21.tar.gz": {
+      "bytes": 1235,
+      "commit": "af0fa42036cd6e626768c0d65fddaa1d1b30cf21",
+      "members": 1,
+      "origin": "expat",
+      "package_identities": [
+        [
+          "libexpat",
+          "2.10.0-r0",
+          "expat",
+          "af0fa42036cd6e626768c0d65fddaa1d1b30cf21",
+          "MIT",
+          "x86_64",
+          "Q1sJ3mbRK300qoX/3bSQgNsvVLmDY="
+        ]
+      ],
+      "previous_bytes": 1235,
+      "previous_sha256": "9b9eacd50b7e04fd2794496611a4ee14f8f9185b259165c70d302f0f828e045d",
+      "prior_acquisition": "v0.3.3/container-sources-v0.3.3.zip@sha256:aa6d5f15b95ac2536036e337a08669dcdeea2b0c10be946015de7467a2992752",
+      "prior_url": "https://gitlab.alpinelinux.org/alpine/aports/-/archive/af0fa42036cd6e626768c0d65fddaa1d1b30cf21/aports-af0fa42036cd6e626768c0d65fddaa1d1b30cf21.tar.gz?path=main/expat",
+      "root_tree": "78c7e9ead7044f15d20cb104706f9a4300472ce7",
+      "section": "main",
+      "sha256": "9b9eacd50b7e04fd2794496611a4ee14f8f9185b259165c70d302f0f828e045d",
+      "source_kind": "original-gitlab-archive",
+      "subtree": "30ad584ba5ffa5116054adfa53ec3a50fa21c49f"
+    },
+    "alpine/recipes/expat-e3335f476c69ffe92817447e265ce2f18323e4ae.tar.gz": {
+      "bytes": 1255,
+      "commit": "e3335f476c69ffe92817447e265ce2f18323e4ae",
+      "members": 1,
+      "origin": "expat",
+      "package_identities": [
+        [
+          "libexpat",
+          "2.11.0-r0",
+          "expat",
+          "e3335f476c69ffe92817447e265ce2f18323e4ae",
+          "MIT",
+          "x86_64",
+          "Q1SIkwd1A0L0JkLzL6ZhtEEzKhlGg="
+        ]
+      ],
+      "previous_bytes": 1255,
+      "previous_sha256": "8e67c6e90acf7ab41a9e17804c233ee98dbb45df58cc5b2a9a1cda14fe0fd274",
+      "prior_acquisition": "v0.3.3/container-sources-v0.3.3.zip@sha256:aa6d5f15b95ac2536036e337a08669dcdeea2b0c10be946015de7467a2992752",
+      "prior_url": "https://gitlab.alpinelinux.org/alpine/aports/-/archive/e3335f476c69ffe92817447e265ce2f18323e4ae/aports-e3335f476c69ffe92817447e265ce2f18323e4ae.tar.gz?path=main/expat",
+      "root_tree": "ca4dd7579b4eb9ec8dd8f889edabedfe26120a0e",
+      "section": "main",
+      "sha256": "8e67c6e90acf7ab41a9e17804c233ee98dbb45df58cc5b2a9a1cda14fe0fd274",
+      "source_kind": "original-gitlab-archive",
+      "subtree": "6c02d76bada14b02217fe9fd241c35c3f5dcf420"
+    },
+    "alpine/recipes/font-dejavu-59420f440b2e664f7be1a6e135a3175aab56cd51.tar.gz": {
+      "bytes": 1845,
+      "commit": "59420f440b2e664f7be1a6e135a3175aab56cd51",
+      "members": 3,
+      "origin": "font-dejavu",
+      "package_identities": [
+        [
+          "font-dejavu",
+          "2.37-r6",
+          "font-dejavu",
+          "59420f440b2e664f7be1a6e135a3175aab56cd51",
+          "Bitstream-Vera",
+          "x86_64",
+          "Q1eVXdqCY2KSDT3Jaj4+AQakSS8B8="
+        ]
+      ],
+      "previous_bytes": 1845,
+      "previous_sha256": "280c8b3d91b4997224ddd296710b74270f643bc7550486f38258f2ca183d9770",
+      "prior_acquisition": "v0.3.3/container-sources-v0.3.3.zip@sha256:aa6d5f15b95ac2536036e337a08669dcdeea2b0c10be946015de7467a2992752",
+      "prior_url": "https://gitlab.alpinelinux.org/alpine/aports/-/archive/59420f440b2e664f7be1a6e135a3175aab56cd51/aports-59420f440b2e664f7be1a6e135a3175aab56cd51.tar.gz?path=main/font-dejavu",
+      "root_tree": "13c63e494bb2b295b5203a278f4f22c02d05b4a2",
+      "section": "main",
+      "sha256": "280c8b3d91b4997224ddd296710b74270f643bc7550486f38258f2ca183d9770",
+      "source_kind": "original-gitlab-archive",
+      "subtree": "adde8976ad704c7946a36b7045130bb97c3ca368"
+    },
+    "alpine/recipes/fontconfig-07061cb5a28861b108b09adc09ebd4fd962e549f.tar.gz": {
+      "bytes": 1592,
+      "commit": "07061cb5a28861b108b09adc09ebd4fd962e549f",
+      "members": 3,
+      "origin": "fontconfig",
+      "package_identities": [
+        [
+          "fontconfig",
+          "2.17.1-r1",
+          "fontconfig",
+          "07061cb5a28861b108b09adc09ebd4fd962e549f",
+          "MIT",
+          "x86_64",
+          "Q1KigEPCtTgE7pePNWEk/JYw0I71s="
+        ]
+      ],
+      "previous_bytes": 1592,
+      "previous_sha256": "fef05e0b873d1746277481379c8f84f4ccbb4555ec8fd9d3174924d1e1ce00c9",
+      "prior_acquisition": "v0.3.3/container-sources-v0.3.3.zip@sha256:aa6d5f15b95ac2536036e337a08669dcdeea2b0c10be946015de7467a2992752",
+      "prior_url": "https://gitlab.alpinelinux.org/alpine/aports/-/archive/07061cb5a28861b108b09adc09ebd4fd962e549f/aports-07061cb5a28861b108b09adc09ebd4fd962e549f.tar.gz?path=main/fontconfig",
+      "root_tree": "7b0f52f4fa98f81f5efe2a375f7df6eaa199cdd3",
+      "section": "main",
+      "sha256": "fef05e0b873d1746277481379c8f84f4ccbb4555ec8fd9d3174924d1e1ce00c9",
+      "source_kind": "original-gitlab-archive",
+      "subtree": "763b9323192aafc51181b15953dd423885bb1cfc"
+    },
+    "alpine/recipes/freetype-ad16b0afc1a315c4095a75ff72ebbe3cfa29b671.tar.gz": {
+      "bytes": 2278,
+      "commit": "ad16b0afc1a315c4095a75ff72ebbe3cfa29b671",
+      "members": 4,
+      "origin": "freetype",
+      "package_identities": [
+        [
+          "freetype",
+          "2.14.3-r0",
+          "freetype",
+          "ad16b0afc1a315c4095a75ff72ebbe3cfa29b671",
+          "FTL OR GPL-2.0-or-later",
+          "x86_64",
+          "Q1inTeCTllWaiIzsEB0gXPSI2KScY="
+        ]
+      ],
+      "previous_bytes": 2278,
+      "previous_sha256": "2092a22a6421ca66832fe6f8f0c2eec167d34c3847306ce8239418fea0891762",
+      "prior_acquisition": "v0.3.3/container-sources-v0.3.3.zip@sha256:aa6d5f15b95ac2536036e337a08669dcdeea2b0c10be946015de7467a2992752",
+      "prior_url": "https://gitlab.alpinelinux.org/alpine/aports/-/archive/ad16b0afc1a315c4095a75ff72ebbe3cfa29b671/aports-ad16b0afc1a315c4095a75ff72ebbe3cfa29b671.tar.gz?path=main/freetype",
+      "root_tree": "288e3c24244cad133d7303acbf2f70ddac33a558",
+      "section": "main",
+      "sha256": "2092a22a6421ca66832fe6f8f0c2eec167d34c3847306ce8239418fea0891762",
+      "source_kind": "original-gitlab-archive",
+      "subtree": "c1a83b480f77ac85d95012d4699a6ad973299139"
+    },
+    "alpine/recipes/gcc-423a8ad043d07f2c7546c8ec3e2b0384cda360ae.tar.gz": {
+      "bytes": 44639,
+      "commit": "423a8ad043d07f2c7546c8ec3e2b0384cda360ae",
+      "members": 45,
+      "origin": "gcc",
+      "package_identities": [
+        [
+          "libgcc",
+          "15.2.0-r5",
+          "gcc",
+          "423a8ad043d07f2c7546c8ec3e2b0384cda360ae",
+          "GPL-2.0-or-later AND LGPL-2.1-or-later",
+          "x86_64",
+          "Q1N5wVbFPgzBQOh8ecCj3SK27lFVI="
+        ],
+        [
+          "libstdc++",
+          "15.2.0-r5",
+          "gcc",
+          "423a8ad043d07f2c7546c8ec3e2b0384cda360ae",
+          "GPL-2.0-or-later AND LGPL-2.1-or-later",
+          "x86_64",
+          "Q1X3oq12RhKLoCzA1vuUZytoRWSNU="
+        ]
+      ],
+      "previous_bytes": 44639,
+      "previous_sha256": "d879f26cb7527a5f9140c05ab1b97c30ad7f97932b2ffc5b49c2005cbf67c90c",
+      "prior_acquisition": "v0.3.3/container-sources-v0.3.3.zip@sha256:aa6d5f15b95ac2536036e337a08669dcdeea2b0c10be946015de7467a2992752",
+      "prior_url": "https://gitlab.alpinelinux.org/alpine/aports/-/archive/423a8ad043d07f2c7546c8ec3e2b0384cda360ae/aports-423a8ad043d07f2c7546c8ec3e2b0384cda360ae.tar.gz?path=main/gcc",
+      "root_tree": "fdc22fc9917d617912bd2c28bfee03adf6d6337f",
+      "section": "main",
+      "sha256": "d879f26cb7527a5f9140c05ab1b97c30ad7f97932b2ffc5b49c2005cbf67c90c",
+      "source_kind": "original-gitlab-archive",
+      "subtree": "f0d2c5afa42e2527e4456601614f35c63697606d"
+    },
+    "alpine/recipes/gd-bf4ebac970366eda6cc26aa61c8dddae0d6916ee.tar.gz": {
+      "bytes": 1218,
+      "commit": "bf4ebac970366eda6cc26aa61c8dddae0d6916ee",
+      "members": 1,
+      "origin": "gd",
+      "package_identities": [
+        [
+          "libgd",
+          "2.3.3-r10",
+          "gd",
+          "bf4ebac970366eda6cc26aa61c8dddae0d6916ee",
+          "GD",
+          "x86_64",
+          "Q1kWLikI3vZbo+rk2WpjPdC46aSJg="
+        ]
+      ],
+      "previous_bytes": 1218,
+      "previous_sha256": "f11337ab4f522c3a959e9a399a7ce8511db9507d9c7c32d1de2f9406c382e7ce",
+      "prior_acquisition": "v0.3.3/container-sources-v0.3.3.zip@sha256:aa6d5f15b95ac2536036e337a08669dcdeea2b0c10be946015de7467a2992752",
+      "prior_url": "https://gitlab.alpinelinux.org/alpine/aports/-/archive/bf4ebac970366eda6cc26aa61c8dddae0d6916ee/aports-bf4ebac970366eda6cc26aa61c8dddae0d6916ee.tar.gz?path=main/gd",
+      "root_tree": "5c20ae575fe5dcd603af95ffa9040b3243868ae5",
+      "section": "main",
+      "sha256": "f11337ab4f522c3a959e9a399a7ce8511db9507d9c7c32d1de2f9406c382e7ce",
+      "source_kind": "original-gitlab-archive",
+      "subtree": "01af7e116fa3b2cf4a22c75848efbc04cde2ea11"
+    },
+    "alpine/recipes/gdbm-1ea03990396db618edfcc8a9a0bc6b72662bac8f.tar.gz": {
+      "bytes": 918,
+      "commit": "1ea03990396db618edfcc8a9a0bc6b72662bac8f",
+      "members": 1,
+      "origin": "gdbm",
+      "package_identities": [
+        [
+          "gdbm",
+          "1.26-r0",
+          "gdbm",
+          "1ea03990396db618edfcc8a9a0bc6b72662bac8f",
+          "GPL-3.0-or-later",
+          "x86_64",
+          "Q1YZST2BJP5JqO4dj3oTcs9+OXczc="
+        ]
+      ],
+      "previous_bytes": 918,
+      "previous_sha256": "506b0ace47279e395d1d99183faff93549c3a88e627a61617d8906fe8f6a7a2a",
+      "prior_acquisition": "v0.3.3/container-sources-v0.3.3.zip@sha256:aa6d5f15b95ac2536036e337a08669dcdeea2b0c10be946015de7467a2992752",
+      "prior_url": "https://gitlab.alpinelinux.org/alpine/aports/-/archive/1ea03990396db618edfcc8a9a0bc6b72662bac8f/aports-1ea03990396db618edfcc8a9a0bc6b72662bac8f.tar.gz?path=main/gdbm",
+      "root_tree": "f0eaeb14484f523d647042890ea4b451892873ae",
+      "section": "main",
+      "sha256": "506b0ace47279e395d1d99183faff93549c3a88e627a61617d8906fe8f6a7a2a",
+      "source_kind": "original-gitlab-archive",
+      "subtree": "b4c2d151cb9ba15bfa27501b6f0d1f8004096379"
+    },
+    "alpine/recipes/geoip-6db81e6559d66572861f28962c24459c4a583da1.tar.gz": {
+      "bytes": 874,
+      "commit": "6db81e6559d66572861f28962c24459c4a583da1",
+      "members": 1,
+      "origin": "geoip",
+      "package_identities": [
+        [
+          "geoip",
+          "1.6.12-r6",
+          "geoip",
+          "6db81e6559d66572861f28962c24459c4a583da1",
+          "LGPL-2.1-or-later",
+          "x86_64",
+          "Q1mkib0a0p0aADr0NacGlJVgtT1jo="
+        ]
+      ],
+      "previous_bytes": 874,
+      "previous_sha256": "5bc945dee578a0e11902ba922608ea69c45d171bafb556b589baacf6c65b608b",
+      "prior_acquisition": "v0.3.3/container-sources-v0.3.3.zip@sha256:aa6d5f15b95ac2536036e337a08669dcdeea2b0c10be946015de7467a2992752",
+      "prior_url": "https://gitlab.alpinelinux.org/alpine/aports/-/archive/6db81e6559d66572861f28962c24459c4a583da1/aports-6db81e6559d66572861f28962c24459c4a583da1.tar.gz?path=main/geoip",
+      "root_tree": "02630893043395dcfdc23d49c11c9d3f8b9ead0a",
+      "section": "main",
+      "sha256": "5bc945dee578a0e11902ba922608ea69c45d171bafb556b589baacf6c65b608b",
+      "source_kind": "original-gitlab-archive",
+      "subtree": "f329f52df26b57e2e309753acf1e6cb352a08211"
+    },
+    "alpine/recipes/gettext-a0b12dbf67fb047e79a1b76c6dfe6f2904d0d391.tar.gz": {
+      "bytes": 3658,
+      "commit": "a0b12dbf67fb047e79a1b76c6dfe6f2904d0d391",
+      "members": 5,
+      "origin": "gettext",
+      "package_identities": [
+        [
+          "gettext-envsubst",
+          "1.0-r0",
+          "gettext",
+          "a0b12dbf67fb047e79a1b76c6dfe6f2904d0d391",
+          "GPL-3.0-or-later AND LGPL-2.1-or-later AND MIT",
+          "x86_64",
+          "Q1omJxCpEwLBiPA4LB85gXJM5jmzk="
+        ],
+        [
+          "libintl",
+          "1.0-r0",
+          "gettext",
+          "a0b12dbf67fb047e79a1b76c6dfe6f2904d0d391",
+          "LGPL-2.1-or-later",
+          "x86_64",
+          "Q1KC1mQsyshyN+Q6hkFZ1zz1q+dVA="
+        ]
+      ],
+      "previous_bytes": 3658,
+      "previous_sha256": "b2f39e9e937de5790de74ab3bf5a6ae4672d7336fcae6c550793a207b9310998",
+      "prior_acquisition": "v0.3.3/container-sources-v0.3.3.zip@sha256:aa6d5f15b95ac2536036e337a08669dcdeea2b0c10be946015de7467a2992752",
+      "prior_url": "https://gitlab.alpinelinux.org/alpine/aports/-/archive/a0b12dbf67fb047e79a1b76c6dfe6f2904d0d391/aports-a0b12dbf67fb047e79a1b76c6dfe6f2904d0d391.tar.gz?path=main/gettext",
+      "root_tree": "dda9d6ddebdd2bdd8b5ba98d6d48921aedf79bfc",
+      "section": "main",
+      "sha256": "b2f39e9e937de5790de74ab3bf5a6ae4672d7336fcae6c550793a207b9310998",
+      "source_kind": "original-gitlab-archive",
+      "subtree": "806802e00fe4a32978bf0a09263c9aea50a1a149"
+    },
+    "alpine/recipes/gmp-206e7b39f7884d62a174aba4d33a42454518c1c2.tar.gz": {
+      "bytes": 1608,
+      "commit": "206e7b39f7884d62a174aba4d33a42454518c1c2",
+      "members": 2,
+      "origin": "gmp",
+      "package_identities": [
+        [
+          "gmp",
+          "6.3.0-r4",
+          "gmp",
+          "206e7b39f7884d62a174aba4d33a42454518c1c2",
+          "LGPL-3.0-or-later OR GPL-2.0-or-later",
+          "x86_64",
+          "Q1ubqhYMW2Z+LZyyQCCZknhvXStOk="
+        ]
+      ],
+      "previous_bytes": 1608,
+      "previous_sha256": "6bbb00e0d3289c23896bc0e3144ead4f0410af57389867c0e498b6916cba872e",
+      "prior_acquisition": "v0.3.3/container-sources-v0.3.3.zip@sha256:aa6d5f15b95ac2536036e337a08669dcdeea2b0c10be946015de7467a2992752",
+      "prior_url": "https://gitlab.alpinelinux.org/alpine/aports/-/archive/206e7b39f7884d62a174aba4d33a42454518c1c2/aports-206e7b39f7884d62a174aba4d33a42454518c1c2.tar.gz?path=main/gmp",
+      "root_tree": "a6bc089747a2c56b5fc437ceefd6757892f98d98",
+      "section": "main",
+      "sha256": "6bbb00e0d3289c23896bc0e3144ead4f0410af57389867c0e498b6916cba872e",
+      "source_kind": "original-gitlab-archive",
+      "subtree": "fb230233fbb3d128978ffd5fc9a0df4f4e5f9636"
+    },
+    "alpine/recipes/gnupg-d71dde667049817d90cb84fe7b1e21630784b52f.tar.gz": {
+      "bytes": 15560,
+      "commit": "d71dde667049817d90cb84fe7b1e21630784b52f",
+      "members": 14,
+      "origin": "gnupg",
+      "package_identities": [
+        [
+          "gnupg",
+          "2.4.9-r1",
+          "gnupg",
+          "d71dde667049817d90cb84fe7b1e21630784b52f",
+          "GPL-3.0-or-later",
+          "x86_64",
+          "Q13ifLhky2GjRrQYqIBdVa+yp6uJw="
+        ],
+        [
+          "gnupg-dirmngr",
+          "2.4.9-r1",
+          "gnupg",
+          "d71dde667049817d90cb84fe7b1e21630784b52f",
+          "GPL-3.0-or-later",
+          "x86_64",
+          "Q1On5U9WPQbZqU+WgKVe3L1UitiQY="
+        ],
+        [
+          "gnupg-gpgconf",
+          "2.4.9-r1",
+          "gnupg",
+          "d71dde667049817d90cb84fe7b1e21630784b52f",
+          "GPL-3.0-or-later",
+          "x86_64",
+          "Q17YCd2twUeOGq5jbyjKhjCEhdLZk="
+        ],
+        [
+          "gnupg-keyboxd",
+          "2.4.9-r1",
+          "gnupg",
+          "d71dde667049817d90cb84fe7b1e21630784b52f",
+          "GPL-3.0-or-later",
+          "x86_64",
+          "Q1mQfPQaupeJOCPbT3r1h7UJZMM7Q="
+        ],
+        [
+          "gnupg-utils",
+          "2.4.9-r1",
+          "gnupg",
+          "d71dde667049817d90cb84fe7b1e21630784b52f",
+          "GPL-3.0-or-later",
+          "x86_64",
+          "Q1QS30lCzuySsDC9uhfI9FVY0Bqzg="
+        ],
+        [
+          "gnupg-wks-client",
+          "2.4.9-r1",
+          "gnupg",
+          "d71dde667049817d90cb84fe7b1e21630784b52f",
+          "GPL-3.0-or-later",
+          "x86_64",
+          "Q1CfzzXpTlYCI+K4dJlQkcJpDVknA="
+        ],
+        [
+          "gpg",
+          "2.4.9-r1",
+          "gnupg",
+          "d71dde667049817d90cb84fe7b1e21630784b52f",
+          "GPL-3.0-or-later",
+          "x86_64",
+          "Q1MvrWCpv/ql+dD/s+miySu4wTIUk="
+        ],
+        [
+          "gpg-agent",
+          "2.4.9-r1",
+          "gnupg",
+          "d71dde667049817d90cb84fe7b1e21630784b52f",
+          "GPL-3.0-or-later",
+          "x86_64",
+          "Q1R0EfGZQmELf/ojlwf0PQVWIh0Zk="
+        ],
+        [
+          "gpg-wks-server",
+          "2.4.9-r1",
+          "gnupg",
+          "d71dde667049817d90cb84fe7b1e21630784b52f",
+          "GPL-3.0-or-later",
+          "x86_64",
+          "Q1MPTpXanvPUttxQ3hUYmzdDOwris="
+        ],
+        [
+          "gpgsm",
+          "2.4.9-r1",
+          "gnupg",
+          "d71dde667049817d90cb84fe7b1e21630784b52f",
+          "GPL-3.0-or-later",
+          "x86_64",
+          "Q1AhNKAIFO6NR/VrE31N+srdNzXFk="
+        ],
+        [
+          "gpgv",
+          "2.4.9-r1",
+          "gnupg",
+          "d71dde667049817d90cb84fe7b1e21630784b52f",
+          "GPL-3.0-or-later",
+          "x86_64",
+          "Q1uo+/ix3/ZcYdsYS8Nb8hZxo6cCk="
+        ]
+      ],
+      "previous_bytes": 15560,
+      "previous_sha256": "227894f46595b95ffc5d8c414bf3299a323dc721269c08338ced8d83d9639dbb",
+      "prior_acquisition": "v0.3.3/container-sources-v0.3.3.zip@sha256:aa6d5f15b95ac2536036e337a08669dcdeea2b0c10be946015de7467a2992752",
+      "prior_url": "https://gitlab.alpinelinux.org/alpine/aports/-/archive/d71dde667049817d90cb84fe7b1e21630784b52f/aports-d71dde667049817d90cb84fe7b1e21630784b52f.tar.gz?path=main/gnupg",
+      "root_tree": "920c97b086db865c3b33b1c727c586cb38e8c811",
+      "section": "main",
+      "sha256": "227894f46595b95ffc5d8c414bf3299a323dc721269c08338ced8d83d9639dbb",
+      "source_kind": "original-gitlab-archive",
+      "subtree": "80364726f75c43bb97091132e0af8586d3c5058d"
+    },
+    "alpine/recipes/gnutls-2ddf7f7a12d7c11b6ced9c174508b9cce9879e32.tar.gz": {
+      "bytes": 3666,
+      "commit": "2ddf7f7a12d7c11b6ced9c174508b9cce9879e32",
+      "members": 5,
+      "origin": "gnutls",
+      "package_identities": [
+        [
+          "gnutls",
+          "3.8.14-r0",
+          "gnutls",
+          "2ddf7f7a12d7c11b6ced9c174508b9cce9879e32",
+          "LGPL-2.1-or-later",
+          "x86_64",
+          "Q1LlmgQmQScE3Gys8JSQpWkbAelsw="
+        ]
+      ],
+      "previous_bytes": 3666,
+      "previous_sha256": "00abbeaf13e97ff56b1ea5d50288beab01e592dd6d8ff72337ca812c68b83328",
+      "prior_acquisition": "v0.3.3/container-sources-v0.3.3.zip@sha256:aa6d5f15b95ac2536036e337a08669dcdeea2b0c10be946015de7467a2992752",
+      "prior_url": "https://gitlab.alpinelinux.org/alpine/aports/-/archive/2ddf7f7a12d7c11b6ced9c174508b9cce9879e32/aports-2ddf7f7a12d7c11b6ced9c174508b9cce9879e32.tar.gz?path=main/gnutls",
+      "root_tree": "cc0afa9d9d5b39fe65d5d183743e8dfa866c771c",
+      "section": "main",
+      "sha256": "00abbeaf13e97ff56b1ea5d50288beab01e592dd6d8ff72337ca812c68b83328",
+      "source_kind": "original-gitlab-archive",
+      "subtree": "d0cf9aafb77728ff4d092e7c9fd5f55144cd8a17"
+    },
+    "alpine/recipes/gnutls-c09f2e94a4b0b4077da49683cf0faa09ed63fb5b.tar.gz": {
+      "bytes": 4124,
+      "commit": "c09f2e94a4b0b4077da49683cf0faa09ed63fb5b",
+      "members": 5,
+      "origin": "gnutls",
+      "package_identities": [
+        [
+          "gnutls",
+          "3.8.13-r0",
+          "gnutls",
+          "c09f2e94a4b0b4077da49683cf0faa09ed63fb5b",
+          "LGPL-2.1-or-later",
+          "x86_64",
+          "Q14nxbmLkKv8dsrylMbpJdDbVj3xA="
+        ]
+      ],
+      "previous_bytes": 4124,
+      "previous_sha256": "b2d9b372f28337950262fe41ce4b9447a0d37cc6cbec0226a48683767e529a25",
+      "prior_acquisition": "v0.3.3/container-sources-v0.3.3.zip@sha256:aa6d5f15b95ac2536036e337a08669dcdeea2b0c10be946015de7467a2992752",
+      "prior_url": "https://gitlab.alpinelinux.org/alpine/aports/-/archive/c09f2e94a4b0b4077da49683cf0faa09ed63fb5b/aports-c09f2e94a4b0b4077da49683cf0faa09ed63fb5b.tar.gz?path=main/gnutls",
+      "root_tree": "49fe953fe56e25e610a3d3a4249519ad09026806",
+      "section": "main",
+      "sha256": "b2d9b372f28337950262fe41ce4b9447a0d37cc6cbec0226a48683767e529a25",
+      "source_kind": "original-gitlab-archive",
+      "subtree": "7996ce0fb2ade35ffe4a6ab3bad827d847654440"
+    },
+    "alpine/recipes/icu-6755fdb21483ba250d374c3244f0f48bc63447e2.tar.gz": {
+      "bytes": 4836,
+      "commit": "6755fdb21483ba250d374c3244f0f48bc63447e2",
+      "members": 6,
+      "origin": "icu",
+      "package_identities": [
+        [
+          "icu-data-full",
+          "78.1-r0",
+          "icu",
+          "6755fdb21483ba250d374c3244f0f48bc63447e2",
+          "ICU",
+          "x86_64",
+          "Q1Gi215rwWxiyFwpz8iJdXD5BRzxQ="
+        ],
+        [
+          "icu-libs",
+          "78.1-r0",
+          "icu",
+          "6755fdb21483ba250d374c3244f0f48bc63447e2",
+          "ICU",
+          "x86_64",
+          "Q1Rr02F/bREvA12AbSTFz46m5Zf1A="
+        ]
+      ],
+      "previous_bytes": 4836,
+      "previous_sha256": "925701888a61d8aa5863a001d2ff5d0d3eccf52e5c30dc72a9a90fd9a49ff899",
+      "prior_acquisition": "Repackaged from the Alpine GitHub mirror, exact APK commit, file sizes and Git blob IDs verified",
+      "prior_url": "https://api.github.com/repos/alpinelinux/aports/contents/main/icu?ref=6755fdb21483ba250d374c3244f0f48bc63447e2",
+      "root_tree": "c85fa3eed32540d907d21ed626038ae5cb7c6af1",
+      "section": "main",
+      "sha256": "925701888a61d8aa5863a001d2ff5d0d3eccf52e5c30dc72a9a90fd9a49ff899",
+      "source_kind": "previous-official-mirror-repack",
+      "subtree": "64c40d37290e5ca066c7aba704e07211c04c753e"
+    },
+    "alpine/recipes/keyutils-8bac74716d06c84627ab02d101fd9d2bafd0a34c.tar.gz": {
+      "bytes": 1083,
+      "commit": "8bac74716d06c84627ab02d101fd9d2bafd0a34c",
+      "members": 2,
+      "origin": "keyutils",
+      "package_identities": [
+        [
+          "keyutils-libs",
+          "1.6.3-r4",
+          "keyutils",
+          "8bac74716d06c84627ab02d101fd9d2bafd0a34c",
+          "GPL-2.0-or-later AND LGPL-2.0-or-later",
+          "x86_64",
+          "Q1tzMclvB3/DUi7kNhpEHRCXIEzZA="
+        ]
+      ],
+      "previous_bytes": 1083,
+      "previous_sha256": "62b6ec0ac68419cd3cb505a0d59ac67bf2acc4b0291780ac5c8e1ef3a9c22af8",
+      "prior_acquisition": "Repackaged from the Alpine GitHub mirror, exact APK commit, file sizes and Git blob IDs verified",
+      "prior_url": "https://api.github.com/repos/alpinelinux/aports/contents/main/keyutils?ref=8bac74716d06c84627ab02d101fd9d2bafd0a34c",
+      "root_tree": "15fc2a33889ed28a754879f36eb475956f6b7008",
+      "section": "main",
+      "sha256": "62b6ec0ac68419cd3cb505a0d59ac67bf2acc4b0291780ac5c8e1ef3a9c22af8",
+      "source_kind": "previous-official-mirror-repack",
+      "subtree": "8ba58a4c51d8c6537977c1851708f5299080ab11"
+    },
+    "alpine/recipes/krb5-5802d23950b2684d1cd25f7103c37d7848f5d7a1.tar.gz": {
+      "bytes": 3742,
+      "commit": "5802d23950b2684d1cd25f7103c37d7848f5d7a1",
+      "members": 5,
+      "origin": "krb5",
+      "package_identities": [
+        [
+          "krb5-libs",
+          "1.22.5-r0",
+          "krb5",
+          "5802d23950b2684d1cd25f7103c37d7848f5d7a1",
+          "MIT",
+          "x86_64",
+          "Q1zLa4FA6Wt4ROBbU+2Wz1b8Uhv2o="
+        ]
+      ],
+      "previous_bytes": 3742,
+      "previous_sha256": "24f5732916b09b8ab7a5cfffa283c2f6353cbb375f773a568d80751516e1b067",
+      "prior_acquisition": "Repackaged from the Alpine GitHub mirror, exact APK commit, file sizes and Git blob IDs verified",
+      "prior_url": "https://api.github.com/repos/alpinelinux/aports/contents/main/krb5?ref=5802d23950b2684d1cd25f7103c37d7848f5d7a1",
+      "root_tree": "731b3cd5826827488c17b74f6615aa35fa5e01e9",
+      "section": "main",
+      "sha256": "24f5732916b09b8ab7a5cfffa283c2f6353cbb375f773a568d80751516e1b067",
+      "source_kind": "previous-official-mirror-repack",
+      "subtree": "fb2f19bf08bc26b3a1a25b809ee0575b92e779a7"
+    },
+    "alpine/recipes/krb5-95ecd1043f781a308ae20a7aa08b86070806946f.tar.gz": {
+      "bytes": 3708,
+      "commit": "95ecd1043f781a308ae20a7aa08b86070806946f",
+      "members": 5,
+      "origin": "krb5",
+      "package_identities": [
+        [
+          "krb5-libs",
+          "1.22.3-r0",
+          "krb5",
+          "95ecd1043f781a308ae20a7aa08b86070806946f",
+          "MIT",
+          "x86_64",
+          "Q1kqfuB5KpKKWpSt4nAqLnEJuTRhQ="
+        ]
+      ],
+      "previous_bytes": 3708,
+      "previous_sha256": "565a958289a9c0d60b34a0a81a0c8bc349e92daf9f4df7b968a769d62ec9f099",
+      "prior_acquisition": "Repackaged from the Alpine GitHub mirror, exact APK commit, file sizes and Git blob IDs verified",
+      "prior_url": "https://api.github.com/repos/alpinelinux/aports/contents/main/krb5?ref=95ecd1043f781a308ae20a7aa08b86070806946f",
+      "root_tree": "dea164821dfe600cd6e6e43e95c4d5157542ac86",
+      "section": "main",
+      "sha256": "565a958289a9c0d60b34a0a81a0c8bc349e92daf9f4df7b968a769d62ec9f099",
+      "source_kind": "previous-official-mirror-repack",
+      "subtree": "ac19336be1b9f249265046107d50420e2b8f18a0"
+    },
+    "alpine/recipes/krb5-conf-4a46b2cb955e25fd6d6f913794d35bc6d876aea9.tar.gz": {
+      "bytes": 705,
+      "commit": "4a46b2cb955e25fd6d6f913794d35bc6d876aea9",
+      "members": 1,
+      "origin": "krb5-conf",
+      "package_identities": [
+        [
+          "krb5-conf",
+          "1.0-r2",
+          "krb5-conf",
+          "4a46b2cb955e25fd6d6f913794d35bc6d876aea9",
+          "MIT",
+          "x86_64",
+          "Q1QKEeBpClnhEDZ7YqgGYQJOmUKi0="
+        ]
+      ],
+      "previous_bytes": 705,
+      "previous_sha256": "add5526c3373886c7c3f47c4cc05d2560348c0ff826d58afd0964a498a295164",
+      "prior_acquisition": "Repackaged from the Alpine GitHub mirror, exact APK commit, file sizes and Git blob IDs verified",
+      "prior_url": "https://api.github.com/repos/alpinelinux/aports/contents/main/krb5-conf?ref=4a46b2cb955e25fd6d6f913794d35bc6d876aea9",
+      "root_tree": "0b52239019ec3bb27999f9905eed2a4466ba66c5",
+      "section": "main",
+      "sha256": "add5526c3373886c7c3f47c4cc05d2560348c0ff826d58afd0964a498a295164",
+      "source_kind": "previous-official-mirror-repack",
+      "subtree": "daf8d16641d42b2d9aa9fb48982a866eedafac36"
+    },
+    "alpine/recipes/libassuan-dc3fc2d94931a406ff0810e5fb276e289d771d99.tar.gz": {
+      "bytes": 766,
+      "commit": "dc3fc2d94931a406ff0810e5fb276e289d771d99",
+      "members": 1,
+      "origin": "libassuan",
+      "package_identities": [
+        [
+          "libassuan",
+          "3.0.2-r0",
+          "libassuan",
+          "dc3fc2d94931a406ff0810e5fb276e289d771d99",
+          "LGPL-2.1-or-later",
+          "x86_64",
+          "Q18lde+IR+/BXxpfCSjFIGsuy4KSE="
+        ]
+      ],
+      "previous_bytes": 766,
+      "previous_sha256": "08914aba3f9f40e628589eb514abe9d0a44d44a04d227fa798805f4360be947b",
+      "prior_acquisition": "v0.3.3/container-sources-v0.3.3.zip@sha256:aa6d5f15b95ac2536036e337a08669dcdeea2b0c10be946015de7467a2992752",
+      "prior_url": "https://gitlab.alpinelinux.org/alpine/aports/-/archive/dc3fc2d94931a406ff0810e5fb276e289d771d99/aports-dc3fc2d94931a406ff0810e5fb276e289d771d99.tar.gz?path=main/libassuan",
+      "root_tree": "8a31f222000ae2325b23e05eeb278e8935f6e67b",
+      "section": "main",
+      "sha256": "08914aba3f9f40e628589eb514abe9d0a44d44a04d227fa798805f4360be947b",
+      "source_kind": "original-gitlab-archive",
+      "subtree": "fb7ca06e994142e8cbf744dbf875de802fd219f1"
+    },
+    "alpine/recipes/libavif-7c091e42619c47958002c5de53dd7f02dd4c83ac.tar.gz": {
+      "bytes": 1482,
+      "commit": "7c091e42619c47958002c5de53dd7f02dd4c83ac",
+      "members": 2,
+      "origin": "libavif",
+      "package_identities": [
+        [
+          "libavif",
+          "1.4.1-r0",
+          "libavif",
+          "7c091e42619c47958002c5de53dd7f02dd4c83ac",
+          "BSD-2-Clause",
+          "x86_64",
+          "Q1JB+v1cBXvVXlQqgzLnQ9LL8QYYM="
+        ]
+      ],
+      "previous_bytes": 1482,
+      "previous_sha256": "e79b8c41de4aacd692d6b95eb1f33ef92779c51dbe4eefee7250d943c6a8585d",
+      "prior_acquisition": "v0.3.3/container-sources-v0.3.3.zip@sha256:aa6d5f15b95ac2536036e337a08669dcdeea2b0c10be946015de7467a2992752",
+      "prior_url": "https://gitlab.alpinelinux.org/alpine/aports/-/archive/7c091e42619c47958002c5de53dd7f02dd4c83ac/aports-7c091e42619c47958002c5de53dd7f02dd4c83ac.tar.gz?path=main/libavif",
+      "root_tree": "2da7d0a4ff108251c22c9ede0d4f6f14be72527c",
+      "section": "main",
+      "sha256": "e79b8c41de4aacd692d6b95eb1f33ef92779c51dbe4eefee7250d943c6a8585d",
+      "source_kind": "original-gitlab-archive",
+      "subtree": "e5a8a1ada9ac366c4324001cc916824a17c81c96"
+    },
+    "alpine/recipes/libbsd-02365e78d654a7beb23fd35d7d69f4a649009ede.tar.gz": {
+      "bytes": 1002,
+      "commit": "02365e78d654a7beb23fd35d7d69f4a649009ede",
+      "members": 1,
+      "origin": "libbsd",
+      "package_identities": [
+        [
+          "libbsd",
+          "0.12.2-r0",
+          "libbsd",
+          "02365e78d654a7beb23fd35d7d69f4a649009ede",
+          "BSD-3-Clause",
+          "x86_64",
+          "Q1gkX/ff7mAMnaZ+N1ehVr2FJ2QlE="
+        ]
+      ],
+      "previous_bytes": 1002,
+      "previous_sha256": "815e2dbd81843e14a8935c607b04991e0a61f5a38ba2ebb80e31002d1cc20ea6",
+      "prior_acquisition": "v0.3.3/container-sources-v0.3.3.zip@sha256:aa6d5f15b95ac2536036e337a08669dcdeea2b0c10be946015de7467a2992752",
+      "prior_url": "https://gitlab.alpinelinux.org/alpine/aports/-/archive/02365e78d654a7beb23fd35d7d69f4a649009ede/aports-02365e78d654a7beb23fd35d7d69f4a649009ede.tar.gz?path=main/libbsd",
+      "root_tree": "3027fa98625f33e6139b469a25e63f8b723dd346",
+      "section": "main",
+      "sha256": "815e2dbd81843e14a8935c607b04991e0a61f5a38ba2ebb80e31002d1cc20ea6",
+      "source_kind": "original-gitlab-archive",
+      "subtree": "3eb4abc9adefa5c8dedb3721e601861d99c24dac"
+    },
+    "alpine/recipes/libedit-7c805161e588c028cdee3f19f500849fb2c75d42.tar.gz": {
+      "bytes": 1009,
+      "commit": "7c805161e588c028cdee3f19f500849fb2c75d42",
+      "members": 1,
+      "origin": "libedit",
+      "package_identities": [
+        [
+          "libedit",
+          "20260508.3.1-r1",
+          "libedit",
+          "7c805161e588c028cdee3f19f500849fb2c75d42",
+          "BSD-3-Clause",
+          "x86_64",
+          "Q1QIT4/46D/hfODJ7D8xNgTWrcdIE="
+        ]
+      ],
+      "previous_bytes": 1009,
+      "previous_sha256": "d08432ee89240705e417a0c59e60276f1f22ded6db2108fa2e26f3a40869a9f7",
+      "prior_acquisition": "v0.3.3/container-sources-v0.3.3.zip@sha256:aa6d5f15b95ac2536036e337a08669dcdeea2b0c10be946015de7467a2992752",
+      "prior_url": "https://gitlab.alpinelinux.org/alpine/aports/-/archive/7c805161e588c028cdee3f19f500849fb2c75d42/aports-7c805161e588c028cdee3f19f500849fb2c75d42.tar.gz?path=main/libedit",
+      "root_tree": "d0f74695d99205aea80d64a3d7de89b6bd2033ad",
+      "section": "main",
+      "sha256": "d08432ee89240705e417a0c59e60276f1f22ded6db2108fa2e26f3a40869a9f7",
+      "source_kind": "original-gitlab-archive",
+      "subtree": "154c8a341b6873b0c028e61b4ce96a882b291a74"
+    },
+    "alpine/recipes/libffi-2c2a7bb4a8b16066834e90402567b2c19403a790.tar.gz": {
+      "bytes": 1267,
+      "commit": "2c2a7bb4a8b16066834e90402567b2c19403a790",
+      "members": 2,
+      "origin": "libffi",
+      "package_identities": [
+        [
+          "libffi",
+          "3.5.2-r1",
+          "libffi",
+          "2c2a7bb4a8b16066834e90402567b2c19403a790",
+          "MIT",
+          "x86_64",
+          "Q1L3smH3/OzE7r2LMw5/b7gHE7/jo="
+        ]
+      ],
+      "previous_bytes": 1267,
+      "previous_sha256": "f81f778549c6390475df0415f55311fca00ed32e81f612904598217fb631bb7a",
+      "prior_acquisition": "v0.3.3/container-sources-v0.3.3.zip@sha256:aa6d5f15b95ac2536036e337a08669dcdeea2b0c10be946015de7467a2992752",
+      "prior_url": "https://gitlab.alpinelinux.org/alpine/aports/-/archive/2c2a7bb4a8b16066834e90402567b2c19403a790/aports-2c2a7bb4a8b16066834e90402567b2c19403a790.tar.gz?path=main/libffi",
+      "root_tree": "1d0e5796b029fb894bbe16490cbcb71a534b760b",
+      "section": "main",
+      "sha256": "f81f778549c6390475df0415f55311fca00ed32e81f612904598217fb631bb7a",
+      "source_kind": "original-gitlab-archive",
+      "subtree": "cdef5fac274a9226cca485ed42c8db9d83920b22"
+    },
+    "alpine/recipes/libffi-45a0d26f95d0df04a333893536665219275ad52f.tar.gz": {
+      "bytes": 1902,
+      "commit": "45a0d26f95d0df04a333893536665219275ad52f",
+      "members": 3,
+      "origin": "libffi",
+      "package_identities": [
+        [
+          "libffi",
+          "3.8.3-r0",
+          "libffi",
+          "45a0d26f95d0df04a333893536665219275ad52f",
+          "MIT",
+          "x86_64",
+          "Q1en2E3YbQOy0anKFVahzzSOP8dUg="
+        ]
+      ],
+      "previous_bytes": 1902,
+      "previous_sha256": "508416a1c3b6815e412a4f84b40910c7cee9411bdc2ede9ac2427397cca38cb5",
+      "prior_acquisition": "v0.3.3/container-sources-v0.3.3.zip@sha256:aa6d5f15b95ac2536036e337a08669dcdeea2b0c10be946015de7467a2992752",
+      "prior_url": "https://gitlab.alpinelinux.org/alpine/aports/-/archive/45a0d26f95d0df04a333893536665219275ad52f/aports-45a0d26f95d0df04a333893536665219275ad52f.tar.gz?path=main/libffi",
+      "root_tree": "8fee870e1048ed258cb7a3b9bafcd9afbeb90924",
+      "section": "main",
+      "sha256": "508416a1c3b6815e412a4f84b40910c7cee9411bdc2ede9ac2427397cca38cb5",
+      "source_kind": "original-gitlab-archive",
+      "subtree": "d3a701433bf39d05acd612f924c142ef3bd56194"
+    },
+    "alpine/recipes/libfontenc-3e53bd76bd7f05f1bc160f31a3055253e2572660.tar.gz": {
+      "bytes": 836,
+      "commit": "3e53bd76bd7f05f1bc160f31a3055253e2572660",
+      "members": 1,
+      "origin": "libfontenc",
+      "package_identities": [
+        [
+          "libfontenc",
+          "1.1.10-r0",
+          "libfontenc",
+          "3e53bd76bd7f05f1bc160f31a3055253e2572660",
+          "MIT",
+          "x86_64",
+          "Q1uYSQJ2rh9bBvHVddvfsLVubXI98="
+        ]
+      ],
+      "previous_bytes": 836,
+      "previous_sha256": "6e967913bca756258f92baefd1c970f4076c17f2b643d5bd819f6e1842439fb2",
+      "prior_acquisition": "v0.3.3/container-sources-v0.3.3.zip@sha256:aa6d5f15b95ac2536036e337a08669dcdeea2b0c10be946015de7467a2992752",
+      "prior_url": "https://gitlab.alpinelinux.org/alpine/aports/-/archive/3e53bd76bd7f05f1bc160f31a3055253e2572660/aports-3e53bd76bd7f05f1bc160f31a3055253e2572660.tar.gz?path=main/libfontenc",
+      "root_tree": "51a75d081f083138072a10d651792671d77b7a32",
+      "section": "main",
+      "sha256": "6e967913bca756258f92baefd1c970f4076c17f2b643d5bd819f6e1842439fb2",
+      "source_kind": "original-gitlab-archive",
+      "subtree": "41694bd5d9ceacde6f9d845beb11d9b48ed3b74e"
+    },
+    "alpine/recipes/libfontenc-9667f1121e207bb3819d91ab6734375f7698e5a7.tar.gz": {
+      "bytes": 807,
+      "commit": "9667f1121e207bb3819d91ab6734375f7698e5a7",
+      "members": 1,
+      "origin": "libfontenc",
+      "package_identities": [
+        [
+          "libfontenc",
+          "1.1.9-r0",
+          "libfontenc",
+          "9667f1121e207bb3819d91ab6734375f7698e5a7",
+          "MIT",
+          "x86_64",
+          "Q1gXjyiLZrW+NvqMyiPTnozLiZylI="
+        ]
+      ],
+      "previous_bytes": 807,
+      "previous_sha256": "a8280f76d395c7fd855f7df02f42cd1eebe5e2e81ae57d0316074cb9b7bea30e",
+      "prior_acquisition": "v0.3.3/container-sources-v0.3.3.zip@sha256:aa6d5f15b95ac2536036e337a08669dcdeea2b0c10be946015de7467a2992752",
+      "prior_url": "https://gitlab.alpinelinux.org/alpine/aports/-/archive/9667f1121e207bb3819d91ab6734375f7698e5a7/aports-9667f1121e207bb3819d91ab6734375f7698e5a7.tar.gz?path=main/libfontenc",
+      "root_tree": "873548d9c2a053ec0f1e5680ec6309ada8b7b2b1",
+      "section": "main",
+      "sha256": "a8280f76d395c7fd855f7df02f42cd1eebe5e2e81ae57d0316074cb9b7bea30e",
+      "source_kind": "original-gitlab-archive",
+      "subtree": "8f832ccd6bd26d4e606245ec959bd5aecbd821f5"
+    },
+    "alpine/recipes/libgcrypt-0ae860b01c54e362509a5b1354f3dd2369b9dffc.tar.gz": {
+      "bytes": 923,
+      "commit": "0ae860b01c54e362509a5b1354f3dd2369b9dffc",
+      "members": 1,
+      "origin": "libgcrypt",
+      "package_identities": [
+        [
+          "libgcrypt",
+          "1.12.2-r0",
+          "libgcrypt",
+          "0ae860b01c54e362509a5b1354f3dd2369b9dffc",
+          "LGPL-2.1-or-later AND GPL-2.0-or-later",
+          "x86_64",
+          "Q1fGqrGAxRho8i2JT7cn85SbHnsSo="
+        ]
+      ],
+      "previous_bytes": 923,
+      "previous_sha256": "222c6012fffd6c1ab9f649b3eb504cf56974f9dcf207b26a163da150e09d737c",
+      "prior_acquisition": "v0.3.3/container-sources-v0.3.3.zip@sha256:aa6d5f15b95ac2536036e337a08669dcdeea2b0c10be946015de7467a2992752",
+      "prior_url": "https://gitlab.alpinelinux.org/alpine/aports/-/archive/0ae860b01c54e362509a5b1354f3dd2369b9dffc/aports-0ae860b01c54e362509a5b1354f3dd2369b9dffc.tar.gz?path=main/libgcrypt",
+      "root_tree": "f8faff12737834f7a8c40eb7f2ef62b6b763c3e8",
+      "section": "main",
+      "sha256": "222c6012fffd6c1ab9f649b3eb504cf56974f9dcf207b26a163da150e09d737c",
+      "source_kind": "original-gitlab-archive",
+      "subtree": "17503cde5092724dbd9b0b1df3fad3690c29f57a"
+    },
+    "alpine/recipes/libgpg-error-8caf2102b9e8f0d9189cc11ad1069060d8a10f53.tar.gz": {
+      "bytes": 964,
+      "commit": "8caf2102b9e8f0d9189cc11ad1069060d8a10f53",
+      "members": 1,
+      "origin": "libgpg-error",
+      "package_identities": [
+        [
+          "libgpg-error",
+          "1.61-r0",
+          "libgpg-error",
+          "8caf2102b9e8f0d9189cc11ad1069060d8a10f53",
+          "GPL-2.0-or-later AND LGPL-2.1-or-later",
+          "x86_64",
+          "Q1ZfgHjZcNblBSC6Iv0KhFwKVvFBM="
+        ]
+      ],
+      "previous_bytes": 964,
+      "previous_sha256": "b0a2dd8c9656df8712e48609692b14520a01d972d717771603076e3a77aa46ba",
+      "prior_acquisition": "v0.3.3/container-sources-v0.3.3.zip@sha256:aa6d5f15b95ac2536036e337a08669dcdeea2b0c10be946015de7467a2992752",
+      "prior_url": "https://gitlab.alpinelinux.org/alpine/aports/-/archive/8caf2102b9e8f0d9189cc11ad1069060d8a10f53/aports-8caf2102b9e8f0d9189cc11ad1069060d8a10f53.tar.gz?path=main/libgpg-error",
+      "root_tree": "7142b9ba2e73db132831514477aaf79e2a2ac47f",
+      "section": "main",
+      "sha256": "b0a2dd8c9656df8712e48609692b14520a01d972d717771603076e3a77aa46ba",
+      "source_kind": "original-gitlab-archive",
+      "subtree": "8601e084b8ec59699ff46a7cd5b4c57e380b9729"
+    },
+    "alpine/recipes/libice-d4941e833167c30aa1172e6d8420d084698254ab.tar.gz": {
+      "bytes": 850,
+      "commit": "d4941e833167c30aa1172e6d8420d084698254ab",
+      "members": 1,
+      "origin": "libice",
+      "package_identities": [
+        [
+          "libice",
+          "1.1.2-r0",
+          "libice",
+          "d4941e833167c30aa1172e6d8420d084698254ab",
+          "X11",
+          "x86_64",
+          "Q1gqfVlQBMOcjx70za4Vc8eRaQoF0="
+        ]
+      ],
+      "previous_bytes": 850,
+      "previous_sha256": "b23f76ca9b8f781c643d143b56a901c0abb2b7ca2f1596b4555906f08f2030b9",
+      "prior_acquisition": "v0.3.3/container-sources-v0.3.3.zip@sha256:aa6d5f15b95ac2536036e337a08669dcdeea2b0c10be946015de7467a2992752",
+      "prior_url": "https://gitlab.alpinelinux.org/alpine/aports/-/archive/d4941e833167c30aa1172e6d8420d084698254ab/aports-d4941e833167c30aa1172e6d8420d084698254ab.tar.gz?path=main/libice",
+      "root_tree": "cdb077e359aaa794def01c388948bb4f9630a4ab",
+      "section": "main",
+      "sha256": "b23f76ca9b8f781c643d143b56a901c0abb2b7ca2f1596b4555906f08f2030b9",
+      "source_kind": "original-gitlab-archive",
+      "subtree": "08239070c90ac796444d4f71e99802d937c2dc33"
+    },
+    "alpine/recipes/libidn2-8240e09aa2fdd8f9979b2016be082273965aff0c.tar.gz": {
+      "bytes": 949,
+      "commit": "8240e09aa2fdd8f9979b2016be082273965aff0c",
+      "members": 1,
+      "origin": "libidn2",
+      "package_identities": [
+        [
+          "libidn2",
+          "2.3.8-r0",
+          "libidn2",
+          "8240e09aa2fdd8f9979b2016be082273965aff0c",
+          "GPL-2.0-or-later OR LGPL-3.0-or-later",
+          "x86_64",
+          "Q1WADRTOieFhSPTMwt90I1znrt+AA="
+        ]
+      ],
+      "previous_bytes": 949,
+      "previous_sha256": "6d2df8e525299a0e17168ea7dfe6c31fcb0abc79d265862a565f4ac807f7eb72",
+      "prior_acquisition": "v0.3.3/container-sources-v0.3.3.zip@sha256:aa6d5f15b95ac2536036e337a08669dcdeea2b0c10be946015de7467a2992752",
+      "prior_url": "https://gitlab.alpinelinux.org/alpine/aports/-/archive/8240e09aa2fdd8f9979b2016be082273965aff0c/aports-8240e09aa2fdd8f9979b2016be082273965aff0c.tar.gz?path=main/libidn2",
+      "root_tree": "72e6329c28fd8969ccf05194b3caca57eaeec772",
+      "section": "main",
+      "sha256": "6d2df8e525299a0e17168ea7dfe6c31fcb0abc79d265862a565f4ac807f7eb72",
+      "source_kind": "original-gitlab-archive",
+      "subtree": "0f8082f38c715f10af6a80d1578ab316195f9819"
+    },
+    "alpine/recipes/libjpeg-turbo-5fe6bebf850fc964a8525c81548397c39cb6f7cd.tar.gz": {
+      "bytes": 1494,
+      "commit": "5fe6bebf850fc964a8525c81548397c39cb6f7cd",
+      "members": 1,
+      "origin": "libjpeg-turbo",
+      "package_identities": [
+        [
+          "libjpeg-turbo",
+          "3.1.3-r0",
+          "libjpeg-turbo",
+          "5fe6bebf850fc964a8525c81548397c39cb6f7cd",
+          "BSD-3-Clause AND IJG AND Zlib",
+          "x86_64",
+          "Q1XoUYPAUnQ5Fs2YfIwwW3cJrMu9k="
+        ]
+      ],
+      "previous_bytes": 1494,
+      "previous_sha256": "186daab6d4134d20b667788bfdc8951f37275de824ca2a26ac053fb15ea74468",
+      "prior_acquisition": "v0.3.3/container-sources-v0.3.3.zip@sha256:aa6d5f15b95ac2536036e337a08669dcdeea2b0c10be946015de7467a2992752",
+      "prior_url": "https://gitlab.alpinelinux.org/alpine/aports/-/archive/5fe6bebf850fc964a8525c81548397c39cb6f7cd/aports-5fe6bebf850fc964a8525c81548397c39cb6f7cd.tar.gz?path=main/libjpeg-turbo",
+      "root_tree": "581c416b900e88f9d75603cf691a270256ecc633",
+      "section": "main",
+      "sha256": "186daab6d4134d20b667788bfdc8951f37275de824ca2a26ac053fb15ea74468",
+      "source_kind": "original-gitlab-archive",
+      "subtree": "04adbf5384f5192966b7fde5b66735a9494cef66"
+    },
+    "alpine/recipes/libksba-a753c0e07020a12107aaf290e8e9b02e149f6666.tar.gz": {
+      "bytes": 842,
+      "commit": "a753c0e07020a12107aaf290e8e9b02e149f6666",
+      "members": 1,
+      "origin": "libksba",
+      "package_identities": [
+        [
+          "libksba",
+          "1.7.0-r0",
+          "libksba",
+          "a753c0e07020a12107aaf290e8e9b02e149f6666",
+          "LGPL-3.0-only AND GPL-2.0-only AND GPL-3.0-only",
+          "x86_64",
+          "Q1e0RBgneLyny55OHW0Ufx66T/y3o="
+        ]
+      ],
+      "previous_bytes": 842,
+      "previous_sha256": "c44ca7ae0cf6ccdde5211ee1e9cd5ddedc8253b51b5cce984695d2eb9262016d",
+      "prior_acquisition": "v0.3.3/container-sources-v0.3.3.zip@sha256:aa6d5f15b95ac2536036e337a08669dcdeea2b0c10be946015de7467a2992752",
+      "prior_url": "https://gitlab.alpinelinux.org/alpine/aports/-/archive/a753c0e07020a12107aaf290e8e9b02e149f6666/aports-a753c0e07020a12107aaf290e8e9b02e149f6666.tar.gz?path=main/libksba",
+      "root_tree": "c20fbb6aa4d38118051096af8454b905f90d09ea",
+      "section": "main",
+      "sha256": "c44ca7ae0cf6ccdde5211ee1e9cd5ddedc8253b51b5cce984695d2eb9262016d",
+      "source_kind": "original-gitlab-archive",
+      "subtree": "0dbbc40f3481d13825e2e520c9094f2533bfb4fa"
+    },
+    "alpine/recipes/libmd-87b78bc6890645c317d3167bdbb0187502d0cda9.tar.gz": {
+      "bytes": 829,
+      "commit": "87b78bc6890645c317d3167bdbb0187502d0cda9",
+      "members": 1,
+      "origin": "libmd",
+      "package_identities": [
+        [
+          "libmd",
+          "1.2.0-r0",
+          "libmd",
+          "87b78bc6890645c317d3167bdbb0187502d0cda9",
+          "BSD-3-Clause AND BSD-2-Clause AND ISC AND Beerware AND Public Domain",
+          "x86_64",
+          "Q1NHil8cK7mbjgH+nwTRdcKuhuC/M="
+        ]
+      ],
+      "previous_bytes": 829,
+      "previous_sha256": "81647eabf88eb4e05300512d8dea15b519870e1863a0a1f5a7e40420efd360b8",
+      "prior_acquisition": "v0.3.3/container-sources-v0.3.3.zip@sha256:aa6d5f15b95ac2536036e337a08669dcdeea2b0c10be946015de7467a2992752",
+      "prior_url": "https://gitlab.alpinelinux.org/alpine/aports/-/archive/87b78bc6890645c317d3167bdbb0187502d0cda9/aports-87b78bc6890645c317d3167bdbb0187502d0cda9.tar.gz?path=main/libmd",
+      "root_tree": "6287eed312d89d8b226bfa38a6630feaa14dbf7d",
+      "section": "main",
+      "sha256": "81647eabf88eb4e05300512d8dea15b519870e1863a0a1f5a7e40420efd360b8",
+      "source_kind": "original-gitlab-archive",
+      "subtree": "2d984976198b4594df6743387995dd054ef52cc3"
+    },
+    "alpine/recipes/libpng-8f222b50cd6e31c83f7dd69ab7c00e7471e11d4b.tar.gz": {
+      "bytes": 1937,
+      "commit": "8f222b50cd6e31c83f7dd69ab7c00e7471e11d4b",
+      "members": 2,
+      "origin": "libpng",
+      "package_identities": [
+        [
+          "libpng",
+          "1.6.59-r0",
+          "libpng",
+          "8f222b50cd6e31c83f7dd69ab7c00e7471e11d4b",
+          "Libpng",
+          "x86_64",
+          "Q1qtsPrh9nP39XxYLvdXFAUOykO5I="
+        ]
+      ],
+      "previous_bytes": 1937,
+      "previous_sha256": "4251079832caf3de72fce34ff5d855ab8cae11efc17d3790321203e2e407950d",
+      "prior_acquisition": "v0.3.3/container-sources-v0.3.3.zip@sha256:aa6d5f15b95ac2536036e337a08669dcdeea2b0c10be946015de7467a2992752",
+      "prior_url": "https://gitlab.alpinelinux.org/alpine/aports/-/archive/8f222b50cd6e31c83f7dd69ab7c00e7471e11d4b/aports-8f222b50cd6e31c83f7dd69ab7c00e7471e11d4b.tar.gz?path=main/libpng",
+      "root_tree": "b81affc4123030ed96cf552834be1d6c67766311",
+      "section": "main",
+      "sha256": "4251079832caf3de72fce34ff5d855ab8cae11efc17d3790321203e2e407950d",
+      "source_kind": "original-gitlab-archive",
+      "subtree": "70c6adb15e9639d40872011b0e3294a26d034bad"
+    },
+    "alpine/recipes/libpsl-6bd45b53fb316dc01bda59f5feaf1e127eb64f22.tar.gz": {
+      "bytes": 953,
+      "commit": "6bd45b53fb316dc01bda59f5feaf1e127eb64f22",
+      "members": 1,
+      "origin": "libpsl",
+      "package_identities": [
+        [
+          "libpsl",
+          "0.21.5-r3",
+          "libpsl",
+          "6bd45b53fb316dc01bda59f5feaf1e127eb64f22",
+          "MIT",
+          "x86_64",
+          "Q1pVHd1dbLORPhofR7AvIa4Gi16Qo="
+        ]
+      ],
+      "previous_bytes": 953,
+      "previous_sha256": "5fd704002b4d790fde7e6f48c4fd2905a8976e779908a47038df68c10ade8048",
+      "prior_acquisition": "v0.3.3/container-sources-v0.3.3.zip@sha256:aa6d5f15b95ac2536036e337a08669dcdeea2b0c10be946015de7467a2992752",
+      "prior_url": "https://gitlab.alpinelinux.org/alpine/aports/-/archive/6bd45b53fb316dc01bda59f5feaf1e127eb64f22/aports-6bd45b53fb316dc01bda59f5feaf1e127eb64f22.tar.gz?path=main/libpsl",
+      "root_tree": "5a1b14c5c4c1d12539be2146e3dfbe8630a911d6",
+      "section": "main",
+      "sha256": "5fd704002b4d790fde7e6f48c4fd2905a8976e779908a47038df68c10ade8048",
+      "source_kind": "original-gitlab-archive",
+      "subtree": "d89c37a3e63be1bf16c666e61f9ecbe421f6710e"
+    },
+    "alpine/recipes/libsm-4eaa957537767ad0344894ad0e609068b26bf85d.tar.gz": {
+      "bytes": 821,
+      "commit": "4eaa957537767ad0344894ad0e609068b26bf85d",
+      "members": 1,
+      "origin": "libsm",
+      "package_identities": [
+        [
+          "libsm",
+          "1.2.6-r0",
+          "libsm",
+          "4eaa957537767ad0344894ad0e609068b26bf85d",
+          "MIT",
+          "x86_64",
+          "Q1rBqHA6oP4lVu2xMwkpIbuQ+JxsM="
+        ]
+      ],
+      "previous_bytes": 821,
+      "previous_sha256": "7524e0599b1291d98baa180ae5b555b2e1c8df7b638be2f143ee591315212bd1",
+      "prior_acquisition": "v0.3.3/container-sources-v0.3.3.zip@sha256:aa6d5f15b95ac2536036e337a08669dcdeea2b0c10be946015de7467a2992752",
+      "prior_url": "https://gitlab.alpinelinux.org/alpine/aports/-/archive/4eaa957537767ad0344894ad0e609068b26bf85d/aports-4eaa957537767ad0344894ad0e609068b26bf85d.tar.gz?path=main/libsm",
+      "root_tree": "4aec3c0e8a75aa358cbc558588adf1daec7b727d",
+      "section": "main",
+      "sha256": "7524e0599b1291d98baa180ae5b555b2e1c8df7b638be2f143ee591315212bd1",
+      "source_kind": "original-gitlab-archive",
+      "subtree": "6749b3d948c9c8789525b8b4bcdb3177f7e10666"
+    },
+    "alpine/recipes/libtasn1-771f180774aa0d9d3783d7f4eb9e3788c615658b.tar.gz": {
+      "bytes": 990,
+      "commit": "771f180774aa0d9d3783d7f4eb9e3788c615658b",
+      "members": 1,
+      "origin": "libtasn1",
+      "package_identities": [
+        [
+          "libtasn1",
+          "4.21.0-r0",
+          "libtasn1",
+          "771f180774aa0d9d3783d7f4eb9e3788c615658b",
+          "LGPL-2.1-or-later",
+          "x86_64",
+          "Q1xRqnsk0Fo1SoN+/7lK672EKQzm8="
+        ]
+      ],
+      "previous_bytes": 990,
+      "previous_sha256": "0231302bc6405399f605a148aef0461acd0653fe217dec3ef13a27b33c82d7b2",
+      "prior_acquisition": "v0.3.3/container-sources-v0.3.3.zip@sha256:aa6d5f15b95ac2536036e337a08669dcdeea2b0c10be946015de7467a2992752",
+      "prior_url": "https://gitlab.alpinelinux.org/alpine/aports/-/archive/771f180774aa0d9d3783d7f4eb9e3788c615658b/aports-771f180774aa0d9d3783d7f4eb9e3788c615658b.tar.gz?path=main/libtasn1",
+      "root_tree": "18700860eac9d2f323ff841ad423f012a09a7207",
+      "section": "main",
+      "sha256": "0231302bc6405399f605a148aef0461acd0653fe217dec3ef13a27b33c82d7b2",
+      "source_kind": "original-gitlab-archive",
+      "subtree": "0d4447952f84bfa06aa2698e79b3891877989052"
+    },
+    "alpine/recipes/libunistring-30d9f19340385b2cd16eaf1cc6a9a8b30c4afe1c.tar.gz": {
+      "bytes": 846,
+      "commit": "30d9f19340385b2cd16eaf1cc6a9a8b30c4afe1c",
+      "members": 1,
+      "origin": "libunistring",
+      "package_identities": [
+        [
+          "libunistring",
+          "1.4.2-r0",
+          "libunistring",
+          "30d9f19340385b2cd16eaf1cc6a9a8b30c4afe1c",
+          "GPL-2.0-or-later OR LGPL-3.0-or-later",
+          "x86_64",
+          "Q19QnIAdBw+OqfdADVCTyIj/H+4C4="
+        ]
+      ],
+      "previous_bytes": 846,
+      "previous_sha256": "cea8eb8d04978728a8170d7e8694c3aa0d28283512c615a5d00370825e71e562",
+      "prior_acquisition": "v0.3.3/container-sources-v0.3.3.zip@sha256:aa6d5f15b95ac2536036e337a08669dcdeea2b0c10be946015de7467a2992752",
+      "prior_url": "https://gitlab.alpinelinux.org/alpine/aports/-/archive/30d9f19340385b2cd16eaf1cc6a9a8b30c4afe1c/aports-30d9f19340385b2cd16eaf1cc6a9a8b30c4afe1c.tar.gz?path=main/libunistring",
+      "root_tree": "70911b3f54d1da0cfe9dcbeaf57a637c9e91b094",
+      "section": "main",
+      "sha256": "cea8eb8d04978728a8170d7e8694c3aa0d28283512c615a5d00370825e71e562",
+      "source_kind": "original-gitlab-archive",
+      "subtree": "a17fc5ce0f54d2a5fcfd9f1a5072513dace09bdf"
+    },
+    "alpine/recipes/libverto-84a227baf001b6e0208e3352b294e4d7a40e93de.tar.gz": {
+      "bytes": 757,
+      "commit": "84a227baf001b6e0208e3352b294e4d7a40e93de",
+      "members": 1,
+      "origin": "libverto",
+      "package_identities": [
+        [
+          "libverto",
+          "0.3.2-r2",
+          "libverto",
+          "84a227baf001b6e0208e3352b294e4d7a40e93de",
+          "MIT",
+          "x86_64",
+          "Q1cyMwWTOBQuSsbY+4uwB06T2nXcE="
+        ]
+      ],
+      "previous_bytes": 757,
+      "previous_sha256": "8334bbeada8dde31f0c5351ac10859b971a1e639e1731f8e5ca7c8240eeca588",
+      "prior_acquisition": "Repackaged from the Alpine GitHub mirror, exact APK commit, file sizes and Git blob IDs verified",
+      "prior_url": "https://api.github.com/repos/alpinelinux/aports/contents/main/libverto?ref=84a227baf001b6e0208e3352b294e4d7a40e93de",
+      "root_tree": "12ffcf5da065afc46344c1342d2b04af7342ed1d",
+      "section": "main",
+      "sha256": "8334bbeada8dde31f0c5351ac10859b971a1e639e1731f8e5ca7c8240eeca588",
+      "source_kind": "previous-official-mirror-repack",
+      "subtree": "c6ab700272e1a3c695dbb51acd7d1f5cc4fec77b"
+    },
+    "alpine/recipes/libwebp-af8b48fabd19b69b00f5efe192f461896a38cf74.tar.gz": {
+      "bytes": 1092,
+      "commit": "af8b48fabd19b69b00f5efe192f461896a38cf74",
+      "members": 1,
+      "origin": "libwebp",
+      "package_identities": [
+        [
+          "libsharpyuv",
+          "1.6.0-r0",
+          "libwebp",
+          "af8b48fabd19b69b00f5efe192f461896a38cf74",
+          "BSD-3-Clause",
+          "x86_64",
+          "Q1trZ9j68zMdqH8tS/RCaKY/wYkkk="
+        ],
+        [
+          "libwebp",
+          "1.6.0-r0",
+          "libwebp",
+          "af8b48fabd19b69b00f5efe192f461896a38cf74",
+          "BSD-3-Clause",
+          "x86_64",
+          "Q1R8iOacTO/eYdlBdKzosRtSmHEso="
+        ]
+      ],
+      "previous_bytes": 1092,
+      "previous_sha256": "de0da7344f6ef9dd75f8d1782da15b331bd087d53130b8285b38331684475f22",
+      "prior_acquisition": "v0.3.3/container-sources-v0.3.3.zip@sha256:aa6d5f15b95ac2536036e337a08669dcdeea2b0c10be946015de7467a2992752",
+      "prior_url": "https://gitlab.alpinelinux.org/alpine/aports/-/archive/af8b48fabd19b69b00f5efe192f461896a38cf74/aports-af8b48fabd19b69b00f5efe192f461896a38cf74.tar.gz?path=main/libwebp",
+      "root_tree": "e8e718756513db4403ffd5bb7775001ab0f11298",
+      "section": "main",
+      "sha256": "de0da7344f6ef9dd75f8d1782da15b331bd087d53130b8285b38331684475f22",
+      "source_kind": "original-gitlab-archive",
+      "subtree": "3524509c04d96d910cc107c7ba22ae852e080abb"
+    },
+    "alpine/recipes/libx11-e129d974905f6cf078e41390b58241a73519f572.tar.gz": {
+      "bytes": 972,
+      "commit": "e129d974905f6cf078e41390b58241a73519f572",
+      "members": 1,
+      "origin": "libx11",
+      "package_identities": [
+        [
+          "libx11",
+          "1.8.14-r0",
+          "libx11",
+          "e129d974905f6cf078e41390b58241a73519f572",
+          "X11",
+          "x86_64",
+          "Q1kDu5mR77njHr1I5zgjN/hT6p4QE="
+        ]
+      ],
+      "previous_bytes": 972,
+      "previous_sha256": "6eccc32199f1a345e18e148021de9e7d3dee8488c253f2f13d3fd819c58ec506",
+      "prior_acquisition": "v0.3.3/container-sources-v0.3.3.zip@sha256:aa6d5f15b95ac2536036e337a08669dcdeea2b0c10be946015de7467a2992752",
+      "prior_url": "https://gitlab.alpinelinux.org/alpine/aports/-/archive/e129d974905f6cf078e41390b58241a73519f572/aports-e129d974905f6cf078e41390b58241a73519f572.tar.gz?path=main/libx11",
+      "root_tree": "b88fb7a0bc149adbb4b3e90551304e04310c5cad",
+      "section": "main",
+      "sha256": "6eccc32199f1a345e18e148021de9e7d3dee8488c253f2f13d3fd819c58ec506",
+      "source_kind": "original-gitlab-archive",
+      "subtree": "f2a6e2c2ee8300dc1a57c22c777bcddd28f4574d"
+    },
+    "alpine/recipes/libxau-6bd45b53fb316dc01bda59f5feaf1e127eb64f22.tar.gz": {
+      "bytes": 796,
+      "commit": "6bd45b53fb316dc01bda59f5feaf1e127eb64f22",
+      "members": 1,
+      "origin": "libxau",
+      "package_identities": [
+        [
+          "libxau",
+          "1.0.12-r0",
+          "libxau",
+          "6bd45b53fb316dc01bda59f5feaf1e127eb64f22",
+          "MIT",
+          "x86_64",
+          "Q1T7YttHMkJFjfa81G/zrQjSqogDg="
+        ]
+      ],
+      "previous_bytes": 796,
+      "previous_sha256": "4718965fd01c62e7f0fce98cf05b023be0ebe76095fe4fd0f8205f54f464d780",
+      "prior_acquisition": "v0.3.3/container-sources-v0.3.3.zip@sha256:aa6d5f15b95ac2536036e337a08669dcdeea2b0c10be946015de7467a2992752",
+      "prior_url": "https://gitlab.alpinelinux.org/alpine/aports/-/archive/6bd45b53fb316dc01bda59f5feaf1e127eb64f22/aports-6bd45b53fb316dc01bda59f5feaf1e127eb64f22.tar.gz?path=main/libxau",
+      "root_tree": "5a1b14c5c4c1d12539be2146e3dfbe8630a911d6",
+      "section": "main",
+      "sha256": "4718965fd01c62e7f0fce98cf05b023be0ebe76095fe4fd0f8205f54f464d780",
+      "source_kind": "original-gitlab-archive",
+      "subtree": "234b92dd8afb8a388029860da15828de46b8c4b4"
+    },
+    "alpine/recipes/libxcb-5e1b822309fb17cc2ebd46d6fbacb1763acbcdd1.tar.gz": {
+      "bytes": 841,
+      "commit": "5e1b822309fb17cc2ebd46d6fbacb1763acbcdd1",
+      "members": 1,
+      "origin": "libxcb",
+      "package_identities": [
+        [
+          "libxcb",
+          "1.17.0-r2",
+          "libxcb",
+          "5e1b822309fb17cc2ebd46d6fbacb1763acbcdd1",
+          "MIT",
+          "x86_64",
+          "Q1jKp0ng0vxHiOBwaTAmKsgdnNDhA="
+        ]
+      ],
+      "previous_bytes": 841,
+      "previous_sha256": "7b7b415b11a86526832bf1c62e2058f30db7107c842c4e0497eaf37604fe4803",
+      "prior_acquisition": "v0.3.3/container-sources-v0.3.3.zip@sha256:aa6d5f15b95ac2536036e337a08669dcdeea2b0c10be946015de7467a2992752",
+      "prior_url": "https://gitlab.alpinelinux.org/alpine/aports/-/archive/5e1b822309fb17cc2ebd46d6fbacb1763acbcdd1/aports-5e1b822309fb17cc2ebd46d6fbacb1763acbcdd1.tar.gz?path=main/libxcb",
+      "root_tree": "f3ede1fd5bc06f0c589a37af81f2c90da3ea5750",
+      "section": "main",
+      "sha256": "7b7b415b11a86526832bf1c62e2058f30db7107c842c4e0497eaf37604fe4803",
+      "source_kind": "original-gitlab-archive",
+      "subtree": "2dbd47f63bfae20ca08b8659aba70f2d7cacd021"
+    },
+    "alpine/recipes/libxdmcp-614e9166706cec427fc3d907b8d981390a42e088.tar.gz": {
+      "bytes": 820,
+      "commit": "614e9166706cec427fc3d907b8d981390a42e088",
+      "members": 1,
+      "origin": "libxdmcp",
+      "package_identities": [
+        [
+          "libxdmcp",
+          "1.1.5-r1",
+          "libxdmcp",
+          "614e9166706cec427fc3d907b8d981390a42e088",
+          "MIT",
+          "x86_64",
+          "Q1IE5BPAIitq56lK3FO5BX01Nv0gA="
+        ]
+      ],
+      "previous_bytes": 820,
+      "previous_sha256": "023140485856c45f711f5dcada3000b1ebb69109085d2549bcd23ee22e276b74",
+      "prior_acquisition": "v0.3.3/container-sources-v0.3.3.zip@sha256:aa6d5f15b95ac2536036e337a08669dcdeea2b0c10be946015de7467a2992752",
+      "prior_url": "https://gitlab.alpinelinux.org/alpine/aports/-/archive/614e9166706cec427fc3d907b8d981390a42e088/aports-614e9166706cec427fc3d907b8d981390a42e088.tar.gz?path=main/libxdmcp",
+      "root_tree": "c287c296ad0b151999cd90975187cb75bd754a06",
+      "section": "main",
+      "sha256": "023140485856c45f711f5dcada3000b1ebb69109085d2549bcd23ee22e276b74",
+      "source_kind": "original-gitlab-archive",
+      "subtree": "c771142e1d1320dbe4928c7415519d1721f0fcef"
+    },
+    "alpine/recipes/libxext-4ec252fa3e6e8edf16d0d6da3fe6dd39e2263942.tar.gz": {
+      "bytes": 830,
+      "commit": "4ec252fa3e6e8edf16d0d6da3fe6dd39e2263942",
+      "members": 1,
+      "origin": "libxext",
+      "package_identities": [
+        [
+          "libxext",
+          "1.3.7-r0",
+          "libxext",
+          "4ec252fa3e6e8edf16d0d6da3fe6dd39e2263942",
+          "MIT",
+          "x86_64",
+          "Q1b2MeKzO2ZKVGs6Gn3WWAW4d2vvA="
+        ]
+      ],
+      "previous_bytes": 830,
+      "previous_sha256": "2e80d8dea7d5fc18cb15cf9f9b8a6a7bd1425beb05574271edc0579db691c83c",
+      "prior_acquisition": "v0.3.3/container-sources-v0.3.3.zip@sha256:aa6d5f15b95ac2536036e337a08669dcdeea2b0c10be946015de7467a2992752",
+      "prior_url": "https://gitlab.alpinelinux.org/alpine/aports/-/archive/4ec252fa3e6e8edf16d0d6da3fe6dd39e2263942/aports-4ec252fa3e6e8edf16d0d6da3fe6dd39e2263942.tar.gz?path=main/libxext",
+      "root_tree": "d3b345fb53d2c782d39b1a7276cdaa0ad1bc4bab",
+      "section": "main",
+      "sha256": "2e80d8dea7d5fc18cb15cf9f9b8a6a7bd1425beb05574271edc0579db691c83c",
+      "source_kind": "original-gitlab-archive",
+      "subtree": "1ad1df7c54fd4cb487da1b51dd3c8428738c1d1c"
+    },
+    "alpine/recipes/libxml2-ec25eb188b4f924b346a39bbb40c15c5d384459f.tar.gz": {
+      "bytes": 16666,
+      "commit": "ec25eb188b4f924b346a39bbb40c15c5d384459f",
+      "members": 20,
+      "origin": "libxml2",
+      "package_identities": [
+        [
+          "libxml2",
+          "2.13.9-r5",
+          "libxml2",
+          "ec25eb188b4f924b346a39bbb40c15c5d384459f",
+          "MIT",
+          "x86_64",
+          "Q1d0+wT1nmDtNCjdn3JK1mU6uofbo="
+        ]
+      ],
+      "previous_bytes": 16666,
+      "previous_sha256": "6493737ba072cd32655c6389a6753d94819b9785327ee94353a81f944d2b8b96",
+      "prior_acquisition": "v0.3.3/container-sources-v0.3.3.zip@sha256:aa6d5f15b95ac2536036e337a08669dcdeea2b0c10be946015de7467a2992752",
+      "prior_url": "https://gitlab.alpinelinux.org/alpine/aports/-/archive/ec25eb188b4f924b346a39bbb40c15c5d384459f/aports-ec25eb188b4f924b346a39bbb40c15c5d384459f.tar.gz?path=main/libxml2",
+      "root_tree": "1cdcff2abd1f34fac01256a9dee535dcfb62348d",
+      "section": "main",
+      "sha256": "6493737ba072cd32655c6389a6753d94819b9785327ee94353a81f944d2b8b96",
+      "source_kind": "original-gitlab-archive",
+      "subtree": "72ee491b940dff5f24c226b464851d637f624672"
+    },
+    "alpine/recipes/libxml2-f1bd5b6767a0e7fdda380c95138a1c938eb6e102.tar.gz": {
+      "bytes": 2956,
+      "commit": "f1bd5b6767a0e7fdda380c95138a1c938eb6e102",
+      "members": 3,
+      "origin": "libxml2",
+      "package_identities": [
+        [
+          "libxml2",
+          "2.13.9-r2",
+          "libxml2",
+          "f1bd5b6767a0e7fdda380c95138a1c938eb6e102",
+          "MIT",
+          "x86_64",
+          "Q1wsLLRGR93IyCrnjIrKm9StWnNto="
+        ]
+      ],
+      "previous_bytes": 2956,
+      "previous_sha256": "ebf430876c37125d3648e5c4639b82af1a4195ea90b6569e4860be52460e8c58",
+      "prior_acquisition": "Repackaged from the Alpine GitHub mirror, exact APK commit, file sizes and Git blob IDs verified",
+      "prior_url": "https://api.github.com/repos/alpinelinux/aports/contents/main/libxml2?ref=f1bd5b6767a0e7fdda380c95138a1c938eb6e102",
+      "root_tree": "bcdebef8c431f8627c15fd0bace6e45acb676cf4",
+      "section": "main",
+      "sha256": "ebf430876c37125d3648e5c4639b82af1a4195ea90b6569e4860be52460e8c58",
+      "source_kind": "previous-official-mirror-repack",
+      "subtree": "d710705a7ba3b942edb9f791437f84564f55cb53"
+    },
+    "alpine/recipes/libxpm-f5d3a71d8949514ce4a8057ae2002180a6f42321.tar.gz": {
+      "bytes": 920,
+      "commit": "f5d3a71d8949514ce4a8057ae2002180a6f42321",
+      "members": 1,
+      "origin": "libxpm",
+      "package_identities": [
+        [
+          "libxpm",
+          "3.5.20-r0",
+          "libxpm",
+          "f5d3a71d8949514ce4a8057ae2002180a6f42321",
+          "X11",
+          "x86_64",
+          "Q1+KCKT30eYG12lZ+Wk/y10MjQFEU="
+        ]
+      ],
+      "previous_bytes": 920,
+      "previous_sha256": "1cbfe26298d264c3fa42b919d7da301d6f69e507e5801f1f38d44b2c8f98ea43",
+      "prior_acquisition": "v0.3.3/container-sources-v0.3.3.zip@sha256:aa6d5f15b95ac2536036e337a08669dcdeea2b0c10be946015de7467a2992752",
+      "prior_url": "https://gitlab.alpinelinux.org/alpine/aports/-/archive/f5d3a71d8949514ce4a8057ae2002180a6f42321/aports-f5d3a71d8949514ce4a8057ae2002180a6f42321.tar.gz?path=main/libxpm",
+      "root_tree": "e754b4a118eb5e0eb939f13ddcf4c8cc934ca638",
+      "section": "main",
+      "sha256": "1cbfe26298d264c3fa42b919d7da301d6f69e507e5801f1f38d44b2c8f98ea43",
+      "source_kind": "original-gitlab-archive",
+      "subtree": "a82f5e65f375e96f2b7a79bb71f6ba91b234544d"
+    },
+    "alpine/recipes/libxslt-e85ecba78539486bd0a685963ca5da3e1652fbd0.tar.gz": {
+      "bytes": 8773,
+      "commit": "e85ecba78539486bd0a685963ca5da3e1652fbd0",
+      "members": 5,
+      "origin": "libxslt",
+      "package_identities": [
+        [
+          "libxslt",
+          "1.1.43-r4",
+          "libxslt",
+          "e85ecba78539486bd0a685963ca5da3e1652fbd0",
+          "X11",
+          "x86_64",
+          "Q1cyIvzxFSSOgmbmCMwIZKhazZCRw="
+        ]
+      ],
+      "previous_bytes": 8773,
+      "previous_sha256": "ffa9bcc86d9f9d7e6398c69391e624bc90f617c4c483eb687634e07ce8627939",
+      "prior_acquisition": "v0.3.3/container-sources-v0.3.3.zip@sha256:aa6d5f15b95ac2536036e337a08669dcdeea2b0c10be946015de7467a2992752",
+      "prior_url": "https://gitlab.alpinelinux.org/alpine/aports/-/archive/e85ecba78539486bd0a685963ca5da3e1652fbd0/aports-e85ecba78539486bd0a685963ca5da3e1652fbd0.tar.gz?path=main/libxslt",
+      "root_tree": "7f9e3b3b539eff58ec95d246ca933ebdef0d30aa",
+      "section": "main",
+      "sha256": "ffa9bcc86d9f9d7e6398c69391e624bc90f617c4c483eb687634e07ce8627939",
+      "source_kind": "original-gitlab-archive",
+      "subtree": "b57307266de3dc67ba9f506cd249da6e11cd39d3"
+    },
+    "alpine/recipes/libxt-60222ebeadec75e483e49194130c6963d0fcbf75.tar.gz": {
+      "bytes": 834,
+      "commit": "60222ebeadec75e483e49194130c6963d0fcbf75",
+      "members": 1,
+      "origin": "libxt",
+      "package_identities": [
+        [
+          "libxt",
+          "1.3.1-r0",
+          "libxt",
+          "60222ebeadec75e483e49194130c6963d0fcbf75",
+          "MIT",
+          "x86_64",
+          "Q1GxlGTAr4L6FAk1RUQPVVXWfIq7o="
+        ]
+      ],
+      "previous_bytes": 834,
+      "previous_sha256": "93a8afa4b37520ed5de86851f8df3d2efffcc5c6b860955004f0a34956c7f480",
+      "prior_acquisition": "v0.3.3/container-sources-v0.3.3.zip@sha256:aa6d5f15b95ac2536036e337a08669dcdeea2b0c10be946015de7467a2992752",
+      "prior_url": "https://gitlab.alpinelinux.org/alpine/aports/-/archive/60222ebeadec75e483e49194130c6963d0fcbf75/aports-60222ebeadec75e483e49194130c6963d0fcbf75.tar.gz?path=main/libxt",
+      "root_tree": "70d8091ade61eed3b4181d9f408ac1242416b535",
+      "section": "main",
+      "sha256": "93a8afa4b37520ed5de86851f8df3d2efffcc5c6b860955004f0a34956c7f480",
+      "source_kind": "original-gitlab-archive",
+      "subtree": "cbfe28d54d099cf2cc85498993ae252e40e586aa"
+    },
+    "alpine/recipes/libyuv-6d055fa770a2fbbd807ee496c4dc8c69d00fbee4.tar.gz": {
+      "bytes": 2130,
+      "commit": "6d055fa770a2fbbd807ee496c4dc8c69d00fbee4",
+      "members": 2,
+      "origin": "libyuv",
+      "package_identities": [
+        [
+          "libyuv",
+          "0.0.1928-r0",
+          "libyuv",
+          "6d055fa770a2fbbd807ee496c4dc8c69d00fbee4",
+          "BSD-3-Clause",
+          "x86_64",
+          "Q13MXzWFdDE6yRn5ZCgTgx7zABbbA="
+        ]
+      ],
+      "previous_bytes": 2130,
+      "previous_sha256": "97de44c871909e9e21009edd53df601e51c2e4f3edd33a7fd3e28448a121f5a0",
+      "prior_acquisition": "v0.3.3/container-sources-v0.3.3.zip@sha256:aa6d5f15b95ac2536036e337a08669dcdeea2b0c10be946015de7467a2992752",
+      "prior_url": "https://gitlab.alpinelinux.org/alpine/aports/-/archive/6d055fa770a2fbbd807ee496c4dc8c69d00fbee4/aports-6d055fa770a2fbbd807ee496c4dc8c69d00fbee4.tar.gz?path=main/libyuv",
+      "root_tree": "923e1d7a3998036272180e789b36b989997458f1",
+      "section": "main",
+      "sha256": "97de44c871909e9e21009edd53df601e51c2e4f3edd33a7fd3e28448a121f5a0",
+      "source_kind": "original-gitlab-archive",
+      "subtree": "cf0fe2986fb3bd06079d3333c007e87568bf2aa8"
+    },
+    "alpine/recipes/llvm21-4b9b094db09064adf09759b02ce63d23ab3d8cbb.tar.gz": {
+      "bytes": 12810,
+      "commit": "4b9b094db09064adf09759b02ce63d23ab3d8cbb",
+      "members": 6,
+      "origin": "llvm21",
+      "package_identities": [
+        [
+          "llvm21-libs",
+          "21.1.8-r1",
+          "llvm21",
+          "4b9b094db09064adf09759b02ce63d23ab3d8cbb",
+          "Apache-2.0",
+          "x86_64",
+          "Q12fnK/uOobMYQPJJhTqdps6Fpz/M="
+        ]
+      ],
+      "previous_bytes": 12810,
+      "previous_sha256": "67b753e8cb86836da2b90f1e8ce1624af5c72cdbf31f16a52821eb1b6d3930a3",
+      "prior_acquisition": "Repackaged from the Alpine GitHub mirror, exact APK commit, file sizes and Git blob IDs verified",
+      "prior_url": "https://api.github.com/repos/alpinelinux/aports/contents/main/llvm21?ref=4b9b094db09064adf09759b02ce63d23ab3d8cbb",
+      "root_tree": "d1233a6f258acf9299882c7063b465ee03ee0152",
+      "section": "main",
+      "sha256": "67b753e8cb86836da2b90f1e8ce1624af5c72cdbf31f16a52821eb1b6d3930a3",
+      "source_kind": "previous-official-mirror-repack",
+      "subtree": "dcb8441f8dda8b674d7a58e3387ab99ef84af25b"
+    },
+    "alpine/recipes/lz4-1f16962f34234a77fab0f4651459c4381b4a0cd6.tar.gz": {
+      "bytes": 829,
+      "commit": "1f16962f34234a77fab0f4651459c4381b4a0cd6",
+      "members": 1,
+      "origin": "lz4",
+      "package_identities": [
+        [
+          "lz4-libs",
+          "1.10.0-r1",
+          "lz4",
+          "1f16962f34234a77fab0f4651459c4381b4a0cd6",
+          "BSD-2-Clause AND GPL-2.0-or-later",
+          "x86_64",
+          "Q11juy4XB6pMoLdahncG6gPfcLxb0="
+        ]
+      ],
+      "previous_bytes": 829,
+      "previous_sha256": "e6fbb57ffe6286f0c5ccb06bd2dbdb8d05968c4c1b64192efc53b5b5eb29c18f",
+      "prior_acquisition": "Repackaged from the Alpine GitHub mirror, exact APK commit, file sizes and Git blob IDs verified",
+      "prior_url": "https://api.github.com/repos/alpinelinux/aports/contents/main/lz4?ref=1f16962f34234a77fab0f4651459c4381b4a0cd6",
+      "root_tree": "fcf6d2b57cbc94f34ada1a34a5df52b828d6dd4f",
+      "section": "main",
+      "sha256": "e6fbb57ffe6286f0c5ccb06bd2dbdb8d05968c4c1b64192efc53b5b5eb29c18f",
+      "source_kind": "previous-official-mirror-repack",
+      "subtree": "e633b159c95e9271548b56002ecafdac61344f3d"
+    },
+    "alpine/recipes/mkfontscale-e4301c788920ece9e1cd96dfa9d0ea6e7875e755.tar.gz": {
+      "bytes": 996,
+      "commit": "e4301c788920ece9e1cd96dfa9d0ea6e7875e755",
+      "members": 2,
+      "origin": "mkfontscale",
+      "package_identities": [
+        [
+          "mkfontscale",
+          "1.2.4-r0",
+          "mkfontscale",
+          "e4301c788920ece9e1cd96dfa9d0ea6e7875e755",
+          "MIT",
+          "x86_64",
+          "Q1IEr/eAn2vx3CUim23zL477B3xK0="
+        ]
+      ],
+      "previous_bytes": 996,
+      "previous_sha256": "09947504845b03c200fc8509fa2ed3f7fc680508b01449711753c04476dd43a2",
+      "prior_acquisition": "v0.3.3/container-sources-v0.3.3.zip@sha256:aa6d5f15b95ac2536036e337a08669dcdeea2b0c10be946015de7467a2992752",
+      "prior_url": "https://gitlab.alpinelinux.org/alpine/aports/-/archive/e4301c788920ece9e1cd96dfa9d0ea6e7875e755/aports-e4301c788920ece9e1cd96dfa9d0ea6e7875e755.tar.gz?path=main/mkfontscale",
+      "root_tree": "33c696d2fba0bb0ec784c056e3c4128f4fd4abef",
+      "section": "main",
+      "sha256": "09947504845b03c200fc8509fa2ed3f7fc680508b01449711753c04476dd43a2",
+      "source_kind": "original-gitlab-archive",
+      "subtree": "7bac91ddfc521606ade936cc50da7cff9d88bf67"
+    },
+    "alpine/recipes/musl-8f79d39391b46d6dbf1800fb68b8212a21d5ee2e.tar.gz": {
+      "bytes": 19013,
+      "commit": "8f79d39391b46d6dbf1800fb68b8212a21d5ee2e",
+      "members": 12,
+      "origin": "musl",
+      "package_identities": [
+        [
+          "musl",
+          "1.2.6-r3",
+          "musl",
+          "8f79d39391b46d6dbf1800fb68b8212a21d5ee2e",
+          "MIT",
+          "x86_64",
+          "Q1dw6DBNlY3O2Y12mX356Podtcoy8="
+        ],
+        [
+          "musl-utils",
+          "1.2.6-r3",
+          "musl",
+          "8f79d39391b46d6dbf1800fb68b8212a21d5ee2e",
+          "MIT AND BSD-2-Clause AND GPL-2.0-or-later",
+          "x86_64",
+          "Q1UTctqvsjRkaWDspNehP3BjJPJNY="
+        ]
+      ],
+      "previous_bytes": 19013,
+      "previous_sha256": "537af7503e34572fd9d2b8b9960471635cca6a026dc83d9b79764abb4d437822",
+      "prior_acquisition": "v0.3.3/container-sources-v0.3.3.zip@sha256:aa6d5f15b95ac2536036e337a08669dcdeea2b0c10be946015de7467a2992752",
+      "prior_url": "https://gitlab.alpinelinux.org/alpine/aports/-/archive/8f79d39391b46d6dbf1800fb68b8212a21d5ee2e/aports-8f79d39391b46d6dbf1800fb68b8212a21d5ee2e.tar.gz?path=main/musl",
+      "root_tree": "a2c974cbf55e94e4486872ef61f890e41eaed465",
+      "section": "main",
+      "sha256": "537af7503e34572fd9d2b8b9960471635cca6a026dc83d9b79764abb4d437822",
+      "source_kind": "original-gitlab-archive",
+      "subtree": "91ac4452385f6c3e888fba5b4b085e905e58c4af"
+    },
+    "alpine/recipes/musl-locales-9d08c5ee0a6eebc55988bd2973d34d7e4b22fbcc.tar.gz": {
+      "bytes": 2518,
+      "commit": "9d08c5ee0a6eebc55988bd2973d34d7e4b22fbcc",
+      "members": 2,
+      "origin": "musl-locales",
+      "package_identities": [
+        [
+          "musl-locales",
+          "0.1.0-r1",
+          "musl-locales",
+          "9d08c5ee0a6eebc55988bd2973d34d7e4b22fbcc",
+          "LGPL-3.0-only",
+          "x86_64",
+          "Q19V81qZvEb3IvgEzcwbswDoQM5Nc="
+        ],
+        [
+          "musl-locales-lang",
+          "0.1.0-r1",
+          "musl-locales",
+          "9d08c5ee0a6eebc55988bd2973d34d7e4b22fbcc",
+          "MIT",
+          "x86_64",
+          "Q1T1ENOljhRdNiQl5qfkO/Avlqsvg="
+        ]
+      ],
+      "previous_bytes": 2518,
+      "previous_sha256": "432f63ff6ba9beab60e4909e402c2b16ce0df1bc2965a41332526a82af7d9064",
+      "prior_acquisition": "v0.3.3/container-sources-v0.3.3.zip@sha256:aa6d5f15b95ac2536036e337a08669dcdeea2b0c10be946015de7467a2992752",
+      "prior_url": "https://gitlab.alpinelinux.org/alpine/aports/-/archive/9d08c5ee0a6eebc55988bd2973d34d7e4b22fbcc/aports-9d08c5ee0a6eebc55988bd2973d34d7e4b22fbcc.tar.gz?path=main/musl-locales",
+      "root_tree": "37b987e8b77fce939a21bb4a846922aceff7934b",
+      "section": "main",
+      "sha256": "432f63ff6ba9beab60e4909e402c2b16ce0df1bc2965a41332526a82af7d9064",
+      "source_kind": "original-gitlab-archive",
+      "subtree": "ab24f79b556fc07d701e3ebe6cd6d8e662ef2ad8"
+    },
+    "alpine/recipes/ncurses-2cee8a7328d061418336ad327b512d96bcd7bc5e.tar.gz": {
+      "bytes": 2613,
+      "commit": "2cee8a7328d061418336ad327b512d96bcd7bc5e",
+      "members": 2,
+      "origin": "ncurses",
+      "package_identities": [
+        [
+          "libncursesw",
+          "6.6_p20260516-r0",
+          "ncurses",
+          "2cee8a7328d061418336ad327b512d96bcd7bc5e",
+          "X11",
+          "x86_64",
+          "Q1nzGObjJNaCcnSCkZTPasavut7RI="
+        ],
+        [
+          "ncurses-terminfo-base",
+          "6.6_p20260516-r0",
+          "ncurses",
+          "2cee8a7328d061418336ad327b512d96bcd7bc5e",
+          "X11",
+          "x86_64",
+          "Q1nVUdgo6cjuUsWAHB1gRoKOvxV1I="
+        ]
+      ],
+      "previous_bytes": 2613,
+      "previous_sha256": "9bede8ebb412ac709d6da70a862fdebdabf060aae5813ee4892e9f38de527c53",
+      "prior_acquisition": "v0.3.3/container-sources-v0.3.3.zip@sha256:aa6d5f15b95ac2536036e337a08669dcdeea2b0c10be946015de7467a2992752",
+      "prior_url": "https://gitlab.alpinelinux.org/alpine/aports/-/archive/2cee8a7328d061418336ad327b512d96bcd7bc5e/aports-2cee8a7328d061418336ad327b512d96bcd7bc5e.tar.gz?path=main/ncurses",
+      "root_tree": "1ed652b6c099ce4cce6236f372d9ed2d00193103",
+      "section": "main",
+      "sha256": "9bede8ebb412ac709d6da70a862fdebdabf060aae5813ee4892e9f38de527c53",
+      "source_kind": "original-gitlab-archive",
+      "subtree": "8376cf9dd261f1adc9e012ee90c93b6633fbac8c"
+    },
+    "alpine/recipes/nettle-bf898e6d067c1c0ecc0f5ff39c79fc893399acd8.tar.gz": {
+      "bytes": 1080,
+      "commit": "bf898e6d067c1c0ecc0f5ff39c79fc893399acd8",
+      "members": 1,
+      "origin": "nettle",
+      "package_identities": [
+        [
+          "nettle",
+          "3.10.2-r0",
+          "nettle",
+          "bf898e6d067c1c0ecc0f5ff39c79fc893399acd8",
+          "GPL-2.0-or-later OR LGPL-3.0-or-later",
+          "x86_64",
+          "Q1pe98EdcWKxUmOG7aiHSLzR4SfRQ="
+        ]
+      ],
+      "previous_bytes": 1080,
+      "previous_sha256": "af989a9f8295770bcc7ee088fee5803a028c281235d776168b28b246ee28ccbb",
+      "prior_acquisition": "v0.3.3/container-sources-v0.3.3.zip@sha256:aa6d5f15b95ac2536036e337a08669dcdeea2b0c10be946015de7467a2992752",
+      "prior_url": "https://gitlab.alpinelinux.org/alpine/aports/-/archive/bf898e6d067c1c0ecc0f5ff39c79fc893399acd8/aports-bf898e6d067c1c0ecc0f5ff39c79fc893399acd8.tar.gz?path=main/nettle",
+      "root_tree": "5f6883e9e5023aec7bd8c77375e0788cad46d330",
+      "section": "main",
+      "sha256": "af989a9f8295770bcc7ee088fee5803a028c281235d776168b28b246ee28ccbb",
+      "source_kind": "original-gitlab-archive",
+      "subtree": "498256d3055ce11d808901ee0b095a1151f10062"
+    },
+    "alpine/recipes/nghttp2-d5a34efc88bbe8d18737fda28125071c4aef8517.tar.gz": {
+      "bytes": 1244,
+      "commit": "d5a34efc88bbe8d18737fda28125071c4aef8517",
+      "members": 1,
+      "origin": "nghttp2",
+      "package_identities": [
+        [
+          "nghttp2-libs",
+          "1.70.0-r0",
+          "nghttp2",
+          "d5a34efc88bbe8d18737fda28125071c4aef8517",
+          "MIT",
+          "x86_64",
+          "Q1Y70xm5rxw9PHMMlrBKiJlkaW82c="
+        ]
+      ],
+      "previous_bytes": 1244,
+      "previous_sha256": "73f23de87efb3aa23721c07105259cae1d834c1b871a6c437fbbfc145c4d0a2f",
+      "prior_acquisition": "v0.3.3/container-sources-v0.3.3.zip@sha256:aa6d5f15b95ac2536036e337a08669dcdeea2b0c10be946015de7467a2992752",
+      "prior_url": "https://gitlab.alpinelinux.org/alpine/aports/-/archive/d5a34efc88bbe8d18737fda28125071c4aef8517/aports-d5a34efc88bbe8d18737fda28125071c4aef8517.tar.gz?path=main/nghttp2",
+      "root_tree": "4845895dfcee940e20b12d60a8d689efb8b6e483",
+      "section": "main",
+      "sha256": "73f23de87efb3aa23721c07105259cae1d834c1b871a6c437fbbfc145c4d0a2f",
+      "source_kind": "original-gitlab-archive",
+      "subtree": "82f050a7eeca873b55de3b1ae0a6b7c01ce4484b"
+    },
+    "alpine/recipes/npth-bf86ff2a6bc3bc18850fada852dc3653434f2d41.tar.gz": {
+      "bytes": 762,
+      "commit": "bf86ff2a6bc3bc18850fada852dc3653434f2d41",
+      "members": 1,
+      "origin": "npth",
+      "package_identities": [
+        [
+          "npth",
+          "1.8-r0",
+          "npth",
+          "bf86ff2a6bc3bc18850fada852dc3653434f2d41",
+          "LGPL-2.0-or-later",
+          "x86_64",
+          "Q1sq98j8gzMUiLfp8qQtoAnCBKif0="
+        ]
+      ],
+      "previous_bytes": 762,
+      "previous_sha256": "8d175a007ee8a937751c80242e590b5d287514af5bf2e09ee4931b7a9725b90b",
+      "prior_acquisition": "v0.3.3/container-sources-v0.3.3.zip@sha256:aa6d5f15b95ac2536036e337a08669dcdeea2b0c10be946015de7467a2992752",
+      "prior_url": "https://gitlab.alpinelinux.org/alpine/aports/-/archive/bf86ff2a6bc3bc18850fada852dc3653434f2d41/aports-bf86ff2a6bc3bc18850fada852dc3653434f2d41.tar.gz?path=main/npth",
+      "root_tree": "42b56f0b8bc43c481353ed78be7c2ab56259ff6a",
+      "section": "main",
+      "sha256": "8d175a007ee8a937751c80242e590b5d287514af5bf2e09ee4931b7a9725b90b",
+      "source_kind": "original-gitlab-archive",
+      "subtree": "c6b210972914491a5f8cc1bd5b40bcd79f006fa7"
+    },
+    "alpine/recipes/nss_wrapper-44ce39a091100c59a3bd90df6c0312d302be3171.tar.gz": {
+      "bytes": 1719,
+      "commit": "44ce39a091100c59a3bd90df6c0312d302be3171",
+      "members": 2,
+      "origin": "nss_wrapper",
+      "package_identities": [
+        [
+          "nss_wrapper",
+          "1.1.12-r1",
+          "nss_wrapper",
+          "44ce39a091100c59a3bd90df6c0312d302be3171",
+          "BSD-3-Clause",
+          "x86_64",
+          "Q1RrNN0yOoOI6ySA3GXuVtkXkUj/4="
+        ]
+      ],
+      "previous_bytes": 1719,
+      "previous_sha256": "cd09e94c49bd7ce90f29e611d6c1df4ee0d5dd80c011f500f2c038771623e86b",
+      "prior_acquisition": "Repackaged from the Alpine GitHub mirror, exact APK commit, file sizes and Git blob IDs verified",
+      "prior_url": "https://api.github.com/repos/alpinelinux/aports/contents/community/nss_wrapper?ref=44ce39a091100c59a3bd90df6c0312d302be3171",
+      "root_tree": "6353fc0bfc6f64bfee6640851c04abf6acc69073",
+      "section": "community",
+      "sha256": "cd09e94c49bd7ce90f29e611d6c1df4ee0d5dd80c011f500f2c038771623e86b",
+      "source_kind": "previous-official-mirror-repack",
+      "subtree": "0bb8314d8c45376f1fe758e6f19b2c650e6ecdcb"
+    },
+    "alpine/recipes/openldap-dff61c85c6c68e2c5fb8abac65f0dd97d4ad8763.tar.gz": {
+      "bytes": 18071,
+      "commit": "dff61c85c6c68e2c5fb8abac65f0dd97d4ad8763",
+      "members": 22,
+      "origin": "openldap",
+      "package_identities": [
+        [
+          "libldap",
+          "2.6.15-r0",
+          "openldap",
+          "dff61c85c6c68e2c5fb8abac65f0dd97d4ad8763",
+          "OLDAP-2.8",
+          "x86_64",
+          "Q1+f8htVVZd55oCbmAkDqK41y111g="
+        ]
+      ],
+      "previous_bytes": 18071,
+      "previous_sha256": "df719caf0eaf4b04232396b845299696d7d97c36f56477390991e340af0fe218",
+      "prior_acquisition": "v0.3.3/container-sources-v0.3.3.zip@sha256:aa6d5f15b95ac2536036e337a08669dcdeea2b0c10be946015de7467a2992752",
+      "prior_url": "https://gitlab.alpinelinux.org/alpine/aports/-/archive/dff61c85c6c68e2c5fb8abac65f0dd97d4ad8763/aports-dff61c85c6c68e2c5fb8abac65f0dd97d4ad8763.tar.gz?path=main/openldap",
+      "root_tree": "282f5684bb0b95610d02a2ca150a306081cf8ed2",
+      "section": "main",
+      "sha256": "df719caf0eaf4b04232396b845299696d7d97c36f56477390991e340af0fe218",
+      "source_kind": "original-gitlab-archive",
+      "subtree": "a05de237a9384ff91781520f4acd5a020cbc9ead"
+    },
+    "alpine/recipes/openssl-29b9ec24b1b5b39aeef51fa2a044210e2ec5258e.tar.gz": {
+      "bytes": 3760,
+      "commit": "29b9ec24b1b5b39aeef51fa2a044210e2ec5258e",
+      "members": 3,
+      "origin": "openssl",
+      "package_identities": [
+        [
+          "libcrypto3",
+          "3.5.9-r0",
+          "openssl",
+          "29b9ec24b1b5b39aeef51fa2a044210e2ec5258e",
+          "Apache-2.0",
+          "x86_64",
+          "Q1HA3ulzTPIvyXzdGBkTu9cQ5t+wg="
+        ],
+        [
+          "libssl3",
+          "3.5.9-r0",
+          "openssl",
+          "29b9ec24b1b5b39aeef51fa2a044210e2ec5258e",
+          "Apache-2.0",
+          "x86_64",
+          "Q1IMTJDqnSCp3ToE3q3yxsT2QjNkM="
+        ],
+        [
+          "openssl",
+          "3.5.9-r0",
+          "openssl",
+          "29b9ec24b1b5b39aeef51fa2a044210e2ec5258e",
+          "Apache-2.0",
+          "x86_64",
+          "Q16pTwH+6xSahfRAL19xOiXpD3cBE="
+        ]
+      ],
+      "previous_bytes": 3760,
+      "previous_sha256": "89b37b0fcf9ef6c890abcce01fc3b2ba1142e69019546fb62dcd42a6d67f6431",
+      "prior_acquisition": "v0.3.3/container-sources-v0.3.3.zip@sha256:aa6d5f15b95ac2536036e337a08669dcdeea2b0c10be946015de7467a2992752",
+      "prior_url": "https://gitlab.alpinelinux.org/alpine/aports/-/archive/29b9ec24b1b5b39aeef51fa2a044210e2ec5258e/aports-29b9ec24b1b5b39aeef51fa2a044210e2ec5258e.tar.gz?path=main/openssl",
+      "root_tree": "c9e3755a9e02b87ef64b3e250475062a5d0b638d",
+      "section": "main",
+      "sha256": "89b37b0fcf9ef6c890abcce01fc3b2ba1142e69019546fb62dcd42a6d67f6431",
+      "source_kind": "original-gitlab-archive",
+      "subtree": "87e71869155271b587885c56de727da159296f96"
+    },
+    "alpine/recipes/openssl-cfb6d6707229d0229667025f983ba271d3c02bec.tar.gz": {
+      "bytes": 3827,
+      "commit": "cfb6d6707229d0229667025f983ba271d3c02bec",
+      "members": 3,
+      "origin": "openssl",
+      "package_identities": [
+        [
+          "libcrypto3",
+          "3.5.10-r0",
+          "openssl",
+          "cfb6d6707229d0229667025f983ba271d3c02bec",
+          "Apache-2.0",
+          "x86_64",
+          "Q12DIotz1BRwXHvzuX/0smESEbadw="
+        ],
+        [
+          "libssl3",
+          "3.5.10-r0",
+          "openssl",
+          "cfb6d6707229d0229667025f983ba271d3c02bec",
+          "Apache-2.0",
+          "x86_64",
+          "Q1IFFMjb8Nw35w9C5uz7N2tpnl970="
+        ],
+        [
+          "openssl",
+          "3.5.10-r0",
+          "openssl",
+          "cfb6d6707229d0229667025f983ba271d3c02bec",
+          "Apache-2.0",
+          "x86_64",
+          "Q1tBD/o3zUrad66V7pR1Xzz/dcS7A="
+        ]
+      ],
+      "previous_bytes": 3827,
+      "previous_sha256": "d9a34abb3ebd8312bae3ab557f976941a9af86c52c970de566d3698486d46077",
+      "prior_acquisition": "v0.3.3/container-sources-v0.3.3.zip@sha256:aa6d5f15b95ac2536036e337a08669dcdeea2b0c10be946015de7467a2992752",
+      "prior_url": "https://gitlab.alpinelinux.org/alpine/aports/-/archive/cfb6d6707229d0229667025f983ba271d3c02bec/aports-cfb6d6707229d0229667025f983ba271d3c02bec.tar.gz?path=main/openssl",
+      "root_tree": "b39f5c3308a7511e3a1cc9df6ba42efd97ec26dd",
+      "section": "main",
+      "sha256": "d9a34abb3ebd8312bae3ab557f976941a9af86c52c970de566d3698486d46077",
+      "source_kind": "original-gitlab-archive",
+      "subtree": "fb10a4a6f7352a13afaaa32851e0863319cb82aa"
+    },
+    "alpine/recipes/p11-kit-922ca1ffc9cc326f7d95b093b365e31da5cba1a9.tar.gz": {
+      "bytes": 1139,
+      "commit": "922ca1ffc9cc326f7d95b093b365e31da5cba1a9",
+      "members": 1,
+      "origin": "p11-kit",
+      "package_identities": [
+        [
+          "p11-kit",
+          "0.26.2-r0",
+          "p11-kit",
+          "922ca1ffc9cc326f7d95b093b365e31da5cba1a9",
+          "BSD-3-Clause",
+          "x86_64",
+          "Q1LnVzyqXTfa2bTyKUwAVGF6UIN8Q="
+        ],
+        [
+          "p11-kit-trust",
+          "0.26.2-r0",
+          "p11-kit",
+          "922ca1ffc9cc326f7d95b093b365e31da5cba1a9",
+          "BSD-3-Clause",
+          "x86_64",
+          "Q1JonTuA880GnqDZNb3DIgj4CA9OA="
+        ]
+      ],
+      "previous_bytes": 1139,
+      "previous_sha256": "1953ae4bcf973d6328545f2b4b9651913093a1ec38f5b04e415532856ea2dd54",
+      "prior_acquisition": "v0.3.3/container-sources-v0.3.3.zip@sha256:aa6d5f15b95ac2536036e337a08669dcdeea2b0c10be946015de7467a2992752",
+      "prior_url": "https://gitlab.alpinelinux.org/alpine/aports/-/archive/922ca1ffc9cc326f7d95b093b365e31da5cba1a9/aports-922ca1ffc9cc326f7d95b093b365e31da5cba1a9.tar.gz?path=main/p11-kit",
+      "root_tree": "85651cc3b86817ec3cfbb136f5c5adfbe96593e3",
+      "section": "main",
+      "sha256": "1953ae4bcf973d6328545f2b4b9651913093a1ec38f5b04e415532856ea2dd54",
+      "source_kind": "original-gitlab-archive",
+      "subtree": "464fadb66e30f7a998cb0c71a52a28a679479ff2"
+    },
+    "alpine/recipes/pax-utils-c61801eeacb3ffcd9c2025b09e402153bb93fb39.tar.gz": {
+      "bytes": 1155,
+      "commit": "c61801eeacb3ffcd9c2025b09e402153bb93fb39",
+      "members": 1,
+      "origin": "pax-utils",
+      "package_identities": [
+        [
+          "scanelf",
+          "1.3.9-r1",
+          "pax-utils",
+          "c61801eeacb3ffcd9c2025b09e402153bb93fb39",
+          "GPL-2.0-only",
+          "x86_64",
+          "Q1AT+QPQuiGWc6673QT3S7XtgrAfA="
+        ]
+      ],
+      "previous_bytes": 1155,
+      "previous_sha256": "088acb7dcf101e5ee21e05fea89a21f14868d0efa84aafc0bb252bad38d63f93",
+      "prior_acquisition": "v0.3.3/container-sources-v0.3.3.zip@sha256:aa6d5f15b95ac2536036e337a08669dcdeea2b0c10be946015de7467a2992752",
+      "prior_url": "https://gitlab.alpinelinux.org/alpine/aports/-/archive/c61801eeacb3ffcd9c2025b09e402153bb93fb39/aports-c61801eeacb3ffcd9c2025b09e402153bb93fb39.tar.gz?path=main/pax-utils",
+      "root_tree": "f8a3582e820ce9f6e80141b7a5b4e4c5300243b2",
+      "section": "main",
+      "sha256": "088acb7dcf101e5ee21e05fea89a21f14868d0efa84aafc0bb252bad38d63f93",
+      "source_kind": "original-gitlab-archive",
+      "subtree": "31c18cc6a9bc15bde7224e984c0173bde716e692"
+    },
+    "alpine/recipes/pcre2-3d497cbb3217749c4fb85f90f3b6f7908b0c1f95.tar.gz": {
+      "bytes": 1211,
+      "commit": "3d497cbb3217749c4fb85f90f3b6f7908b0c1f95",
+      "members": 1,
+      "origin": "pcre2",
+      "package_identities": [
+        [
+          "pcre2",
+          "10.49-r0",
+          "pcre2",
+          "3d497cbb3217749c4fb85f90f3b6f7908b0c1f95",
+          "BSD-3-Clause",
+          "x86_64",
+          "Q17JkrALr3G7od2eIXlhP5IzrzXI0="
+        ]
+      ],
+      "previous_bytes": 1211,
+      "previous_sha256": "236a338fa287888e0d85cbe04fb3db67eb8b083a7dd5d62ff9585e03b2bf6061",
+      "prior_acquisition": "v0.3.3/container-sources-v0.3.3.zip@sha256:aa6d5f15b95ac2536036e337a08669dcdeea2b0c10be946015de7467a2992752",
+      "prior_url": "https://gitlab.alpinelinux.org/alpine/aports/-/archive/3d497cbb3217749c4fb85f90f3b6f7908b0c1f95/aports-3d497cbb3217749c4fb85f90f3b6f7908b0c1f95.tar.gz?path=main/pcre2",
+      "root_tree": "6016d00acaf1000b0be16ecf41a8df03019e11da",
+      "section": "main",
+      "sha256": "236a338fa287888e0d85cbe04fb3db67eb8b083a7dd5d62ff9585e03b2bf6061",
+      "source_kind": "original-gitlab-archive",
+      "subtree": "1bc4ee59b319708e9aca8ddedac45c0617550cf0"
+    },
+    "alpine/recipes/pinentry-0c05b7bd82c7560340de5c02bf96db417366b697.tar.gz": {
+      "bytes": 1542,
+      "commit": "0c05b7bd82c7560340de5c02bf96db417366b697",
+      "members": 5,
+      "origin": "pinentry",
+      "package_identities": [
+        [
+          "pinentry",
+          "1.3.2-r0",
+          "pinentry",
+          "0c05b7bd82c7560340de5c02bf96db417366b697",
+          "GPL-2.0-or-later",
+          "x86_64",
+          "Q1ArwCfj9sAcEPocakEgXxTTzPPUs="
+        ]
+      ],
+      "previous_bytes": 1542,
+      "previous_sha256": "f0a0abb4886cac0791ae26955ea0c401c7c8fae06f01b88757384f615d621c08",
+      "prior_acquisition": "v0.3.3/container-sources-v0.3.3.zip@sha256:aa6d5f15b95ac2536036e337a08669dcdeea2b0c10be946015de7467a2992752",
+      "prior_url": "https://gitlab.alpinelinux.org/alpine/aports/-/archive/0c05b7bd82c7560340de5c02bf96db417366b697/aports-0c05b7bd82c7560340de5c02bf96db417366b697.tar.gz?path=main/pinentry",
+      "root_tree": "5171356473c5009a07f1c313af8add6f00b3d2c5",
+      "section": "main",
+      "sha256": "f0a0abb4886cac0791ae26955ea0c401c7c8fae06f01b88757384f615d621c08",
+      "source_kind": "original-gitlab-archive",
+      "subtree": "d896144116566798bc89de46c24040c53a98d6b8"
+    },
+    "alpine/recipes/readline-a854c03acdac188901fb012f7acbee70a36e8041.tar.gz": {
+      "bytes": 2397,
+      "commit": "a854c03acdac188901fb012f7acbee70a36e8041",
+      "members": 3,
+      "origin": "readline",
+      "package_identities": [
+        [
+          "readline",
+          "8.3.3-r1",
+          "readline",
+          "a854c03acdac188901fb012f7acbee70a36e8041",
+          "GPL-3.0-or-later",
+          "x86_64",
+          "Q1lFsW43i8AORNidTegSS7p2R/300="
+        ]
+      ],
+      "previous_bytes": 2397,
+      "previous_sha256": "ba19d52959f5712eab015c468c00da4fada7b2940e8f16ef6c010aa50b6aeb4c",
+      "prior_acquisition": "Repackaged from the Alpine GitHub mirror, exact APK commit, file sizes and Git blob IDs verified",
+      "prior_url": "https://api.github.com/repos/alpinelinux/aports/contents/main/readline?ref=a854c03acdac188901fb012f7acbee70a36e8041",
+      "root_tree": "9d7c7640f57227045a0dc5d0b7850122712c505c",
+      "section": "main",
+      "sha256": "ba19d52959f5712eab015c468c00da4fada7b2940e8f16ef6c010aa50b6aeb4c",
+      "source_kind": "previous-official-mirror-repack",
+      "subtree": "2fdcaab8708d902d5ba62659c6efbf1b5a7e96b9"
+    },
+    "alpine/recipes/skalibs-f148233038fa9b35932a7996df29f110b32c2160.tar.gz": {
+      "bytes": 1037,
+      "commit": "f148233038fa9b35932a7996df29f110b32c2160",
+      "members": 1,
+      "origin": "skalibs",
+      "package_identities": [
+        [
+          "skalibs-libs",
+          "2.15.0.0-r0",
+          "skalibs",
+          "f148233038fa9b35932a7996df29f110b32c2160",
+          "ISC",
+          "x86_64",
+          "Q1A53AfhsV7dDx5nI2mZUY05xBFMc="
+        ]
+      ],
+      "previous_bytes": 1037,
+      "previous_sha256": "614a8ea6bfe3ab2baf4aa3d54d1c1c9a5c9432dd5899ceda6f02baa7e35dfd52",
+      "prior_acquisition": "v0.3.3/container-sources-v0.3.3.zip@sha256:aa6d5f15b95ac2536036e337a08669dcdeea2b0c10be946015de7467a2992752",
+      "prior_url": "https://gitlab.alpinelinux.org/alpine/aports/-/archive/f148233038fa9b35932a7996df29f110b32c2160/aports-f148233038fa9b35932a7996df29f110b32c2160.tar.gz?path=main/skalibs",
+      "root_tree": "04b325bff3b6aba35c8e7ed44a9a69e8e4eeac6a",
+      "section": "main",
+      "sha256": "614a8ea6bfe3ab2baf4aa3d54d1c1c9a5c9432dd5899ceda6f02baa7e35dfd52",
+      "source_kind": "original-gitlab-archive",
+      "subtree": "4a9ee54467ec24599696760c36ce52931ece7a10"
+    },
+    "alpine/recipes/sqlite-89bcb58d7a77890bb005e6d62cb20731fa2c0c02.tar.gz": {
+      "bytes": 3431,
+      "commit": "89bcb58d7a77890bb005e6d62cb20731fa2c0c02",
+      "members": 2,
+      "origin": "sqlite",
+      "package_identities": [
+        [
+          "sqlite-libs",
+          "3.54.1-r1",
+          "sqlite",
+          "89bcb58d7a77890bb005e6d62cb20731fa2c0c02",
+          "blessing",
+          "x86_64",
+          "Q1NNJMVNKqqhzX/vZHE87Y0YoQgCo="
+        ]
+      ],
+      "previous_bytes": 3431,
+      "previous_sha256": "8db433bb9e54572acff3d79e11351e20896c9868a5738202348eae57fa1bc047",
+      "prior_acquisition": "v0.3.3/container-sources-v0.3.3.zip@sha256:aa6d5f15b95ac2536036e337a08669dcdeea2b0c10be946015de7467a2992752",
+      "prior_url": "https://gitlab.alpinelinux.org/alpine/aports/-/archive/89bcb58d7a77890bb005e6d62cb20731fa2c0c02/aports-89bcb58d7a77890bb005e6d62cb20731fa2c0c02.tar.gz?path=main/sqlite",
+      "root_tree": "ced31b6e16270ade1785ac2b5ec29f20b4a76858",
+      "section": "main",
+      "sha256": "8db433bb9e54572acff3d79e11351e20896c9868a5738202348eae57fa1bc047",
+      "source_kind": "original-gitlab-archive",
+      "subtree": "3f6cc7282d51740527bfae0b1703b7f89db9d48c"
+    },
+    "alpine/recipes/sqlite-a9c3ba8b9129ec0f294d0a9bf538c2f1632bb016.tar.gz": {
+      "bytes": 1778,
+      "commit": "a9c3ba8b9129ec0f294d0a9bf538c2f1632bb016",
+      "members": 1,
+      "origin": "sqlite",
+      "package_identities": [
+        [
+          "sqlite-libs",
+          "3.53.4-r0",
+          "sqlite",
+          "a9c3ba8b9129ec0f294d0a9bf538c2f1632bb016",
+          "blessing",
+          "x86_64",
+          "Q192MM6zfCMrZgmGGuq2zbnNEg5vo="
+        ]
+      ],
+      "previous_bytes": 1778,
+      "previous_sha256": "c408dcd40e20542ab3e0402dd3d07a5ab24736c55e1b3cc4f10d6c6b5b38d811",
+      "prior_acquisition": "v0.3.3/container-sources-v0.3.3.zip@sha256:aa6d5f15b95ac2536036e337a08669dcdeea2b0c10be946015de7467a2992752",
+      "prior_url": "https://gitlab.alpinelinux.org/alpine/aports/-/archive/a9c3ba8b9129ec0f294d0a9bf538c2f1632bb016/aports-a9c3ba8b9129ec0f294d0a9bf538c2f1632bb016.tar.gz?path=main/sqlite",
+      "root_tree": "141e2ac577b84a614c370350621d0c006ec33855",
+      "section": "main",
+      "sha256": "c408dcd40e20542ab3e0402dd3d07a5ab24736c55e1b3cc4f10d6c6b5b38d811",
+      "source_kind": "original-gitlab-archive",
+      "subtree": "9c28859b06833fc36031cc61b40af331387aa195"
+    },
+    "alpine/recipes/tiff-bbcfbafeadf5dac4744d065ac69338c1b58fc0d1.tar.gz": {
+      "bytes": 1455,
+      "commit": "bbcfbafeadf5dac4744d065ac69338c1b58fc0d1",
+      "members": 1,
+      "origin": "tiff",
+      "package_identities": [
+        [
+          "tiff",
+          "4.7.2-r0",
+          "tiff",
+          "bbcfbafeadf5dac4744d065ac69338c1b58fc0d1",
+          "libtiff",
+          "x86_64",
+          "Q1AY4bcGkZnF1kFKnDGRsLDnuZVGw="
+        ]
+      ],
+      "previous_bytes": 1455,
+      "previous_sha256": "830858bb78e0d86d6fc2e158684e2912113577f64cf8f8a15df736d5fdaaaec6",
+      "prior_acquisition": "v0.3.3/container-sources-v0.3.3.zip@sha256:aa6d5f15b95ac2536036e337a08669dcdeea2b0c10be946015de7467a2992752",
+      "prior_url": "https://gitlab.alpinelinux.org/alpine/aports/-/archive/bbcfbafeadf5dac4744d065ac69338c1b58fc0d1/aports-bbcfbafeadf5dac4744d065ac69338c1b58fc0d1.tar.gz?path=main/tiff",
+      "root_tree": "4ad51068a2375f24460971377ebb90a395103e1d",
+      "section": "main",
+      "sha256": "830858bb78e0d86d6fc2e158684e2912113577f64cf8f8a15df736d5fdaaaec6",
+      "source_kind": "original-gitlab-archive",
+      "subtree": "ff61ac02c17aea3038791a4fc356701997de03d6"
+    },
+    "alpine/recipes/tzdata-63faba7f731ad47f4cd60d3ff34ff1aadd49c091.tar.gz": {
+      "bytes": 2445,
+      "commit": "63faba7f731ad47f4cd60d3ff34ff1aadd49c091",
+      "members": 3,
+      "origin": "tzdata",
+      "package_identities": [
+        [
+          "tzdata",
+          "2026f-r0",
+          "tzdata",
+          "63faba7f731ad47f4cd60d3ff34ff1aadd49c091",
+          "Public-Domain",
+          "x86_64",
+          "Q1CLOCf1X5zFaR4n9o0D10G/lCKgs="
+        ]
+      ],
+      "previous_bytes": 2445,
+      "previous_sha256": "d32967aa075c620e16808b012a0c78296fb9b107b578aa28ee82cfcc551947a1",
+      "prior_acquisition": "v0.3.3/container-sources-v0.3.3.zip@sha256:aa6d5f15b95ac2536036e337a08669dcdeea2b0c10be946015de7467a2992752",
+      "prior_url": "https://gitlab.alpinelinux.org/alpine/aports/-/archive/63faba7f731ad47f4cd60d3ff34ff1aadd49c091/aports-63faba7f731ad47f4cd60d3ff34ff1aadd49c091.tar.gz?path=main/tzdata",
+      "root_tree": "a1bdbee6a42cc370664ebaa180f590738a7e50cb",
+      "section": "main",
+      "sha256": "d32967aa075c620e16808b012a0c78296fb9b107b578aa28ee82cfcc551947a1",
+      "source_kind": "original-gitlab-archive",
+      "subtree": "8152e72979a93582fa93b8a43fd0ad6dc5e6f230"
+    },
+    "alpine/recipes/util-linux-d98c55af59055e6ca60fbe36e171546918709965.tar.gz": {
+      "bytes": 10452,
+      "commit": "d98c55af59055e6ca60fbe36e171546918709965",
+      "members": 13,
+      "origin": "util-linux",
+      "package_identities": [
+        [
+          "libuuid",
+          "2.42.3-r1",
+          "util-linux",
+          "d98c55af59055e6ca60fbe36e171546918709965",
+          "BSD-3-Clause",
+          "x86_64",
+          "Q1jwQe9jetdfOBzAwDTyr7uwMDJk4="
+        ]
+      ],
+      "previous_bytes": 10452,
+      "previous_sha256": "a7d77be6c0c1a1750b20dd584278ed0073544d01e42cab6a639bc70fa9db8692",
+      "prior_acquisition": "v0.3.3/container-sources-v0.3.3.zip@sha256:aa6d5f15b95ac2536036e337a08669dcdeea2b0c10be946015de7467a2992752",
+      "prior_url": "https://gitlab.alpinelinux.org/alpine/aports/-/archive/d98c55af59055e6ca60fbe36e171546918709965/aports-d98c55af59055e6ca60fbe36e171546918709965.tar.gz?path=main/util-linux",
+      "root_tree": "51f974521628fd08389fa1bb3a3b1d18fdf2bb91",
+      "section": "main",
+      "sha256": "a7d77be6c0c1a1750b20dd584278ed0073544d01e42cab6a639bc70fa9db8692",
+      "source_kind": "original-gitlab-archive",
+      "subtree": "faf938646b4c89f51a70ed46e5f06d318f58b22b"
+    },
+    "alpine/recipes/utmps-900a4ecef77ae677eab8243b99f2c40cbf8ea35b.tar.gz": {
+      "bytes": 3349,
+      "commit": "900a4ecef77ae677eab8243b99f2c40cbf8ea35b",
+      "members": 10,
+      "origin": "utmps",
+      "package_identities": [
+        [
+          "utmps-libs",
+          "0.1.3.3-r0",
+          "utmps",
+          "900a4ecef77ae677eab8243b99f2c40cbf8ea35b",
+          "ISC",
+          "x86_64",
+          "Q1o3x0mgYD21qNWia9NcIKFbeWd70="
+        ]
+      ],
+      "previous_bytes": 3349,
+      "previous_sha256": "b3169294b2bd5d2523b2fa9583ebeb56475b7a2919321ec51094aeadae9b1c2d",
+      "prior_acquisition": "v0.3.3/container-sources-v0.3.3.zip@sha256:aa6d5f15b95ac2536036e337a08669dcdeea2b0c10be946015de7467a2992752",
+      "prior_url": "https://gitlab.alpinelinux.org/alpine/aports/-/archive/900a4ecef77ae677eab8243b99f2c40cbf8ea35b/aports-900a4ecef77ae677eab8243b99f2c40cbf8ea35b.tar.gz?path=main/utmps",
+      "root_tree": "5e826c4337cb7dfa67c7be33a8fed699fa89d324",
+      "section": "main",
+      "sha256": "b3169294b2bd5d2523b2fa9583ebeb56475b7a2919321ec51094aeadae9b1c2d",
+      "source_kind": "original-gitlab-archive",
+      "subtree": "b6f89bb66611dfc8de24c0b875094d03236e6fe7"
+    },
+    "alpine/recipes/xz-0c088d609f9fe69eedd6b4c7f4b99cdad847c20a.tar.gz": {
+      "bytes": 1073,
+      "commit": "0c088d609f9fe69eedd6b4c7f4b99cdad847c20a",
+      "members": 1,
+      "origin": "xz",
+      "package_identities": [
+        [
+          "xz-libs",
+          "5.8.4-r0",
+          "xz",
+          "0c088d609f9fe69eedd6b4c7f4b99cdad847c20a",
+          "GPL-2.0-or-later AND 0BSD AND Public-Domain AND LGPL-2.1-or-later",
+          "x86_64",
+          "Q1hQEGWxhighYwF0xmO0WXRGLCluE="
+        ]
+      ],
+      "previous_bytes": 1073,
+      "previous_sha256": "775c6862bac62cf1dbed55f4f428a438d06a0f9155ee5feef6f84ad2dbf5428d",
+      "prior_acquisition": "Repackaged from the Alpine GitHub mirror, exact APK commit, file sizes and Git blob IDs verified",
+      "prior_url": "https://api.github.com/repos/alpinelinux/aports/contents/main/xz?ref=0c088d609f9fe69eedd6b4c7f4b99cdad847c20a",
+      "root_tree": "c8dcaf68f507993afe56adce8a0ae8c0f1cbb881",
+      "section": "main",
+      "sha256": "775c6862bac62cf1dbed55f4f428a438d06a0f9155ee5feef6f84ad2dbf5428d",
+      "source_kind": "previous-official-mirror-repack",
+      "subtree": "1068c55dcb93c9d70cd503cd59c8d2522d463faa"
+    },
+    "alpine/recipes/xz-5504df8c8b316d71b6c1aa4eae2d6f9665326536.tar.gz": {
+      "bytes": 1200,
+      "commit": "5504df8c8b316d71b6c1aa4eae2d6f9665326536",
+      "members": 1,
+      "origin": "xz",
+      "package_identities": [
+        [
+          "xz-libs",
+          "5.8.5-r0",
+          "xz",
+          "5504df8c8b316d71b6c1aa4eae2d6f9665326536",
+          "GPL-2.0-or-later AND 0BSD AND Public-Domain AND LGPL-2.1-or-later",
+          "x86_64",
+          "Q1btLXdWB46JxnAGpZblb8wdCnwOg="
+        ]
+      ],
+      "previous_bytes": 1200,
+      "previous_sha256": "436e2392295251009de376e36ceffde5810cf525126c10959bacb47776014f8c",
+      "prior_acquisition": "v0.3.3/container-sources-v0.3.3.zip@sha256:aa6d5f15b95ac2536036e337a08669dcdeea2b0c10be946015de7467a2992752",
+      "prior_url": "https://gitlab.alpinelinux.org/alpine/aports/-/archive/5504df8c8b316d71b6c1aa4eae2d6f9665326536/aports-5504df8c8b316d71b6c1aa4eae2d6f9665326536.tar.gz?path=main/xz",
+      "root_tree": "96ad2813aeda6ab07cd46e9c530fef7093f95677",
+      "section": "main",
+      "sha256": "436e2392295251009de376e36ceffde5810cf525126c10959bacb47776014f8c",
+      "source_kind": "original-gitlab-archive",
+      "subtree": "f7aceca9bb42836382a4d3eff11f414702854621"
+    },
+    "alpine/recipes/zlib-0afa2da0e8c8051c6f8f64a7a388e5a259904245.tar.gz": {
+      "bytes": 1384,
+      "commit": "0afa2da0e8c8051c6f8f64a7a388e5a259904245",
+      "members": 2,
+      "origin": "zlib",
+      "package_identities": [
+        [
+          "zlib",
+          "1.3.2-r1",
+          "zlib",
+          "0afa2da0e8c8051c6f8f64a7a388e5a259904245",
+          "Zlib",
+          "x86_64",
+          "Q1T1JcjMIE+EuLTKQNs744mVjwVsY="
+        ]
+      ],
+      "previous_bytes": 1384,
+      "previous_sha256": "966bac50fd92ae3749d1149aa614d9cf4d530d7bdae07f942f1adda89d61bbbf",
+      "prior_acquisition": "v0.3.3/container-sources-v0.3.3.zip@sha256:aa6d5f15b95ac2536036e337a08669dcdeea2b0c10be946015de7467a2992752",
+      "prior_url": "https://gitlab.alpinelinux.org/alpine/aports/-/archive/0afa2da0e8c8051c6f8f64a7a388e5a259904245/aports-0afa2da0e8c8051c6f8f64a7a388e5a259904245.tar.gz?path=main/zlib",
+      "root_tree": "e37f9523aca8b2844b7ab848e741c3668919515b",
+      "section": "main",
+      "sha256": "966bac50fd92ae3749d1149aa614d9cf4d530d7bdae07f942f1adda89d61bbbf",
+      "source_kind": "original-gitlab-archive",
+      "subtree": "ae4a51fac23d738f9920db90fe1d8cf229450c0f"
+    },
+    "alpine/recipes/zlib-bdf501c870a92a05c097857401f69c48c4810384.tar.gz": {
+      "bytes": 847,
+      "commit": "bdf501c870a92a05c097857401f69c48c4810384",
+      "members": 1,
+      "origin": "zlib",
+      "package_identities": [
+        [
+          "zlib",
+          "1.4-r0",
+          "zlib",
+          "bdf501c870a92a05c097857401f69c48c4810384",
+          "Zlib",
+          "x86_64",
+          "Q14j+c5OMsvdJ78cidhOg7phxCkLw="
+        ]
+      ],
+      "previous_bytes": 847,
+      "previous_sha256": "5b9a1a3d3b4ea7382f80c65fa7fa568da027193d30563ff00acc6135573f7db6",
+      "prior_acquisition": "v0.3.3/container-sources-v0.3.3.zip@sha256:aa6d5f15b95ac2536036e337a08669dcdeea2b0c10be946015de7467a2992752",
+      "prior_url": "https://gitlab.alpinelinux.org/alpine/aports/-/archive/bdf501c870a92a05c097857401f69c48c4810384/aports-bdf501c870a92a05c097857401f69c48c4810384.tar.gz?path=main/zlib",
+      "root_tree": "83ad5680c82a6c26b2a8200b192bff937cf88c0d",
+      "section": "main",
+      "sha256": "5b9a1a3d3b4ea7382f80c65fa7fa568da027193d30563ff00acc6135573f7db6",
+      "source_kind": "original-gitlab-archive",
+      "subtree": "54be36d7f2a8ca5405608e01758c835e33e605da"
+    },
+    "alpine/recipes/zstd-3c6e2ee2b16f403d53eab39c4426eb61f003c322.tar.gz": {
+      "bytes": 1533,
+      "commit": "3c6e2ee2b16f403d53eab39c4426eb61f003c322",
+      "members": 1,
+      "origin": "zstd",
+      "package_identities": [
+        [
+          "zstd",
+          "1.5.7-r2",
+          "zstd",
+          "3c6e2ee2b16f403d53eab39c4426eb61f003c322",
+          "BSD-3-Clause OR GPL-2.0-or-later",
+          "x86_64",
+          "Q1/zAAiCwX6J5eE8AgVUtbzMG/1N8="
+        ],
+        [
+          "zstd-libs",
+          "1.5.7-r2",
+          "zstd",
+          "3c6e2ee2b16f403d53eab39c4426eb61f003c322",
+          "BSD-3-Clause OR GPL-2.0-or-later",
+          "x86_64",
+          "Q1lWnOOpfEEJ6OU93enz4b0nJhNUA="
+        ]
+      ],
+      "previous_bytes": 1533,
+      "previous_sha256": "4f1b292b0152a4e52b94b05bd357c8612c080ff55914ad6e6285365e01566b21",
+      "prior_acquisition": "v0.3.3/container-sources-v0.3.3.zip@sha256:aa6d5f15b95ac2536036e337a08669dcdeea2b0c10be946015de7467a2992752",
+      "prior_url": "https://gitlab.alpinelinux.org/alpine/aports/-/archive/3c6e2ee2b16f403d53eab39c4426eb61f003c322/aports-3c6e2ee2b16f403d53eab39c4426eb61f003c322.tar.gz?path=main/zstd",
+      "root_tree": "873c070e7b8ffda01cd47c860c23995e6620b648",
+      "section": "main",
+      "sha256": "4f1b292b0152a4e52b94b05bd357c8612c080ff55914ad6e6285365e01566b21",
+      "source_kind": "original-gitlab-archive",
+      "subtree": "0cba4f95ce39616a595b364568c9f6a9214eca96"
+    },
+    "alpine/recipes/zstd-8875de0237da8c118a74218f07ab60adf722e419.tar.gz": {
+      "bytes": 2037,
+      "commit": "8875de0237da8c118a74218f07ab60adf722e419",
+      "members": 2,
+      "origin": "zstd",
+      "package_identities": [
+        [
+          "zstd",
+          "1.6.0-r1",
+          "zstd",
+          "8875de0237da8c118a74218f07ab60adf722e419",
+          "BSD-3-Clause OR GPL-2.0-or-later",
+          "x86_64",
+          "Q1plHSq2zty1JgHMhacB8KlcSLbqA="
+        ],
+        [
+          "zstd-libs",
+          "1.6.0-r1",
+          "zstd",
+          "8875de0237da8c118a74218f07ab60adf722e419",
+          "BSD-3-Clause OR GPL-2.0-or-later",
+          "x86_64",
+          "Q1fLMwmWWcSjOk9r1kOMGqtDkLkJA="
+        ]
+      ],
+      "previous_bytes": 2037,
+      "previous_sha256": "94337de389b63327730a91bd386230430a86eadc4d7c14a1e2eab4170b4ae61b",
+      "prior_acquisition": "v0.3.3/container-sources-v0.3.3.zip@sha256:aa6d5f15b95ac2536036e337a08669dcdeea2b0c10be946015de7467a2992752",
+      "prior_url": "https://gitlab.alpinelinux.org/alpine/aports/-/archive/8875de0237da8c118a74218f07ab60adf722e419/aports-8875de0237da8c118a74218f07ab60adf722e419.tar.gz?path=main/zstd",
+      "root_tree": "f810decda6b0c9fa0b3a539d84b9636d5ddbac37",
+      "section": "main",
+      "sha256": "94337de389b63327730a91bd386230430a86eadc4d7c14a1e2eab4170b4ae61b",
+      "source_kind": "original-gitlab-archive",
+      "subtree": "7f3726c73dae4e256b7581e1eab898d8b9325511"
+    }
+  },
+  "schema": "alpine-published-source-closed-set-v1",
+  "scope": "Only for exact actual original APK database identities, never a substitute for upstream source checks, notices and licenses. The original vendored BusyBox recipe is outside this finite set."
+}

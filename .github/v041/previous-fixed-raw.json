@@ -1,0 +1,1200 @@
+{
+  "actual_closed_member_bytes": 212975,
+  "actual_closed_member_count": 32,
+  "confirmed_public_upstream_notices": [
+    {
+      "commit": "28cb234b8df944c3e5fe4df0808a2ac78bb191f6",
+      "notices": {
+        "LICENSE.md": {
+          "bytes": 35084,
+          "evidence": "same prior verified member",
+          "git_blob": "5de3d1b40c199fba101ae1602548c5042587ed7b",
+          "member": "licenses/java-terms/expressly-6.0.0-LICENSE.md",
+          "mode": "100644",
+          "repo_root_tree": "272bf3badb48acc7e4b47956c078bf601fdeb507",
+          "sha256": "6e1f002892b81cbe0647019b150c8a056efc1add565671a4f8af629b6cd2cc7b",
+          "url": "https://github.com/eclipse-ee4j/expressly/blob/28cb234b8df944c3e5fe4df0808a2ac78bb191f6/LICENSE.md"
+        },
+        "NOTICE.md": {
+          "bytes": 1652,
+          "evidence": "official public Git license blob",
+          "git_blob": "f692d927416a2de3a44af3585790dddcb1b963e1",
+          "member": "notices/eclipse-ee4j-expressly/28cb234b8df944c3e5fe4df0808a2ac78bb191f6/NOTICE.md",
+          "mode": "100644",
+          "repo_root_tree": "272bf3badb48acc7e4b47956c078bf601fdeb507",
+          "sha256": "0eb698671f779a65ecb692f219922f5c8adf999720cc31a2e5b7efd6585d920a",
+          "url": "https://github.com/eclipse-ee4j/expressly/blob/28cb234b8df944c3e5fe4df0808a2ac78bb191f6/NOTICE.md"
+        }
+      },
+      "repository": "eclipse-ee4j/expressly",
+      "root_tree": "272bf3badb48acc7e4b47956c078bf601fdeb507"
+    },
+    {
+      "commit": "551ad10d94835c99e5e1e684500d3db398c0e345",
+      "notices": {
+        "LICENSE": {
+          "bytes": 11358,
+          "evidence": "official public Git license blob",
+          "git_blob": "d645695673349e3947e8e5ae42332d0ac3164cd7",
+          "member": "notices/google-or-tools/551ad10d94835c99e5e1e684500d3db398c0e345/LICENSE",
+          "mode": "100644",
+          "repo_root_tree": "8f746840b74f32ce4b9d3ff0231ed2cabbd5072d",
+          "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+          "url": "https://github.com/google/or-tools/blob/551ad10d94835c99e5e1e684500d3db398c0e345/LICENSE"
+        }
+      },
+      "repository": "google/or-tools",
+      "root_tree": "8f746840b74f32ce4b9d3ff0231ed2cabbd5072d"
+    },
+    {
+      "commit": "31846481de7ea17d92f2f46fad76abe58b2e9bb0",
+      "notices": {},
+      "provenance_readme": {
+        "bytes": 6696,
+        "git_blob": "2b861e4f36d79209d032a534bd6d28b1d27d7cb9",
+        "path": "README.md",
+        "sha256": "9d5e2eaa0daa05418074f90201d1e320fd3792018fe1a2ffdc3ebf69c9fffc44",
+        "url": "https://github.com/spdx/license-list-data/blob/31846481de7ea17d92f2f46fad76abe58b2e9bb0/README.md"
+      },
+      "public_authoritative_use": "https://github.com/spdx/license-list-XML#consuming-license-data-from-this-repository",
+      "repository": "spdx/license-list-data",
+      "root_tree": "ebe733f22729b7438336d4087af86220b17945a9",
+      "terms_scope": "Official generated license texts intended for consumption; preserve each original verbatim license notice, no blanket repository-license assertion or redistribution of SPDX software/docs."
+    }
+  ],
+  "excluded_unchanged_independent_postgres_staging": [
+    "postgres-source/recipe/Dockerfile",
+    "postgres-source/recipe/LICENSE",
+    "postgres-source/recipe/docker-ensure-initdb.sh",
+    "postgres-source/recipe/docker-entrypoint.sh"
+  ],
+  "members": {
+    "licenses/java-terms/Apache-2.0.txt": {
+      "chain": [
+        {
+          "mode": "040000",
+          "parent_tree": "ebe733f22729b7438336d4087af86220b17945a9",
+          "path": "text",
+          "sha": "39e0f8ae9c0d72b911c7a113c1896f5eb0f1b74f",
+          "size": null,
+          "type": "tree"
+        },
+        {
+          "mode": "100644",
+          "parent_tree": "39e0f8ae9c0d72b911c7a113c1896f5eb0f1b74f",
+          "path": "Apache-2.0.txt",
+          "sha": "137069b823873b8bcf42979bcf8e9371052d26a2",
+          "size": 10280,
+          "type": "blob"
+        }
+      ],
+      "commit": "31846481de7ea17d92f2f46fad76abe58b2e9bb0",
+      "git_blob": "137069b823873b8bcf42979bcf8e9371052d26a2",
+      "mode": "100644",
+      "original": {
+        "algorithm": null,
+        "bytes": 10280,
+        "immutable_reference": false,
+        "sha256": "074e6e32c86a4c0ef8b3ed25b721ca23aca83df277cd88106ef7177c354615ff",
+        "upstream_checksum": null,
+        "url": "https://raw.githubusercontent.com/spdx/license-list-data/31846481de7ea17d92f2f46fad76abe58b2e9bb0/text/Apache-2.0.txt"
+      },
+      "path": "text/Apache-2.0.txt",
+      "repository": "spdx/license-list-data",
+      "role": "java-spdx-terms",
+      "root_tree": "ebe733f22729b7438336d4087af86220b17945a9"
+    },
+    "licenses/java-terms/BSD-3-Clause.txt": {
+      "chain": [
+        {
+          "mode": "040000",
+          "parent_tree": "ebe733f22729b7438336d4087af86220b17945a9",
+          "path": "text",
+          "sha": "39e0f8ae9c0d72b911c7a113c1896f5eb0f1b74f",
+          "size": null,
+          "type": "tree"
+        },
+        {
+          "mode": "100644",
+          "parent_tree": "39e0f8ae9c0d72b911c7a113c1896f5eb0f1b74f",
+          "path": "BSD-3-Clause.txt",
+          "sha": "ea890afbc70c94011b765722a95e2c8c7d4f1233",
+          "size": 1460,
+          "type": "blob"
+        }
+      ],
+      "commit": "31846481de7ea17d92f2f46fad76abe58b2e9bb0",
+      "git_blob": "ea890afbc70c94011b765722a95e2c8c7d4f1233",
+      "mode": "100644",
+      "original": {
+        "algorithm": null,
+        "bytes": 1460,
+        "immutable_reference": false,
+        "sha256": "5a93d5831e1297ab10fe643e1a631e83be392896da14ee2951285a79012df69d",
+        "upstream_checksum": null,
+        "url": "https://raw.githubusercontent.com/spdx/license-list-data/31846481de7ea17d92f2f46fad76abe58b2e9bb0/text/BSD-3-Clause.txt"
+      },
+      "path": "text/BSD-3-Clause.txt",
+      "repository": "spdx/license-list-data",
+      "role": "java-spdx-terms",
+      "root_tree": "ebe733f22729b7438336d4087af86220b17945a9"
+    },
+    "licenses/java-terms/CC0-1.0.txt": {
+      "chain": [
+        {
+          "mode": "040000",
+          "parent_tree": "ebe733f22729b7438336d4087af86220b17945a9",
+          "path": "text",
+          "sha": "39e0f8ae9c0d72b911c7a113c1896f5eb0f1b74f",
+          "size": null,
+          "type": "tree"
+        },
+        {
+          "mode": "100644",
+          "parent_tree": "39e0f8ae9c0d72b911c7a113c1896f5eb0f1b74f",
+          "path": "CC0-1.0.txt",
+          "sha": "0e259d42c996742e9e3cba14c677129b2c1b6311",
+          "size": 7048,
+          "type": "blob"
+        }
+      ],
+      "commit": "31846481de7ea17d92f2f46fad76abe58b2e9bb0",
+      "git_blob": "0e259d42c996742e9e3cba14c677129b2c1b6311",
+      "mode": "100644",
+      "original": {
+        "algorithm": null,
+        "bytes": 7048,
+        "immutable_reference": false,
+        "sha256": "a2010f343487d3f7618affe54f789f5487602331c0a8d03f49e9a7c547cf0499",
+        "upstream_checksum": null,
+        "url": "https://raw.githubusercontent.com/spdx/license-list-data/31846481de7ea17d92f2f46fad76abe58b2e9bb0/text/CC0-1.0.txt"
+      },
+      "path": "text/CC0-1.0.txt",
+      "repository": "spdx/license-list-data",
+      "role": "java-spdx-terms",
+      "root_tree": "ebe733f22729b7438336d4087af86220b17945a9"
+    },
+    "licenses/java-terms/EPL-2.0.txt": {
+      "chain": [
+        {
+          "mode": "040000",
+          "parent_tree": "ebe733f22729b7438336d4087af86220b17945a9",
+          "path": "text",
+          "sha": "39e0f8ae9c0d72b911c7a113c1896f5eb0f1b74f",
+          "size": null,
+          "type": "tree"
+        },
+        {
+          "mode": "100644",
+          "parent_tree": "39e0f8ae9c0d72b911c7a113c1896f5eb0f1b74f",
+          "path": "EPL-2.0.txt",
+          "sha": "78756b5e9abc8f5109aeba5e8cd84b44ebcb7ada",
+          "size": 14020,
+          "type": "blob"
+        }
+      ],
+      "commit": "31846481de7ea17d92f2f46fad76abe58b2e9bb0",
+      "git_blob": "78756b5e9abc8f5109aeba5e8cd84b44ebcb7ada",
+      "mode": "100644",
+      "original": {
+        "algorithm": null,
+        "bytes": 14020,
+        "immutable_reference": false,
+        "sha256": "61616a4066701bc7888ad910de1633dbc55eb4d4d30d930feef55afb9492e33c",
+        "upstream_checksum": null,
+        "url": "https://raw.githubusercontent.com/spdx/license-list-data/31846481de7ea17d92f2f46fad76abe58b2e9bb0/text/EPL-2.0.txt"
+      },
+      "path": "text/EPL-2.0.txt",
+      "repository": "spdx/license-list-data",
+      "role": "java-spdx-terms",
+      "root_tree": "ebe733f22729b7438336d4087af86220b17945a9"
+    },
+    "licenses/java-terms/LGPL-2.1-only.txt": {
+      "chain": [
+        {
+          "mode": "040000",
+          "parent_tree": "ebe733f22729b7438336d4087af86220b17945a9",
+          "path": "text",
+          "sha": "39e0f8ae9c0d72b911c7a113c1896f5eb0f1b74f",
+          "size": null,
+          "type": "tree"
+        },
+        {
+          "mode": "100644",
+          "parent_tree": "39e0f8ae9c0d72b911c7a113c1896f5eb0f1b74f",
+          "path": "LGPL-2.1-only.txt",
+          "sha": "c6487f4fdf701640ac0f559eb0130cdf76c5d3f4",
+          "size": 26001,
+          "type": "blob"
+        }
+      ],
+      "commit": "31846481de7ea17d92f2f46fad76abe58b2e9bb0",
+      "git_blob": "c6487f4fdf701640ac0f559eb0130cdf76c5d3f4",
+      "mode": "100644",
+      "original": {
+        "algorithm": null,
+        "bytes": 26001,
+        "immutable_reference": false,
+        "sha256": "5749785c8bdefafcb5d798270ed0a967036fe2ca63dcedade1627565dfef81d2",
+        "upstream_checksum": null,
+        "url": "https://raw.githubusercontent.com/spdx/license-list-data/31846481de7ea17d92f2f46fad76abe58b2e9bb0/text/LGPL-2.1-only.txt"
+      },
+      "path": "text/LGPL-2.1-only.txt",
+      "repository": "spdx/license-list-data",
+      "role": "java-spdx-terms",
+      "root_tree": "ebe733f22729b7438336d4087af86220b17945a9"
+    },
+    "licenses/java-terms/MIT-0.txt": {
+      "chain": [
+        {
+          "mode": "040000",
+          "parent_tree": "ebe733f22729b7438336d4087af86220b17945a9",
+          "path": "text",
+          "sha": "39e0f8ae9c0d72b911c7a113c1896f5eb0f1b74f",
+          "size": null,
+          "type": "tree"
+        },
+        {
+          "mode": "100644",
+          "parent_tree": "39e0f8ae9c0d72b911c7a113c1896f5eb0f1b74f",
+          "path": "MIT-0.txt",
+          "sha": "a4e9dc9061885b4d1d4dde9d5db62608a973b26a",
+          "size": 915,
+          "type": "blob"
+        }
+      ],
+      "commit": "31846481de7ea17d92f2f46fad76abe58b2e9bb0",
+      "git_blob": "a4e9dc9061885b4d1d4dde9d5db62608a973b26a",
+      "mode": "100644",
+      "original": {
+        "algorithm": null,
+        "bytes": 915,
+        "immutable_reference": false,
+        "sha256": "59746d6285ffa44bfc7ecada352aa5d6a20dc8eab418a60ce091cc739012c135",
+        "upstream_checksum": null,
+        "url": "https://raw.githubusercontent.com/spdx/license-list-data/31846481de7ea17d92f2f46fad76abe58b2e9bb0/text/MIT-0.txt"
+      },
+      "path": "text/MIT-0.txt",
+      "repository": "spdx/license-list-data",
+      "role": "java-spdx-terms",
+      "root_tree": "ebe733f22729b7438336d4087af86220b17945a9"
+    },
+    "licenses/java-terms/expressly-6.0.0-LICENSE.md": {
+      "chain": [
+        {
+          "mode": "100644",
+          "parent_tree": "272bf3badb48acc7e4b47956c078bf601fdeb507",
+          "path": "LICENSE.md",
+          "sha": "5de3d1b40c199fba101ae1602548c5042587ed7b",
+          "size": 35084,
+          "type": "blob"
+        }
+      ],
+      "commit": "28cb234b8df944c3e5fe4df0808a2ac78bb191f6",
+      "git_blob": "5de3d1b40c199fba101ae1602548c5042587ed7b",
+      "mode": "100644",
+      "original": {
+        "algorithm": "sha256",
+        "bytes": 35084,
+        "immutable_reference": false,
+        "sha256": "6e1f002892b81cbe0647019b150c8a056efc1add565671a4f8af629b6cd2cc7b",
+        "upstream_checksum": "6e1f002892b81cbe0647019b150c8a056efc1add565671a4f8af629b6cd2cc7b",
+        "url": "https://raw.githubusercontent.com/eclipse-ee4j/expressly/28cb234b8df944c3e5fe4df0808a2ac78bb191f6/LICENSE.md"
+      },
+      "path": "LICENSE.md",
+      "repository": "eclipse-ee4j/expressly",
+      "role": "java-expressly-license",
+      "root_tree": "272bf3badb48acc7e4b47956c078bf601fdeb507"
+    },
+    "licenses/native-rust-terms/Apache-2.0.txt": {
+      "chain": [
+        {
+          "mode": "040000",
+          "parent_tree": "ebe733f22729b7438336d4087af86220b17945a9",
+          "path": "text",
+          "sha": "39e0f8ae9c0d72b911c7a113c1896f5eb0f1b74f",
+          "size": null,
+          "type": "tree"
+        },
+        {
+          "mode": "100644",
+          "parent_tree": "39e0f8ae9c0d72b911c7a113c1896f5eb0f1b74f",
+          "path": "Apache-2.0.txt",
+          "sha": "137069b823873b8bcf42979bcf8e9371052d26a2",
+          "size": 10280,
+          "type": "blob"
+        }
+      ],
+      "commit": "31846481de7ea17d92f2f46fad76abe58b2e9bb0",
+      "git_blob": "137069b823873b8bcf42979bcf8e9371052d26a2",
+      "mode": "100644",
+      "original": {
+        "algorithm": null,
+        "bytes": 10280,
+        "immutable_reference": true,
+        "sha256": "074e6e32c86a4c0ef8b3ed25b721ca23aca83df277cd88106ef7177c354615ff",
+        "upstream_checksum": null,
+        "url": "https://raw.githubusercontent.com/spdx/license-list-data/31846481de7ea17d92f2f46fad76abe58b2e9bb0/text/Apache-2.0.txt"
+      },
+      "path": "text/Apache-2.0.txt",
+      "repository": "spdx/license-list-data",
+      "role": "native-rust-spdx-supplement",
+      "root_tree": "ebe733f22729b7438336d4087af86220b17945a9"
+    },
+    "licenses/native-rust-terms/BSD-2-Clause.txt": {
+      "chain": [
+        {
+          "mode": "040000",
+          "parent_tree": "ebe733f22729b7438336d4087af86220b17945a9",
+          "path": "text",
+          "sha": "39e0f8ae9c0d72b911c7a113c1896f5eb0f1b74f",
+          "size": null,
+          "type": "tree"
+        },
+        {
+          "mode": "100644",
+          "parent_tree": "39e0f8ae9c0d72b911c7a113c1896f5eb0f1b74f",
+          "path": "BSD-2-Clause.txt",
+          "sha": "5f662b354cd40cd5339d5aa05d74b15405138230",
+          "size": 1267,
+          "type": "blob"
+        }
+      ],
+      "commit": "31846481de7ea17d92f2f46fad76abe58b2e9bb0",
+      "git_blob": "5f662b354cd40cd5339d5aa05d74b15405138230",
+      "mode": "100644",
+      "original": {
+        "algorithm": null,
+        "bytes": 1267,
+        "immutable_reference": true,
+        "sha256": "f32fb3b417a194167cfad068223fc975ba96c5960513a10f66a3c28720aec1df",
+        "upstream_checksum": null,
+        "url": "https://raw.githubusercontent.com/spdx/license-list-data/31846481de7ea17d92f2f46fad76abe58b2e9bb0/text/BSD-2-Clause.txt"
+      },
+      "path": "text/BSD-2-Clause.txt",
+      "repository": "spdx/license-list-data",
+      "role": "native-rust-spdx-supplement",
+      "root_tree": "ebe733f22729b7438336d4087af86220b17945a9"
+    },
+    "licenses/native-rust-terms/BSD-3-Clause.txt": {
+      "chain": [
+        {
+          "mode": "040000",
+          "parent_tree": "ebe733f22729b7438336d4087af86220b17945a9",
+          "path": "text",
+          "sha": "39e0f8ae9c0d72b911c7a113c1896f5eb0f1b74f",
+          "size": null,
+          "type": "tree"
+        },
+        {
+          "mode": "100644",
+          "parent_tree": "39e0f8ae9c0d72b911c7a113c1896f5eb0f1b74f",
+          "path": "BSD-3-Clause.txt",
+          "sha": "ea890afbc70c94011b765722a95e2c8c7d4f1233",
+          "size": 1460,
+          "type": "blob"
+        }
+      ],
+      "commit": "31846481de7ea17d92f2f46fad76abe58b2e9bb0",
+      "git_blob": "ea890afbc70c94011b765722a95e2c8c7d4f1233",
+      "mode": "100644",
+      "original": {
+        "algorithm": null,
+        "bytes": 1460,
+        "immutable_reference": true,
+        "sha256": "5a93d5831e1297ab10fe643e1a631e83be392896da14ee2951285a79012df69d",
+        "upstream_checksum": null,
+        "url": "https://raw.githubusercontent.com/spdx/license-list-data/31846481de7ea17d92f2f46fad76abe58b2e9bb0/text/BSD-3-Clause.txt"
+      },
+      "path": "text/BSD-3-Clause.txt",
+      "repository": "spdx/license-list-data",
+      "role": "native-rust-spdx-supplement",
+      "root_tree": "ebe733f22729b7438336d4087af86220b17945a9"
+    },
+    "licenses/native-rust-terms/BSL-1.0.txt": {
+      "chain": [
+        {
+          "mode": "040000",
+          "parent_tree": "ebe733f22729b7438336d4087af86220b17945a9",
+          "path": "text",
+          "sha": "39e0f8ae9c0d72b911c7a113c1896f5eb0f1b74f",
+          "size": null,
+          "type": "tree"
+        },
+        {
+          "mode": "100644",
+          "parent_tree": "39e0f8ae9c0d72b911c7a113c1896f5eb0f1b74f",
+          "path": "BSL-1.0.txt",
+          "sha": "2d87ab1a9fa42781f9eec80c1d29e605ad313b85",
+          "size": 1338,
+          "type": "blob"
+        }
+      ],
+      "commit": "31846481de7ea17d92f2f46fad76abe58b2e9bb0",
+      "git_blob": "2d87ab1a9fa42781f9eec80c1d29e605ad313b85",
+      "mode": "100644",
+      "original": {
+        "algorithm": null,
+        "bytes": 1338,
+        "immutable_reference": true,
+        "sha256": "84c6ef3ea9e3254a54d0acf5d3e0c61ae011b8fef7dd6940591cf060e6380a8f",
+        "upstream_checksum": null,
+        "url": "https://raw.githubusercontent.com/spdx/license-list-data/31846481de7ea17d92f2f46fad76abe58b2e9bb0/text/BSL-1.0.txt"
+      },
+      "path": "text/BSL-1.0.txt",
+      "repository": "spdx/license-list-data",
+      "role": "native-rust-spdx-supplement",
+      "root_tree": "ebe733f22729b7438336d4087af86220b17945a9"
+    },
+    "licenses/native-rust-terms/CC0-1.0.txt": {
+      "chain": [
+        {
+          "mode": "040000",
+          "parent_tree": "ebe733f22729b7438336d4087af86220b17945a9",
+          "path": "text",
+          "sha": "39e0f8ae9c0d72b911c7a113c1896f5eb0f1b74f",
+          "size": null,
+          "type": "tree"
+        },
+        {
+          "mode": "100644",
+          "parent_tree": "39e0f8ae9c0d72b911c7a113c1896f5eb0f1b74f",
+          "path": "CC0-1.0.txt",
+          "sha": "0e259d42c996742e9e3cba14c677129b2c1b6311",
+          "size": 7048,
+          "type": "blob"
+        }
+      ],
+      "commit": "31846481de7ea17d92f2f46fad76abe58b2e9bb0",
+      "git_blob": "0e259d42c996742e9e3cba14c677129b2c1b6311",
+      "mode": "100644",
+      "original": {
+        "algorithm": null,
+        "bytes": 7048,
+        "immutable_reference": true,
+        "sha256": "a2010f343487d3f7618affe54f789f5487602331c0a8d03f49e9a7c547cf0499",
+        "upstream_checksum": null,
+        "url": "https://raw.githubusercontent.com/spdx/license-list-data/31846481de7ea17d92f2f46fad76abe58b2e9bb0/text/CC0-1.0.txt"
+      },
+      "path": "text/CC0-1.0.txt",
+      "repository": "spdx/license-list-data",
+      "role": "native-rust-spdx-supplement",
+      "root_tree": "ebe733f22729b7438336d4087af86220b17945a9"
+    },
+    "licenses/native-rust-terms/ISC.txt": {
+      "chain": [
+        {
+          "mode": "040000",
+          "parent_tree": "ebe733f22729b7438336d4087af86220b17945a9",
+          "path": "text",
+          "sha": "39e0f8ae9c0d72b911c7a113c1896f5eb0f1b74f",
+          "size": null,
+          "type": "tree"
+        },
+        {
+          "mode": "100644",
+          "parent_tree": "39e0f8ae9c0d72b911c7a113c1896f5eb0f1b74f",
+          "path": "ISC.txt",
+          "sha": "e80998f07690783bacce4ae55ff59c471d50cd75",
+          "size": 737,
+          "type": "blob"
+        }
+      ],
+      "commit": "31846481de7ea17d92f2f46fad76abe58b2e9bb0",
+      "git_blob": "e80998f07690783bacce4ae55ff59c471d50cd75",
+      "mode": "100644",
+      "original": {
+        "algorithm": null,
+        "bytes": 737,
+        "immutable_reference": true,
+        "sha256": "521c6f0ed8e64736684f89843d16a4df6b4b7449acbcfc6ca6630a3037ca8c53",
+        "upstream_checksum": null,
+        "url": "https://raw.githubusercontent.com/spdx/license-list-data/31846481de7ea17d92f2f46fad76abe58b2e9bb0/text/ISC.txt"
+      },
+      "path": "text/ISC.txt",
+      "repository": "spdx/license-list-data",
+      "role": "native-rust-spdx-supplement",
+      "root_tree": "ebe733f22729b7438336d4087af86220b17945a9"
+    },
+    "licenses/native-rust-terms/MIT.txt": {
+      "chain": [
+        {
+          "mode": "040000",
+          "parent_tree": "ebe733f22729b7438336d4087af86220b17945a9",
+          "path": "text",
+          "sha": "39e0f8ae9c0d72b911c7a113c1896f5eb0f1b74f",
+          "size": null,
+          "type": "tree"
+        },
+        {
+          "mode": "100644",
+          "parent_tree": "39e0f8ae9c0d72b911c7a113c1896f5eb0f1b74f",
+          "path": "MIT.txt",
+          "sha": "d817195dad53ec992418c28ffca5fbd1cd86502a",
+          "size": 1078,
+          "type": "blob"
+        }
+      ],
+      "commit": "31846481de7ea17d92f2f46fad76abe58b2e9bb0",
+      "git_blob": "d817195dad53ec992418c28ffca5fbd1cd86502a",
+      "mode": "100644",
+      "original": {
+        "algorithm": null,
+        "bytes": 1078,
+        "immutable_reference": true,
+        "sha256": "b05785f9f18e6716bab63424b11454513b9943a222595b70411009202fc592b5",
+        "upstream_checksum": null,
+        "url": "https://raw.githubusercontent.com/spdx/license-list-data/31846481de7ea17d92f2f46fad76abe58b2e9bb0/text/MIT.txt"
+      },
+      "path": "text/MIT.txt",
+      "repository": "spdx/license-list-data",
+      "role": "native-rust-spdx-supplement",
+      "root_tree": "ebe733f22729b7438336d4087af86220b17945a9"
+    },
+    "licenses/native-rust-terms/MPL-2.0.txt": {
+      "chain": [
+        {
+          "mode": "040000",
+          "parent_tree": "ebe733f22729b7438336d4087af86220b17945a9",
+          "path": "text",
+          "sha": "39e0f8ae9c0d72b911c7a113c1896f5eb0f1b74f",
+          "size": null,
+          "type": "tree"
+        },
+        {
+          "mode": "100644",
+          "parent_tree": "39e0f8ae9c0d72b911c7a113c1896f5eb0f1b74f",
+          "path": "MPL-2.0.txt",
+          "sha": "ee6256cdb62a765749a71aae3abea32884301cd1",
+          "size": 16727,
+          "type": "blob"
+        }
+      ],
+      "commit": "31846481de7ea17d92f2f46fad76abe58b2e9bb0",
+      "git_blob": "ee6256cdb62a765749a71aae3abea32884301cd1",
+      "mode": "100644",
+      "original": {
+        "algorithm": null,
+        "bytes": 16727,
+        "immutable_reference": true,
+        "sha256": "66a3107d5ad6a058aab753eaac2047ccb2ed0e39465dd0fe5844da3e300d5172",
+        "upstream_checksum": null,
+        "url": "https://raw.githubusercontent.com/spdx/license-list-data/31846481de7ea17d92f2f46fad76abe58b2e9bb0/text/MPL-2.0.txt"
+      },
+      "path": "text/MPL-2.0.txt",
+      "repository": "spdx/license-list-data",
+      "role": "native-rust-spdx-supplement",
+      "root_tree": "ebe733f22729b7438336d4087af86220b17945a9"
+    },
+    "licenses/native-rust-terms/Unlicense.txt": {
+      "chain": [
+        {
+          "mode": "040000",
+          "parent_tree": "ebe733f22729b7438336d4087af86220b17945a9",
+          "path": "text",
+          "sha": "39e0f8ae9c0d72b911c7a113c1896f5eb0f1b74f",
+          "size": null,
+          "type": "tree"
+        },
+        {
+          "mode": "100644",
+          "parent_tree": "39e0f8ae9c0d72b911c7a113c1896f5eb0f1b74f",
+          "path": "Unlicense.txt",
+          "sha": "cde4ac6981861bbb9025ce5e77a4a0e232fe6329",
+          "size": 1211,
+          "type": "blob"
+        }
+      ],
+      "commit": "31846481de7ea17d92f2f46fad76abe58b2e9bb0",
+      "git_blob": "cde4ac6981861bbb9025ce5e77a4a0e232fe6329",
+      "mode": "100644",
+      "original": {
+        "algorithm": null,
+        "bytes": 1211,
+        "immutable_reference": true,
+        "sha256": "0bdebfeda07d45dada625ae1317c6f833186e798b171d0db640bcf32e92a8240",
+        "upstream_checksum": null,
+        "url": "https://raw.githubusercontent.com/spdx/license-list-data/31846481de7ea17d92f2f46fad76abe58b2e9bb0/text/Unlicense.txt"
+      },
+      "path": "text/Unlicense.txt",
+      "repository": "spdx/license-list-data",
+      "role": "native-rust-spdx-supplement",
+      "root_tree": "ebe733f22729b7438336d4087af86220b17945a9"
+    },
+    "licenses/native-rust-terms/Zlib.txt": {
+      "chain": [
+        {
+          "mode": "040000",
+          "parent_tree": "ebe733f22729b7438336d4087af86220b17945a9",
+          "path": "text",
+          "sha": "39e0f8ae9c0d72b911c7a113c1896f5eb0f1b74f",
+          "size": null,
+          "type": "tree"
+        },
+        {
+          "mode": "100644",
+          "parent_tree": "39e0f8ae9c0d72b911c7a113c1896f5eb0f1b74f",
+          "path": "Zlib.txt",
+          "sha": "e0e3605ba4269a62d38ef0a510d5e96c0ae009cc",
+          "size": 838,
+          "type": "blob"
+        }
+      ],
+      "commit": "31846481de7ea17d92f2f46fad76abe58b2e9bb0",
+      "git_blob": "e0e3605ba4269a62d38ef0a510d5e96c0ae009cc",
+      "mode": "100644",
+      "original": {
+        "algorithm": null,
+        "bytes": 838,
+        "immutable_reference": true,
+        "sha256": "bfb1112d49db5b1daecdfef24bd7e2f3ea0bafb33aa67aa0ab51e2bf8407c03d",
+        "upstream_checksum": null,
+        "url": "https://raw.githubusercontent.com/spdx/license-list-data/31846481de7ea17d92f2f46fad76abe58b2e9bb0/text/Zlib.txt"
+      },
+      "path": "text/Zlib.txt",
+      "repository": "spdx/license-list-data",
+      "role": "native-rust-spdx-supplement",
+      "root_tree": "ebe733f22729b7438336d4087af86220b17945a9"
+    },
+    "wheel-libraries/ortools-dependencies.CMakeLists.txt": {
+      "chain": [
+        {
+          "mode": "040000",
+          "parent_tree": "8f746840b74f32ce4b9d3ff0231ed2cabbd5072d",
+          "path": "cmake",
+          "sha": "1a5744f8be7da5a277397ab13f00580e58d35c93",
+          "size": null,
+          "type": "tree"
+        },
+        {
+          "mode": "040000",
+          "parent_tree": "1a5744f8be7da5a277397ab13f00580e58d35c93",
+          "path": "dependencies",
+          "sha": "bb109508b2d95e2e0d193280f96d6e50845dd88a",
+          "size": null,
+          "type": "tree"
+        },
+        {
+          "mode": "100644",
+          "parent_tree": "bb109508b2d95e2e0d193280f96d6e50845dd88a",
+          "path": "CMakeLists.txt",
+          "sha": "662113028988e98318c8357b1f3c58c8bc30510b",
+          "size": 20126,
+          "type": "blob"
+        }
+      ],
+      "commit": "551ad10d94835c99e5e1e684500d3db398c0e345",
+      "git_blob": "662113028988e98318c8357b1f3c58c8bc30510b",
+      "mode": "100644",
+      "original": {
+        "algorithm": "sha256",
+        "bytes": 20126,
+        "immutable_reference": false,
+        "sha256": "ce090f1bcec6cf8afe400f683459b421c6a8255251a5f929574e1d4eaa4607ff",
+        "upstream_checksum": "ce090f1bcec6cf8afe400f683459b421c6a8255251a5f929574e1d4eaa4607ff",
+        "url": "https://raw.githubusercontent.com/google/or-tools/551ad10d94835c99e5e1e684500d3db398c0e345/cmake/dependencies/CMakeLists.txt"
+      },
+      "path": "cmake/dependencies/CMakeLists.txt",
+      "repository": "google/or-tools",
+      "role": "ortools-python-wheel",
+      "root_tree": "8f746840b74f32ce4b9d3ff0231ed2cabbd5072d"
+    },
+    "wheel-libraries/ortools/patches/ZLIB-v1.3.1.patch": {
+      "chain": [
+        {
+          "mode": "040000",
+          "parent_tree": "8f746840b74f32ce4b9d3ff0231ed2cabbd5072d",
+          "path": "patches",
+          "sha": "2f185f840a038bd27fa0ac947894b402c0c1a5c2",
+          "size": null,
+          "type": "tree"
+        },
+        {
+          "mode": "100644",
+          "parent_tree": "2f185f840a038bd27fa0ac947894b402c0c1a5c2",
+          "path": "ZLIB-v1.3.1.patch",
+          "sha": "64f80972f08c668d7a8e1a109f5b6e5ca15e06fa",
+          "size": 6459,
+          "type": "blob"
+        }
+      ],
+      "commit": "551ad10d94835c99e5e1e684500d3db398c0e345",
+      "git_blob": "64f80972f08c668d7a8e1a109f5b6e5ca15e06fa",
+      "mode": "100644",
+      "original": {
+        "algorithm": null,
+        "bytes": 6459,
+        "immutable_reference": false,
+        "sha256": "0724f3600f084e4a45347f1ae48ba83915eb3995e533342cd6d262c073b742c9",
+        "upstream_checksum": null,
+        "url": "https://raw.githubusercontent.com/google/or-tools/551ad10d94835c99e5e1e684500d3db398c0e345/patches/ZLIB-v1.3.1.patch"
+      },
+      "path": "patches/ZLIB-v1.3.1.patch",
+      "repository": "google/or-tools",
+      "role": "ortools-python-wheel",
+      "root_tree": "8f746840b74f32ce4b9d3ff0231ed2cabbd5072d"
+    },
+    "wheel-libraries/ortools/patches/abseil-cpp-20250814.1.patch": {
+      "chain": [
+        {
+          "mode": "040000",
+          "parent_tree": "8f746840b74f32ce4b9d3ff0231ed2cabbd5072d",
+          "path": "patches",
+          "sha": "2f185f840a038bd27fa0ac947894b402c0c1a5c2",
+          "size": null,
+          "type": "tree"
+        },
+        {
+          "mode": "100644",
+          "parent_tree": "2f185f840a038bd27fa0ac947894b402c0c1a5c2",
+          "path": "abseil-cpp-20250814.1.patch",
+          "sha": "868e14d63cc54fcb8b7d94a85da3abed82b90c2c",
+          "size": 2417,
+          "type": "blob"
+        }
+      ],
+      "commit": "551ad10d94835c99e5e1e684500d3db398c0e345",
+      "git_blob": "868e14d63cc54fcb8b7d94a85da3abed82b90c2c",
+      "mode": "100644",
+      "original": {
+        "algorithm": null,
+        "bytes": 2417,
+        "immutable_reference": false,
+        "sha256": "9e4c21057f98eac2f38a20b57f75d598761d9348562a8d55058482f948cf1ec0",
+        "upstream_checksum": null,
+        "url": "https://raw.githubusercontent.com/google/or-tools/551ad10d94835c99e5e1e684500d3db398c0e345/patches/abseil-cpp-20250814.1.patch"
+      },
+      "path": "patches/abseil-cpp-20250814.1.patch",
+      "repository": "google/or-tools",
+      "role": "ortools-python-wheel",
+      "root_tree": "8f746840b74f32ce4b9d3ff0231ed2cabbd5072d"
+    },
+    "wheel-libraries/ortools/patches/cbc-2.10.patch": {
+      "chain": [
+        {
+          "mode": "040000",
+          "parent_tree": "8f746840b74f32ce4b9d3ff0231ed2cabbd5072d",
+          "path": "patches",
+          "sha": "2f185f840a038bd27fa0ac947894b402c0c1a5c2",
+          "size": null,
+          "type": "tree"
+        },
+        {
+          "mode": "100644",
+          "parent_tree": "2f185f840a038bd27fa0ac947894b402c0c1a5c2",
+          "path": "cbc-2.10.patch",
+          "sha": "79830e90227b06b577b30695829a1a4cebc3ed01",
+          "size": 433,
+          "type": "blob"
+        }
+      ],
+      "commit": "551ad10d94835c99e5e1e684500d3db398c0e345",
+      "git_blob": "79830e90227b06b577b30695829a1a4cebc3ed01",
+      "mode": "100644",
+      "original": {
+        "algorithm": null,
+        "bytes": 433,
+        "immutable_reference": false,
+        "sha256": "073ffb3d98861d783d01e5d0df3e34dd5f03efa34a48cf4b981a0600a2d32f9b",
+        "upstream_checksum": null,
+        "url": "https://raw.githubusercontent.com/google/or-tools/551ad10d94835c99e5e1e684500d3db398c0e345/patches/cbc-2.10.patch"
+      },
+      "path": "patches/cbc-2.10.patch",
+      "repository": "google/or-tools",
+      "role": "ortools-python-wheel",
+      "root_tree": "8f746840b74f32ce4b9d3ff0231ed2cabbd5072d"
+    },
+    "wheel-libraries/ortools/patches/cgl-0.60.patch": {
+      "chain": [
+        {
+          "mode": "040000",
+          "parent_tree": "8f746840b74f32ce4b9d3ff0231ed2cabbd5072d",
+          "path": "patches",
+          "sha": "2f185f840a038bd27fa0ac947894b402c0c1a5c2",
+          "size": null,
+          "type": "tree"
+        },
+        {
+          "mode": "100644",
+          "parent_tree": "2f185f840a038bd27fa0ac947894b402c0c1a5c2",
+          "path": "cgl-0.60.patch",
+          "sha": "411ee81d4dd2422dd68a8de6f0962f7732a2bb10",
+          "size": 433,
+          "type": "blob"
+        }
+      ],
+      "commit": "551ad10d94835c99e5e1e684500d3db398c0e345",
+      "git_blob": "411ee81d4dd2422dd68a8de6f0962f7732a2bb10",
+      "mode": "100644",
+      "original": {
+        "algorithm": null,
+        "bytes": 433,
+        "immutable_reference": false,
+        "sha256": "099dddd4af34ab45ddbb9cc1fd9d82fc9c5caa57248216100147555f58e062c2",
+        "upstream_checksum": null,
+        "url": "https://raw.githubusercontent.com/google/or-tools/551ad10d94835c99e5e1e684500d3db398c0e345/patches/cgl-0.60.patch"
+      },
+      "path": "patches/cgl-0.60.patch",
+      "repository": "google/or-tools",
+      "role": "ortools-python-wheel",
+      "root_tree": "8f746840b74f32ce4b9d3ff0231ed2cabbd5072d"
+    },
+    "wheel-libraries/ortools/patches/clp-1.17.patch": {
+      "chain": [
+        {
+          "mode": "040000",
+          "parent_tree": "8f746840b74f32ce4b9d3ff0231ed2cabbd5072d",
+          "path": "patches",
+          "sha": "2f185f840a038bd27fa0ac947894b402c0c1a5c2",
+          "size": null,
+          "type": "tree"
+        },
+        {
+          "mode": "100644",
+          "parent_tree": "2f185f840a038bd27fa0ac947894b402c0c1a5c2",
+          "path": "clp-1.17.patch",
+          "sha": "c97dce747c833f9340100c6918c19fff2531c0dc",
+          "size": 433,
+          "type": "blob"
+        }
+      ],
+      "commit": "551ad10d94835c99e5e1e684500d3db398c0e345",
+      "git_blob": "c97dce747c833f9340100c6918c19fff2531c0dc",
+      "mode": "100644",
+      "original": {
+        "algorithm": null,
+        "bytes": 433,
+        "immutable_reference": false,
+        "sha256": "4225be54555882aacf64971624713023bfd1e73f6bdc555ec79ee31fe02698fa",
+        "upstream_checksum": null,
+        "url": "https://raw.githubusercontent.com/google/or-tools/551ad10d94835c99e5e1e684500d3db398c0e345/patches/clp-1.17.patch"
+      },
+      "path": "patches/clp-1.17.patch",
+      "repository": "google/or-tools",
+      "role": "ortools-python-wheel",
+      "root_tree": "8f746840b74f32ce4b9d3ff0231ed2cabbd5072d"
+    },
+    "wheel-libraries/ortools/patches/coinutils-2.11.patch": {
+      "chain": [
+        {
+          "mode": "040000",
+          "parent_tree": "8f746840b74f32ce4b9d3ff0231ed2cabbd5072d",
+          "path": "patches",
+          "sha": "2f185f840a038bd27fa0ac947894b402c0c1a5c2",
+          "size": null,
+          "type": "tree"
+        },
+        {
+          "mode": "100644",
+          "parent_tree": "2f185f840a038bd27fa0ac947894b402c0c1a5c2",
+          "path": "coinutils-2.11.patch",
+          "sha": "9eb47c863efec003090460d43d3b2b432bff7429",
+          "size": 433,
+          "type": "blob"
+        }
+      ],
+      "commit": "551ad10d94835c99e5e1e684500d3db398c0e345",
+      "git_blob": "9eb47c863efec003090460d43d3b2b432bff7429",
+      "mode": "100644",
+      "original": {
+        "algorithm": null,
+        "bytes": 433,
+        "immutable_reference": false,
+        "sha256": "c4429c266ffb52d6f4d2d544865bf0d25dd6278f30a9b2ed14bc521484c66e9a",
+        "upstream_checksum": null,
+        "url": "https://raw.githubusercontent.com/google/or-tools/551ad10d94835c99e5e1e684500d3db398c0e345/patches/coinutils-2.11.patch"
+      },
+      "path": "patches/coinutils-2.11.patch",
+      "repository": "google/or-tools",
+      "role": "ortools-python-wheel",
+      "root_tree": "8f746840b74f32ce4b9d3ff0231ed2cabbd5072d"
+    },
+    "wheel-libraries/ortools/patches/eigen3-3.4.0.patch": {
+      "chain": [
+        {
+          "mode": "040000",
+          "parent_tree": "8f746840b74f32ce4b9d3ff0231ed2cabbd5072d",
+          "path": "patches",
+          "sha": "2f185f840a038bd27fa0ac947894b402c0c1a5c2",
+          "size": null,
+          "type": "tree"
+        },
+        {
+          "mode": "100644",
+          "parent_tree": "2f185f840a038bd27fa0ac947894b402c0c1a5c2",
+          "path": "eigen3-3.4.0.patch",
+          "sha": "ba4b0d4d35404ae4c002cdd4b71b2e3c9aca1040",
+          "size": 1224,
+          "type": "blob"
+        }
+      ],
+      "commit": "551ad10d94835c99e5e1e684500d3db398c0e345",
+      "git_blob": "ba4b0d4d35404ae4c002cdd4b71b2e3c9aca1040",
+      "mode": "100644",
+      "original": {
+        "algorithm": null,
+        "bytes": 1224,
+        "immutable_reference": false,
+        "sha256": "610d1af79a499b6a74cdaa5ee8ca49f6c17ba5191ed7da1c28c9b5f27eb6637e",
+        "upstream_checksum": null,
+        "url": "https://raw.githubusercontent.com/google/or-tools/551ad10d94835c99e5e1e684500d3db398c0e345/patches/eigen3-3.4.0.patch"
+      },
+      "path": "patches/eigen3-3.4.0.patch",
+      "repository": "google/or-tools",
+      "role": "ortools-python-wheel",
+      "root_tree": "8f746840b74f32ce4b9d3ff0231ed2cabbd5072d"
+    },
+    "wheel-libraries/ortools/patches/osi-0.108.patch": {
+      "chain": [
+        {
+          "mode": "040000",
+          "parent_tree": "8f746840b74f32ce4b9d3ff0231ed2cabbd5072d",
+          "path": "patches",
+          "sha": "2f185f840a038bd27fa0ac947894b402c0c1a5c2",
+          "size": null,
+          "type": "tree"
+        },
+        {
+          "mode": "100644",
+          "parent_tree": "2f185f840a038bd27fa0ac947894b402c0c1a5c2",
+          "path": "osi-0.108.patch",
+          "sha": "367f1d30fc7562c1b408e788bb2b49d4fb4fd19b",
+          "size": 433,
+          "type": "blob"
+        }
+      ],
+      "commit": "551ad10d94835c99e5e1e684500d3db398c0e345",
+      "git_blob": "367f1d30fc7562c1b408e788bb2b49d4fb4fd19b",
+      "mode": "100644",
+      "original": {
+        "algorithm": null,
+        "bytes": 433,
+        "immutable_reference": false,
+        "sha256": "d9483fc1e0c9930f90766452b8ece3875e478572fefc522986c39d60429bc7cf",
+        "upstream_checksum": null,
+        "url": "https://raw.githubusercontent.com/google/or-tools/551ad10d94835c99e5e1e684500d3db398c0e345/patches/osi-0.108.patch"
+      },
+      "path": "patches/osi-0.108.patch",
+      "repository": "google/or-tools",
+      "role": "ortools-python-wheel",
+      "root_tree": "8f746840b74f32ce4b9d3ff0231ed2cabbd5072d"
+    },
+    "wheel-libraries/ortools/patches/protobuf-v33.1.patch": {
+      "chain": [
+        {
+          "mode": "040000",
+          "parent_tree": "8f746840b74f32ce4b9d3ff0231ed2cabbd5072d",
+          "path": "patches",
+          "sha": "2f185f840a038bd27fa0ac947894b402c0c1a5c2",
+          "size": null,
+          "type": "tree"
+        },
+        {
+          "mode": "100644",
+          "parent_tree": "2f185f840a038bd27fa0ac947894b402c0c1a5c2",
+          "path": "protobuf-v33.1.patch",
+          "sha": "331e0267979834df51ee28ec16c8604f1fa97c6a",
+          "size": 2251,
+          "type": "blob"
+        }
+      ],
+      "commit": "551ad10d94835c99e5e1e684500d3db398c0e345",
+      "git_blob": "331e0267979834df51ee28ec16c8604f1fa97c6a",
+      "mode": "100644",
+      "original": {
+        "algorithm": null,
+        "bytes": 2251,
+        "immutable_reference": false,
+        "sha256": "0983dd7e7696a15659233a6b08ada45ba3261893819b22403baee321bd1dd86f",
+        "upstream_checksum": null,
+        "url": "https://raw.githubusercontent.com/google/or-tools/551ad10d94835c99e5e1e684500d3db398c0e345/patches/protobuf-v33.1.patch"
+      },
+      "path": "patches/protobuf-v33.1.patch",
+      "repository": "google/or-tools",
+      "role": "ortools-python-wheel",
+      "root_tree": "8f746840b74f32ce4b9d3ff0231ed2cabbd5072d"
+    },
+    "wheel-libraries/ortools/patches/pybind11-v2.13.6.patch": {
+      "chain": [
+        {
+          "mode": "040000",
+          "parent_tree": "8f746840b74f32ce4b9d3ff0231ed2cabbd5072d",
+          "path": "patches",
+          "sha": "2f185f840a038bd27fa0ac947894b402c0c1a5c2",
+          "size": null,
+          "type": "tree"
+        },
+        {
+          "mode": "100644",
+          "parent_tree": "2f185f840a038bd27fa0ac947894b402c0c1a5c2",
+          "path": "pybind11-v2.13.6.patch",
+          "sha": "3177753348a737b864e1a52373898f68e27aa385",
+          "size": 17271,
+          "type": "blob"
+        }
+      ],
+      "commit": "551ad10d94835c99e5e1e684500d3db398c0e345",
+      "git_blob": "3177753348a737b864e1a52373898f68e27aa385",
+      "mode": "100644",
+      "original": {
+        "algorithm": null,
+        "bytes": 17271,
+        "immutable_reference": false,
+        "sha256": "372c1a7c024de6874af19f5a6463811d26744a670173437ebbb805684f5c10c5",
+        "upstream_checksum": null,
+        "url": "https://raw.githubusercontent.com/google/or-tools/551ad10d94835c99e5e1e684500d3db398c0e345/patches/pybind11-v2.13.6.patch"
+      },
+      "path": "patches/pybind11-v2.13.6.patch",
+      "repository": "google/or-tools",
+      "role": "ortools-python-wheel",
+      "root_tree": "8f746840b74f32ce4b9d3ff0231ed2cabbd5072d"
+    },
+    "wheel-libraries/ortools/patches/pybind11_abseil.patch": {
+      "chain": [
+        {
+          "mode": "040000",
+          "parent_tree": "8f746840b74f32ce4b9d3ff0231ed2cabbd5072d",
+          "path": "patches",
+          "sha": "2f185f840a038bd27fa0ac947894b402c0c1a5c2",
+          "size": null,
+          "type": "tree"
+        },
+        {
+          "mode": "100644",
+          "parent_tree": "2f185f840a038bd27fa0ac947894b402c0c1a5c2",
+          "path": "pybind11_abseil.patch",
+          "sha": "69f1608f12dcc92d35fb0f68572927aada87efdd",
+          "size": 10164,
+          "type": "blob"
+        }
+      ],
+      "commit": "551ad10d94835c99e5e1e684500d3db398c0e345",
+      "git_blob": "69f1608f12dcc92d35fb0f68572927aada87efdd",
+      "mode": "100644",
+      "original": {
+        "algorithm": null,
+        "bytes": 10164,
+        "immutable_reference": false,
+        "sha256": "c20dc3277f61462b2ed4600eb9418297a7e820b0e06a4c860716c39f4c5b0a8d",
+        "upstream_checksum": null,
+        "url": "https://raw.githubusercontent.com/google/or-tools/551ad10d94835c99e5e1e684500d3db398c0e345/patches/pybind11_abseil.patch"
+      },
+      "path": "patches/pybind11_abseil.patch",
+      "repository": "google/or-tools",
+      "role": "ortools-python-wheel",
+      "root_tree": "8f746840b74f32ce4b9d3ff0231ed2cabbd5072d"
+    },
+    "wheel-libraries/ortools/patches/re2-2025-08-12.patch": {
+      "chain": [
+        {
+          "mode": "040000",
+          "parent_tree": "8f746840b74f32ce4b9d3ff0231ed2cabbd5072d",
+          "path": "patches",
+          "sha": "2f185f840a038bd27fa0ac947894b402c0c1a5c2",
+          "size": null,
+          "type": "tree"
+        },
+        {
+          "mode": "100644",
+          "parent_tree": "2f185f840a038bd27fa0ac947894b402c0c1a5c2",
+          "path": "re2-2025-08-12.patch",
+          "sha": "982dde83afb6285f7a670ebbb33f7b19e9959825",
+          "size": 675,
+          "type": "blob"
+        }
+      ],
+      "commit": "551ad10d94835c99e5e1e684500d3db398c0e345",
+      "git_blob": "982dde83afb6285f7a670ebbb33f7b19e9959825",
+      "mode": "100644",
+      "original": {
+        "algorithm": null,
+        "bytes": 675,
+        "immutable_reference": false,
+        "sha256": "8c88fc3d17bb14b4460be97eccb5354692391f99aa7a03d6e7bb121d30dd724c",
+        "upstream_checksum": null,
+        "url": "https://raw.githubusercontent.com/google/or-tools/551ad10d94835c99e5e1e684500d3db398c0e345/patches/re2-2025-08-12.patch"
+      },
+      "path": "patches/re2-2025-08-12.patch",
+      "repository": "google/or-tools",
+      "role": "ortools-python-wheel",
+      "root_tree": "8f746840b74f32ce4b9d3ff0231ed2cabbd5072d"
+    },
+    "wheel-libraries/ortools/patches/scip-v10.0.0.patch": {
+      "chain": [
+        {
+          "mode": "040000",
+          "parent_tree": "8f746840b74f32ce4b9d3ff0231ed2cabbd5072d",
+          "path": "patches",
+          "sha": "2f185f840a038bd27fa0ac947894b402c0c1a5c2",
+          "size": null,
+          "type": "tree"
+        },
+        {
+          "mode": "100644",
+          "parent_tree": "2f185f840a038bd27fa0ac947894b402c0c1a5c2",
+          "path": "scip-v10.0.0.patch",
+          "sha": "dbb153101564e5f47c98ec434fd9ac1cdfcd5cea",
+          "size": 4473,
+          "type": "blob"
+        }
+      ],
+      "commit": "551ad10d94835c99e5e1e684500d3db398c0e345",
+      "git_blob": "dbb153101564e5f47c98ec434fd9ac1cdfcd5cea",
+      "mode": "100644",
+      "original": {
+        "algorithm": null,
+        "bytes": 4473,
+        "immutable_reference": false,
+        "sha256": "672e54df2ae71d009732b9d656f763a5919e67049e72d82dc6911fcffd2abe48",
+        "upstream_checksum": null,
+        "url": "https://raw.githubusercontent.com/google/or-tools/551ad10d94835c99e5e1e684500d3db398c0e345/patches/scip-v10.0.0.patch"
+      },
+      "path": "patches/scip-v10.0.0.patch",
+      "repository": "google/or-tools",
+      "role": "ortools-python-wheel",
+      "root_tree": "8f746840b74f32ce4b9d3ff0231ed2cabbd5072d"
+    },
+    "wheel-libraries/ortools/patches/soplex-v8.0.0.patch": {
+      "chain": [
+        {
+          "mode": "040000",
+          "parent_tree": "8f746840b74f32ce4b9d3ff0231ed2cabbd5072d",
+          "path": "patches",
+          "sha": "2f185f840a038bd27fa0ac947894b402c0c1a5c2",
+          "size": null,
+          "type": "tree"
+        },
+        {
+          "mode": "100644",
+          "parent_tree": "2f185f840a038bd27fa0ac947894b402c0c1a5c2",
+          "path": "soplex-v8.0.0.patch",
+          "sha": "14a2aeb71b8365d936664f3b711bb15cc7d777aa",
+          "size": 8958,
+          "type": "blob"
+        }
+      ],
+      "commit": "551ad10d94835c99e5e1e684500d3db398c0e345",
+      "git_blob": "14a2aeb71b8365d936664f3b711bb15cc7d777aa",
+      "mode": "100644",
+      "original": {
+        "algorithm": null,
+        "bytes": 8958,
+        "immutable_reference": false,
+        "sha256": "8faab2cf9db790948031116c157574641e6e48846e161bcebebeeb54caa05843",
+        "upstream_checksum": null,
+        "url": "https://raw.githubusercontent.com/google/or-tools/551ad10d94835c99e5e1e684500d3db398c0e345/patches/soplex-v8.0.0.patch"
+      },
+      "path": "patches/soplex-v8.0.0.patch",
+      "repository": "google/or-tools",
+      "role": "ortools-python-wheel",
+      "root_tree": "8f746840b74f32ce4b9d3ff0231ed2cabbd5072d"
+    }
+  },
+  "original_raw_count": 36,
+  "previous_candidate_run": 52134377813,
+  "previous_candidate_source_archive_sha256": "13781c95f38acb1ec410630293d4ec0f10f06ff67ed3a0513dda4e3e83ee6642",
+  "previous_candidate_source_dossier_sha256": "cb73d818577c1c83a659546f35da6e52eb13b6980f173768d0952f3d590b3452",
+  "previous_candidate_source_manifest_sha256": "0d0fde24022b9b3dc4e72a2d4f878083022247e2c4dd6c703ce54ea0e261d532",
+  "previous_candidate_status": "historical independently verified source material; application never formally published",
+  "schema": "verified-prior-candidate-fixed-raw-source-v1"
+}
