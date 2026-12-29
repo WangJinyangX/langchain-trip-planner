@@ -6,11 +6,12 @@
   "archive_bytes": 916361,
   "go_toolchain": "1.27.5",
   "dependency_patches": {
-    "golang.org/x/net": "v0.64.0"
+    "golang.org/x/net": "v0.64.0",
+    "github.com/emersion/go-smtp": "v0.25.1"
   },
   "lock_sha256": {
-    "alertmanager.go.mod": "f6b4b056f13e975f8ecee78240597f4bad410a80c9f5271e0ede60a809dfc2aa",
-    "alertmanager.go.sum": "789fad7a9abf7473190e0dcb0b81721b526a5aa7ce72eaee4763221f520b6c70"
+    "alertmanager.go.mod": "f5fde72c52c2960a627215a753e081147282e4a5df19bd99447f44ce1e1dc176",
+    "alertmanager.go.sum": "63e3fe3e7dc0ba25d952e13e6525091a1334d0113a1de7a8a57370be498b09ab"
   },
   "prometheus": {
     "version": "3.16.0",
