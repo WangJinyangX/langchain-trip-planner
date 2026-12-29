@@ -1,0 +1,56 @@
+{
+  "archive_all_members": 203,
+  "archive_regular_files": 153,
+  "java_inventory_sha256_lf": "9adc3a953a6812460c90281131c3b9cb614626d944eba8989dca8ee063a81c9c",
+  "license": "Apache-2.0",
+  "license_member_sha256": {
+    "LICENSE": "6b9522191b8cb7126b2d214edd7f782d2ccd83c467e9c03b8af9e0bf903b49b4",
+    "NOTICE": "af830a6ca6ad0a57f357dc0435f9d8b5770704bbe0cf99a9fd82c97bfb0b3ca9"
+  },
+  "members": {
+    "indexes/temurin-build-1cf43d7a3e77886bfea7d550a902e151a87d724d.json": {
+      "algorithm": null,
+      "bytes": 32049,
+      "immutable_reference": false,
+      "sha256": "82a3e2636295cdab0408ac4dd074f15da0f5b797a5f1c268a8f2d48e1130ba85",
+      "upstream_checksum": null,
+      "url": "https://api.github.com/repos/adoptium/temurin-build/commits/1cf43d7a3e77886bfea7d550a902e151a87d724d"
+    },
+    "runtimes/temurin-build-1cf43d7a3e77886bfea7d550a902e151a87d724d.tar.gz": {
+      "algorithm": null,
+      "bytes": 625385,
+      "immutable_reference": true,
+      "sha256": "f524e42fdb6480934dae49e59b07bd979763dfb413046f73b8cbceefe5b08591",
+      "upstream_checksum": null,
+      "url": "https://codeload.github.com/adoptium/temurin-build/tar.gz/1cf43d7a3e77886bfea7d550a902e151a87d724d"
+    }
+  },
+  "prior_candidate": {
+    "control": "67499ca08a1d9f22ac7dae9f1c5f20712230ee83",
+    "official_sealed_artifact_id": 17988336381,
+    "official_sealed_artifact_sha256": "3c0c9d1ea0995f0156e39523d4e1dbc356327f97d3dea857f6804e312584d174",
+    "run": 52134377813,
+    "source": "6248112d4d44002299242b2ccbdecdde48766e54",
+    "source_archive_bytes": 1743589486,
+    "source_archive_sha256": "13781c95f38acb1ec410630293d4ec0f10f06ff67ed3a0513dda4e3e83ee6642",
+    "source_dossier_sha256": "cb73d818577c1c83a659546f35da6e52eb13b6980f173768d0952f3d590b3452",
+    "source_manifest_sha256": "0d0fde24022b9b3dc4e72a2d4f878083022247e2c4dd6c703ce54ea0e261d532",
+    "status": "independently verified historical candidate source materials; application never formally published",
+    "sums_sha256": "1747104f20d086bf6c4103692af771e508bdd15165c7d1623087dca71e57e6e3"
+  },
+  "reviewed_runtime_release_fields": {
+    "BUILD_SOURCE": "git:1cf43d7a3e77886bfea7d550a902e151a87d724d",
+    "BUILD_SOURCE_REPO": "https://github.com/adoptium/temurin-build.git",
+    "IMPLEMENTOR_VERSION": "Temurin-21.0.13+9",
+    "SOURCE": ".:git:2ab10ca20c19"
+  },
+  "reviewed_unchanged_java_inputs": {
+    "business-backend": "4fd5948fffea44a33c29d8e27e34f5727d419170",
+    "deploy/docker": "3c1586a033710c237477adc4a27965afe0e92be4",
+    "tools/release": "6312138e636c27da7129ecbe68bdb7cdea4828c6"
+  },
+  "schema": "verified-prior-candidate-temurin-source-v1",
+  "upstream_commit": "1cf43d7a3e77886bfea7d550a902e151a87d724d",
+  "upstream_repository": "https://github.com/adoptium/temurin-build",
+  "upstream_tree": "993b2e52c4a4c6a01caa9202220ae5d41880d789"
+}

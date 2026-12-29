@@ -1,0 +1,780 @@
+name: Build and verify the four v0.4.2 release images
+
+on:
+  push:
+    branches: [release/v042-seal]
+
+permissions:
+  contents: read
+  actions: read
+  packages: read
+
+concurrency:
+  group: trip-v042-candidate
+  cancel-in-progress: false
+
+jobs:
+  package:
+    if: github.repository == 'WangJinyangX/langchain-trip-planner' && github.actor == 'WangJinyangX' && github.triggering_actor == 'WangJinyangX' && github.run_attempt == '1'
+    runs-on: ubuntu-26.04
+    timeout-minutes: 285
+    env:
+      SOURCE: '82bc89bbd4d61b28afab6fee6699f16615e58d72'
+      TREE: 'bd1ab8620416448a7353fd84939570b607a72e16'
+      VERSION: v0.4.2
+      PROFILE: pgvector-agent-v1
+      PYTHONDONTWRITEBYTECODE: '1'
+      SIG_SHA: '564b7b220b082f04700a8d87c7da3ba0b24da81734e9c0ff1f2cad0580abd8dd'
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
+        with:
+          python-version: '3.13.18'
+      - name: Verify the pinned main commit, both workflows and the control inputs
+        id: verify
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REF" = refs/heads/release/v042-seal
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git rev-list --parents -n 1 HEAD)" = "$GITHUB_SHA $SOURCE"
+          test "$(git rev-parse origin/main)" = "$SOURCE"
+          test "$(git rev-parse "$SOURCE^{tree}")" = "$TREE"
+          test "$(git diff --name-only "$SOURCE" HEAD | LC_ALL=C sort)" = "$(printf '%s\n' .github/v042/notes.md .github/v042/previous-aports.json .github/v042/previous-aports.zip .github/v042/previous-fixed-raw.json .github/v042/previous-fixed-raw.zip .github/v042/previous-temurin.json .github/v042/previous-temurin.zip .github/v042/published_recipes.py .github/workflows/v042-candidate.yml)"
+          test -z "$(git tag --list "$VERSION")"
+          gh api --paginate --slurp "repos/$GITHUB_REPOSITORY/releases?per_page=100" |
+            jq -e --arg version "$VERSION" '[.[][] | .tag_name] | index("v0.4.1") != null and index($version) == null'
+          stage="$RUNNER_TEMP/v042"
+          mkdir -m 700 "$stage" "$RUNNER_TEMP/v042-evidence"
+          git show HEAD:.github/v042/notes.md > "$stage/notes.md"
+          git show HEAD:.github/v042/published_recipes.py > "$stage/published_recipes.py"
+          git show HEAD:.github/v042/previous-aports.json > "$stage/previous-aports.json"
+          git show HEAD:.github/v042/previous-aports.zip > "$stage/previous-aports.zip"
+          git show HEAD:.github/v042/previous-temurin.json > "$stage/previous-temurin.json"
+          git show HEAD:.github/v042/previous-temurin.zip > "$stage/previous-temurin.zip"
+          git show HEAD:.github/v042/previous-fixed-raw.json > "$stage/previous-fixed-raw.json"
+          git show HEAD:.github/v042/previous-fixed-raw.zip > "$stage/previous-fixed-raw.zip"
+          echo "2d0d9786a0fd72650111ff93bdb45ba4bc5fdaf8f9413edfcf320b327cb9d3cd  $stage/published_recipes.py" | sha256sum -c -
+          echo "af5ddc59c40b95b65367402c3da298b83e3aee0051d8ee22d600717d85dc9826  $stage/previous-aports.json" | sha256sum -c -
+          echo "e0bbc64fe3f1c012fb7b6d6cea8a950d3c7d829de93518737c21e9b7a109192b  $stage/previous-aports.zip" | sha256sum -c -
+          echo "5777db5d2feea85f992cef74ce9a2c0cc6a5117b6658b1953a7221302d2a40ab  $stage/previous-temurin.json" | sha256sum -c -
+          echo "8dc45e22c280cdcd54afec96822f7accd95234e5c2b0937879bab5e6ccff12e1  $stage/previous-temurin.zip" | sha256sum -c -
+          echo "1e94dc623a79f9a9012be55c78aa381949dda6e9f0c8d66bc29bd0014e8a6859  $stage/previous-fixed-raw.json" | sha256sum -c -
+          echo "cc171af50678aa23eae023d6b824ff9e49fd17c75bd98c0c4ccef19b7a2a92f7  $stage/previous-fixed-raw.zip" | sha256sum -c -
+          echo "c59328bccbe729eed74463303dca08d723e2b2e37f6167ceb1f7c5e77d1bb9a4  $stage/notes.md" | sha256sum -c -
+          gh api --paginate --slurp "repos/$GITHUB_REPOSITORY/actions/runs?head_sha=$SOURCE&branch=main&event=push&per_page=100" |
+            jq '[.[] | .workflow_runs[]]' > "$stage/runs.json"
+          for workflow in ci security; do
+            id=$(jq -er --arg path ".github/workflows/$workflow.yml" --arg source "$SOURCE" '
+              map(select(.path == $path and .event == "push" and .head_branch == "main" and .head_sha == $source))
+              | max_by(.id) | select(.status == "completed" and .conclusion == "success") | .id
+              ' "$stage/runs.json")
+            gh api --paginate --slurp "repos/$GITHUB_REPOSITORY/actions/runs/$id/jobs?per_page=100" > "$stage/$workflow.json"
+            python - "$workflow" "$stage/$workflow.json" "$id" "$SOURCE" <<'PY'
+          import json, sys
+          from pathlib import Path
+
+          workflow, filename, run_id, source = sys.argv[1:]
+          required = {
+              "ci": [
+                  "Docker Compose config and build",
+                  "Frontend build (vue-tsc + vite)",
+                  "Java business PostgreSQL tests",
+                  "Python Agent tests"
+              ],
+              "security": [
+                  "CodeQL / actions",
+                  "CodeQL / java-kotlin",
+                  "CodeQL / javascript-typescript",
+                  "CodeQL / python",
+                  "Dependencies / Python Node and resolved Maven SBOM",
+                  "Images / agent",
+                  "Images / backend",
+                  "Images / frontend",
+                  "Runtime images / alert-receiver",
+                  "Runtime images / alertmanager",
+                  "Runtime images / caddy",
+                  "Runtime images / postgres",
+                  "Runtime images / prometheus",
+                  "Secrets / full history and tracked source"
+              ]
+          }[workflow]
+          pages = json.loads(Path(filename).read_bytes())
+          jobs = [job for page in pages for job in page["jobs"]]
+          names = [job["name"] for job in jobs]
+          if (not pages or any(page["total_count"] != len(jobs) for page in pages)
+                  or len({job["id"] for job in jobs}) != len(jobs)
+                  or any(names.count(name) != 1 for name in required)
+                  or any(job["run_id"] != int(run_id) or job["head_sha"] != source
+                         or job["status"] != "completed" or job["conclusion"] != "success"
+                         for job in jobs)):
+              raise SystemExit("Incomplete or unsuccessful checks for the pinned main commit")
+          PY
+          done
+          git checkout --detach "$SOURCE"
+          test -z "$(git status --porcelain)"
+          python -B "$stage/published_recipes.py" verify-input
+          cat > "$stage/audited_nss.py" <<'PY'
+          import hashlib
+
+          def audited_nss_recipe(doc, raw, catalogue, predecessor_bytes, assert_tree):
+              # The original source and its confirmed maintainer mirror must not be mislabeled as one another.
+              c = '44ce39a091100c59a3bd90df6c0312d302be3171'
+              name = 'alpine/recipes/nss_wrapper-' + c + '.tar.gz'
+              primary = f'https://gitlab.alpinelinux.org/alpine/aports/-/archive/{c}/aports-{c}.tar.gz?path=community/nss_wrapper'
+              mirror = 'https://api.github.com/repos/alpinelinux/aports/contents/community/nss_wrapper?ref=' + c
+              spec = catalogue[name]
+              row = doc['downloads'][name]
+              digest = hashlib.sha256(raw).hexdigest()
+              def check(value, reason):
+                  if not value:
+                      raise ValueError('Incomplete official nss_wrapper provenance: ' + reason)
+              check((spec['origin'],spec['section'],spec['commit'],spec['prior_url'],spec['source_kind']) ==
+                    ('nss_wrapper','community',c,mirror,'previous-official-mirror-repack'), 'fixed source')
+              check((spec['subtree'],spec['root_tree'],spec['previous_sha256'],spec['sha256']) ==
+                    ('0bb8314d8c45376f1fe758e6f19b2c650e6ecdcb','6353fc0bfc6f64bfee6640851c04abf6acc69073',
+                     'cd09e94c49bd7ce90f29e611d6c1df4ee0d5dd80c011f500f2c038771623e86b',
+                     'cd09e94c49bd7ce90f29e611d6c1df4ee0d5dd80c011f500f2c038771623e86b'), 'fixed trees/old bytes')
+              fields = ('P','V','o','c','L','A','C')
+              dbs = [*doc['alpine'].values(), *(v['packages'] for v in doc['historical_alpine']['images'].values())]
+              observed = sorted({tuple(p.get(f) for f in fields) for packages in dbs for p in packages
+                                 if p.get('o') == 'nss_wrapper' and p.get('c') == c})
+              check(observed and set(observed) == {tuple(p) for p in spec['package_identities']}, 'actual APK database')
+              check(row['bytes'] == len(raw) and row['sha256'] == digest and row['immutable_reference'] is True
+                    and row.get('upstream_checksum') is None and row.get('algorithm') is None, 'archive bytes')
+              common = {'url','sha256','bytes','upstream_checksum','algorithm','immutable_reference'}
+              if row['url'] == primary:
+                  # Genuine direct response: no receipt from a different acquisition method; compression may differ.
+                  check(set(row) == common, 'direct source fields')
+                  assert_tree(raw, dict(spec, bytes=len(raw), sha256=digest))
+              else:
+                  provenance = dict(acquisition='Reuse exact previously published archive bytes', source_kind=spec['source_kind'],
+                                    requested_origin_url=primary, previous_release='v0.4.0',
+                                    previous_asset_sha256='545dffd1406bb49ff2344a8968ab1d7e079106c41fd2bcda608fa2dfdf443bd6',
+                                    previous_member=name, previous_member_sha256=spec['previous_sha256'],
+                                    previous_source_index_sha256='6b813c0dc285f15fab841cbd514c66d6c813c16e04552dd3bee3adb5fbf754ac',
+                                    previous_acquisition=spec['prior_acquisition'], upstream_git_commit=c,
+                                    upstream_root_tree=spec['root_tree'], upstream_recipe_tree=spec['subtree'],
+                                    observed_package_identities=[list(p) for p in observed])
+                  check(row['url'] == mirror and set(row) == common | set(provenance)
+                        and all(row[k] == v for k,v in provenance.items()), 'exact original mirror acquisition')
+                  check(raw == predecessor_bytes[name] and digest == spec['sha256'], 'published original bytes')
+                  assert_tree(raw, spec)
+              return digest
+          PY
+          python - "$stage" <<'PY'
+          from pathlib import Path
+          import sys,tempfile,json
+          sys.path.insert(0,sys.argv[1])
+          from published_recipes import PublishedCollector, FIELDS, assert_tree
+          from audited_nss import audited_nss_recipe
+          c='44ce39a091100c59a3bd90df6c0312d302be3171'; k='alpine/recipes/nss_wrapper-'+c+'.tar.gz'
+          with tempfile.TemporaryDirectory() as tmp:
+              collector=PublishedCollector(Path(tmp))
+              spec=collector.rows[k]
+              # Pre-build boundary exercise from the earlier approved inventory, not the new image's installed DB.
+              pkgs=[dict(zip(FIELDS,p)) for p in spec['package_identities']]
+              collector.observe(pkgs)
+              primary=f'https://gitlab.alpinelinux.org/alpine/aports/-/archive/{c}/aports-{c}.tar.gz?path=community/nss_wrapper'
+              blob=collector.fetch(primary,k,immutable=True).read_bytes()
+              document=json.loads(json.dumps({'alpine':{'example':pkgs},'historical_alpine':{'images':{}},'downloads':collector.downloads}))
+              if audited_nss_recipe(document,blob,collector.rows,collector.bytes,assert_tree)!=spec['sha256']:
+                  raise SystemExit('Pre-build source receipt did not bind the exact archived bytes')
+              document['downloads'][k]['url']=primary
+              try:
+                  audited_nss_recipe(document,blob,collector.rows,collector.bytes,assert_tree)
+              except ValueError:
+                  pass
+              else:
+                  raise SystemExit('The official mirror must not be relabeled as a direct source')
+          PY
+          python tools/release/container_release.py --version "$VERSION" check-version --profile "$PROFILE" --notes "$stage/notes.md"
+          git -c core.autocrlf=false archive --format=zip --output="$stage/canonical.zip" HEAD
+          python - "$stage" <<'PY'
+          from pathlib import Path
+          import sys, os
+          from tools.release.container_sources import verify_full_git_source_archive
+          from tools.release.container_release import registry_digest, services_for_profile, verify_main_runs
+          verify_main_runs(os.environ['SOURCE'], require_pg_management=True)
+          verify_full_git_source_archive(Path(sys.argv[1])/'canonical.zip', os.environ['SOURCE'], os.environ['TREE'])
+          for service in services_for_profile(os.environ['PROFILE']):
+              if not registry_digest(service, 'v0.4.1') or registry_digest(service, os.environ['VERSION']) is not None:
+                  raise RuntimeError('Unexpected version inventory')
+          PY
+          gh api repos/adoptium/temurin-build/commits/1cf43d7a3e77886bfea7d550a902e151a87d724d --jq '.sha' | grep -Fx '1cf43d7a3e77886bfea7d550a902e151a87d724d'
+      - name: Verify original PostgreSQL materials, signatures and build sources
+        id: pg
+        run: |
+          set -euo pipefail
+          stage="$RUNNER_TEMP/v042"
+          echo "bbd84a4879cdb0f668b7ad3b609e386fea48b0c0b12e2791b9724918d1b46a54  tools/release/postgres/prepare.py" | sha256sum -c -
+          echo "$SIG_SHA  tools/release/postgres/gosu-signature.json" | sha256sum -c -
+          python -m tools.release.postgres.prepare "$stage"
+      - name: Build all four applications from the clean release commit
+        id: build
+        run: |
+          set -euo pipefail
+          stage="$RUNNER_TEMP/v042"
+          for pair in postgres:deploy/docker agent:backend backend:business-backend frontend:frontend; do
+            svc=${pair%%:*}
+            context=${pair#*:}
+            image="trip-v042-$svc:candidate"
+            file="$context/Dockerfile"
+            if [ "$svc" = postgres ]; then file="$context/postgres.Dockerfile"; fi
+            extra=()
+            if [[ "$svc" == frontend || "$svc" == backend ]]; then
+              extra=(--build-context trip-alpine=deploy/docker)
+            fi
+            docker build --progress=plain --metadata-file "$stage/$svc.metadata" "${extra[@]}" --platform linux/amd64 --pull --provenance=false --build-arg "VCS_REF=$SOURCE" --tag "$image" -f "$file" "$context" 2>&1 | tee "$stage/$svc.progress"
+            test "$(docker inspect -f '{{index .Config.Labels "org.opencontainers.image.revision"}}' "$image")" = "$SOURCE"
+          done
+          docker image save --output "$stage/pre-seal.tar" trip-v042-{agent,backend,frontend,postgres}:candidate
+          df -h "$RUNNER_TEMP"
+      - name: Collect sources for the verified image layers and seal with the matching licenses
+        id: source
+        run: |
+          set -euo pipefail
+          stage="$RUNNER_TEMP/v042"
+          images=(--agent trip-v042-agent:candidate --backend trip-v042-backend:candidate --frontend trip-v042-frontend:candidate --postgres trip-v042-postgres:candidate)
+          python -u "$stage/published_recipes.py" --profile "$PROFILE" --prepare-current-core --postgres-source-evidence "$stage/postgres-evidence" --canonical-git-archive "$stage/canonical.zip" --gosu-signature-receipt tools/release/postgres/gosu-signature.json --approved-gosu-signature-sha256 "$SIG_SHA" --current-gosu-go-source "$stage/go1.27.4.src.tar.gz" "${images[@]}" --image-archive "$stage/pre-seal.tar" --output "$stage/sources" 2>&1 | tee "$stage/collection.log"
+          python -B "$stage/published_recipes.py" verify-temurin-output "$stage/sources/manifest.json"
+          python -B "$stage/published_recipes.py" run-licenses --sources "$stage/sources" --candidate-dossier "$stage/candidate-dossier.json" --bundle "$stage/container-sources-$VERSION.zip"
+          python -B "$stage/published_recipes.py" verify-fixed-raw-output "$stage/sources/manifest.json"
+          python tools/release/container_release.py --version "$VERSION" seal --profile "$PROFILE" --notes "$stage/notes.md" "${images[@]}" --sources "$stage/sources" --output "$stage/sealed"
+          mv "$stage/container-sources-$VERSION.zip" "$stage/sealed/"
+          cd "$stage/sealed"
+          test "$(jq -r '.source_dossier_sha256' container-manifest.json)" = "$(sha256sum ../candidate-dossier.json | cut -d' ' -f1)"
+          for f in "application-images-$VERSION.tar.gz" "container-sources-$VERSION.zip"; do
+            test "$(stat -c %s "$f")" -lt 2147483648
+          done
+          sha256sum "application-images-$VERSION.tar.gz" "container-sources-$VERSION.zip" container-manifest.json > SHA256SUMS
+          sha256sum -c --strict SHA256SUMS
+          sha256sum SHA256SUMS ../candidate-dossier.json
+          cd "$GITHUB_WORKSPACE"
+          python - "$stage/sealed" "$RUNNER_TEMP/v042-evidence" <<'PY'
+          import hashlib, json, os, re, subprocess, sys
+          from pathlib import Path
+          from tools.release.container_release import CONFIG_FIELDS, REPOSITORY, inspect
+          from tools.release.public_container_consumer import image_licenses, license_inventory, verify_source_bundle
+          base, evidence = map(Path, sys.argv[1:])
+          manifest = json.loads((base / 'container-manifest.json').read_bytes())
+          version, source = os.environ['VERSION'], os.environ['SOURCE']
+          if (manifest['version'] != version or manifest['source'] != source or manifest['platform'] != 'linux/amd64'
+                  or set(manifest['images']) != {'agent', 'backend', 'frontend', 'postgres'}):
+              raise SystemExit('Candidate source, application set or platform mismatch')
+          sums = (base / 'SHA256SUMS').read_bytes()
+          archive_name = f'application-images-{version}.tar.gz'
+          if manifest['archive'] != {'name': archive_name, 'sha256': sums.decode().splitlines()[0].split()[0]}:
+              raise SystemExit('Image archive digest mismatch')
+          tag = subprocess.check_output(['git', '-c', 'core.autocrlf=false', 'archive', '--format=zip', source])
+          subprocess.run(['git', 'cat-file', '-e', source + ':AGENTS.md'], check=True)
+          verified = verify_source_bundle(base / f'container-sources-{version}.zip', manifest, tag)
+          licenses = license_inventory(base / f'container-sources-{version}.zip', version)
+          receipt = {'source': source, 'version': version, 'build_head': os.environ['GITHUB_SHA'],
+                     'sums_sha256': hashlib.sha256(sums).hexdigest(), 'source_members': verified['members'], 'images': {}}
+          from tools.release.container_sources import verify_preseal_archive
+          actuals = {}
+          for service, image in manifest['images'].items():
+              expected = f'ghcr.io/wangjinyangx/langchain-trip-planner-{service}:{version}'
+              actual = actuals[service] = inspect(expected)
+              config = {k: actual['Config'].get(k) or None for k in CONFIG_FIELDS}
+              labels = config['Labels']
+              # Engine IDs identify local images. Archive config digests identify the exported configs.
+              if (image['tag'] != expected or image['application_revision'] != source
+                      or not re.fullmatch(r'sha256:[0-9a-f]{64}', actual['Id'])
+                      or not re.fullmatch(r'sha256:[0-9a-f]{64}', image['config_digest'])
+                      or (actual['Os'], actual['Architecture']) != ('linux', 'amd64')
+                      or config != image['configuration'] or actual['RootFS']['Layers'] != image['layers']
+                      or image['layers'][:-1] != image['base_layers']
+                      or labels['org.opencontainers.image.source'] != 'https://github.com/' + REPOSITORY
+                      or labels['org.opencontainers.image.version'] != version
+                      or labels['org.opencontainers.image.revision'] != source
+                      or labels['io.tripplanner.application.revision'] != source):
+                  raise SystemExit('Exported image differs from local seal: ' + service)
+              if image_licenses(['docker'], expected) != licenses:
+                  raise SystemExit('License inventory mismatch: ' + service)
+              receipt['images'][service] = {'id': actual['Id'], 'license_files': len(licenses), 'config_digest': image['config_digest'],
+                                            'layer_count': len(image['layers'])}
+          archive = verify_preseal_archive(base / archive_name, actuals, source)
+          if (not archive['ordered_layer_bytes_verified'] or archive['archive']['sha256'] != manifest['archive']['sha256']
+                  or any(entry['config_digest'] != manifest['images'][name]['config_digest']
+                         for name, entry in archive['images'].items())):
+              raise SystemExit('Sealed bytes differ from the inspected images')
+          receipt['ordered_layer_bytes_verified'] = True
+          import zipfile
+          sys.path.insert(0, str(base.parent))
+          from published_recipes import load_inputs, assert_tree
+          from audited_nss import audited_nss_recipe
+          accepted_rows, accepted_bytes = load_inputs(base.parent)
+          with zipfile.ZipFile(base / f'container-sources-{version}.zip') as archive:
+              files = [p for p in archive.namelist() if p.startswith('runtime-provenance/postgres/rundeps-')]
+              proofs = {Path(p).stem: json.loads(archive.read(p)) for p in files}
+              if not {'rundeps-4', 'rundeps-final'} <= proofs.keys() or len(proofs) != len(files):
+                  raise SystemExit('Missing or duplicate runtime dependency proofs')
+              if not all(re.fullmatch(r'rundeps-(?:[0-9]+|final)', key)
+                         and len(value['providers']) == 22 and all(value['providers'].values())
+                         for key, value in proofs.items()):
+                  raise SystemExit('Incomplete runtime dependency providers')
+              receipt['runtime_providers'] = {key: len(value['providers']) for key, value in proofs.items()}
+              name = 'alpine/recipes/nss_wrapper-44ce39a091100c59a3bd90df6c0312d302be3171.tar.gz'
+              receipt['nss_wrapper_recipe_sha256'] = audited_nss_recipe(
+                  json.loads(archive.read('manifest.json')), archive.read(name), accepted_rows, accepted_bytes, assert_tree)
+          def build_receipt(stage, service, recipe, source, tree, verified_inputs, base_id, image_id):
+              import re, json, hashlib
+              def sha(data):
+                  return hashlib.sha256(data).hexdigest()
+              def require(ok, what):
+                  if not ok:
+                      raise ValueError(f"{service} build evidence: {what}")
+              raw = recipe.read_bytes()
+              text = raw.decode("utf-8")
+              log = (stage / f"{service}.progress").read_bytes()
+              lines = log.decode("utf-8", "replace").splitlines()
+              metadata = (stage / f"{service}.metadata").read_bytes()
+              meta = json.loads(metadata)
+              provenance = meta.get("buildx.build.provenance") or {}
+              # Preserve digest evidence only. Build args, commands and host paths stay out of artifacts.
+              materials = sorted({row["digest"]["sha256"] for row in provenance.get("materials", [])
+                                  if re.fullmatch("[a-f0-9]{64}", row.get("digest", {}).get("sha256", ""))})
+              inputs = {}
+              declarations = []
+              args = dict(re.findall(r"^ARG (\w+)=(\S+)", text, re.M))
+              for n, match in enumerate(re.finditer(r"^FROM (\S+)(?: AS (\S+))?$", text, re.M)):
+                  image, alias = match.groups()
+                  name = alias or f"stage-{n}"
+                  if image.startswith("$"):
+                      image = args[image[2:-1]]
+                  if "@" in image:
+                      tag, digest = image.split("@")
+                      base = verified_inputs[tag]
+                      require(base["index"] == digest, "index " + tag)
+                      refs = {m.group(1) for line in lines if (m := re.search(
+                          r"(?:FROM |resolve )(?:docker\.io/library/)?" + re.escape(tag) + r"@(sha256:[0-9a-f]{64})", line))}
+                      require(refs and refs <= {digest, base["platform"]}, "BuildKit FROM " + tag)
+                      inputs[tag] = dict(base, observed=sorted(refs))
+                  else:
+                      require(image == "scratch" or any(r["stage"] == image for r in declarations), "unbound stage " + image)
+                  step = re.compile(r"^#\d+ \[" + re.escape(name) + r"\s+\d+/\d+\]")
+                  declarations.append(dict(stage=name, parent=image, observed=any(step.search(line) for line in lines)))
+              require(len(inputs) == 3, "external bases")
+              require(len(declarations) == len(re.findall("^FROM ", text, re.M)), "stage count")
+              outputs = []
+              index = -1
+              for line in text.splitlines():
+                  if line.startswith("FROM "):
+                      index += 1
+                      stage_name = declarations[index]["stage"]
+                  for origin in re.findall(r"(?:--from=|,from=)([\w.-]+)", line):
+                      outputs.append(dict(origin=origin, consumer=stage_name, instruction=line.strip().rstrip("\\").strip()))
+              returned = {key:meta[key] for key in ("containerimage.config.digest", "containerimage.digest") if key in meta}
+              require(base_id in returned.values() and all(re.fullmatch("sha256:[a-f0-9]{64}", d)
+                                                         for d in returned.values()), "pre-seal identity")
+              return dict(source=source, tree=tree, platform="linux/amd64", service=service, recipe_sha256=sha(raw),
+                          progress_sha256=sha(log), metadata_sha256=sha(metadata), materials=materials, buildkit=returned,
+                          inputs=inputs, stages=declarations, transfers=outputs, base_id=base_id, image_id=image_id,
+                          stage_security="not established by this build record", output_scan="separate sealed image report")
+
+          verified_inputs = {
+            "alpine:3.24": {
+              "config": "sha256:3ea06e4cb95e726ea6c6cc4377570ac4c4050d78710004cbd631ca809daf7e8e",
+              "created": "2026-11-05T18:00:28.583714131Z",
+              "index": "sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf",
+              "input": "alpine:3.24",
+              "layers": 1,
+              "platform": "sha256:0f49f331d9212aff11b932863be4eb01cdf962969aa86dab7d1ee21ac6f5f52b",
+              "versions": {}
+            },
+            "debian:trixie-slim": {
+              "config": "sha256:cb1aeeeb4fff439fcbc763f5b313a1f00b39d03f45d2d4be0c52cf14928b297e",
+              "created": "2026-08-03T00:00:00Z",
+              "index": "sha256:38a76d01668772e381ad2826d876627c89e7133e2f8a0f5d567306798b0f2a16",
+              "input": "debian:trixie-slim",
+              "layers": 1,
+              "platform": "sha256:38a76d01668772e381ad2826d876627c89e7133e2f8a0f5d567306798b0f2a16",
+              "versions": {}
+            },
+            "eclipse-temurin:21.0.13_9-jre-alpine-3.24": {
+              "config": "sha256:fe627b2563ceeae30cd349fd41fffa2379f79a31581cb8e5a599a29be4f0e598",
+              "created": "2026-11-05T19:18:47.190623313Z",
+              "index": "sha256:ac05c3c42b7c2f1a52c9bd52f01041fa1958231b15ebeae7420429cbc5baf474",
+              "input": "eclipse-temurin:21.0.13_9-jre-alpine-3.24",
+              "layers": 5,
+              "platform": "sha256:b6ea71e690a72ba240b3d1b5c477410014862f9ea2cc73ab40e41ff21b03ba1c",
+              "versions": {
+                "JAVA_VERSION": "jdk-21.0.13+9"
+              }
+            },
+            "golang:1.27.4-alpine": {
+              "config": "sha256:3f9f7b68d2300deb4acba48650f28dec9098ead84cd167a56c0e2bf361f24592",
+              "created": "2026-11-10T18:20:56.574365446Z",
+              "index": "sha256:70bd7ddea8b6cbe5d6943cde279d6b67feb10cc924fb9100d1d8757c1575b280",
+              "input": "golang:1.27.4-alpine",
+              "layers": 5,
+              "platform": "sha256:ea30e25680a5470bac02b08bb0e0a735fb75bd0ab7d431b9b95ee0abef362586",
+              "versions": {
+                "GOLANG_VERSION": "1.27.4"
+              }
+            },
+            "maven:3.9.9-eclipse-temurin-21": {
+              "config": "sha256:4efe8769cc3208b00c72c06813da9e4f65da0007a474645e1e9ff3f8e59fbf5b",
+              "created": "2024-08-20T18:12:59Z",
+              "index": "sha256:3a4ab3276a087bf276f79cae96b1af04f53731bec53fb2e651aca79e4b10211e",
+              "input": "maven:3.9.9-eclipse-temurin-21",
+              "layers": 10,
+              "platform": "sha256:4f991cd094285b7e67afeaab05d21bae63bfc81ac94a7c2527dff13851d3188c",
+              "versions": {
+                "JAVA_VERSION": "jdk-21.0.7+6"
+              }
+            },
+            "nginx:1.30.9-alpine": {
+              "config": "sha256:4e1344beeb5325f610d40944e24a9cdfda2854969343779710cd8bfab9b5b09b",
+              "created": "2026-12-09T21:18:38.413968299Z",
+              "index": "sha256:f4d899d80aace5e118306956588eb256be0a1bcac97058d98e4788cd1c9082d5",
+              "input": "nginx:1.30.9-alpine",
+              "layers": 8,
+              "platform": "sha256:e34b30a4e3653605a212b827a52133b54fb40b187547e5899ecd5f0cbe5f9e90",
+              "versions": {
+                "NGINX_VERSION": "1.30.9"
+              }
+            },
+            "node:22-alpine": {
+              "config": "sha256:c96c11305a41cdebda62f4480db5a0603f737cb7eca27bd4646fd4d6496784b8",
+              "created": "2026-12-16T02:46:32.93506513Z",
+              "index": "sha256:83d923b3c7447fd998cbada9d918d67f64efc7375a104f4ce681f0e8cd496400",
+              "input": "node:22-alpine",
+              "layers": 4,
+              "platform": "sha256:b68355f52e69a1401b0dfa53f8655f4fe906cf92729e6a5a4b25966de109c975",
+              "versions": {
+                "NODE_VERSION": "22.24.0",
+                "YARN_VERSION": "1.22.22"
+              }
+            },
+            "postgres:17.12-alpine": {
+              "config": "sha256:fa7e2700e906190f900a3c9d47e87f9032cfa38b60d9ac25129a357f85c2da8c",
+              "created": "2026-11-18T21:32:20.422594833Z",
+              "index": "sha256:526f86d93c6ea08fd3f1fe5605650cacc781b2c6013169a0ad8f42c7d3d84f32",
+              "input": "postgres:17.12-alpine",
+              "layers": 9,
+              "platform": "sha256:e80acae3f1109e8e4533618b594918936f2858c63afc7204c4773148a673add8",
+              "versions": {
+                "PG_VERSION": "17.12"
+              }
+            },
+            "python:3.11.18-slim-trixie": {
+              "config": "sha256:de8d79606beff46114d4abd5c392116c62142cbe582f8ede92cf4a64e1a10ff5",
+              "created": "2026-10-28T02:05:34.037172759Z",
+              "index": "sha256:ffe4b0c76963e64f05484d74dbb3f67fad1effcf3c5c22c2235f0fafc8a9c98f",
+              "input": "python:3.11.18-slim-trixie",
+              "layers": 4,
+              "platform": "sha256:6d10e720318bd84cc3d88af92bb5a47189222e17620a2fd214da6445e4afb679",
+              "versions": {
+                "PYTHON_VERSION": "3.11.18"
+              }
+            },
+            "python:3.13.18-slim-trixie": {
+              "config": "sha256:c0e8df9380519cf514d5fbb5aeaa7aa5de5f32c50330badcadc05cdabaae5566",
+              "created": "2026-11-05T08:02:05.509998459Z",
+              "index": "sha256:e48f59cdba69a3cbd9ed2cf0f348d90d45a8d350d98134cf1070bc106ee9ed90",
+              "input": "python:3.13.18-slim-trixie",
+              "layers": 4,
+              "platform": "sha256:48d884813cf44e927cf64c5529dd630dd3b18338c6dc727991eef9b71e934a20",
+              "versions": {
+                "PYTHON_VERSION": "3.13.18"
+              }
+            }
+          }
+          files = {'agent':'backend/Dockerfile', 'backend':'business-backend/Dockerfile',
+                   'frontend':'frontend/Dockerfile', 'postgres':'deploy/docker/postgres.Dockerfile'}
+          receipt['docker_engine'] = json.loads(subprocess.check_output(['docker', 'version', '--format', '{{json .Server.Version}}']))
+          receipt['buildx'] = subprocess.check_output(['docker', 'buildx', 'version'], text=True).strip()
+          receipt['builds'] = {
+              role:build_receipt(base.parent, role, Path(file), source, os.environ['TREE'], verified_inputs,
+                                 manifest['images'][role]['base_id'], receipt['images'][role]['id'])
+              for role,file in files.items()
+          }
+          if {ref for record in receipt['builds'].values() for ref in record['inputs']} != set(verified_inputs):
+              raise SystemExit('Unaccounted external build inputs')
+          receipt['builds_sha256'] = hashlib.sha256(json.dumps(receipt['builds'], sort_keys=True, separators=(',',':')).encode()).hexdigest()
+          receipt['publishing'] = False
+          receipt['source_tree'] = os.environ['TREE']
+          receipt['source_dossier_sha256'] = manifest['source_dossier_sha256']
+          (evidence / 'sealed-images.json').write_text(json.dumps(receipt, indent=2) + '\n')
+          (evidence / 'SHA256SUMS').write_bytes(sums)
+          PY
+      - name: Verify the four sealed scan policies at all severities
+        id: scan
+        run: |
+          set -euo pipefail
+          failed=0
+          test "$(git rev-parse HEAD)" = "$SOURCE"
+          test "$(git rev-parse 'HEAD^{tree}')" = "$TREE"
+          stage="$RUNNER_TEMP/v042"
+          evidence="$RUNNER_TEMP/v042-evidence"
+          for service in agent backend frontend postgres; do
+            settings=(--vendor-policy .github/security-vendor-policy-alpine-openssl.json)
+            if [ "$service" = agent ]; then
+              settings=(--vex .github/security-vex-remediated.json --vendor-policy .github/security-vendor-remediated.json)
+            fi
+            id=$(jq -er --arg service "$service" '.images[$service].id' "$evidence/sealed-images.json")
+            if [ "$service" = agent ]; then
+              docker run --rm --network none --read-only --tmpfs /tmp:rw,noexec,nosuid,size=256m --mount "type=bind,source=$PWD/backend/tests/runtime/test_pillow_backport.py,target=/fixture/test_pillow_backport.py,readonly" --entrypoint python "$id" -m pytest -q -p no:cacheprovider /fixture/test_pillow_backport.py
+              docker run --rm --network none --read-only --entrypoint cat "$id" /usr/local/lib/python3.13/site-packages/pillow-13.0.0.dist-info/IMAGEMATH > "$evidence/IMAGEMATH"
+              grep -Fx 'f1d7ae17507a9131ee5f7599dd045a6ef4d40e08 c77772b0f575f8b1f72aaa8e4e38b1e6cb68cf3f6a8bbe065370ebb27c56ff58' "$evidence/IMAGEMATH"
+            fi
+            kind=image
+            if [ "$service" = postgres ]; then kind=runtime-image; fi
+            outcome=success
+            reports="$stage/scans/$service"
+            python tools/security_gate.py image --image "$id" --all-severities --cleanup-owned-resources --reports "$reports/security-reports/$kind" "${settings[@]}" > "$stage/$service-check.log" 2>&1 || { outcome=failure; failed=1; }
+            python - "$reports" "$kind" "$service" "$outcome" "$id" "$evidence" <<'PY'
+          from pathlib import Path
+          from tools.security_public_summary import receipt, REPORTS
+          import json, os, sys
+          root, kind, service, outcome, identity, evidence = sys.argv[1:]
+          record = receipt(Path(root), kind, service, outcome, os.environ['SOURCE'], os.environ['TREE'],
+                           os.environ['GITHUB_RUN_ID'], os.environ['GITHUB_RUN_ATTEMPT'])
+          if outcome == 'success':
+              row, = json.loads((Path(root) / 'security-reports' / REPORTS[kind]).read_bytes())['results']
+              if (row['image_id'] != identity or row['severity_scope'] != 'all'
+                      or row['blocking_findings'] != 0 or row['unfixed_risk_accepted_findings'] != 0):
+                  raise SystemExit('Unexpected sealed image scan scope or result')
+          dest = Path(evidence) / service
+          dest.mkdir()
+          (dest / 'summary.json').write_text(json.dumps(record, indent=2))
+          print(service, outcome, record['measurement'])
+          PY
+          done
+          exit "$failed"
+      - name: Fresh isolated boot of the sealed applications without provider access
+        id: boot
+        run: |
+          set -euo pipefail
+          umask 077
+          stage="$RUNNER_TEMP/v042"
+          evidence="$RUNNER_TEMP/v042-evidence"
+          python -m pip install -c backend/requirements-lock.txt python-dotenv
+          if ! command -v setfacl >/dev/null; then
+            sudo apt-get update
+            sudo apt-get install --no-install-recommends -y acl
+          fi
+          test ! -e backend/.env
+          test ! -e deploy/runtime
+          cp backend/.env.example backend/.env
+          printf '\nAMAP_MCP_API_KEY=fixture\nLLM_API_KEY=fixture\nRAG_ENABLED=true\n' >> backend/.env
+          python backend/scripts/prepare_java_deployment.py
+          sed -i "s/^AMAP_REST_API_KEY=''$/AMAP_REST_API_KEY='fixture'/" deploy/runtime/business.env
+          grep -qx "AMAP_REST_API_KEY='fixture'" deploy/runtime/business.env
+          sudo install -d -m 0750 -o 999 -g 999 backend/data/knowledge_uploads
+          sudo install -d -m 0750 -o 1000 -g 1000 backend/data/chroma backend/data/agent-runtime
+          if [ "$(id -u)" != 1000 ]; then
+            setfacl -m u:1000:r-- deploy/runtime/{postgres.env,agent-db-runtime.dsn,agent-db-migration.dsn,agent-db-embedding.json}
+          fi
+          echo '{"networks":{"default":{"internal":true}}}' > "$stage/private.json"
+          export TRIP_VERSION="$VERSION" APP_PORT=18380
+          name="trip-v042-sealed-$GITHUB_RUN_ID"
+          test -z "$(docker ps -aq --filter "label=com.docker.compose.project=$name")"
+          test -z "$(docker network ls -q --filter "label=com.docker.compose.project=$name")"
+          test -z "$(docker volume ls -q --filter "label=com.docker.compose.project=$name")"
+          stack=(docker compose -p "$name" -f compose.yaml -f deploy/compose/images.yml -f "$stage/private.json")
+          "${stack[@]}" config --quiet
+          trap '"${stack[@]}" down --volumes --timeout 40 || exit 1' EXIT
+          "${stack[@]}" up -d --no-build --pull never --wait postgres backend
+          test "$(docker network inspect -f '{{.Internal}}' "${name}_default")" = true
+          "${stack[@]}" --profile storage-setup run --rm --no-deps -T agent-storage-provision > "$stage/setup.json" 2> "$stage/setup.log"
+          jq -e '.created_new_database == true and .mode == "fresh" and .enrollment_state == "fresh_ready" and .postgres == "17.12" and .pgvector == "1.0.0"' "$stage/setup.json"
+          "${stack[@]}" up -d --no-build --pull never --wait
+          for svc in agent backend frontend postgres; do
+            cid=$("${stack[@]}" ps -q "$svc")
+            test "$(docker inspect -f '{{.State.Health.Status}}' "$cid")" = healthy
+            test "$(docker inspect -f '{{.Image}}' "$cid")" = "$(jq -er --arg s "$svc" '.images[$s].id' "$evidence/sealed-images.json")"
+          done
+          test "$("${stack[@]}" exec -T postgres psql -U trip -d trip_agent -XAt -v ON_ERROR_STOP=1 -c 'SELECT enrollment_state FROM agent_storage.dataset')" = fresh_ready
+          test "$("${stack[@]}" exec -T postgres psql -U trip -d trip_java -XAt -v ON_ERROR_STOP=1 -c 'SELECT count(*) FROM users')" = 0
+          "${stack[@]}" exec -T agent python - <<'PY'
+          import json, secrets, urllib.request
+          root = 'http://frontend/api/'
+          def request(path, data=None, headers=None):
+              req = urllib.request.Request(root + path, data=json.dumps(data).encode() if data else None,
+                      headers={'Content-Type':'application/json', **(headers or {})})
+              with urllib.request.urlopen(req, timeout=20) as response:
+                  return json.load(response)
+          caps = request('capabilities')
+          if caps['agent'] != 'available' or caps['rag'] != 'available':
+              raise SystemExit('Fresh Agent or RAG unavailable')
+          user = dict(username='install_' + secrets.token_hex(5), password=secrets.token_urlsafe(28))
+          if not request('auth/register', user)['access_token']:
+              raise SystemExit('Registration failed')
+          login = request('auth/login', user)
+          me = request('auth/me', headers={'Authorization': 'Bearer ' + login['access_token']})
+          if me['username'] != user['username'] or me['is_admin'] is not False:
+              raise SystemExit('New identity mismatch')
+          PY
+          test "$("${stack[@]}" exec -T postgres psql -U trip -d trip_java -XAt -v ON_ERROR_STOP=1 -c 'SELECT count(*) FROM users')" = 1
+          test "$("${stack[@]}" exec -T postgres psql -U trip -d trip_java -XAt -v ON_ERROR_STOP=1 -c 'SELECT count(*) FROM outbound_reservations')" = 0
+          "${stack[@]}" down --volumes --timeout 40
+          trap - EXIT
+          test -z "$(docker ps -aq --filter "label=com.docker.compose.project=$name")"
+          test -z "$(docker network ls -q --filter "label=com.docker.compose.project=$name")"
+          test -z "$(docker volume ls -q --filter "label=com.docker.compose.project=$name")"
+          echo '{"images_verified":4,"fresh_ready":true,"initial_users":0,"final_users":1,"provider_reservations":0,"rag_available":true,"ordinary_user":true,"compose_resources_removed":true}' > "$evidence/boot.json"
+          # Upgrade a separate disposable installation. Keep the same data and do not re-enroll it.
+          name="trip-v042-upgrade-$GITHUB_RUN_ID"
+          test -z "$(docker ps -aq --filter "label=com.docker.compose.project=$name")"
+          test -z "$(docker network ls -q --filter "label=com.docker.compose.project=$name")"
+          test -z "$(docker volume ls -q --filter "label=com.docker.compose.project=$name")"
+          echo '{"services":{"postgres":{"image":"ghcr.io/wangjinyangx/langchain-trip-planner-postgres@sha256:860ba4887c69b6c7fcff691827ac71101ad586615e9a0b9e00f9b469b9d2fe35"},"backend":{"image":"ghcr.io/wangjinyangx/langchain-trip-planner-backend@sha256:6a0caff57c9135de5595c6b2ed18aa10878614118b58d5c5e5521989d9d7760b"},"agent":{"image":"ghcr.io/wangjinyangx/langchain-trip-planner-agent@sha256:bd9c61d9be8e87bcd73716c865c0c031e5450107e5bfd9d5b49843ae0ddf8612"},"frontend":{"image":"ghcr.io/wangjinyangx/langchain-trip-planner-frontend@sha256:dd8fe6eaf4408cbcb866d81f10ade6abe14f7a3119797bc9a998683f06a7cd68"},"agent-storage-provision":{"image":"ghcr.io/wangjinyangx/langchain-trip-planner-agent@sha256:bd9c61d9be8e87bcd73716c865c0c031e5450107e5bfd9d5b49843ae0ddf8612"}}}' > "$stage/previous.json"
+          for ref in $(jq -r '.services[].image' "$stage/previous.json" | sort -u); do
+            docker pull "$ref"
+            test "$(docker image inspect -f '{{index .Config.Labels "org.opencontainers.image.revision"}}' "$ref")" = 9bd29819b6fe753fe9b2a185f0b939529f4bc7c9
+          done
+          sudo install -d -m 0750 -o 999 -g 999 "$stage/uploads"
+          sudo install -d -m 0750 -o 1000 -g 1000 "$stage/chroma" "$stage/runtime"
+          jq -n --arg stage "$stage" '{services:{backend:{volumes:[($stage+"/uploads:/data/uploads")]},agent:{volumes:[($stage+"/chroma:/app/data/chroma"),($stage+"/runtime:/app/runtime")]}}}' > "$stage/upgrade.json"
+          stack=(docker compose -p "$name" -f compose.yaml -f deploy/compose/images.yml -f "$stage/private.json" -f "$stage/upgrade.json")
+          previous=("${stack[@]}" -f "$stage/previous.json")
+          trap '"${stack[@]}" down --volumes --timeout 40 || exit 1' EXIT
+          "${previous[@]}" up -d --no-build --pull never --wait postgres backend
+          test "$(docker network inspect -f '{{.Internal}}' "${name}_default")" = true
+          "${previous[@]}" --profile storage-setup run --rm --no-deps -T agent-storage-provision > "$stage/old-setup.json" 2> "$stage/old-setup.log"
+          jq -e '.created_new_database == true and .mode == "fresh" and .enrollment_state == "fresh_ready"' "$stage/old-setup.json"
+          "${previous[@]}" up -d --no-build --pull never --wait
+          verify_mounts() {
+            local backend_id agent_id
+            backend_id=$("$@" ps -q backend)
+            agent_id=$("$@" ps -q agent)
+            test "$(docker inspect -f '{{range .Mounts}}{{if eq .Destination "/data/uploads"}}{{.Source}}{{end}}{{end}}' "$backend_id")" = "$stage/uploads"
+            test "$(docker inspect -f '{{range .Mounts}}{{if eq .Destination "/app/data/chroma"}}{{.Source}}{{end}}{{end}}' "$agent_id")" = "$stage/chroma"
+            test "$(docker inspect -f '{{range .Mounts}}{{if eq .Destination "/app/runtime"}}{{.Source}}{{end}}{{end}}' "$agent_id")" = "$stage/runtime"
+          }
+          verify_mounts "${previous[@]}"
+          for svc in agent backend frontend postgres; do
+            ref=$(jq -er --arg s "$svc" '.services[$s].image' "$stage/previous.json")
+            cid=$("${previous[@]}" ps -q "$svc")
+            test "$(docker inspect -f '{{.Image}}' "$cid")" = "$(docker image inspect -f '{{.Id}}' "$ref")"
+          done
+          export FIXTURE_PW=$(python -c 'import secrets; print(secrets.token_urlsafe(28))')
+          "${previous[@]}" exec -T -e "FIXTURE_PW=$FIXTURE_PW" agent python - <<'PY'
+          import hashlib, json, os, urllib.request
+          from PIL import _imagingmath
+          from pathlib import Path
+          if hashlib.sha256(Path(_imagingmath.__file__).read_bytes()).hexdigest() != 'cf21beac4c82e19474e429889201d9febb8688bd4e88795134b3600d04dbe2e8':
+              raise SystemExit('Unexpected prior extension')
+          req=urllib.request.Request('http://frontend/api/auth/register', data=json.dumps(dict(username='upgrade_fixture',password=os.environ['FIXTURE_PW'])).encode(),headers={'Content-Type':'application/json'})
+          with urllib.request.urlopen(req,timeout=20) as response:
+              if not json.load(response)['access_token']:
+                  raise SystemExit('Fixture registration failed')
+          PY
+          "${previous[@]}" exec -T backend sh -ec 'echo synthetic > /data/uploads/fixture.txt'
+          volume=$(docker inspect -f '{{range .Mounts}}{{if eq .Destination "/var/lib/postgresql/data"}}{{.Name}}{{end}}{{end}}' "$("${previous[@]}" ps -q postgres)")
+          test -n "$volume"
+          "${previous[@]}" stop -t 60 frontend agent
+          "${previous[@]}" stop -t 60 backend postgres
+          echo '{"services":{"agent":{"environment":{"DATASET_ENROLL_NEW":"false"}},"backend":{"environment":{"DATASET_ENROLL_NEW":"false"}}}}' > "$stage/existing.json"
+          stack+=(-f "$stage/existing.json")
+          "${stack[@]}" up -d --no-build --pull never --wait postgres backend
+          "${stack[@]}" up -d --no-build --pull never --wait
+          for svc in agent backend frontend postgres; do
+            cid=$("${stack[@]}" ps -q "$svc")
+            test "$(docker inspect -f '{{.Image}}' "$cid")" = "$(jq -er --arg s "$svc" '.images[$s].id' "$evidence/sealed-images.json")"
+          done
+          verify_mounts "${stack[@]}"
+          for svc in agent backend; do
+            docker inspect -f '{{json .Config.Env}}' "$("${stack[@]}" ps -q "$svc")" | jq -e 'map(select(startswith("DATASET_ENROLL_NEW=")))==["DATASET_ENROLL_NEW=false"]' > /dev/null
+          done
+          test "$volume" = "$(docker inspect -f '{{range .Mounts}}{{if eq .Destination "/var/lib/postgresql/data"}}{{.Name}}{{end}}{{end}}' "$("${stack[@]}" ps -q postgres)")"
+          test "$("${stack[@]}" exec -T backend cat /data/uploads/fixture.txt)" = synthetic
+          test "$("${stack[@]}" exec -T postgres psql -U trip -d trip_agent -XAt -v ON_ERROR_STOP=1 -c 'SELECT enrollment_state FROM agent_storage.dataset')" = fresh_ready
+          test "$("${stack[@]}" exec -T postgres psql -U trip -d trip_java -XAt -v ON_ERROR_STOP=1 -c 'SELECT count(*) FROM users')" = 1
+          test "$("${stack[@]}" exec -T postgres psql -U trip -d trip_java -XAt -v ON_ERROR_STOP=1 -c 'SELECT count(*) FROM outbound_reservations')" = 0
+          "${stack[@]}" exec -T -e "FIXTURE_PW=$FIXTURE_PW" agent python - <<'PY'
+          import hashlib, json, os, urllib.request
+          from pathlib import Path
+          from PIL import _imagingmath
+          if hashlib.sha256(Path(_imagingmath.__file__).read_bytes()).hexdigest() != 'c77772b0f575f8b1f72aaa8e4e38b1e6cb68cf3f6a8bbe065370ebb27c56ff58':
+              raise SystemExit('Upgraded ImageMath mismatch')
+          req=urllib.request.Request('http://frontend/api/auth/login', data=json.dumps(dict(username='upgrade_fixture',password=os.environ['FIXTURE_PW'])).encode(),headers={'Content-Type':'application/json'})
+          with urllib.request.urlopen(req,timeout=20) as response:
+              if not json.load(response)['access_token']:
+                  raise SystemExit('Existing identity unavailable')
+          PY
+          "${stack[@]}" down --volumes --timeout 40
+          trap - EXIT
+          test -z "$(docker ps -aq --filter "label=com.docker.compose.project=$name")"
+          test -z "$(docker network ls -q --filter "label=com.docker.compose.project=$name")"
+          test -z "$(docker volume ls -q --filter "label=com.docker.compose.project=$name")"
+          echo '{"from":"v0.4.1","same_volume":true,"bind_sources_verified":3,"previous_images_verified":4,"new_enrollment":false,"synthetic_upload":true,"existing_user_login":true,"agent_state":"fresh_ready","provider_reservations":0,"extension_verified":true,"compose_resources_removed":true}' > "$evidence/upgrade.json"
+          cd "$stage/sealed"
+          sha256sum --strict -c SHA256SUMS
+          test "$(sha256sum SHA256SUMS | cut -d' ' -f1)" = "$(jq -er .sums_sha256 "$evidence/sealed-images.json")"
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        if: success()
+        with:
+          name: v042-candidate-evidence
+          path: |
+            ${{ runner.temp }}/v042-evidence/sealed-images.json
+            ${{ runner.temp }}/v042-evidence/boot.json
+            ${{ runner.temp }}/v042-evidence/IMAGEMATH
+            ${{ runner.temp }}/v042-evidence/upgrade.json
+            ${{ runner.temp }}/v042-evidence/SHA256SUMS
+            ${{ runner.temp }}/v042-evidence/*/summary.json
+          if-no-files-found: error
+          retention-days: 14
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        with:
+          name: v042-candidate-dossier
+          path: ${{ runner.temp }}/v042/candidate-dossier.json
+          if-no-files-found: error
+          retention-days: 7
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        with:
+          name: v042-candidate-sealed
+          path: |
+            ${{ runner.temp }}/v042/sealed/application-images-v0.4.2.tar.gz
+            ${{ runner.temp }}/v042/sealed/container-sources-v0.4.2.zip
+            ${{ runner.temp }}/v042/sealed/container-manifest.json
+            ${{ runner.temp }}/v042/sealed/SHA256SUMS
+          compression-level: 0
+          if-no-files-found: error
+          retention-days: 7
+      - name: Record only stage outcomes on an unsuccessful candidate
+        if: failure()
+        env:
+          VERIFY: ${{ steps.verify.outcome }}
+          PG: ${{ steps.pg.outcome }}
+          BUILD: ${{ steps.build.outcome }}
+          SOURCE_STATUS: ${{ steps.source.outcome }}
+          SCAN: ${{ steps.scan.outcome }}
+          BOOT: ${{ steps.boot.outcome }}
+        run: |
+          set -euo pipefail
+          python - <<'PY'
+          import json, os, re
+          from pathlib import Path
+          root = Path(os.environ['RUNNER_TEMP'])
+          fields = ['VERIFY', 'PG', 'BUILD', 'SOURCE_STATUS', 'SCAN', 'BOOT']
+          statuses = {k: os.environ.get(k) or 'not-reached' for k in fields}
+          component_failures = []
+          path = root / 'v042' / 'collection.log'
+          if path.is_file():
+              with path.open(errors='replace') as lines:
+                  for line in lines:
+                      m = re.match(r'Failed component: (alpine|debian|python|java|npm): ', line)
+                      if m:
+                          code = re.search(r'\bHTTP ([1-5][0-9]{2})\b', line)
+                          component_failures.append({'component': m[1], 'http_status': int(code[1]) if code else None})
+          meta = {k: os.environ[k] for k in ('GITHUB_SHA','GITHUB_RUN_ID','GITHUB_RUN_ATTEMPT','SOURCE','TREE')}
+          data = {'schema':'candidate-failure-only-v1','promotion_allowed':False,'identity':meta,
+                  'stage_outcomes':statuses,'collection_failures':component_failures}
+          (root/'v042-failure.json').write_text(json.dumps(data, indent=2)+'\n', encoding='utf-8')
+          PY
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        if: failure()
+        with:
+          name: v042-candidate-failure
+          path: ${{ runner.temp }}/v042-failure.json
+          if-no-files-found: error
+          retention-days: 7
