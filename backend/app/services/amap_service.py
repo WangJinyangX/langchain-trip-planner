@@ -20,6 +20,10 @@ logger = logging.getLogger(__name__)
 AMAP_BASE_URL = "https://restapi.amap.com"
 
 
+class _RateLimited(ValueError):
+    """The one Amap business failure eligible for a bounded retry."""
+
+
 def route_distance(value) -> float:
     if isinstance(value, bool):
         raise ValueError("Invalid route distance")
@@ -76,29 +80,40 @@ class AmapService:
         """
         request_params = {**params, "key": self.api_key}
         for attempt in range(2):
-            with self._request_lock:
+            if not self._request_lock.acquire(timeout=remaining()):
+                raise TimeoutError("高德请求排队超时")
+            try:
                 wait = self._last_requests.get(path, 0) + 0.4 - time.monotonic()
                 if wait > 0:
                     if remaining() <= wait:
                         raise TimeoutError("Task deadline exceeded")
                     time.sleep(wait)
+                remaining()
                 self._last_requests[path] = time.monotonic()
-            with amap_request(path):
-                timeout = remaining(10)
-                if path.startswith("/v3/direction/"):
-                    from .route_facts import note_route_dispatch
-                    note_route_dispatch()
-                resp = self.client.get(f"{AMAP_BASE_URL}{path}", params=request_params, timeout=timeout)
-                resp.raise_for_status()
-                data = resp.json()
-            if data.get("status") == "1":
-                return data
-            if attempt == 0 and data.get("info") == "CUQPS_HAS_EXCEEDED_THE_LIMIT":
+            finally:
+                self._request_lock.release()
+            try:
+                with amap_request(path):
+                    if path.startswith("/v3/direction/"):
+                        from .route_facts import note_route_dispatch
+                        note_route_dispatch()
+                    resp = self.client.get(f"{AMAP_BASE_URL}{path}", params=request_params, timeout=remaining(10))
+                    resp.raise_for_status()
+                    data = resp.json()
+                    if data.get("status") != "1":
+                        info = data.get("info", "未知错误")
+                        if info == "CUQPS_HAS_EXCEEDED_THE_LIMIT":
+                            raise _RateLimited(f"高德API错误: {info}")
+                        raise ValueError(f"高德API错误: {info}")
+            except _RateLimited:
+                if attempt:
+                    raise
                 if remaining() <= 0.6:
                     raise TimeoutError("Task deadline exceeded")
                 time.sleep(0.6)
                 continue
-            raise ValueError(f"高德API错误: {data.get('info', '未知错误')}")
+            remaining()
+            return data
 
     def _read_fact_cache(self, cache: dict, key: Any, ttl_seconds: int, cache_name: str):
         """读取未过期的事实缓存；TTL=0 时显式禁用。"""

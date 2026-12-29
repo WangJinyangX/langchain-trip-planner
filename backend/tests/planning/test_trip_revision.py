@@ -78,3 +78,42 @@ def test_day_preferences_reach_map_and_planner_without_changing_original_request
     planner.revise_trip_day(request, plan, 1, "第二天别太累，想吃火锅，备注不要发到地图", user_id=7)
     assert queries == [("火锅 餐厅", "北京")]
     assert request.preferences == ["历史文化"]
+
+
+def test_only_target_day_windows_decide_restaurant_dispatch(monkeypatch):
+    planner = object.__new__(MultiAgentTripPlanner)
+    request, plan = _request(), _plan()
+    request.planning_input = type(request.planning_input).model_validate({
+        "day_windows": [{"day_index": 0, "start": "14:30", "end": "17:00"}]})
+    monkeypatch.setattr(planner, "_search_attractions", lambda state: {"attraction_pois": []})
+    calls = []
+    monkeypatch.setattr(planner, "_search_restaurants", lambda state: calls.append(state) or {})
+    monkeypatch.setattr(planner, "_generate_one_day", lambda *args: plan.days[0].model_copy(deep=True))
+    planner.revise_trip_day(request, plan, 0, "第一天只调整游览节奏")
+    assert not calls
+
+
+def test_explicit_hotel_change_on_single_day_needs_a_real_replacement(monkeypatch):
+    from types import SimpleNamespace
+    import pytest
+    from app.core.exceptions import BizException
+    from app.models.schemas import Hotel
+
+    planner = object.__new__(MultiAgentTripPlanner)
+    request, plan = _request(), _plan()
+    request.travel_days = 1
+    request.end_date = plan.end_date = request.start_date
+    plan.days = plan.days[:1]
+    plan.days[0].hotel = Hotel(name="原酒店")
+    candidates = []
+    planner.amap_service = SimpleNamespace(search_poi=lambda keyword, city: candidates)
+    monkeypatch.setattr(planner, "_search_attractions", lambda state: {"attraction_pois": []})
+    monkeypatch.setattr(planner, "_search_restaurants", lambda state: {})
+    monkeypatch.setattr(planner, "_generate_one_day", lambda *args: plan.days[0].model_copy(deep=True))
+    with pytest.raises(BizException, match="替代酒店"):
+        planner.revise_trip_day(request, plan, 0, "第一天换酒店")
+    assert plan.days[0].hotel.name == "原酒店"
+    candidates.append(POIInfo(id="new", name="新酒店", type="酒店", address="北京",
+                              location=Location(longitude=116.3, latitude=39.9)))
+    planner.revise_trip_day(request, plan, 0, "第一天换酒店")
+    assert plan.days[0].hotel.name == "新酒店"

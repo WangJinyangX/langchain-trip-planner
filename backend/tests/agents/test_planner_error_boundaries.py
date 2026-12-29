@@ -175,3 +175,87 @@ def test_legacy_route_quality_does_not_hide_internal_adapter_errors(operation):
             operation(plan, TripRequest(**VALID_REQUEST), BrokenRoute())
         else:
             operation(plan, BrokenRoute(), "步行")
+
+
+def test_invalid_day_after_deadline_does_not_launch_repair(daily, monkeypatch):
+    import time
+    from types import SimpleNamespace
+    from app.agents import day_generation
+
+    planner, request, state, replies, calls = daily
+    now = [0.]
+    monkeypatch.setattr(day_generation, "time", SimpleNamespace(monotonic=lambda: now[0], perf_counter=time.perf_counter))
+
+    def expired(content):
+        now[0] += 100000
+        raise ValueError("malformed response")
+
+    monkeypatch.setattr(planner, "_extract_json", expired)
+    replies.append("bad JSON")
+    with execution_deadline(None) as stats:
+        day = planner._generate_one_day_uncached("测试", 0, request.start_date, request, state)
+    assert stats["calls"] == len(calls) == 1
+    assert day.generation_mode == "fallback" and day.fallback_reason == "timeout"
+
+
+def test_empty_day_retains_usage_across_one_correction(daily, monkeypatch):
+    planner, request, state, _, calls = daily
+    replies = iter([("", 9, 3), ('{"attractions":[{"poi_id":"trusted"}]}', 11, 7)])
+
+    def provider(_prompt, **kwargs):
+        calls.append(_prompt)
+        content, incoming, outgoing = next(replies)
+        return AIMessage(content=content, usage_metadata={"input_tokens": incoming, "output_tokens": outgoing,
+            "total_tokens": incoming + outgoing})
+
+    monkeypatch.setattr("app.agents.day_generation.get_llm", lambda **kwargs: RunnableLambda(provider))
+    with execution_deadline(None) as stats:
+        day = planner._generate_one_day_uncached("测试", 0, request.start_date, request, state)
+    assert stats == {"calls": 2, "input_tokens": 20, "output_tokens": 10}
+    assert len(calls) == 2 and day.generation_mode == "llm"
+
+
+def test_suppressed_hotel_search_does_not_poison_segment_checkpoint(daily, monkeypatch):
+    from types import SimpleNamespace
+    from app.services import durable_execution
+
+    planner, request, state, _, calls = daily
+    cache = {}
+    monkeypatch.setattr(durable_execution, "read_checkpoint", lambda key, digest: cache.get((key, digest)))
+    monkeypatch.setattr(durable_execution, "save_checkpoint", lambda key, digest, payload, ttl: cache.update({(key, digest): payload}))
+    planner.amap_service = SimpleNamespace(search_poi=lambda keyword, city: calls.append(keyword) or [])
+    assert planner._search_hotels(state) == {"hotel_pois": []}
+    assert not calls
+    request._include_last_night = True
+    assert planner._search_hotels(state) == {"hotel_pois": []}
+    assert calls == [request.accommodation]
+
+
+def test_no_meal_search_for_afternoon_only(daily):
+    from types import SimpleNamespace
+
+    planner, request, state, _, calls = daily
+    request.planning_input.day_start = "14:30"
+    request.planning_input.day_end = "17:00"
+    planner.amap_service = SimpleNamespace(search_poi=lambda keyword, city: calls.append(keyword) or [])
+    assert planner._search_restaurants(state) == {"restaurant_pois": []}
+    assert not calls
+
+
+def test_cancelled_weather_is_not_reported_as_provider_degradation(daily):
+    from types import SimpleNamespace
+
+    planner, _, state, _, _ = daily
+    cancelled = Event()
+
+    def weather(city):
+        cancelled.set()
+        raise TimeoutError("provider")
+
+    planner.amap_service = SimpleNamespace(get_weather=weather)
+    token = cancellation_var.set(cancelled)
+    try:
+        with pytest.raises(TimeoutError, match="cancelled"):
+            planner._get_weather(state)
+    finally:
+        cancellation_var.reset(token)
