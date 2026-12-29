@@ -2612,10 +2612,14 @@ def private_source_path(name):
     ))
 
 
+_PILLOW_REBUILD_INPUTS = ('backend/security/pillow-backport', 'backend/requirements.txt')
+
+
 def profile_project_paths(profile):
     profile = source_profile(profile)
     if profile == PGVECTOR_PYTHON_PROFILE:
-        return (*PROJECT_SOURCE_PATHS, 'backend/security/libpq', 'backend/requirements-lock.txt', 'backend/requirements.in',
+        return (*PROJECT_SOURCE_PATHS, *_PILLOW_REBUILD_INPUTS, 'backend/security/libpq',
+                'backend/requirements-lock.txt', 'backend/requirements.in',
                 'backend/requirements-no-orjson.txt', 'backend/requirements-security-constraints.txt',
                 'backend/install_requirements.py', 'deploy/docker/postgres.Dockerfile', 'tools/release/postgres',
                 'backend/app/storage',
@@ -2626,9 +2630,10 @@ def profile_project_paths(profile):
     return PROJECT_SOURCE_PATHS
 
 
-# Only these published source commits have the pre-migration bundle layout.
 # An absent input on any newer tag must not select an earlier inventory.
+_V041_REVISION = '9bd29819b6fe753fe9b2a185f0b939529f4bc7c9'
 _HISTORICAL_BUNDLES = {
+    _V041_REVISION: PGVECTOR_PYTHON_PROFILE,
     '13f7489dccfef00b7b133faf55d872d22404a86e': LEGACY_PYTHON_PROFILE,  # v0.3.2
     '0a09701632bca676bfb6be0bc8ed7d149750227b': LEGACY_PYTHON_PROFILE,  # v0.3.3
     '049efbc58b0fa00888fae433f829cc854245e0a4': PGVECTOR_PYTHON_PROFILE,  # v0.4.0
@@ -2640,11 +2645,14 @@ def required_project_files(names, *, profile=LEGACY_PYTHON_PROFILE, revision=Non
     if revision in _HISTORICAL_BUNDLES:
         if profile != _HISTORICAL_BUNDLES[revision]:
             raise RuntimeError('Published source profile differs')
-        excluded = {'tools/release/postgres'}
-        if profile == LEGACY_PYTHON_PROFILE:
-            excluded.add('deploy/docker/curl-maintenance')
-        paths = [path.replace('deploy/docker/', 'deploy/images/') for path in paths if path not in excluded]
-        paths.append('tools/sync_busybox_inputs.py')
+        paths = [path for path in paths if path not in _PILLOW_REBUILD_INPUTS]
+        # v0.4.1 already used deploy/docker/ but predates the Pillow backport.
+        if revision != _V041_REVISION:
+            excluded = {'tools/release/postgres'}
+            if profile == LEGACY_PYTHON_PROFILE:
+                excluded.add('deploy/docker/curl-maintenance')
+            paths = [path.replace('deploy/docker/', 'deploy/images/') for path in paths if path not in excluded]
+            paths.append('tools/sync_busybox_inputs.py')
     required = set()
     for relative in paths:
         entries = {name for name in names if name == relative or name.startswith(relative + '/')}

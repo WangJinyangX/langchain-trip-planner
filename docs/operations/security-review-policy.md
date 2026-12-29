@@ -22,7 +22,7 @@
 | [CodeQL 上下文](../../.github/codeql-context-remediated.json) | 源码树、源码哈希、查询、位置、严重等级、原始报告及语义数据流 |
 | [Python VEX](../../.github/security-vex-remediated.json) | 精确组件版本、已审漏洞 ID、绑定源码、实际图片处理路径；镜像还须匹配 Agent 默认入口和当前源码版本标签 |
 
-历史 Chroma VEX 四项结论仅针对 [v0.3.3 的嵌入式客户端](https://github.com/WangJinyangX/langchain-trip-planner/blob/v0.3.3/.github/security-vex-remediated.json)，v0.4.0 起 Agent 日常索引迁入 PostgreSQL，不再沿用旧 Chroma 运行门的四项。当前 VEX 仅一项 Pillow 13.0.0 上游组件公告，对应 GitHub 两个依赖清单的开放告警。截至本版实际复核尚未取得兼容的修复版本，保留原告警和适用性证据，不按关闭或零告警记。新增漏洞、版本变化或相关源码／入口变化后需重新复核适用性。
+历史 Chroma VEX 四项结论仅针对 [v0.3.3 的嵌入式客户端](https://github.com/WangJinyangX/langchain-trip-planner/blob/v0.3.3/.github/security-vex-remediated.json)，v0.4.0 起 Agent 日常索引迁入 PostgreSQL，不再沿用旧 Chroma 运行门的四项。当前 VEX 仅一项 Pillow 13.0.0 上游组件公告，对应 GitHub 两个依赖清单的开放告警。2026-12-29 核对时，公告指定的 13.1.0 尚未在 PyPI 发布。v0.4.2 通过[上游补丁回移](../../backend/security/pillow-backport/README.md)重编原生扩展。清单仍保留 13.0.0 和原告警，VEX 单独说明业务可达性。宿主安装和镜像均须验证已安装扩展的摘要、边界运算和图片处理。新增漏洞、版本变化或相关源码／入口变化后需重新复核适用性。
 
 2026-12-22 对 [Pillow 13.0.0 的 ImageMath 公告](https://github.com/python-pillow/Pillow/security/advisories/GHSA-rr9w-vmjp-9cg9)单独复核。Agent 验证图片格式和尺寸，PDF 由 PDFium 渲染后转为 PNG。`openai_check.py` 只绘制合成测试图。以上路径均没有调用 ImageMath 的整数除法或取模。仅对绑定的版本、代码和入口记录不受影响，保留扫描原始匹配。变更图像运算或依赖后重新审查。
 

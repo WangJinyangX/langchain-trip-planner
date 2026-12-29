@@ -170,6 +170,11 @@ RUN sh /patches/build.sh debian
 COPY security/cpython-backports/test.sh /patches/
 RUN sh /patches/test.sh
 
+FROM cpython-backport AS pillow-backport
+WORKDIR /pillow
+COPY security/pillow-backport/ ./
+RUN python backport.py --compile
+
 FROM python-base AS python-dependencies
 COPY --from=cpython-backport /out/libpython3.13.so.1.0 /usr/local/lib/libpython3.13.so.1.0
 COPY --from=cpython-backport /out/lib-dynload/ /usr/local/lib/python3.13/lib-dynload/
@@ -178,11 +183,12 @@ COPY --from=cpython-backport /out/stdlib/ /usr/local/lib/python3.13/
 COPY --from=cpython-backport /out/provenance/ /usr/local/share/tripplanner/cpython-backports/
 WORKDIR /app
 COPY requirements.txt requirements-lock.txt requirements-no-orjson.txt install_requirements.py ./
-# Keep locked wheel installation independent of native source rebuilds.
-RUN --mount=type=cache,target=/root/.cache/pip \
+# Use the same installer as host development without shipping the compiler.
+RUN --mount=type=bind,from=pillow-backport,source=/pillow,target=/app/security/pillow-backport \
+    --mount=type=cache,target=/root/.cache/pip \
     for attempt in 1 2 3; do \
       pip install --retries 5 --timeout 120 --upgrade pip==26.2.2 setuptools==84.2.1 \
-        && python install_requirements.py --retries 5 --timeout 120 && exit 0; \
+        && python install_requirements.py --docker-build --retries 5 --timeout 120 && exit 0; \
       if [ "$attempt" -lt 3 ]; then sleep 2; fi; \
     done; exit 1
 
