@@ -12,7 +12,7 @@ pytestmark = pytest.mark.skipif(
 )
 
 PROVENANCE = Path('/usr/local/share/tripplanner/openssl-backport')
-EXPECTED_VERSION = '3.5.9-1~deb13u1+trip7'
+EXPECTED_VERSION = '3.5.10-1~deb13u1+trip1'
 
 
 def test_openssl_source_backport_runtime_and_abi_proof():
@@ -26,7 +26,7 @@ def test_openssl_source_backport_runtime_and_abi_proof():
         'IPv4/IPv6 peer detection, package installation, SONAME and exported ABI checks passed'
     )
     assert (PROVENANCE / 'dgram-peer-baseline-result.txt').read_text().startswith(
-        'unpatched IPv4/IPv6 BIO datagram peer regression failed as expected'
+        'Debian 3.5.10 IPv4/IPv6 BIO datagram peer regression passed'
     )
     assert (PROVENANCE / 'dgram-peer-baseline.log').is_file()
     for library in ('libcrypto', 'libssl'):
@@ -42,7 +42,7 @@ def test_openssl_source_backport_runtime_and_abi_proof():
     }
     for name, digest in expected.items():
         assert hashlib.sha256((Path('/usr/lib/x86_64-linux-gnu') / name).read_bytes()).hexdigest() == digest
-    assert ssl.OPENSSL_VERSION.startswith('OpenSSL 3.5.9 ')
+    assert ssl.OPENSSL_VERSION.startswith('OpenSSL 3.5.10 ')
     crypto = ctypes.CDLL('libcrypto.so.3')
     crypto.OSSL_PROVIDER_load.argtypes = [ctypes.c_void_p, ctypes.c_char_p]
     crypto.OSSL_PROVIDER_load.restype = ctypes.c_void_p

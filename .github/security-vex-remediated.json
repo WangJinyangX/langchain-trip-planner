@@ -80,7 +80,7 @@
     "backend/app/services/time_planner.py": "649ca3fdeb52476baf6b050449fce9a1c4c60405038fdad6fd30c1369552e6f9",
     "backend/app/services/travel_facts.py": "3737af75556438efd900dac9d859f794adb58fd0b66ccea1a6f6e76ca5678b4f",
     "backend/app/services/__init__.py": "94339787272cfe40a2821c9839506698136d95861fc221d9213ff73e96963e3b",
-    "backend/Dockerfile": "3c1b165ee260e3cc4a1e0d70f7e42a4ace86ec2bc18b4792942f95118529fc53",
+    "backend/Dockerfile": "32b92095d6c150a3ffcac249f1c16e2768bd4ee9587c76093636c41b9f9cff79",
     "backend/scripts/restrict_runtime_tools.py": "81a7c044062c51dafe3bf5862df253d395f54a39692c8d43387e91f340290858",
     "backend/runtime-security-packages.json": "4208d20a130e8783eb4152fb9d63e111613830fab9f63177b12b2bd5a347dfb4",
     "backend/requirements-lock.txt": "407143ceb905e2cdb80a530741d300e79d3235e174e5a08ef55831a9cae1e975",
@@ -91,7 +91,7 @@
     "tools/image_policy.py": "3ddd53b654a034dbc04793bfe4a3d8b8282cdcfbf55bf56c34ff6a7143aca417",
     "tools/security_gate.py": "361558eba7ed569c089da7da76239912aef8a56c602c168842a34bb9b70f1daa",
     "backend/security/native-backports/build-glibc.sh": "516cee3b15baf7acf848ffbefde606cbf912c1360d38dd89d802a0a7b9a2a4a1",
-    "backend/security/native-backports/build-inputs.sh": "7b3b62cdc3b2e8aa0bfe4ff8367a51d76912d14811948b7e42990d712d184658",
+    "backend/security/native-backports/build-inputs.sh": "59998fde916cb1cfb3888cb614c11eca773dc78bd5dfa1cf6a6f7300be7f93b4",
     "backend/security/native-backports/build-libstdcxx.sh": "91a56c9b9c4ec3bf8ecb3d7c10c859f74d3b1aa42c4422753807a07e808fc54d",
     "backend/security/native-backports/build-util-linux.sh": "f5c695b3053b705694121ead80c4b0ad6eb92dc3ba17358ed3cbbfd3068b628a",
     "backend/security/native-backports/check-glibc.sh": "26e0e6f35eb9ad432bb1685477a35d807f05728d26bfc060d9ffec69de480ed3",
@@ -211,11 +211,6 @@
     "backend/security/cpython-backports/CVE-2026-124249.patch": "5c7bb0ca68079f3f440cacf88564d680f63cb65af510f243af5abedc22e3a76a",
     "backend/security/cpython-backports/CVE-2026-16052.patch": "aee651efa981ca23141f9914858d56b4e9a8dea0a655824a0c30aa92593aabb3",
     "backend/security/cpython-backports/CVE-2026-19552.patch": "6d1dc9e573dee42b88cba82d5185264572c5e228c034332c8233d2a2cb83db78",
-    "backend/security/openssl-backport/patches/0009-CVE-2026-124709.patch": "d52a6af23bc966daaa9eded816a392d429a67bb76faafd922f4c4cf35a9349f4",
-    "backend/security/openssl-backport/patches/0010-CVE-2026-121482.patch": "6bdbb111a7ce640e42c558aaf912fe19b3770aa9afc7c8c5a0d36d20dcb2d5e9",
-    "backend/security/openssl-backport/patches/0011-CVE-2026-121482-regression.patch": "a9897de897e3cf34206ba9a4ccb461927bd04c310e9354682ceca317c1537502",
-    "backend/security/openssl-backport/patches/0012-CVE-2026-107493.patch": "6176d694ac38251bfa4e11198d002d8720f9efb05deffb35703adb93be6173e1",
-    "backend/security/openssl-backport/patches/0013-CVE-2026-35190.patch": "e1b45282a8876fdda6b930273e28bad1cdb1c6915ccd25fe0b61789281489ed1",
     "backend/security/cpython-backports/CVE-2026-115559.patch": "bc0e2b359273b84af2c53467d8452126ec0f8fb79bb3e526f19ead88916103a1",
     "backend/security/cpython-backports/CVE-2026-115791.patch": "2008437c586077ec7c368a499c418bd95c6955520dcfb02899665ad8f4906c58",
     "backend/security/cpython-backports/test.sh": "8f99bff33c08245787e58a9d52b2964c7fb7aee1ff87e275f732617de82af2df",
@@ -262,7 +257,12 @@
     "backend/security/libpq/inputs.sha256": "0a18f5d30f6070734cb301f3da902baaf886f0001207d813a0d64c1456db5310",
     "backend/scripts/initialize_agent_storage.py": "12cdc2e148cc90ce6b1b825747dd42ec05ad7f69b721f90d028c7e2b0d394583",
     "backend/scripts/prepare_java_deployment.py": "a4c72d128aa741adfb417b35d7322db27d2b656a84a4b8fbe7b63a7ff46b9eb4",
-    "backend/scripts/backup_java_deployment.py": "39f8a6892d4d13b58a2f9155293da0ce57fc274b82d17de260692b7d68d8416c"
+    "backend/scripts/backup_java_deployment.py": "39f8a6892d4d13b58a2f9155293da0ce57fc274b82d17de260692b7d68d8416c",
+    "backend/security/openssl-backport/sources.sha256": "5f24c3729425bc7b20bc4ce56be981fcb4e5bf4e6b436db84d04893103d6522e",
+    "backend/security/openssl-backport/patches.sha256": "75e94180aa2bad9b5bb8e5e9c827353649234047ddea3214eb4db13276f23235",
+    "backend/security/openssl-backport/patches/0014-CVE-2026-121481.patch": "ed0fa7446a2304e5cee5ca7d0ba469d51fc6582f6557c9994ef8c6ffdf544cff",
+    "backend/security/openssl-backport/patches/0017-CVE-2026-95690.patch": "9bf69d078e7311c794d6ca9bcba9b4107e9bbca3fbdd6eee93e22fa9cc581fba",
+    "backend/security/openssl-backport/patches/0020-CVE-2026-120664.patch": "25dd46f37a9fb8a67df235d36a2d1a21c16c4da36401461fa6627470f0777f2e"
   },
   "assumptions_tests": [
     "backend/tests/runtime/test_pillow_backport.py::test_installed_imagemath_backport",
@@ -647,5 +647,5 @@
     ],
     "reviewed_delta": "The bounded distinct meal shortlist, derived-checkpoint compatibility and read-time public POI citation identity use existing Python data and existing repository reads. The document extraction/decoder/runtime package/build inputs, provider/GitHub/network integration and authorization boundaries, scoped private-history visibility and existing native assessments are unchanged. The research response exposes additional read-only citation metadata. No new reviewed package, version, CVE, exception, risk classification or scanner tolerance. Current image, dependency and full gate rechecks remain mandatory; this does not establish new dependency/image scan results."
   },
-  "build_base_review": "2026-12-30: Refresh only the Debian SQLite builder. Keep all source, patch, compiler and output checks. No runtime package approval follows from this recipe change."
+  "build_base_review": "2026-12-30: Refresh the Debian SQLite builder. Keep all source, patch, compiler and output checks. No runtime package approval follows from this recipe change. Python 3.11 and 3.13 base digests now select the December trixie rebuilds. The native builder requires libc6 deb13u6. Debian OpenSSL 3.5.10 includes the fixes corresponding to 17 retired patch files. Retain the 0014, 0017 and 0020 backports. The Python dependency and execution boundaries are unchanged."
 }

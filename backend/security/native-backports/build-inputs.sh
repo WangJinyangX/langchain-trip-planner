@@ -10,7 +10,7 @@ test "$(dpkg --print-architecture)" = amd64
 if [ "$mode" != --sources-only ]; then
     # Check the pinned base before installing current Debian build dependencies.
     base_libc=$(dpkg-query -W -f='${Version}' libc6)
-    if [ "$base_libc" != '2.41-12+deb13u4' ]; then
+    if [ "$base_libc" != '2.41-12+deb13u6' ]; then
         printf 'Unexpected libc6 in pinned build base: %s\n' "$base_libc" >&2
         exit 1
     fi
