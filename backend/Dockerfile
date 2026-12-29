@@ -55,6 +55,12 @@ RUN set -eu; \
     test "$(dpkg-deb -f /packages/libsqlite3-0.deb Version)" = '3.55.0-1+trip1'
 
 FROM ${NATIVE_BUILD_BASE} AS native-base
+# The native builds use Python's standard library and Debian build dependencies.
+# No Python package installer or bundled bootstrap archives are needed here.
+RUN --network=none python -m pip uninstall -y wheel setuptools pip \
+    && rm -r /usr/local/lib/python3.11/ensurepip \
+    && test -z "$(command -v pip pip3 pip3.11 wheel)" \
+    && python -c "import importlib.util as u; assert all(u.find_spec(p) is None for p in ('wheel', 'setuptools', 'pip', 'ensurepip'))"
 ARG DEBIAN_MIRROR
 RUN sed -i "s|http://deb.debian.org/|${DEBIAN_MIRROR}/|g" /etc/apt/sources.list.d/debian.sources \
     && mv /etc/apt/apt.conf.d/docker-clean /tmp/trip-apt-docker-clean
