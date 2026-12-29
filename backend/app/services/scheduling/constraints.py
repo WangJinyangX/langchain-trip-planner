@@ -5,7 +5,7 @@ from ..planning_semantics import FACT_TTLS
 from ..route_facts import instant as route_instant
 
 
-RULE_VERSION = "time-windows-v12-fact-recovery"
+RULE_VERSION = "time-windows-v13-meal-comparison"
 
 
 def confirmed(commitment):

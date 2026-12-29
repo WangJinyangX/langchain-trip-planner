@@ -340,14 +340,20 @@ def _execute(body: Execution | ExecutionV2, request: Request):
                     "message":"Agent 草稿已生成，正在核验路线与行程约束"})
                 allowed_days = None
                 revision_repairs = []
+                requested_meal = None
                 if body.original_plan is not None:
                     from ..services.time_planner import protect_revision
+                    from ..services.scheduling.meal_comparison import lock_requested_meal, validate_meal_preview
                     from ..services.planning_constraints import enforce_revision_reduction
                     allowed_days = protect_revision(plan, body.original_plan, body.request, body.day_index)
+                    if body.protocol_version == 2:
+                        requested_meal = lock_requested_meal(plan, body.request, body.instruction, allowed_days)
                     revision_repairs = enforce_revision_reduction(plan, body.original_plan, body.request, body.instruction, allowed_days)
                 quality = finalize_plan(plan, body.request, planner.amap_service, repair=True,
                     allowed_days=allowed_days, enhanced=body.protocol_version == 2,
                     recovery={"draft_reused": cached is not None}, summarize_timeline=body.protocol_version == 2)
+                if requested_meal:
+                    validate_meal_preview(plan, body.request, quality, allowed_days, requested_meal)
                 quality["repairs"] = revision_repairs + quality["repairs"]
                 if body.protocol_version == 2:
                     save_checkpoint("schedule", digest, {"plan":plan.model_dump(mode="json"), "quality":quality, "trusted_candidates":evidence})
