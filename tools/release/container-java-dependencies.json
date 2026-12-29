@@ -7,7 +7,7 @@
     "raw_sbom_sha256": "9032af7d55ba6f7dcd3f3d4a68b3678aa523112ec38ef6af28986ab86c091fe8",
     "pom_sha256_lf": "c3627c9aded4e436916c378c8dcd46b651f060876ab1d83a550dd77ebe9587f8"
   },
-  "raw_sbom_sha256": "5f0ea4107d61101c857baca49c3c393c7e36e3a833d2e9502a3ac5b515c6276d",
+  "raw_sbom_sha256": "80587c3b8b3aa3ce1dc9412e402fccd16e35eb2acdf0adc88bdd803dd40e0af3",
   "pom_sha256_lf": "06ad17c2a3b913d74fdea3828521ba5d4b4c23bd850c8b772d21ff0de377b19c",
   "boundary": "Maven CycloneDX 2.9.3 and the actual Spring Boot application JAR produced from this POM were reconciled for all 160 nested JARs. 159 match the SBOM coordinate, SHA-256 and license declarations; the embedded Boot jarmode tool was separately matched byte-for-byte to the official Maven Central binary and POM, and its license declaration was verified.",
   "components": [
