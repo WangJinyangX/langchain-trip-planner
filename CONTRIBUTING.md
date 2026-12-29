@@ -46,7 +46,7 @@ pytest 配置会替换模型和地图凭据、隔离运行目录，默认不调�
 
 ### Java 和 PostgreSQL
 
-Wrapper 使用 Maven 3.9.16，下载 ZIP 后校验 `distributionSha256Sum`。升级时用 `maven-wrapper-plugin:3.3.4:wrapper` 重新生成配置，核对 Apache 发布的校验值和两个启动脚本。单独核查发行包自带的库、容器构建器及 CI 中使用的系统 Maven，项目 POM 无法覆盖这三处工具依赖。
+单元测试、依赖扫描和 CodeQL 编译都使用 Maven Wrapper。Wrapper 下载 Maven 3.10.3 ZIP 后校验 `distributionSha256Sum`。升级时用 `maven-wrapper-plugin:3.3.4:wrapper` 重新生成配置，核对 Apache 发布的校验值和两个启动脚本。分别核查发行包自带的库、实际加载的插件依赖和容器构建器。
 
 检查构建依赖时，在 `business-backend` 用 Wrapper 分别执行 `dependency:tree -Dverbose` 和 `dependency:resolve-plugins`。前者包含应用和测试依赖，后者在 3.11.0 还会解析父 POM 的 `pluginManagement`，包括本次未执行的插件。结合实际构建核对插件及 Surefire Provider 加载的组件，另验生成 SBOM 的 CycloneDX 和采集依赖树的插件自身。插件的依赖版本在 `pom.xml` 的插件配置中管理，变更后比较应用依赖树和 SBOM 的组件、许可及依赖关系。
 
