@@ -368,6 +368,7 @@ paths = [
   '''^(\.[\\/]|.*[\\/]\.cache[\\/]security-source-exports[\\/]tracked-[a-z0-9_]+[\\/])?docs[\\/]evidence[\\/]security-v0\.4\.1[\\/]codeql-packaging-review\.json$''',
   '''^(\.[\\/]|.*[\\/]\.cache[\\/]security-source-exports[\\/]tracked-[a-z0-9_]+[\\/])?docs[\\/]evidence[\\/]security-v0\.4\.1[\\/]codeql-walk-fixture-review\.json$''',
   '''^(\.[\\/]|.*[\\/]\.cache[\\/]security-source-exports[\\/]tracked-[a-z0-9_]+[\\/])?docs[\\/]evidence[\\/]security-v0\.4\.1[\\/]codeql-meal-citation-review\.json$''',
+  '''^(\.[\\/]|.*[\\/]\.cache[\\/]security-source-exports[\\/]tracked-[a-z0-9_]+[\\/])?docs[\\/]evidence[\\/]security-v0\.4\.2[\\/]codeql-pillow-review\.json$''',
 ]
 regexTarget = "line"
 regexes = ['''^(\r?\n)?    "frontend/src/services/api\.ts": "1d8c1ceb5560f415e7eed72b84f16e9f181c2b6e71209f38d06a4019cb2c2d43",\r?$''']
@@ -380,6 +381,7 @@ paths = [
   '''^(\.[\\/]|.*[\\/]\.cache[\\/]security-source-exports[\\/]tracked-[a-z0-9_]+[\\/])?docs[\\/]evidence[\\/]security-v0\.4\.1[\\/]codeql-packaging-review\.json$''',
   '''^(\.[\\/]|.*[\\/]\.cache[\\/]security-source-exports[\\/]tracked-[a-z0-9_]+[\\/])?docs[\\/]evidence[\\/]security-v0\.4\.1[\\/]codeql-walk-fixture-review\.json$''',
   '''^(\.[\\/]|.*[\\/]\.cache[\\/]security-source-exports[\\/]tracked-[a-z0-9_]+[\\/])?docs[\\/]evidence[\\/]security-v0\.4\.1[\\/]codeql-meal-citation-review\.json$''',
+  '''^(\.[\\/]|.*[\\/]\.cache[\\/]security-source-exports[\\/]tracked-[a-z0-9_]+[\\/])?docs[\\/]evidence[\\/]security-v0\.4\.2[\\/]codeql-pillow-review\.json$''',
 ]
 regexTarget = "line"
 regexes = ['''^(\r?\n)?    "frontend/src/services/auth\.ts": "f0fda988393a3704b49ad25638e48aa6212bb0b053b4a0f7bf9e6add95b1c95a",\r?$''']
@@ -392,6 +394,7 @@ paths = [
   '''^(\.[\\/]|.*[\\/]\.cache[\\/]security-source-exports[\\/]tracked-[a-z0-9_]+[\\/])?docs[\\/]evidence[\\/]security-v0\.4\.1[\\/]codeql-packaging-review\.json$''',
   '''^(\.[\\/]|.*[\\/]\.cache[\\/]security-source-exports[\\/]tracked-[a-z0-9_]+[\\/])?docs[\\/]evidence[\\/]security-v0\.4\.1[\\/]codeql-walk-fixture-review\.json$''',
   '''^(\.[\\/]|.*[\\/]\.cache[\\/]security-source-exports[\\/]tracked-[a-z0-9_]+[\\/])?docs[\\/]evidence[\\/]security-v0\.4\.1[\\/]codeql-meal-citation-review\.json$''',
+  '''^(\.[\\/]|.*[\\/]\.cache[\\/]security-source-exports[\\/]tracked-[a-z0-9_]+[\\/])?docs[\\/]evidence[\\/]security-v0\.4\.2[\\/]codeql-pillow-review\.json$''',
 ]
 regexTarget = "line"
 regexes = ['''^(\r?\n)?    "backend/tests/agents/test_campaign_token_budget\.py": "f23e8621c4fbb12dc6e1c408f6e2efabd8234537eaf66380eb01a24a15dc0908",\r?$''']
@@ -404,6 +407,7 @@ paths = [
   '''^(\.[\\/]|.*[\\/]\.cache[\\/]security-source-exports[\\/]tracked-[a-z0-9_]+[\\/])?docs[\\/]evidence[\\/]security-v0\.4\.1[\\/]codeql-packaging-review\.json$''',
   '''^(\.[\\/]|.*[\\/]\.cache[\\/]security-source-exports[\\/]tracked-[a-z0-9_]+[\\/])?docs[\\/]evidence[\\/]security-v0\.4\.1[\\/]codeql-walk-fixture-review\.json$''',
   '''^(\.[\\/]|.*[\\/]\.cache[\\/]security-source-exports[\\/]tracked-[a-z0-9_]+[\\/])?docs[\\/]evidence[\\/]security-v0\.4\.1[\\/]codeql-meal-citation-review\.json$''',
+  '''^(\.[\\/]|.*[\\/]\.cache[\\/]security-source-exports[\\/]tracked-[a-z0-9_]+[\\/])?docs[\\/]evidence[\\/]security-v0\.4\.2[\\/]codeql-pillow-review\.json$''',
 ]
 regexTarget = "line"
 regexes = ['''^(\r?\n)?    "business\-backend/src/main/java/com/tripplanner/api/ApiException\.java": "e8498cb9544c62f61968d80d9c2c45a6dcddfada8ed86af1fa3949879face8a1",\r?$''']
