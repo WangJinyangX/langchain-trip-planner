@@ -188,6 +188,8 @@ GOSU_GO_UPSTREAM_SOURCE_PINS = {
                   'e1cb5582aab588668bc04c07de18688070f6b8c9b2aaf361f821e19bd47cfdbd'),
     'go1.27.4': ('https://go.dev/dl/go1.27.4.src.tar.gz', 35153471,
                   '73cfb8571aec0c01177687db87163d46aa20e9779672772891aa17654d9a6099'),
+    'go1.27.5': ('https://go.dev/dl/go1.27.5.src.tar.gz', 35216288,
+                  '72b8bac669666b1a72706f0703babf8936f316183afd4cdc479adb2a59b34779'),
 }
 FINAL_SOURCE_DOSSIER_SCHEMA = 'tripplanner-final-source-dossier-v1'
 CURRENT_SOURCE_ROLES = ('agent', 'backend', 'frontend', 'postgres')
@@ -999,7 +1001,7 @@ def alpine_sources(collector, image, service, *, profile=LEGACY_PYTHON_PROFILE):
         # BusyBox/OpenSSL downstream source, not the Java/Web curl recipe.
         # A new downstream curl is an identity change, not a source exemption.
         path = ROOT / 'deploy/docker/postgres.Dockerfile'
-        if checksum(path) != '391fd3c27563f3f3eb052ad362415442597d5b0b9755dc0659c9436d24fd1726':
+        if checksum(path) != '4ba31c6919b2dbebfaa2d2080fe2c22ed69c98e694961f5105bc6c27105b7c9d':
             raise RuntimeError('PostgreSQL source recipe changed; independent review required')
         curl = dict(line.split('=', 1) for line in (ROOT / 'deploy/docker/curl-maintenance/source.lock').read_text().splitlines())
         if any(row['P'] in {'curl', 'libcurl'} and row['V'] == curl['PACKAGE_VERSION'] for row in packages):

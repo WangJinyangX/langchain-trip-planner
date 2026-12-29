@@ -4,7 +4,9 @@
 
 四个核心配方的外部基础镜像使用摘要固定。Java 的 Maven/JDK、前端的 Node 和 PostgreSQL 中构建 gosu 的 Go 属于构建环境。Agent 的 Python 3.11 构建环境与最终 Python 3.13 运行环境各有独立摘要。复核时从同次构建记录确认目标平台、实际材料及复制到成品的文件。镜像清单中的 `base_id` 对应补充许可前的应用镜像，不能据此判断各个构建阶段的安全检查结果。
 
-前端、gosu、pgvector、Prometheus、Alertmanager 和 Caddy 在使用各自的 Alpine 构建工具前先执行 `apk upgrade --no-cache`。监控与边缘配方也按摘要选择 Go 和运行基底。包仓库可能更新，复核时分别保留原始镜像和安装后阶段的包清单、全级别扫描结果及实际来源。Go 编译产物还要核对构建阶段的 `go version -m`。SQLite 构建基底独立于两种 Python 基底，更新后仍须通过编译器、补丁、动态库和软件包的摘要校验。
+Java、前端、gosu、pgvector、Prometheus、Alertmanager 和 Caddy 在使用各自的 Alpine 构建工具前先执行 `apk upgrade --no-cache`。监控与边缘配方也按摘要选择 Go 和运行基底。包仓库可能更新，复核时分别保留原始镜像和安装后阶段的包清单、全级别扫描结果及实际来源。Go 编译产物还要核对构建阶段的 `go version -m`。SQLite 构建基底独立于两种 Python 基底，更新后仍须通过编译器、补丁、动态库和软件包的摘要校验。
+
+Java 构建镜像使用 Maven 3.9.16 和 Temurin 21，核对 Maven 自带的 Guava 33.6.0-jre 后换为按 SHA-256 固定的 33.7.2-jre。复验时检查 Maven 的 lib 目录、插件依赖与应用 JAR 三份清单。该修改仅作用于容器构建阶段，本地 Maven Wrapper 需要单独核验。gosu 编译阶段采用 Go 1.27.5，源码归档仍须与最终二进制的工具链版本逐项匹配。
 
 下列命令适用于 [v0.4.2](https://github.com/WangJinyangX/langchain-trip-planner/releases/tag/v0.4.2) 的四份附件与四个 GHCR 镜像。发布前继续使用 [v0.4.1 分发说明](https://github.com/WangJinyangX/langchain-trip-planner/blob/v0.4.1/docs/operations/container-distribution.md)。
 
@@ -91,7 +93,7 @@ glibc、libstdc++ 和 util-linux 的项目修改见源码包 `project/backend/se
    python -m tools.release.postgres.prepare ../pg-inputs
    $images = @('--agent', 'trip-agent:candidate', '--backend', 'trip-backend:candidate', '--frontend', 'trip-frontend:candidate', '--postgres', 'trip-postgres:candidate')
    git -c core.autocrlf=false archive --format=zip --output=../canonical-git-source.zip HEAD
-   python tools/release/container_sources.py --profile pgvector-agent-v1 --prepare-current-core --postgres-source-evidence ../pg-inputs/postgres-evidence --canonical-git-archive ../canonical-git-source.zip --gosu-signature-receipt tools/release/postgres/gosu-signature.json --approved-gosu-signature-sha256 $approvedSignature --current-gosu-go-source ../pg-inputs/go1.27.4.src.tar.gz @images --image-archive ../inputs.tar --output ../sources
+   python tools/release/container_sources.py --profile pgvector-agent-v1 --prepare-current-core --postgres-source-evidence ../pg-inputs/postgres-evidence --canonical-git-archive ../canonical-git-source.zip --gosu-signature-receipt tools/release/postgres/gosu-signature.json --approved-gosu-signature-sha256 $approvedSignature --current-gosu-go-source ../pg-inputs/go1.27.5.src.tar.gz @images --image-archive ../inputs.tar --output ../sources
    python tools/release/container_license_supplements.py --sources ../sources --candidate-dossier ../candidate-dossier.json --bundle ../container-sources-vX.Y.Z.zip
    python tools/release/container_release.py --version vX.Y.Z seal --profile pgvector-agent-v1 --notes ../notes.md @images --sources ../sources --output ../sealed
    ```

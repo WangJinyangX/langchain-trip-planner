@@ -20,7 +20,13 @@ RUN --mount=type=cache,id=trip-alpine-curl-maintenance-source,target=/sources,sh
 RUN --network=none --mount=type=cache,id=trip-alpine-curl-maintenance-source,target=/sources,sharing=locked \
     sh /trip-curl/build.sh
 
-FROM maven:3.9.9-eclipse-temurin-21@sha256:3a4ab3276a087bf276f79cae96b1af04f53731bec53fb2e651aca79e4b10211e AS build
+FROM maven:3.9.16-eclipse-temurin-21-alpine@sha256:308cba8b638ed7e4658cea3f8399066219466211c805f6d5728c3c9c7614661b AS build
+RUN apk upgrade --no-cache
+# The Maven distribution bundles Guava independently of the application POM.
+ADD --checksum=sha256:b530942257fb935f8b2cfaa5f8eb5bd59c555fd8e8d01b8ce98912e077ea606c https://repo.maven.apache.org/maven2/com/google/guava/guava/33.7.2-jre/guava-33.7.2-jre.jar /usr/share/maven/lib/
+RUN cd /usr/share/maven/lib \
+    && echo "dc573e1fca4fd5454f4a5fd3d7da2df03002876a4175bafc14a95980dd7713b3  guava-33.6.0-jre.jar" | sha256sum -c - \
+    && rm guava-33.6.0-jre.jar
 ARG MAVEN_MIRROR_URL=https://repo.maven.apache.org/maven2
 WORKDIR /build
 COPY pom.xml .

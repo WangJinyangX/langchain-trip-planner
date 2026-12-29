@@ -33,7 +33,7 @@
     "backend/security/cpython-backports/CVE-2026-124249.patch": "5c7bb0ca68079f3f440cacf88564d680f63cb65af510f243af5abedc22e3a76a",
     "backend/security/cpython-backports/CVE-2026-16052.patch": "aee651efa981ca23141f9914858d56b4e9a8dea0a655824a0c30aa92593aabb3",
     "backend/security/cpython-backports/CVE-2026-19552.patch": "6d1dc9e573dee42b88cba82d5185264572c5e228c034332c8233d2a2cb83db78",
-    "business-backend/Dockerfile": "0048e0c8616066006363db00bd8f9c7644d4060fe829780d1313c809f455e5e7",
+    "business-backend/Dockerfile": "d33f1d6643fd40f2b19e44683113de9f089ecaa69d4382fb1e09b07da4e0422b",
     "deploy/docker/openssl-backport/build.sh": "7aac4b2530d8bf8da6f09a3bd714c221785ee01d1fc835981eafd26b0518e6fc",
     "deploy/docker/openssl-backport/cli.sha256": "9ca8a7a22af6ffa2a350004ff95c906155c157b2a055000c4286324be1001640",
     "deploy/docker/openssl-backport/install.sh": "e1f2eed75e4b9f4dbf68ececaa8b4c9545be142da6fc7696a3aa06ac39fd7809",
@@ -44,7 +44,7 @@
     "deploy/docker/alertmanager.Dockerfile": "d7d79b52406f7aca24d9d017e479c09ae8571a8869385094c1143abd9674e1dd",
     "deploy/docker/caddy.Dockerfile": "073d0353876c4cb6740b4f4d9ffd5ce309a68353bd5019ffd2f6ae30af6020da",
     "deploy/docker/openssl-backport/README.md": "07e4d5c4cfa0c11b96f776ebf08bea9d5cac8223ce3665b5de9072b614437fae",
-    "deploy/docker/postgres.Dockerfile": "391fd3c27563f3f3eb052ad362415442597d5b0b9755dc0659c9436d24fd1726",
+    "deploy/docker/postgres.Dockerfile": "4ba31c6919b2dbebfaa2d2080fe2c22ed69c98e694961f5105bc6c27105b7c9d",
     "deploy/docker/prometheus.Dockerfile": "c517aca314a017c3b8f3c324e40267b5a0b6dfec389e17ba46867f1cfe93a017",
     "frontend/Dockerfile": "cbd940bbbc3f5e52d52ab83934ecebcf5914bc4eaf26ff7d3fb7f8c9be94a695",
     "backend/security/cpython-backports/CVE-2026-115559.patch": "bc0e2b359273b84af2c53467d8452126ec0f8fb79bb3e526f19ead88916103a1",
@@ -2697,5 +2697,5 @@
     "previous_revision": "1d4603f2a1e1e624d93bcc0c3f460070e73dcee1",
     "scope": "Inventory now uses the full stopped container ID, retains only borrowed objects, and records an export digest without retaining the temporary root filesystem. Package and file extraction rules, native evidence, source validation, classification and thresholds remain unchanged. The gate CLI documents the cleanup behavior."
   },
-  "build_base_review": "2026-12-30: Upgrade Alpine packages before using Node, Go, gosu and pgvector build tools. Lock floating Go, Alpine and Caddy inputs. The downstream install steps and runtime evidence requirements remain unchanged."
+  "build_base_review": "2026-12-30: Upgrade Alpine packages before using Maven, Node, Go, gosu and pgvector build tools. Lock Go, Alpine and Caddy inputs. Use Go 1.27.5 for gosu. Use Maven 3.9.16 with Guava 33.7.2-jre in the builder only. The downstream install steps and runtime evidence requirements remain unchanged."
 }

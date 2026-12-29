@@ -264,7 +264,7 @@ class PythonScopeTests(unittest.TestCase):
     def test_actual_toolchain_never_inferred_from_planned_recipe(self):
         self.assertEqual(source.GOSU_GO_UPSTREAM_SOURCE_PINS['go1.24.6'][2],
                          source.GOSU_ORIGINAL_TOOLCHAIN_SHA256)
-        for version in ('go1.24.6', 'go1.27.4'):
+        for version in ('go1.24.6', 'go1.27.4', 'go1.27.5'):
             with self.assertRaisesRegex(RuntimeError, 'UNBOUND'):
                 source.gosu_toolchain_source_requirement(version)
         with self.assertRaises(RuntimeError):
