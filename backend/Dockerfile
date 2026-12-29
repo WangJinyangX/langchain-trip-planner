@@ -3,7 +3,7 @@ ARG PYTHON_BASE=python:3.13.18-slim-trixie@sha256:e48f59cdba69a3cbd9ed2cf0f348d9
 ARG NATIVE_BUILD_BASE=python:3.11.18-slim-trixie@sha256:ffe4b0c76963e64f05484d74dbb3f67fad1effcf3c5c22c2235f0fafc8a9c98f
 ARG DEBIAN_MIRROR=http://deb.debian.org
 
-FROM debian:trixie-slim@sha256:38a76d01668772e381ad2826d876627c89e7133e2f8a0f5d567306798b0f2a16 AS sqlite-security
+FROM debian:trixie-slim@sha256:faa19aad47c2bab02ff384beff2e98af8a452d6a089015a639b502e123d48979 AS sqlite-security
 ENV SOURCE_DATE_EPOCH=1794873600 TZ=UTC LC_ALL=C
 RUN apt-get update \
     && apt-get install -y --no-install-recommends build-essential tcl8.6-dev pkg-config patch xz-utils \

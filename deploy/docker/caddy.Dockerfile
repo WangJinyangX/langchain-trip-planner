@@ -22,7 +22,8 @@ RUN --network=none --mount=type=cache,id=trip-alpine-curl-maintenance-source,tar
     sh /trip-curl/build.sh
 
 
-FROM golang:1.27.5-alpine AS build
+FROM golang:1.27.5-alpine@sha256:8a75a689dd0c842764e6df05ff6d8a06fd2c2824f3668352f747bef28e6b39fa AS build
+RUN apk upgrade --no-cache
 # The local build proxy truncates Go HTTP/2 downloads; this affects build fetches only.
 ENV CGO_ENABLED=0 GOTOOLCHAIN=local GOPROXY=https://proxy.golang.org GOSUMDB=sum.golang.org GODEBUG=http2client=0
 WORKDIR /src
@@ -46,7 +47,7 @@ RUN --mount=type=cache,target=/go/pkg/mod --mount=type=cache,target=/root/.cache
     && grep -q 'go.step.sm/crypto[[:space:]]v0.92.0' /out/buildinfo.txt \
     && grep -q 'go.opentelemetry.io/otel/sdk/log[[:space:]]v1.47.0' /out/buildinfo.txt
 # Preserve upstream entrypoint, ACME support, trust roots and persistent directories.
-FROM caddy:2.11.9-alpine
+FROM caddy:2.11.9-alpine@sha256:003a97808e781aa9f7e75cc2f43d34d461099031faf5e20faefb9f61126836f0
 RUN apk upgrade --no-cache
 COPY --from=busybox-security /out/ /tmp/trip-busybox/
 RUN sh /tmp/trip-busybox/install.sh && rm -rf /tmp/trip-busybox

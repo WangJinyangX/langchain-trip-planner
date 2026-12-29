@@ -4,6 +4,8 @@
 
 四个核心配方的外部基础镜像使用摘要固定。Java 的 Maven/JDK、前端的 Node 和 PostgreSQL 中构建 gosu 的 Go 属于构建环境。Agent 的 Python 3.11 构建环境与最终 Python 3.13 运行环境各有独立摘要。复核时从同次构建记录确认目标平台、实际材料及复制到成品的文件。镜像清单中的 `base_id` 对应补充许可前的应用镜像，不能据此判断各个构建阶段的安全检查结果。
 
+前端、gosu、pgvector、Prometheus、Alertmanager 和 Caddy 在使用各自的 Alpine 构建工具前先执行 `apk upgrade --no-cache`。监控与边缘配方也按摘要选择 Go 和运行基底。包仓库可能更新，复核时分别保留原始镜像和安装后阶段的包清单、全级别扫描结果及实际来源。Go 编译产物还要核对构建阶段的 `go version -m`。SQLite 构建基底独立于两种 Python 基底，更新后仍须通过编译器、补丁、动态库和软件包的摘要校验。
+
 下列命令适用于 [v0.4.2](https://github.com/WangJinyangX/langchain-trip-planner/releases/tag/v0.4.2) 的四份附件与四个 GHCR 镜像。发布前继续使用 [v0.4.1 分发说明](https://github.com/WangJinyangX/langchain-trip-planner/blob/v0.4.1/docs/operations/container-distribution.md)。
 
 从 v0.4.1 或 v0.4.0 更新请读 [v0.4.2 升级与回退](#v042-升级与回退)。从 v0.3.3 更新请读 [v0.4.0 升级与回退](#v040-升级与回退)；更早版本先看 [v0.3.3 的兼容性说明](#v033-升级与回退)和 [v0.3.1 升级](#v031-升级)。

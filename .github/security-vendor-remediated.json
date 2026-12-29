@@ -82,7 +82,7 @@
     "backend/app/services/time_planner.py": "649ca3fdeb52476baf6b050449fce9a1c4c60405038fdad6fd30c1369552e6f9",
     "backend/app/services/travel_facts.py": "3737af75556438efd900dac9d859f794adb58fd0b66ccea1a6f6e76ca5678b4f",
     "backend/app/services/__init__.py": "94339787272cfe40a2821c9839506698136d95861fc221d9213ff73e96963e3b",
-    "backend/Dockerfile": "e4628400bd19d73b12e17e3382a643307f870c91fb0d3d4f8f124ad0c09f7cb4",
+    "backend/Dockerfile": "3c1b165ee260e3cc4a1e0d70f7e42a4ace86ec2bc18b4792942f95118529fc53",
     "backend/scripts/restrict_runtime_tools.py": "81a7c044062c51dafe3bf5862df253d395f54a39692c8d43387e91f340290858",
     "backend/runtime-security-packages.json": "4208d20a130e8783eb4152fb9d63e111613830fab9f63177b12b2bd5a347dfb4",
     "backend/requirements-lock.txt": "407143ceb905e2cdb80a530741d300e79d3235e174e5a08ef55831a9cae1e975",
@@ -206,7 +206,7 @@
     "docs/evidence/runtime-support-security-20261110/gate-review/public-signing-fingerprint-review.json": "5d68f59e59b9c297ebc36201c72f86d94cbf264a0f287c1c8afd46c5c2bcf256",
     "docs/evidence/native-security-20261110/budget-source-e81765b/source-delta-review.json": "45cf4b1500069701ef5c8102b49aae45557770e1176b4c11c72bde3d62d3f079",
     "docs/evidence/native-security-20261110/budget-source-e81765b/budget-source.patch": "55e96861556f19e57097ed7552e1996c2a556cd29542416b018972c7f618783f",
-    "tools/release/container_sources.py": "cbcdffd4473441574499db999094f5be3dedbb626c0bcd99e5ea2bb68af4f6b2",
+    "tools/release/container_sources.py": "df5fb6a21f7b3f1a6348020f5ab70b7a5ccf0d9119844c8d4171f23f8997a725",
     "backend/tests/runtime/test_openssl_security_backport.py": "97c87362aa7c8c020d637194954233048cfa74e9831387cd2243ae577c400133",
     "backend/security/openssl-backport/adapt_aad_regression.py": "8a3659bead4b7bb6bc0e4a1b1859eee052e4b7f21bae3a7742b01705f2c6f427",
     "backend/security/openssl-backport/build-inputs.sh": "cc78312a1964b49ea4274fe2860021c0861b78f512231df277daf07a8ba16c92",
@@ -7056,5 +7056,6 @@
       "storage": "Public research now projects existing stable repository IDs and guarded metadata into its response. It does not add any SQLite user-input or serving path, new storage adapter, SQL surface or import mechanism. The PostgreSQL store and scoped visibility remain unchanged.",
       "logs": "The checkpoint generation compatibility update preserves raw observations and invalidates affected derived checkpoints. It does not add reading, verification, sealing or trust in system journals. Existing execution profile, adapter, runtime and dependency restrictions remain required."
     }
-  }
+  },
+  "build_base_review": "2026-12-30: Refresh only the Debian SQLite builder. Keep all source, patch, compiler and output checks. No runtime package approval follows from this recipe change. PostgreSQL recipe checksum follows two pre-build apk upgrades. No new curl install or distribution exception."
 }

@@ -12,6 +12,7 @@ COPY busybox-backport /trip-busybox
 RUN sh /trip-busybox/build.sh
 
 FROM golang:1.27.4-alpine@sha256:70bd7ddea8b6cbe5d6943cde279d6b67feb10cc924fb9100d1d8757c1575b280 AS gosu-security
+RUN apk upgrade --no-cache
 ENV CGO_ENABLED=0 GOTOOLCHAIN=local GOPROXY=https://proxy.golang.org GOSUMDB=sum.golang.org
 WORKDIR /src
 ADD --checksum=sha256:2b70da8a5480fafedc16bb1fc91b572f064d03df736cbd91a616af2f1b66ab51 https://codeload.github.com/tianon/gosu/tar.gz/29b939aa5bd4dc588af765b8248f6e39150d2565 /tmp/gosu-source.tar.gz
@@ -23,6 +24,7 @@ RUN --mount=type=cache,target=/go/pkg/mod --mount=type=cache,target=/root/.cache
     && grep -q 'github.com/moby/sys/user[[:space:]]v0.4.1' /out/gosu.buildinfo
 
 FROM postgres:17.12-alpine@sha256:526f86d93c6ea08fd3f1fe5605650cacc781b2c6013169a0ad8f42c7d3d84f32 AS pgvector-build
+RUN apk upgrade --no-cache
 # Build against the exact official PostgreSQL server headers and PGXS.
 # Do not mix Alpine's independently packaged PostgreSQL server binaries.
 # The pinned server's actual build config is LLVM21/clang-21, not LLVM22.
