@@ -33,7 +33,7 @@
     "backend/security/cpython-backports/CVE-2026-124249.patch": "5c7bb0ca68079f3f440cacf88564d680f63cb65af510f243af5abedc22e3a76a",
     "backend/security/cpython-backports/CVE-2026-16052.patch": "aee651efa981ca23141f9914858d56b4e9a8dea0a655824a0c30aa92593aabb3",
     "backend/security/cpython-backports/CVE-2026-19552.patch": "6d1dc9e573dee42b88cba82d5185264572c5e228c034332c8233d2a2cb83db78",
-    "business-backend/Dockerfile": "d33f1d6643fd40f2b19e44683113de9f089ecaa69d4382fb1e09b07da4e0422b",
+    "business-backend/Dockerfile": "3e50d4a757fb47cce01011e1fcce7778c814eae77821c15b3db2d3567d8691e8",
     "deploy/docker/openssl-backport/build.sh": "7aac4b2530d8bf8da6f09a3bd714c221785ee01d1fc835981eafd26b0518e6fc",
     "deploy/docker/openssl-backport/cli.sha256": "9ca8a7a22af6ffa2a350004ff95c906155c157b2a055000c4286324be1001640",
     "deploy/docker/openssl-backport/install.sh": "e1f2eed75e4b9f4dbf68ececaa8b4c9545be142da6fc7696a3aa06ac39fd7809",
