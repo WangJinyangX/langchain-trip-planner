@@ -114,3 +114,5 @@ tools/release/postgres/prepare.py text eol=lf
 docs/evidence/security-v0.4.1/codeql-routes-review.json text eol=lf
 docs/evidence/security-v0.4.1/codeql-packaging-review.json text eol=lf
 docs/evidence/security-v0.4.1/codeql-walk-fixture-review.json text eol=lf
+backend/security/pillow-backport/** text eol=lf
+docs/evidence/security-v0.4.2/codeql-pillow-review.json text eol=lf

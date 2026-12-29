@@ -4,12 +4,24 @@
   "reviewed_on": "2026-11-12",
   "scope": "Distribution and native-file assessments for the exact Agent runtime. Recheck package revisions, installed files and source predicates on the actual image. No general acceptance of unresolved findings.",
   "v040_deployment_review": "The generator now creates the Java JWT locally and leaves REST configuration to the private Java file. Existing Java keys are retained. Agent MCP, model settings and the runtime DSN remain separate. Backup credentials now use a client-only tmpfs file. No package, image entry point, media processing, or advisory disposition change. Recheck built images.",
+  "pillow_backport_review": "2026-12-29: The locked 13.0.0 wheel supplies the unchanged codecs. The host installer and Docker stage replace _imagingmath using the 13.0.0 headers and upstream change f1d7ae1. Release sources include this directory and the installation manifest. Recheck the installed extension, RECORD, arithmetic and extraction. No runtime OS package, service entrypoint or accepted finding changes.",
   "source_bindings": {
+    "docs/evidence/security-v0.4.2/agent-perl-yaml.md": "4fdfe78afede7e2b62f6411204d0a9fe406758a0019b50d06fa6ecaa1224551b",
+    "backend/security/pillow-backport/LICENSE": "15181e7363dca9aed78b79bebebc7fde7f1814b8bd311ea3b87ae8ccadfc185b",
+    "backend/security/pillow-backport/README.md": "f22be53c4ea8d87943911b53b13feec5ce1c494101c3ecc90bd925c181474aef",
+    "backend/security/pillow-backport/backport.py": "b283758d7e03429a299464a227bf39926578cff13778dabb5f81c6cbf42b7b12",
+    "backend/security/pillow-backport/src/_imagingmath.c": "d697d3af7939a965bd9d1d8778b4e5a65d9393cbaa9b74f8146e1f6a3de7d1dc",
+    "backend/security/pillow-backport/src/libImaging/Arrow.h": "315bfb6a03c1fbb77e6fdb510b9f005f53666a33267c42f2b6c9eb43daa5c262",
+    "backend/security/pillow-backport/src/libImaging/ImPlatform.h": "441db8f7397de39c812f69d8cfdb0724722259997891084281c7f9ef2440d0d0",
+    "backend/security/pillow-backport/src/libImaging/Imaging.h": "afb08dabaf9a40b6ed1a3476130988534c02b79cdf18c9188080438a299f1645",
+    "backend/security/pillow-backport/src/libImaging/ImagingUtils.h": "55a2a5ad26065921169c60d4f7abb940bcc0d9bd5511f6fb053b9c96a49aa3c6",
+    "backend/security/pillow-backport/src/libImaging/Mode.h": "175e3ee2ca704ad881e6e4719681ba4c86ad8d6fdd7651a4bb7636ca73023ce2",
+    "backend/tests/runtime/test_pillow_backport.py": "90e631c3d2471dd0f6d164980fb85ea83a6b8552b771dae2d3fe60e1e75c37e3",
     "tools/runtime_constraint_probe.py": "304ed8a0d3abf84905039c830112bb153935c18703f00c96fb7b76c82377908c",
     "docs/evidence/security-v0.3.0/glibc-resolver-review.md": "bbce8d26f874665f60829988e12068589702d8d51b43514fc05663c0976e71f4",
-    "backend/install_requirements.py": "5389189e46f79993b74b26760c0a4637b8745377f3fdbe20c3d884d7ea609757",
+    "backend/install_requirements.py": "73c064db3dc253a97fadb49d3dc8845673c56dae194c6c119549ee6509093aab",
     "backend/requirements-no-orjson.txt": "dea4f2423601891291ff93c93e682910bb98b9b189f50af063a89080d493a600",
-    "backend/requirements.txt": "bcfccfd0418e7082b6ecf402f980b9e8c485eb09f189af90d483b9a9f3f69426",
+    "backend/requirements.txt": "5424a37b41b30c07378fa7e6fd69bb69d5367bfe56c5855ae3c4339364149c27",
     "backend/scripts/install_runtime_security_patches.py": "baeb2da646e81c22368b007128b9557b435568016feabb260d368217277bc626",
     "backend/security/native-backports/glibc-compatibility.sha256": "e2c55bf85d261ae51cf7403eec5d052c9244bae25ad538f33d78761380fa7ed8",
     "backend/security/native-backports/patches/glibc-146837.patch": "f77e52cbe5c2f1834c79df7cf978ad5817114e3423ac24d343810d39ff6a2f8c",
@@ -70,7 +82,7 @@
     "backend/app/services/time_planner.py": "649ca3fdeb52476baf6b050449fce9a1c4c60405038fdad6fd30c1369552e6f9",
     "backend/app/services/travel_facts.py": "3737af75556438efd900dac9d859f794adb58fd0b66ccea1a6f6e76ca5678b4f",
     "backend/app/services/__init__.py": "94339787272cfe40a2821c9839506698136d95861fc221d9213ff73e96963e3b",
-    "backend/Dockerfile": "f2e8f565924c1abcb52349af4b2ebece559848a85ccb704eae098c34722c14ce",
+    "backend/Dockerfile": "e4628400bd19d73b12e17e3382a643307f870c91fb0d3d4f8f124ad0c09f7cb4",
     "backend/scripts/restrict_runtime_tools.py": "81a7c044062c51dafe3bf5862df253d395f54a39692c8d43387e91f340290858",
     "backend/runtime-security-packages.json": "4208d20a130e8783eb4152fb9d63e111613830fab9f63177b12b2bd5a347dfb4",
     "backend/requirements-lock.txt": "407143ceb905e2cdb80a530741d300e79d3235e174e5a08ef55831a9cae1e975",
@@ -185,7 +197,7 @@
     "docs/evidence/native-security-20261110/documentation-binding-delta.json": "0128b7c855e4c73cf1ebfd45baad13238e0c4d4e75b3de3f0f3e679db1c0e396",
     "docs/evidence/native-security-20261110/pre-activation-review-readme.md": "2293df793b42435f236fa9e9703d36ac5062d0769aa4ff0bd5e0319cc831aae8",
     "tools/sarif_rules.py": "dbf1a07b1e9c749977e57a3ca5f0143e3717fda0d4ed0d880c33703936ebe5db",
-    ".github/workflows/security.yml": "1ccca3120f0439dc090d19e241158ade35267683e6c5acae2c56d9f9582dcc94",
+    ".github/workflows/security.yml": "0e028184201397a314ff65f90b182603f11b6223e359ba3d81a9353bc800bf03",
     "docs/evidence/native-security-20261110/all-severity-scope-review.json": "26420794c46988c6b8bdd5f73773a20be3ca41875f44fb7bdc7361a6bac803a6",
     "docs/evidence/runtime-support-security-20261110/gate-review/activation-review.json": "a8fa28a70b61872b9e0ca436c7f8537817fc062a216522e6fd172b42116b588a",
     "docs/evidence/runtime-support-security-20261110/gate-review/actual-receiver-contract.json": "03e28292eba59f7de2c9cee12f01bf62977cff877339f97d2603384744dd03d2",
@@ -194,7 +206,7 @@
     "docs/evidence/runtime-support-security-20261110/gate-review/public-signing-fingerprint-review.json": "5d68f59e59b9c297ebc36201c72f86d94cbf264a0f287c1c8afd46c5c2bcf256",
     "docs/evidence/native-security-20261110/budget-source-e81765b/source-delta-review.json": "45cf4b1500069701ef5c8102b49aae45557770e1176b4c11c72bde3d62d3f079",
     "docs/evidence/native-security-20261110/budget-source-e81765b/budget-source.patch": "55e96861556f19e57097ed7552e1996c2a556cd29542416b018972c7f618783f",
-    "tools/release/container_sources.py": "309b7d32332b55464f05c16d0bd57c67916e313e18c863965b80c662880d3e57",
+    "tools/release/container_sources.py": "cbcdffd4473441574499db999094f5be3dedbb626c0bcd99e5ea2bb68af4f6b2",
     "backend/tests/runtime/test_openssl_security_backport.py": "97c87362aa7c8c020d637194954233048cfa74e9831387cd2243ae577c400133",
     "backend/security/openssl-backport/adapt_aad_regression.py": "8a3659bead4b7bb6bc0e4a1b1859eee052e4b7f21bae3a7742b01705f2c6f427",
     "backend/security/openssl-backport/build-inputs.sh": "cc78312a1964b49ea4274fe2860021c0861b78f512231df277daf07a8ba16c92",
@@ -314,6 +326,56 @@
     "backend/app/contracts/planning-semantics.json": "0d7e33b3195bac83241632e12cfaf0e26f6b63cc43b408328c0bdf39bd52309d"
   },
   "assessments": [
+    {
+      "distribution": "debian",
+      "release": "13",
+      "artifact_type": "deb",
+      "artifact_versions": {
+        "perl-base": "5.40.1-6+deb13u1"
+      },
+      "requires_dpkg": {
+        "perl-base": "5.40.1-6+deb13u1"
+      },
+      "requires_packages_absent": [
+        "perl",
+        "perl-modules-5.40",
+        "libcpan-meta-yaml-perl",
+        "libyaml-tiny-perl"
+      ],
+      "ids": [
+        "CVE-2026-147836",
+        "CVE-2026-147837"
+      ],
+      "classification": "not_affected_component_absent",
+      "reason": "The affected CPAN::Meta::YAML and YAML::Tiny modules are not in perl-base. Require the reviewed binary package inventory, no module providers, and absence of both modules and interpreters in the final image.",
+      "references": [
+        "https://security-tracker.debian.org/tracker/CVE-2026-147836",
+        "https://security-tracker.debian.org/tracker/CVE-2026-147837",
+        "https://packages.debian.org/trixie/amd64/perl-base/filelist",
+        "https://packages.debian.org/trixie/all/perl-modules-5.40/filelist",
+        "https://deb.debian.org/debian/pool/main/p/perl/perl_5.44.0-4.debian.tar.xz",
+        "https://packages.debian.org/trixie/all/libyaml-tiny-perl/filelist"
+      ],
+      "review_record": "docs/evidence/security-v0.4.2/agent-perl-yaml.md",
+      "file_sha256": {
+        "/usr/local/share/tripplanner/restricted-runtime-tools.json": "6f138d16714bb36883468f6171652865bdfad418252176f51db2c7e5c7f2c77b",
+        "/var/lib/dpkg/info/perl-base.list": "4bd6abff4e3c6268ab8541d8f335e7899506dd6522f41db5d549caa6eb7d44de"
+      },
+      "absent_paths": [
+        "/usr/bin/perl",
+        "/usr/bin/perl5.40.1",
+        "/usr/lib/x86_64-linux-gnu/perl-base/CPAN/Meta/YAML.pm",
+        "/usr/share/perl/5.40.1/CPAN/Meta/YAML.pm",
+        "/usr/share/perl/5.40/CPAN/Meta/YAML.pm",
+        "/usr/share/perl5/CPAN/Meta/YAML.pm",
+        "/usr/lib/x86_64-linux-gnu/perl-base/YAML/Tiny.pm",
+        "/usr/share/perl/5.40.1/YAML/Tiny.pm",
+        "/usr/share/perl/5.40/YAML/Tiny.pm",
+        "/usr/share/perl5/YAML/Tiny.pm"
+      ],
+      "requires_architecture": "amd64",
+      "manifest_delta_review": "docs/evidence/security-v0.4.0/agent-pg-inventory.md"
+    },
     {
       "distribution": "debian",
       "release": "13",

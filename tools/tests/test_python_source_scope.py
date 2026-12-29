@@ -121,15 +121,26 @@ class PythonScopeTests(unittest.TestCase):
 
     def test_new_project_source_profile_adds_only_exact_paths(self):
         original = set(source.profile_project_paths(source.LEGACY_PYTHON_PROFILE))
-        new = set(source.profile_project_paths(source.PGVECTOR_PYTHON_PROFILE))
-        self.assertEqual(new - original, {'backend/security/libpq', 'backend/requirements-lock.txt', 'backend/requirements.in',
+        profile = source.PGVECTOR_PYTHON_PROFILE
+        old = original | {
+            'backend/security/libpq', 'backend/requirements-lock.txt', 'backend/requirements.in',
             'backend/requirements-no-orjson.txt', 'backend/requirements-security-constraints.txt',
             'backend/install_requirements.py', 'deploy/docker/postgres.Dockerfile', 'tools/release/postgres',
             'backend/app/storage','backend/scripts/inspect_legacy_index_source.py',
             'backend/scripts/export_legacy_index.py','backend/scripts/import_legacy_index.py',
             'backend/scripts/finalize_legacy_storage.py','backend/scripts/migrate_agent_ledgers.py',
-            'backend/scripts/provision_agent_database.py','backend/scripts/rag_migrate.py'})
-        self.assertTrue(original < new)
+            'backend/scripts/provision_agent_database.py','backend/scripts/rag_migrate.py'}
+        self.assertEqual(set(source.profile_project_paths(profile)),
+                         old | {'backend/security/pillow-backport', 'backend/requirements.txt'})
+
+        previous = '9bd29819b6fe753fe9b2a185f0b939529f4bc7c9'
+        files = {'backend/security/pillow-backport/' + path for path in ('LICENSE', 'src/_imagingmath.c', 'backport.py')}
+        current = old | files | {'backend/requirements.txt'}
+        self.assertEqual(source.required_project_files(current, profile=profile, revision=previous), old)
+        self.assertEqual(source.required_project_files(current, profile=profile), current)
+        for missing in (files, {'backend/requirements.txt'}):
+            with self.subTest(missing=missing), self.assertRaisesRegex(RuntimeError, 'Missing tracked rebuild input'):
+                source.required_project_files(current - missing, profile=profile, revision='b'*40)
 
     def test_unbound_full_postgres_role_cannot_package(self):
         with tempfile.TemporaryDirectory() as temporary:

@@ -23,12 +23,17 @@ def main():
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--retries",type=int,default=5)
     parser.add_argument("--timeout",type=int,default=120)
+    parser.add_argument("--docker-build", action="store_true", help="Use the mounted ImageMath compiler stage")
     options=parser.parse_args()
     require_clean_storage_dependencies()
     pip=[sys.executable,"-m","pip"]
     network=["--retries",str(options.retries),"--timeout",str(options.timeout)]
     requirements=Path(__file__).resolve().with_name("requirements.txt")
     subprocess.run(pip+["install",*network,"-r",str(requirements)],check=True)
+    # pip considers the old official wheel up to date even on an in-place upgrade.
+    backport = requirements.parent / "security/pillow-backport/backport.py"
+    args = ["--docker-build"] if options.docker_build else []
+    subprocess.run([sys.executable, str(backport), *args], check=True)
     require_clean_storage_dependencies()
     subprocess.run(pip+["check"],check=True)
 

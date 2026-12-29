@@ -4,16 +4,16 @@
 
 四个核心配方的外部基础镜像使用摘要固定。Java 的 Maven/JDK、前端的 Node 和 PostgreSQL 中构建 gosu 的 Go 属于构建环境。Agent 的 Python 3.11 构建环境与最终 Python 3.13 运行环境各有独立摘要。复核时从同次构建记录确认目标平台、实际材料及复制到成品的文件。镜像清单中的 `base_id` 对应补充许可前的应用镜像，不能据此判断各个构建阶段的安全检查结果。
 
-本页对应 [正式 v0.4.1](https://github.com/WangJinyangX/langchain-trip-planner/releases/tag/v0.4.1) 的应用标签、四份附件与四个 GHCR 镜像。旧版请参阅 [v0.4.0 分发说明](https://github.com/WangJinyangX/langchain-trip-planner/blob/v0.4.0/docs/operations/container-distribution.md)。
+下列命令适用于 [v0.4.2](https://github.com/WangJinyangX/langchain-trip-planner/releases/tag/v0.4.2) 的四份附件与四个 GHCR 镜像。发布前继续使用 [v0.4.1 分发说明](https://github.com/WangJinyangX/langchain-trip-planner/blob/v0.4.1/docs/operations/container-distribution.md)。
 
-从 v0.4.0 更新请读 [v0.4.1 升级与回退](#v041-升级与回退)。从 v0.3.3 更新请读 [v0.4.0 升级与回退](#v040-升级与回退)；更早版本先看 [v0.3.3 的兼容性说明](#v033-升级与回退)和 [v0.3.1 升级](#v031-升级)。
+从 v0.4.1 或 v0.4.0 更新请读 [v0.4.2 升级与回退](#v042-升级与回退)。从 v0.3.3 更新请读 [v0.4.0 升级与回退](#v040-升级与回退)；更早版本先看 [v0.3.3 的兼容性说明](#v033-升级与回退)和 [v0.3.1 升级](#v031-升级)。
 
 ## 首次使用镜像
 
 全新安装请按 [README 的配置步骤](../../README.md#1-获取发布源码并准备配置)检出对应标签并生成 `deploy/runtime/`。应用镜像不包含配置、账号、数据库、上传或向量索引。在项目根目录 `.env` 显式设置对应的 `TRIP_VERSION`，并按需填写浏览器地图 Key：
 
 ```dotenv
-TRIP_VERSION=v0.4.1
+TRIP_VERSION=v0.4.2
 AMAP_WEB_JS_KEY=
 ```
 
@@ -23,10 +23,10 @@ AMAP_WEB_JS_KEY=
 
 ## 核对镜像与附件
 
-从 [v0.4.1 Release](https://github.com/WangJinyangX/langchain-trip-planner/releases/tag/v0.4.1) 获取 `SHA256SUMS`，用 `Get-FileHash -Algorithm SHA256` 核对下载的 `container-manifest.json`、应用归档和 `container-sources-v0.4.1.zip`。清单的 `source` 应与发布标签指向的提交一致。使用 GHCR 时，逐一核对 `images.<服务名>.tag` 与下列信息。
+从 [v0.4.2 Release](https://github.com/WangJinyangX/langchain-trip-planner/releases/tag/v0.4.2) 获取 `SHA256SUMS`，用 `Get-FileHash -Algorithm SHA256` 核对下载的 `container-manifest.json`、应用归档和 `container-sources-v0.4.2.zip`。清单的 `source` 应与发布标签指向的提交一致。使用 GHCR 时，逐一核对 `images.<服务名>.tag` 与下列信息。
 
 ```powershell
-$image = 'ghcr.io/wangjinyangx/langchain-trip-planner-agent:v0.4.1'
+$image = 'ghcr.io/wangjinyangx/langchain-trip-planner-agent:v0.4.2'
 docker buildx imagetools inspect $image
 docker buildx imagetools inspect --raw $image
 docker image inspect $image
@@ -34,7 +34,9 @@ docker image inspect $image
 
 将示例中的 `agent` 分别换为 `backend` 、`frontend` 和 `postgres`。固定镜像时用仓库名加 `@sha256:…`，摘要取自远端顶层 `Digest`。原始清单中的 `config.digest` 对应发布清单的 `config_digest`，用途不同。拉取或导入后，核对本地镜像的 `RootFS.Layers` 与清单中的有序 `layers`，以及 `org.opencontainers.image.revision` 与 `source`。不一致时停止升级。
 
-本次 [正式推广与匿名消费者验收](https://github.com/WangJinyangX/langchain-trip-planner/actions/runs/52246576520) 和本机匿名拉取核实的 Linux/amd64 不可变镜像引用如下，适用且仅适用于 v0.4.1：
+核对 v0.4.2 时请以本版发布清单和 GHCR 实际摘要为准，不要混用下列历史引用。
+
+历史版本的 [正式推广与匿名消费者验收](https://github.com/WangJinyangX/langchain-trip-planner/actions/runs/52246576520) 和本机匿名拉取核实的 Linux/amd64 不可变镜像引用如下，适用且仅适用于 v0.4.1：
 
 ```text
 ghcr.io/wangjinyangx/langchain-trip-planner-postgres@sha256:860ba4887c69b6c7fcff691827ac71101ad586615e9a0b9e00f9b469b9d2fe35
@@ -50,13 +52,13 @@ ghcr.io/wangjinyangx/langchain-trip-planner-frontend@sha256:dd8fe6eaf4408cbcb866
 GHCR 拉取失败时，在下载目录将下列输出与 `SHA256SUMS` 同名项比对。
 
 ```powershell
-Get-FileHash ./application-images-v0.4.1.tar.gz -Algorithm SHA256
+Get-FileHash ./application-images-v0.4.2.tar.gz -Algorithm SHA256
 ```
 
 确认完全一致后导入镜像。
 
 ```powershell
-docker image load --input ./application-images-v0.4.1.tar.gz
+docker image load --input ./application-images-v0.4.2.tar.gz
 ```
 
 核对导入的四个核心镜像后回到项目根目录。按 [README 第 2A 节](../../README.md#2a-使用预构建应用镜像)准备 `$imageCompose`，跳过 `pull`，仍须按全新初始化或已验证旧数据迁移流程先建立 Agent 数据库，禁止不核对数据集直接启动旧部署。
@@ -109,12 +111,20 @@ glibc、libstdc++ 和 util-linux 的项目修改见源码包 `project/backend/se
 
 Packages 列表读取、指定版本读取、推送及公开可见性分别验收。403 或列表为空不能代替这些结果。发布后的事实和限制写入该批次交付记录，历史失败日志保留。
 
+## v0.4.2 升级与回退
+
+本版回移 [Pillow ImageMath 修复](../../backend/security/pillow-backport/README.md)，保留上游版本号。图片验证与 PDF 转图的接口、数据库结构、向量与费用账本均无变化。
+
+1. 从 v0.4.1 或 v0.4.0 升级前停止写入，按[单机手册](single-host.md)备份并验证恢复点，记录原项目名、镜像摘要、运行配置、挂载和现有数据量。
+2. 核对同一发布的四个镜像与附件，保留原有配置、卷、数据集身份与上传目录。切换版本标签或对应摘要后沿用原项目启动顺序，已有库跳过初始化、导入和重建索引。宿主开发环境重新执行安装器，直接安装原锁无法取得回移。
+3. 核查就绪状态、历史、上传与索引，按回移说明复验原生扩展。异常时停止写入，切回已记录的整组镜像和配置，复核数据一致性。回退到 v0.4.1 会恢复未回移的原生扩展。
+
 ## v0.4.1 升级与回退
 
 v0.4.1 修复了行程切换后旧请求仍会覆盖内容或清除当前提案的问题。本版同时修复可信不同餐次候选的保留与公开知识引用索引身份，不更换向量模型或增加外发。Java 和 Agent 沿用 v0.4.0 的双库结构、索引和嵌入身份，无需转换向量。更早版本先按下节完成存储迁移。
 
 1. 停止新任务和其他写入，按[单机部署手册](single-host.md)取得同一静止点的双库、配置和上传备份。保留原编排、镜像摘要及挂载。在独立网络和新卷上验证恢复，检查历史行程、检索、删除水位和预算，再演练回退。
-2. 按[核对镜像与附件](#核对镜像与附件)确认 v0.4.1 的四个镜像来自同一发布。使用已有项目名、数据卷和配置。预构建用户更新 `TRIP_VERSION` 或对应的固定摘要，保留原有覆盖文件。先启动 PostgreSQL 与 Java，确认就绪后启动其余服务。已有数据集跳过首次初始化。
+2. 按[核对镜像与附件](https://github.com/WangJinyangX/langchain-trip-planner/blob/v0.4.1/docs/operations/container-distribution.md#核对镜像与附件)确认 v0.4.1 的四个镜像来自同一发布。使用已有项目名、数据卷和配置。预构建用户更新 `TRIP_VERSION` 或对应的固定摘要，保留原有覆盖文件。先启动 PostgreSQL 与 Java，确认就绪后启动其余服务。已有数据集跳过首次初始化。
 3. 刷新浏览器，重新打开历史行程。用测试账号生成改排提案，切换窗口后核对预览内容、原行程编号和确认状态。确认后重开原行程，检查版本、计划和检索。
 4. 如需回退，先停写并另存升级后的变更。在隔离环境恢复原四镜像、原配置与同一备份点的数据。核对新增写入、业务记录和检索后再切回。不要用旧备份直接覆盖现有卷。
 

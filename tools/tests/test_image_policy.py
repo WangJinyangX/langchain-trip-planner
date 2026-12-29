@@ -143,6 +143,35 @@ class DistributionPolicyTests(unittest.TestCase):
             with self.assertRaisesRegex(RuntimeError, 'source binding changed'):
                 image_policy.load_policy(path, root)
 
+    def test_agent_perl_yaml_requires_absent_modules_and_providers(self):
+        root = Path(__file__).resolve().parents[2]
+        policy = image_policy.load_policy(root / '.github/security-vendor-remediated.json', root)
+        version = '5.40.1-6+deb13u1'
+        paths = ['/usr/bin/perl', '/usr/bin/perl5.40.1']
+        for directory in ('/usr/lib/x86_64-linux-gnu/perl-base', '/usr/share/perl/5.40.1',
+                          '/usr/share/perl/5.40', '/usr/share/perl5'):
+            paths.extend([directory + '/CPAN/Meta/YAML.pm', directory + '/YAML/Tiny.pm'])
+        for cve in ('CVE-2026-147836', 'CVE-2026-147837'):
+            entry, = [item for item in policy['assessments'] if cve in item['ids']]
+            match = {'artifact': {'type': 'deb', 'name': 'perl-base', 'version': version},
+                     'vulnerability': {'id': cve}}
+            evidence = {'distribution': 'debian', 'release': '13', 'architecture': 'amd64',
+                        'packages': {'perl-base': version}, 'absent_paths': paths, 'file_sha256': entry['file_sha256']}
+            self.assertEqual('not_affected_component_absent', image_policy.assess(policy, match, evidence))
+            for path in paths:
+                changed = dict(evidence, absent_paths=set(paths) - {path})
+                self.assertIsNone(image_policy.assess(policy, match, changed), path)
+            for provider in ('perl', 'perl-modules-5.40', 'libcpan-meta-yaml-perl', 'libyaml-tiny-perl'):
+                changed = dict(evidence, packages={'perl-base': version, provider: 'installed'})
+                self.assertIsNone(image_policy.assess(policy, match, changed), provider)
+            for path in ('/var/lib/dpkg/info/perl-base.list', '/usr/local/share/tripplanner/restricted-runtime-tools.json'):
+                changed = dict(evidence, file_sha256={**evidence['file_sha256'], path: '0' * 64})
+                self.assertIsNone(image_policy.assess(policy, match, changed), path)
+            for field in ('file_sha256', 'architecture', 'packages'):
+                changed = evidence.copy()
+                del changed[field]
+                self.assertIsNone(image_policy.assess(policy, match, changed), field)
+
     def test_agent_resolver_review_requires_positive_image_evidence_for_both_packages(self):
         root = Path(__file__).resolve().parents[2]
         policy = image_policy.load_policy(root / '.github/security-vendor-remediated.json', root)

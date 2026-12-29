@@ -8,7 +8,7 @@
 
 仓库使用 Java 21 和 Node.js 22；Agent 镜像及 CI 使用 Python 3.13.18，宿主开发建议使用同一 Python 3.13 系列。仅运行首次部署配置生成器时支持 Python 3.11+。Docker Compose 用于 PostgreSQL、Mailpit、S3Mock 及完整浏览器集成测试。Agent 的 PostgreSQL/pgvector 存储测试使用实际 PostgreSQL 17.12、pgvector 1.0.0 和明确的独立合成数据库、角色，普通纯单测与真实 SQL 往返需区别报告。CI 的准确版本与执行顺序见 [ci.yml](.github/workflows/ci.yml)。
 
-以下命令在 Windows 的 PowerShell 7 中从仓库根目录执行。Agent 依赖请安装到新的 Python 3.13 虚拟环境。按改动安装对应依赖，浏览器回归需要同时安装 Python 和前端依赖。
+以下命令在 Windows 的 PowerShell 7 中从仓库根目录执行。Agent 依赖请安装到新的 Python 3.13 虚拟环境。按改动安装对应依赖，浏览器回归需要同时安装 Python 和前端依赖。Agent 安装还需 C 编译器与 Python 开发头文件，Windows 使用 VS 的 x64 Native Tools 命令行。请使用下方安装器完成 [Pillow 原生扩展回移](backend/security/pillow-backport/README.md)，已有环境也要执行。
 
 ```powershell
 python backend/install_requirements.py
