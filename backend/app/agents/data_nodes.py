@@ -76,6 +76,7 @@ class TravelDataNodes:
                         except CallBudgetExceeded:
                             raise
                         except Exception:
+                            remaining()
                             logger.warning("补充景点候选失败 keyword=%s", futures[future])
             logger.info(f"   找到 {len(pois)} 个景点")
 
@@ -86,9 +87,11 @@ class TravelDataNodes:
                 knowledge_names = get_rag_service().get_knowledge_attractions(
                     request.city, ensure_city=False
                 )
+                knowledge_names = [name for name in knowledge_names if name_key(name) not in avoided]
             except CallBudgetExceeded:
                 raise
             except Exception as e:
+                remaining()
                 logger.warning(f"   ⚠️ 知识库景点补充失败(不影响主流程): {e}")
 
             must_visit = list(request.constraints.must_visit)
@@ -113,6 +116,7 @@ class TravelDataNodes:
                         except CallBudgetExceeded:
                             raise
                         except Exception:
+                            remaining()
                             logger.warning("指定景点查询失败 name=%s", futures[future])
 
             preferred = preferred_attraction(request, [*pois, *attraction_candidates(lookups.get(preferred_name, []))])
@@ -147,6 +151,7 @@ class TravelDataNodes:
         except CallBudgetExceeded:
             raise
         except Exception as e:
+            remaining()
             logger.warning(f"   ⚠️ 景点搜索失败: {e}")
             return {"attraction_pois": []}
         finally:
@@ -167,6 +172,7 @@ class TravelDataNodes:
         except CallBudgetExceeded:
             raise
         except Exception as e:
+            remaining()
             logger.warning(f"   ⚠️ 天气查询失败: {e}")
             return {"weather_info": [], "weather_notice": "暂时无法获取天气预报，请出行前再次确认。"}
         finally:
@@ -186,8 +192,15 @@ class TravelDataNodes:
             return relevant, f"高德天气接口仅提供近期 4 天预报；本次行程仍有 {missing_days} 天暂无可靠预报。"
         return relevant, ""
 
-    @checkpoint_node("hotels")
     def _search_hotels(self, state: GraphState) -> dict:
+        # The private segment flag is absent from the persisted checkpoint key.
+        request = state["request"]
+        if request.travel_days == 1 and not request._include_last_night:
+            return {"hotel_pois": []}
+        return self._load_hotels(state)
+
+    @checkpoint_node("hotels")
+    def _load_hotels(self, state: GraphState) -> dict:
         """节点3: 搜索酒店 (服务直调, 不走LLM)"""
         request = state["request"]
         self._emit_progress(state, "search_hotels", 45, "正在搜索住宿")
@@ -200,6 +213,7 @@ class TravelDataNodes:
         except CallBudgetExceeded:
             raise
         except Exception as e:
+            remaining()
             logger.warning(f"   ⚠️ 酒店搜索失败: {e}")
             return {"hotel_pois": []}
         finally:
@@ -208,7 +222,12 @@ class TravelDataNodes:
     @checkpoint_node("restaurants")
     def _search_restaurants(self, state: GraphState) -> dict:
         """查询可信餐饮候选；模型只能选择 POI ID，不能自行编造餐厅事实。"""
+        from ..services.plan_quality import expected_meal_types
         request = state["request"]
+        start = datetime.fromisoformat(request.start_date)
+        if not any(expected_meal_types(request, i, (start + timedelta(days=i)).date().isoformat())
+                   for i in range(request.travel_days)):
+            return {"restaurant_pois": []}
         self._emit_progress(state, "search_restaurants", 50, "正在搜索真实餐厅")
         started_at = time.perf_counter()
         try:
@@ -221,6 +240,7 @@ class TravelDataNodes:
         except CallBudgetExceeded:
             raise
         except Exception as exc:
+            remaining()
             logger.warning("餐饮候选查询失败: %s", type(exc).__name__)
             return {"restaurant_pois": []}
         finally:

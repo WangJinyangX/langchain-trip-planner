@@ -36,7 +36,10 @@ class DayRevision:
         preferences = revision_preferences(instruction)
         if meal := preferences.get("meal_keyword"):
             day_request.preferences = [f"{meal} 餐厅", *day_request.preferences]
-        restaurant_pois = self._search_restaurants(search_state).get("restaurant_pois", [])
+        from ..services.plan_quality import expected_meal_types
+        day = trip_plan.days[day_index]
+        meals = expected_meal_types(request, day_index, day.date)
+        restaurant_pois = self._search_restaurants(search_state).get("restaurant_pois", []) if meals else []
         other_day_poi_ids = {
             attraction.poi_id
             for index, day in enumerate(trip_plan.days)
@@ -72,7 +75,6 @@ class DayRevision:
                 code="TRUSTED_POI_UNAVAILABLE",
             )
 
-        day = trip_plan.days[day_index]
         from ..services.execution import trusted_evidence_var
         evidence = trusted_evidence_var.get()
         if evidence is not None:
@@ -92,7 +94,6 @@ class DayRevision:
         current_text = "、".join(item.name for item in day.attractions) or "无"
         from ..services.assistant_intent import attraction_reduction, daily_attraction_target
         from ..services.time_planner import day_time_bounds
-        from ..services.plan_quality import expected_meal_types
         reduction = attraction_reduction(instruction)
         target = daily_attraction_target(instruction, request.travel_days) or daily_attraction_target(request.free_text_input, request.travel_days)
         count_instruction = (f"本天最多安排{max(0, len(day.attractions) - reduction)}个景点。" if reduction is not None
@@ -117,7 +118,7 @@ class DayRevision:
             f"{candidate_text}\n"
             "本天可选餐厅（每餐只能返回其中的 poi_id）：\n"
             f"{restaurant_text or '无'}\n"
-            f"请输出该天的一个 JSON 对象，{count_instruction}仅安排本日餐次：{','.join(sorted(expected_meal_types(request, day_index, day.date))) or '无'}；"
+            f"请输出该天的一个 JSON 对象，{count_instruction}仅安排本日餐次：{','.join(sorted(meals)) or '无'}；"
             "显式用餐窗口、必去和受保护安排不得因数量省略，时间冲突须留给后续求解明确报告。"
         )
         revised_day = self._generate_one_day(
@@ -135,12 +136,12 @@ class DayRevision:
             )
 
         if preferences.get("replace_hotel"):
-            hotels = self._search_hotels(search_state).get("hotel_pois", [])
-            revised_day.hotel = None
-            if hotels:
-                hotel = hotels[0]
-                revised_day.hotel = Hotel(name=hotel.name, address=hotel.address,
-                    location=hotel.location, type=request.accommodation)
+            hotels = self._load_hotels(search_state).get("hotel_pois", [])
+            hotel = next((p for p in hotels if p.id and p.name and (not day.hotel or p.name != day.hotel.name)), None)
+            if not hotel:
+                raise BizException("没有可验证的替代酒店，已保留原安排", status_code=503, code="TRUSTED_POI_UNAVAILABLE")
+            revised_day.hotel = Hotel(name=hotel.name, address=hotel.address,
+                location=hotel.location, type=request.accommodation)
         else:
             revised_day.hotel = day.hotel
         trip_plan.days[day_index] = revised_day

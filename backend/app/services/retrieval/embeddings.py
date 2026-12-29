@@ -1,6 +1,7 @@
 from typing import List
 from langchain_core.embeddings import Embeddings as LangChainEmbeddings
 from ..rag_runtime import budget, EVENTS
+from ..execution import provider_deadline
 
 
 # 嵌入单次调用批量上限 (text-embedding-3-large 一次最多 2048 条, 这里保守分批)
@@ -68,7 +69,7 @@ class _OpenAICompatEmbeddings(LangChainEmbeddings):
                     raise ValueError("Embedding response dimension disagrees with configured index space")
                 return vectors
         try:
-            with start_blocking_portal() as portal:
+            with provider_deadline(seconds), start_blocking_portal() as portal:
                 return portal.call(request)
         except TimeoutError:
             EVENTS.labels("timeout").inc()
