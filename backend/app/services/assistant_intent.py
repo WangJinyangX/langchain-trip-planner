@@ -98,14 +98,37 @@ def _day_index(text: str) -> int | None:
     return value - 1 if value and value > 0 else None
 
 
+_MEAL_CHOICES = r"火锅|小吃|烤鸭|烤肉|海鲜|早茶|川菜|素食|本地菜|当地美食"
+_MEAL_REQUEST = re.compile(rf"(?:增加|加入|安排|想吃|去吃|加)(?:一顿|一家|个|点)?({_MEAL_CHOICES})")
+
+
+def mentions_meal_choice(instruction: str) -> bool:
+    """Also invalidate drafts where a negated choice used to be treated as positive."""
+    return bool(_MEAL_REQUEST.search(re.sub(r"\s+", "", instruction)))
+
+
+def revised_meal_preferences(previous: list[str], meal: str | None, instruction: str) -> list[str]:
+    """Replace only standalone food tags. Preserve dietary restrictions and other preferences."""
+    if not meal:
+        declined = {m.group(1) for m in _MEAL_REQUEST.finditer(re.sub(r"\s+", "", instruction))}
+        return [tag for tag in previous if tag.removesuffix("餐厅").strip() not in declined]
+    kept = [tag for tag in previous if not re.fullmatch(
+        rf"(?:(?:{_MEAL_CHOICES}|美食)(?:\s*餐厅)?|餐厅)", tag.strip())]
+    # Without an old tag to replace the hint travels separately in the prompt.
+    return [*kept, f"{meal} 餐厅"] if len(kept) < len(previous) else kept
+
+
 def revision_preferences(text: str) -> dict[str, object]:
     """Only controlled vocabulary may influence a map query or planner hints."""
     text = re.sub(r"\s+", "", text)
     patch: dict[str, object] = {}
     if re.search(r"轻松|少走|别太累|不要太累|别太赶|慢一点", text):
         patch["pace"] = "relaxed"
-    meal = re.search(r"(?:增加|加入|安排|想吃|去吃|加)(?:一顿|一家|个|点)?(火锅|小吃|烤鸭|烤肉|海鲜|早茶|川菜|素食|本地菜|当地美食)", text)
-    if meal and not re.search(r"(?:不|别|不要|不用|不想|别再)$", text[:meal.start()]):
+    for meal in _MEAL_REQUEST.finditer(text):
+        if re.search(r"(?:不|别|不要|不用|不想|不必|无需)(?:再)?$", text[:meal.start()]):
+            if patch.get("meal_keyword") == meal.group(1):
+                del patch["meal_keyword"]
+            continue
         patch["meal_keyword"] = meal.group(1)
     if not re.search(r"(?:不要|别|不必|不用|不想|不)(?:再)?(?:更换|换|改|替换)", text) and re.search(
         r"(?:换|改)(?:一家|个|一下)?(?:酒店|住宿)|(?:酒店|住宿)(?:给我|帮我)?(?:换|改成|更换|替换)", text

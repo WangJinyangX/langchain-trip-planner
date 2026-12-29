@@ -30,13 +30,22 @@ class DayRevision:
         from ..services.time_planner import city_for_day
         day_request=request.model_copy(deep=True)
         day_request.city=city_for_day(request,day_index)
-        search_state: GraphState = {"request": day_request, "user_id": user_id or 0}
-        fresh_pois = self._search_attractions(search_state).get("attraction_pois", [])
-        from ..services.assistant_intent import revision_preferences
+        from ..services.assistant_intent import mentions_meal_choice, revision_preferences, revised_meal_preferences
         preferences = revision_preferences(instruction)
-        if meal := preferences.get("meal_keyword"):
-            day_request.preferences = [f"{meal} 餐厅", *day_request.preferences]
-        restaurant_pois = self._search_restaurants(search_state).get("restaurant_pois", [])
+        search_state: GraphState = {"request": day_request, "user_id": user_id or 0}
+        attraction_state = search_state
+        restaurant_state = search_state
+        meal = preferences.get("meal_keyword")
+        if mentions_meal_choice(instruction):
+            # Do not promote a later restriction to the first attraction keyword.
+            tags = revised_meal_preferences(request.preferences, meal, instruction)
+            day_request = day_request.model_copy(update={"preferences": tags})
+            if request.preferences[:1] != day_request.preferences[:1]:
+                attraction_state = {**search_state, "request": day_request.model_copy(update={"preferences": []})}
+            query_tags = [f"{meal} 餐厅"] if meal else []
+            restaurant_state = {**search_state, "request": day_request.model_copy(update={"preferences": query_tags})}
+        fresh_pois = self._search_attractions(attraction_state).get("attraction_pois", [])
+        restaurant_pois = self._search_restaurants(restaurant_state).get("restaurant_pois", [])
         other_day_poi_ids = {
             attraction.poi_id
             for index, day in enumerate(trip_plan.days)
@@ -106,7 +115,7 @@ class DayRevision:
             hints += f"仅在餐厅候选有依据时优先安排{meal}，无匹配不得声称已满足。"
         day_query = (
             f"城市: {day_request.city}\n交通方式: {request.transportation}\n"
-            f"住宿偏好: {request.accommodation}\n旅行偏好: {','.join(request.preferences) or '无'}\n"
+            f"住宿偏好: {request.accommodation}\n旅行偏好: {','.join(day_request.preferences) or '无'}\n"
             f"这是第 {day_index + 1} 天（日期 {day.date}）的增量改排，不要改动其它日期。\n"
             f"本日有效游览时间窗口：{low // 60:02d}:{low % 60:02d}-{high // 60:02d}:{high % 60:02d}（{request.planning_input.timezone}）。\n"
             f"当前景点: {current_text}\n"
@@ -124,7 +133,7 @@ class DayRevision:
             day_query,
             day_index,
             day.date,
-            request,
+            day_request,
             {"attraction_pois": candidates, "restaurant_pois": restaurant_pois},
         )
         if not revised_day.attractions and request.planning_input.attraction_count is None:

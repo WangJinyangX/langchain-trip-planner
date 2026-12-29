@@ -49,6 +49,31 @@ class AssistantClarificationServiceTest {
     var cancelled=service.resolve(1,"conversation",trip,"取消","second",text->{fail("cancel must not call classifier");return null;});
     assertEquals("cancelled",cancelled.status());assertEquals("cancelled",persisted.get().get("status"));
   }
+  @Test void aCompleteInstructionWithADayReplacesThePendingRequest(){
+    service.resolve(1,"conversation",trip,"换酒店","first",text->intent(true));
+    String message="第2天只调整节奏，原酒店不变";
+    var result=service.resolve(1,"conversation",trip,message,"second",text->{
+      assertEquals(message,text);
+      return intent(false);
+    });
+    assertEquals(message,result.content());
+    assertEquals(message,persisted.get().get("original_request"));
+    assertEquals(message,persisted.get().get("instruction"));
+  }
+  @Test void aPoliteDayCorrectionCanStillFillOnlyTheRequestedSlot(){
+    service.resolve(1,"conversation",trip,"换酒店","first",text->intent(true));
+    var result=service.resolve(1,"conversation",trip,"改成第 2 天吧。","second",text->intent(false));
+    assertEquals("改成第 2 天吧。；原调整需求：换酒店",result.content());
+  }
+  @Test void aDatedQuestionCannotInheritAChangeRequest(){
+    service.resolve(1,"conversation",trip,"换酒店","first",text->intent(true));
+    var result=service.resolve(1,"conversation",trip,"第2天怎么去博物馆？","second",text->{
+      assertEquals("第2天怎么去博物馆？",text);
+      return json.readTree("{\"operation\":\"read_only\"}");
+    });
+    assertEquals("research",result.status());
+    assertEquals("cancelled",persisted.get().get("status"));
+  }
   @Test void changedMindStartsReadOnlyQuestionInsteadOfApplyingPendingOperation(){
     service.resolve(1,"conversation",trip,"轻松一点","first",text->intent(true));
     var changed=service.resolve(1,"conversation",trip,"我改主意了，故宫如何预约？","second",text->{assertFalse(text.contains("轻松"));return json.readTree("{\"operation\":\"read_only\"}");});

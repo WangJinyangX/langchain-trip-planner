@@ -78,3 +78,85 @@ def test_day_preferences_reach_map_and_planner_without_changing_original_request
     planner.revise_trip_day(request, plan, 1, "第二天别太累，想吃火锅，备注不要发到地图", user_id=7)
     assert queries == [("火锅 餐厅", "北京")]
     assert request.preferences == ["历史文化"]
+
+
+def test_new_meal_instruction_overrides_only_old_food_preferences(monkeypatch):
+    from types import SimpleNamespace
+
+    planner = object.__new__(MultiAgentTripPlanner)
+    request, plan = _request(), _plan()
+    request.preferences = ["火锅", "历史文化", "不吃海鲜，餐厅需无障碍"]
+    queries = []
+    planner.amap_service = SimpleNamespace(search_poi=lambda keyword, city: queries.append((keyword, city)) or [])
+    monkeypatch.setattr("app.services.rag_service.get_rag_service",
+                        lambda: SimpleNamespace(get_knowledge_attractions=lambda *a, **kw: []))
+
+    def generate(query, index, date, effective, state):
+        assert effective.preferences == ["历史文化", "不吃海鲜，餐厅需无障碍", "素食 餐厅"]
+        assert "旅行偏好: 历史文化,不吃海鲜，餐厅需无障碍,素食 餐厅" in query and "火锅" not in query
+        return plan.days[index].model_copy(deep=True)
+
+    monkeypatch.setattr(planner, "_generate_one_day", generate)
+    unchanged = plan.days[0].model_dump()
+    planner.revise_trip_day(request, plan, 1, "第二天想吃素食，备注不要发到地图", user_id=7)
+    assert ("素食 餐厅", "北京") in queries
+    assert all("海鲜" not in keyword and "火锅" not in keyword and "备注" not in keyword for keyword, _ in queries)
+    assert request.preferences == ["火锅", "历史文化", "不吃海鲜，餐厅需无障碍"]
+    assert plan.days[0].model_dump() == unchanged
+
+
+def test_revision_does_not_overflow_an_already_full_preference_list(monkeypatch):
+    planner = object.__new__(MultiAgentTripPlanner)
+    request, plan = _request(), _plan()
+    request.preferences = [f"主题{i}" for i in range(12)]
+    monkeypatch.setattr(planner, "_search_attractions", lambda state: {})
+    monkeypatch.setattr(planner, "_search_restaurants", lambda state: {})
+
+    def generate(query, index, date, effective, state):
+        assert TripRequest.model_validate(effective.model_dump()).preferences == request.preferences
+        assert "优先安排早茶" in query
+        return plan.days[index].model_copy(deep=True)
+
+    monkeypatch.setattr(planner, "_generate_one_day", generate)
+    planner.revise_trip_day(request, plan, 1, "第二天想吃早茶")
+
+
+def test_meal_correction_and_negation_only_use_the_current_positive_choice():
+    from app.services.assistant_intent import revision_preferences
+    for text in ("不要再安排火锅，想吃素食", "不想吃火锅，想吃素食", "第二天想吃火锅，改为想吃素食"):
+        assert revision_preferences(text) == {"meal_keyword": "素食"}
+    assert revision_preferences("不要再安排火锅") == {}
+    assert revision_preferences("想吃火锅，不想吃火锅") == {}
+
+
+def test_explicit_revision_with_only_a_negation_does_not_query_the_rejected_tag(monkeypatch):
+    from types import SimpleNamespace
+
+    planner = object.__new__(MultiAgentTripPlanner)
+    request, plan = _request(), _plan()
+    request.preferences = ["火锅", "不吃海鲜，餐厅需无障碍"]
+    queries = []
+    planner.amap_service = SimpleNamespace(search_poi=lambda keyword, city: queries.append(keyword) or [])
+    monkeypatch.setattr("app.services.rag_service.get_rag_service",
+                        lambda: SimpleNamespace(get_knowledge_attractions=lambda *a, **kw: []))
+
+    def generate(query, index, date, effective, state):
+        assert effective.preferences == ["不吃海鲜，餐厅需无障碍"]
+        assert "<change_request>第二天不要再安排火锅</change_request>" in query
+        return plan.days[index].model_copy(deep=True)
+
+    monkeypatch.setattr(planner, "_generate_one_day", generate)
+    planner.revise_trip_day(request, plan, 1, "第二天不要再安排火锅")
+    assert "当地美食 餐厅" in queries
+    assert all("火锅" not in key and "海鲜" not in key for key in queries)
+
+
+def test_meal_drafts_use_new_identity_without_invalidating_unrelated_revisions():
+    from types import SimpleNamespace
+    from app.services.durable_execution import input_hash
+
+    # Frozen v0.4.2 hashes for empty plan/request documents and the exact instructions below.
+    document = SimpleNamespace(model_dump=lambda **kwargs: {})
+    assert input_hash(document, document, "第二天想吃早茶", 1) != "9b235f603b157c233db9276e16cbcc81a563d0161fb673792d2d9fcfda0d46c5"
+    assert input_hash(document, document, "不要再安排火锅", 1) != "b1b465327a7ac33ec03d2034e1c240457365467868b608915586edca9c4d0c38"
+    assert input_hash(document, document, "第二天调整节奏", 1) == "2e6452b938b4f2c3f8c9edb54c9d60ee7841bb9c131e35fcd853dad22032b9a7"
