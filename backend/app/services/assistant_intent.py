@@ -99,6 +99,7 @@ def _day_index(text: str) -> int | None:
 
 
 _MEAL_CHOICES = r"火锅|小吃|烤鸭|烤肉|海鲜|早茶|川菜|素食|本地菜|当地美食"
+_MEAL_NEGATION = r"(?:不|别|不要|不用|不想|不必|无需)(?:再)?"
 _MEAL_REQUEST = re.compile(rf"(?:增加|加入|安排|想吃|去吃|加)(?:一顿|一家|个|点)?({_MEAL_CHOICES})")
 
 
@@ -125,7 +126,7 @@ def revision_preferences(text: str) -> dict[str, object]:
     if re.search(r"轻松|少走|别太累|不要太累|别太赶|慢一点", text):
         patch["pace"] = "relaxed"
     for meal in _MEAL_REQUEST.finditer(text):
-        if re.search(r"(?:不|别|不要|不用|不想|不必|无需)(?:再)?$", text[:meal.start()]):
+        if re.search(rf"{_MEAL_NEGATION}$", text[:meal.start()]):
             if patch.get("meal_keyword") == meal.group(1):
                 del patch["meal_keyword"]
             continue
@@ -141,9 +142,15 @@ def classify_assistant_intent(content: str, travel_days: int) -> dict:
     text = re.sub(r"\s+", "", content or "")
     day_index = _day_index(text)
     patch = revision_preferences(text)
+    inquiry_text = text
+    if "meal_keyword" in patch and not re.search(r"[?？]", text):
+        # Only a final explicit replacement can override the earlier negation.
+        inquiry_text = re.sub(
+            rf"{_MEAL_NEGATION}{_MEAL_REQUEST.pattern}(?=[，,；;](?:改为|改成)?{_MEAL_REQUEST.pattern}[。！!]?$)",
+            "", text)
     inquiry = re.search(
         r"只(?:是)?(?:想)?(?:问|了解|查询|咨询)|(?:别|不(?:要|用|想|必)?|无需|取消)(?:再)?(?:改|调|换|更换|替换|加|删|安排|吃|去吃|想吃)"
-        r"|怎么|怎样|如何|为什么|是否|哪[里家个儿]|有什么|推荐|几点|多少钱|需要预约|附近有|吗[？?]?$", text)
+        r"|怎么|怎样|如何|为什么|是否|哪[里家个儿]|有什么|推荐|几点|多少钱|需要预约|附近有|吗[？?]?$", inquiry_text)
     # A polite request can end in 吗. A question about feasibility or facts stays read-only.
     if inquiry and inquiry.group().startswith("吗") and re.search(r"(?:帮我|请|能不能)(?:加|改|调|换|安排)", text):
         inquiry = None

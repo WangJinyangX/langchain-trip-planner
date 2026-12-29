@@ -58,7 +58,7 @@
     "backend/app/services/amap_mcp_client.py": "d4817355decd5065d7149f3f7ff509d2150fb722453d5f0d89b1c577cc51b186",
     "backend/app/services/amap_mcp_service.py": "f0eb5bc0ba895e74136a6e0205c4cfa57dc22bf5c54d11e1ce64e3c6d5e79cc6",
     "backend/app/services/amap_service.py": "9138963c8498f73e66168cbcf02a9652d0ab143823d7f679ab72f523ea231a27",
-    "backend/app/services/assistant_intent.py": "bb7b691bc51fc821f1ed02dbcf49e22ca26ba731f37ea5883ca0c377637600dc",
+    "backend/app/services/assistant_intent.py": "e630da1bd87de5afef7c0000b118084015226e26f172fc0b302f64096023d674",
     "backend/app/services/attraction_names.py": "4b8adbb18abeababc3976374c638e97e5dc6722a7eb4fd454908db454f01a973",
     "backend/app/services/call_budget.py": "ec21358779fade54f8fc15be7dc88cace81c69a79358ba339b1449bc75ce1f60",
     "backend/app/services/dataset_identity.py": "e0f06c09f34d89033a4ff505bb52ab0bf4d3cff686ac8d90c8d6eda1fdd290ca",
@@ -650,5 +650,5 @@
   },
   "meal_comparison_review": "2026-12-30: Single-day CP-SAT meal comparisons reuse the existing model and route observations. The revision request adds a temporary content lock only for an identified meal in the new day. No changes to document decoding, Pillow call sites, native inputs, packages, entry points or subprocess use. Image inventory, extension identity and applicability must be checked on the actual candidate.",
   "tool_accounting_review": "2026-12-30: Scope existing outbound calls to the caller and provider deadlines, account for map errors, avoid unneeded lookups and distinguish reservations from confirmed responses. No changes to packages, native extensions, document/image decoding, SQLite, system logging, dynamic loading or operating-system pattern matching. These source bindings alone do not establish the inventory or suitability of a candidate image. Verify each candidate separately.",
-  "revision_context_review": "2026-12-30: Restrict date continuations to day-only replies. Keep recognized meal preferences local to a single day; invalidate meal-specific saved drafts. No changes to packages, native extensions, document/image decoding, SQLite, system logging, dynamic loading or operating-system pattern matching. These source bindings alone do not establish the inventory or suitability of a candidate image. Verify each candidate separately."
+  "revision_context_review": "2026-12-30: Restrict date continuations to day-only replies. Route explicit final adjacent food substitutions to confirmation. Keep recognized meal preferences local to a single day; invalidate meal-specific saved drafts. No changes to packages, native extensions, document/image decoding, SQLite, system logging, dynamic loading or operating-system pattern matching. These source bindings alone do not establish the inventory or suitability of a candidate image. Verify each candidate separately."
 }
