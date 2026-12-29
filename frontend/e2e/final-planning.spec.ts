@@ -98,7 +98,8 @@ test('omitted restaurant candidate remains an explicit dated meal gap', async ({
   await page.goto('/result')
   const gap = page.getByTestId('unmet-meals')
   await expect(gap.getByText('第 1 天（2026-11-01） · 午餐 · 远郊餐厅：未安排')).toBeVisible()
-  await expect(gap.getByText('该餐厅无法同时满足用餐时间与接驳路线。 该餐厅未安排，需就近用餐并重新核验')).toBeVisible()
+  await expect(gap.getByText('原方案未说明具体原因。 该餐厅未安排，需就近用餐并重新核验')).toBeVisible()
+  await expect(gap).not.toContainText('无法同时满足')
   await expect(page.getByText('午餐候选未安排，需就近用餐并重新核验。')).toBeVisible()
   await expect(page.getByText(code, { exact: true })).toHaveCount(0)
   await expect(page.getByText('restaurant_candidate_does_not_fit_time_and_routes', { exact: true })).toHaveCount(0)
@@ -189,16 +190,46 @@ test('owner timeline state action sends concurrency guards and scope keeps one a
   expect(conversations).toBe(1)
 })
 
-async function openSavedPlan(page: Page) {
+for (const expired of [false, true]) {
+  test(`meal comparison ${expired ? 'expires without offering changes' : 'prepares a one-day proposal without writing'}`, async ({ page }) => {
+    const quality = { unmet_meals: [{
+      day_index: 0, type: 'breakfast', activity_id: 'early', title: '早茶店',
+      reason: 'feasible_tradeoff', facts_complete: false,
+      expires_at: new Date(Date.now() + (expired ? -60000 : 300000)).toISOString(),
+      alternative: { route_delta_minutes: 30, estimated_delta_cents: -4000, finish_at: '2026-11-01T18:30:00+08:00',
+        changes: [{ activity_id: 'noon', type: 'lunch', title: '午餐店', before: '2026-11-01T11:30:00+08:00', after: null }] }
+    }] }
+    const binding = { planning_revision: 4, input_hash: 'input', fact_hash: 'facts', computed_at: new Date().toISOString(), expires_at: null }
+    await openSavedPlan(page, quality, { ...plan, days: [{ ...plan.days[0], schedule_dependencies: binding }] })
+    const gap = page.getByTestId('unmet-meals')
+    if (expired) {
+      await expect(gap).toContainText('事实已过期')
+      await expect(gap.getByRole('button')).toHaveCount(0)
+      await expect(gap).not.toContainText('预算预留')
+      return
+    }
+    await expect(gap).toContainText('按现有估算')
+    await expect(gap).toContainText('接驳 +30 分钟 · 预算预留 -40 元')
+    await expect(gap).toContainText('午餐 午餐店 · 11:30 → 未安排')
+    await gap.getByRole('button').click()
+    await expect(page.getByRole('dialog').locator('textarea')).toHaveValue(/优先安排早餐，尽量选择早茶店/)
+    await expect(page.getByRole('dialog')).toContainText('确认提案后才会更新原行程')
+    await page.getByRole('button', { name: '返回行程' }).click()
+    expect(await page.evaluate(() => [sessionStorage.tripPlanId, sessionStorage.tripPlanVersion])).toEqual(['42', '3'])
+  })
+}
+
+async function openSavedPlan(page: Page, quality = {}, saved: typeof plan = plan) {
+  await page.addInitScript(quality => sessionStorage.setItem('tripQuality', JSON.stringify(quality)), quality)
   await page.addInitScript(plan => {
     sessionStorage.setItem('access_token', 'fixture-browser-token')
     sessionStorage.setItem('tripPlan', JSON.stringify(plan))
     sessionStorage.setItem('tripPlanId', '42')
     sessionStorage.setItem('tripPlanVersion', '3')
-  }, plan)
+  }, saved)
   await page.route('https://*.amap.com/**', route => route.abort())
   await page.route('**/api/poi/photo/image*', route => route.fulfill({ status: 404 }))
-  await page.route('**/api/history/42', route => route.fulfill({ json: { success: true, data: { plan, version: 3, quality: {} } } }))
+  await page.route('**/api/history/42', route => route.fulfill({ json: { success: true, data: { plan: saved, version: 3, quality } } }))
   await page.route('**/api/trips/42/planning-input', route => route.fulfill({ json: { data: { planning_input: planning, planning_revision: 4, trip_version: 3 } } }))
   await page.goto('/result')
   await expect(page.getByRole('button', { name: 'AI 重新安排' })).toBeVisible()

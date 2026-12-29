@@ -152,6 +152,9 @@ def checkpoint_compatible(stage, saved, current):
         return True
     if not isinstance(saved,dict) or not isinstance(current,dict):
         return False
+    if current.get("rules") == "time-windows-v13-meal-comparison":
+        return not stage.startswith("schedule") and checkpoint_compatible(
+            stage, saved, {**current, "rules": "time-windows-v12-fact-recovery"})
     if current.get("generation") == "day-candidates-v5-meal-coverage":
         # Raw provider POIs/weather are unchanged; prior derived meal/day
         # choices and route/schedule evidence must not revive the clipped pool.
