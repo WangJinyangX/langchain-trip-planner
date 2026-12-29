@@ -203,14 +203,24 @@ def read_usage(campaign: str, *, phase: str | None = None):
 
 
 def summarize_usage(rows):
-    billed = [row for row in rows if row["kind"] in {"text", "embedding"}]
-    known = [row for row in billed if row["estimated_usd"] is not None]
-    with_tokens = [row for row in billed if row["input_tokens"] is not None and row["output_tokens"] is not None]
+    # A cancellation or transport failure can leave a reservation without a response.
+    counts = dict.fromkeys(("text", "embedding", "amap"), 0)
+    responses = counts.copy()
+    for row in rows:
+        kind = row["kind"]
+        counts[kind] += 1
+        if row.get("http_status") is not None or row.get("status") == "completed":
+            responses[kind] += 1
+    models = [row for row in rows if row["kind"] in {"text", "embedding"}]
+    known = [row for row in models if row["estimated_usd"] is not None]
+    with_tokens = [row for row in models if row["input_tokens"] is not None and row["output_tokens"] is not None]
     return {
-        "send_counts": {kind: sum(row["kind"] == kind for row in rows) for kind in ("text", "embedding", "amap")},
-        "reserved_usd": round(sum(row["reserved_usd"] for row in billed), 9),
+        "reservation_counts": counts,
+        "response_counts": responses,
+        "unconfirmed_counts": {kind: counts[kind] - responses[kind] for kind in counts},
+        "reserved_usd": round(sum(row["reserved_usd"] for row in models), 9),
         "known_estimated_usd": round(sum(row["estimated_usd"] for row in known), 9),
-        "billed_requests": len(billed), "usage_known": len(with_tokens), "cost_known": len(known),
+        "model_reservations": len(models), "usage_known": len(with_tokens), "cost_known": len(known),
         "input_tokens_known_total": sum(row["input_tokens"] for row in with_tokens),
         "output_tokens_known_total": sum(row["output_tokens"] for row in with_tokens),
     }

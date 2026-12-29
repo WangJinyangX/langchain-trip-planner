@@ -207,13 +207,14 @@ def amap_request(operation, *, map_protocol="rest"):
     receipt = reserve("amap", map_protocol=map_protocol)
     audit = provider_usage.reserve("amap", model=None, input_bound=None, output_bound=None,
         operation=operation, java_request_key=receipt.get("request_key") if receipt else None)
+    response = {}
     try:
         remaining()
-        yield
+        yield response
     except (Exception, CancelledError):
         if audit:
-            _record_eval(audit, status="map_error")
+            _record_eval(audit, status="map_error", **response)
         raise
     else:
         if audit:
-            _record_eval(audit, status="completed")
+            _record_eval(audit, status="completed", **response)

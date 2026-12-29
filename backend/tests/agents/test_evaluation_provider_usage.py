@@ -311,6 +311,8 @@ def test_paid_cli_retains_interrupted_attempts_and_binds_report_campaign(ledger,
     assert report["rate_card_sha256"] == meter.rate_card_sha256
     assert report["total"] == 2 and report["passed"] == 0
     assert all(row["critical_checks"]["retained_interrupted_attempt"] is False for row in report["rows"])
+    assert all(not row["critical_checks"]["expected_paid_calls"] for row in report["rows"])
+    assert all(row["usage"]["unconfirmed_counts"]["text"] == 1 for row in report["rows"])
     assert len(meter.records()) == 2 and executed == []
     assert agent_benchmark.main([*argv, "--resume"]) == 0
     assert len(meter.records()) == 2 and executed == []
@@ -375,6 +377,10 @@ def test_cancellation_during_reservation_stops_the_actual_send(monkeypatch, ledg
     assert sent == []
     row, = provider_usage.read_usage(ledger[0])
     assert row["kind"] == kind and row["status"] != "completed"
+    usage = provider_usage.summarize_usage([row])
+    assert usage["reservation_counts"][kind] == usage["model_reservations"] == 1
+    assert usage["response_counts"][kind] == usage["cost_known"] == 0
+    assert usage["unconfirmed_counts"][kind] == 1
 
 
 @pytest.mark.parametrize("info,expected", [
@@ -405,7 +411,12 @@ def test_map_business_errors_are_charged_to_the_right_attempt(ledger, monkeypatc
         else:
             assert service._get("/v3/place/text", {})["status"] == "1"
     assert calls == ["/v3/place/text"] * len(expected)
-    assert [row["status"] for row in provider_usage.read_usage(ledger[0])] == expected
+    attempts = provider_usage.read_usage(ledger[0])
+    assert [row["status"] for row in attempts] == expected
+    assert [row["http_status"] for row in attempts] == [200] * len(expected)
+    usage = provider_usage.summarize_usage(attempts)
+    assert usage["response_counts"]["amap"] == len(expected)
+    assert usage["unconfirmed_counts"]["amap"] == 0
 
 
 def test_cancelled_rest_queue_never_reserves_or_dispatches(ledger, monkeypatch):
@@ -530,6 +541,9 @@ def test_route_persistence_can_cancel_before_rest_send(ledger, monkeypatch):
         service.close()
     row, = provider_usage.read_usage(ledger[0])
     assert row["status"] == "map_error"
+    usage = provider_usage.summarize_usage([row])
+    assert usage["reservation_counts"]["amap"] == usage["unconfirmed_counts"]["amap"] == 1
+    assert usage["response_counts"]["amap"] == 0
 
 
 @pytest.mark.parametrize("kind", ["text", "embedding"])

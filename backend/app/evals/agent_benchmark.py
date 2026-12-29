@@ -259,9 +259,9 @@ def comparison(rows, cost_summary):
                           "median_first_token_seconds": median(ttft) if ttft else None,
                           "task_metrics": metrics,
                           "cost_per_pass_usd": cost["known_estimated_usd"] / count
-                          if count and 0 < cost["billed_requests"] == cost["cost_known"] else None,
+                          if count and 0 < cost["model_reservations"] == cost["cost_known"] else None,
                           "cost_per_qualified_itinerary_usd": plan_cost["known_estimated_usd"] / plan_count
-                          if plan_count and 0 < plan_cost["billed_requests"] == plan_cost["cost_known"] else None,
+                          if plan_count and 0 < plan_cost["model_reservations"] == plan_cost["cost_known"] else None,
                           "cost": cost}
     baseline, candidate = (summary[model] for model in MODELS)
     outcomes = {}
@@ -333,8 +333,8 @@ def markdown_report(report):
             cost = info["cost"]
             item_cost = info["cost_per_pass_usd"]
             lines.append(f'| {model} | {info["passed"]}/{info["trials"]} | '
-                         f'{cost["usage_known"]}/{cost["billed_requests"]} | '
-                         f'{cost["cost_known"]}/{cost["billed_requests"]} | '
+                         f'{cost["usage_known"]}/{cost["model_reservations"]} | '
+                         f'{cost["cost_known"]}/{cost["model_reservations"]} | '
                          f'{f"{item_cost:.6f}" if item_cost is not None else "未知"} |')
         lines.extend(["", f'换型规则结果 `{comparison_report["recommendation"]}`。',
                       "逐题变化与具体门槛见 JSON 报告。"])
@@ -422,13 +422,16 @@ def main(argv=None):
                                         if (request["case_id"], request["attempt"]) == pair]
             row["usage"] = summarize_usage(row["provider_requests"])
             expected_call = case["expected"].get("generation_calls") != 0
-            sent = [entry for entry in row["provider_requests"] if entry["kind"] == "text"]
+            attempts = [entry for entry in row["provider_requests"] if entry["kind"] == "text"]
             checks = row["critical_checks"]
-            checks["expected_paid_calls"] = bool(sent) == expected_call
+            checks["expected_paid_calls"] = (
+                not row["usage"]["unconfirmed_counts"]["text"]
+                and bool(row["usage"]["response_counts"]["text"]) == expected_call
+            )
             checks["requested_model_confirmed"] = all(
                 entry["model_requested"] == model and
                 (entry.get("model_returned") == model or str(entry.get("model_returned")).startswith(model + "-"))
-                for entry in sent)
+                for entry in attempts)
             row["passed"] = row["passed"] and all(checks.values())
         report["rows"].append(row)
         write_report(args.output, report)

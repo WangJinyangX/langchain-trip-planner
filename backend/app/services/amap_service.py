@@ -93,11 +93,12 @@ class AmapService:
             finally:
                 self._request_lock.release()
             try:
-                with amap_request(path):
+                with amap_request(path) as response:
                     if path.startswith("/v3/direction/"):
                         from .route_facts import note_route_dispatch
                         note_route_dispatch()
                     resp = self.client.get(f"{AMAP_BASE_URL}{path}", params=request_params, timeout=remaining(10))
+                    response["http_status"] = resp.status_code
                     resp.raise_for_status()
                     data = resp.json()
                     if data.get("status") != "1":
