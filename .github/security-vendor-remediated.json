@@ -82,7 +82,7 @@
     "backend/app/services/time_planner.py": "649ca3fdeb52476baf6b050449fce9a1c4c60405038fdad6fd30c1369552e6f9",
     "backend/app/services/travel_facts.py": "3737af75556438efd900dac9d859f794adb58fd0b66ccea1a6f6e76ca5678b4f",
     "backend/app/services/__init__.py": "94339787272cfe40a2821c9839506698136d95861fc221d9213ff73e96963e3b",
-    "backend/Dockerfile": "ce113dc022837d531207a7aacc670d9697851abebe1f800c5fbd8aa7484a8c91",
+    "backend/Dockerfile": "5174c3dfcf10434405ba58dc0effb1af64890e8cc212a4bcaed287ff186e23ee",
     "backend/scripts/restrict_runtime_tools.py": "81a7c044062c51dafe3bf5862df253d395f54a39692c8d43387e91f340290858",
     "backend/runtime-security-packages.json": "4208d20a130e8783eb4152fb9d63e111613830fab9f63177b12b2bd5a347dfb4",
     "backend/requirements-lock.txt": "407143ceb905e2cdb80a530741d300e79d3235e174e5a08ef55831a9cae1e975",
@@ -207,13 +207,13 @@
     "docs/evidence/native-security-20261110/budget-source-e81765b/source-delta-review.json": "45cf4b1500069701ef5c8102b49aae45557770e1176b4c11c72bde3d62d3f079",
     "docs/evidence/native-security-20261110/budget-source-e81765b/budget-source.patch": "55e96861556f19e57097ed7552e1996c2a556cd29542416b018972c7f618783f",
     "tools/release/container_sources.py": "acc9f39c1bfd9e24b96e4b511b92d4883b1db4ec34949f4c6007c29db602121c",
-    "backend/tests/runtime/test_openssl_security_backport.py": "52fd570f9aff061488e4760ee96f3d78581f337279d3db6e489dad8c682bb4bb",
+    "backend/tests/runtime/test_openssl_security_backport.py": "abf23a0b7fdfa67c63ddbb7b35d667a4d2b2decbab44cf5f982ef7f7b7d0d975",
     "backend/security/openssl-backport/adapt_aad_regression.py": "8a3659bead4b7bb6bc0e4a1b1859eee052e4b7f21bae3a7742b01705f2c6f427",
     "backend/security/openssl-backport/build-inputs.sh": "247895932fd62868124eb2bc2b613e3d64fad804b273d4bfa7a26343b56a7aa4",
-    "backend/security/openssl-backport/build.sh": "92d3252a11a2102f6109622dc9ef704e3ba6c2e18a9041fdea86a269489778d0",
+    "backend/security/openssl-backport/build.sh": "9c8cdb4f71df5505749f08cc4778d6d95c7335814d328020fb254d7faece75a2",
     "backend/security/openssl-backport/check-backport.sh": "8d52f2092e40aa2a8bc1e479f2697d8b94c6faae66f0097fb9e7f18d28a88285",
     "backend/security/openssl-backport/patches.sha256": "75e94180aa2bad9b5bb8e5e9c827353649234047ddea3214eb4db13276f23235",
-    "backend/security/openssl-backport/README.md": "3864f78fe4e0b7353df154f9a92f44c9f33310d7d7259f19d5d7a506d8868ca5",
+    "backend/security/openssl-backport/README.md": "c6aefe8ead9800bde2e42e21f0b839c5081a1eda82b52984b1e2b11d0c4ae152",
     "backend/security/openssl-backport/sources.sha256": "5f24c3729425bc7b20bc4ce56be981fcb4e5bf4e6b436db84d04893103d6522e",
     "backend/security/openssl-backport/test-dgram-detect-peer.c": "3d3b2a276a5308235b22a44a425af88bdfadaba760cf3e55e8efc3391d3b874c",
     "docs/evidence/native-security-20261112/openssl-manifest-delta-review.json": "eedcdc9031b7ffee22ab928b505c60f1d455bff9e6bcf80fdfeda87a3ed401ab",
@@ -7040,5 +7040,5 @@
       "logs": "The checkpoint generation compatibility update preserves raw observations and invalidates affected derived checkpoints. It does not add reading, verification, sealing or trust in system journals. Existing execution profile, adapter, runtime and dependency restrictions remain required."
     }
   },
-  "build_base_review": "2026-12-30: Refresh the Debian SQLite builder. Keep all source, patch, compiler and output checks. No runtime package approval follows from this recipe change. PostgreSQL recipe checksum follows two pre-build apk upgrades and a Go 1.27.5 builder with separate source pin. No new curl install or distribution exception. Python 3.11 and 3.13 base digests now select the December trixie rebuilds. The native builder requires libc6 deb13u6 and removes its unused Python packaging tools before Debian compilation. Debian OpenSSL 3.5.10 includes the fixes corresponding to 17 retired patch files. Retain the 0014, 0017 and 0020 backports. The Python dependency and execution boundaries are unchanged."
+  "build_base_review": "2026-12-30: Refresh the Debian SQLite builder. Keep all source, patch, compiler and output checks. No runtime package approval follows from this recipe change. PostgreSQL recipe checksum follows two pre-build apk upgrades and a Go 1.27.5 builder with separate source pin. No new curl install or distribution exception. Python 3.11 and 3.13 base digests now select the December trixie rebuilds. The native builder requires libc6 deb13u6 and removes its unused Python packaging tools before Debian compilation. Debian OpenSSL 3.5.10 includes the fixes corresponding to 17 retired patch files. Retain the 0014, 0017 and 0020 backports. The Python dependency and execution boundaries are unchanged. Use an earlier package timestamp, retain the Debian build log and remove the unused OpenSSL Perl command scripts. The three libraries and the package digests must be reviewed against the rebuilt artifacts."
 }

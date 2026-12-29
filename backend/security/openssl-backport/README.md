@@ -19,4 +19,13 @@ regression must pass before and after installing the matching `libssl3t64`,
 `openssl` and `openssl-provider-legacy` packages. Compare SONAMEs and
 exported symbols against the unchanged Debian build. Check the three runtime
 binaries, both providers, package metadata and removal of the CLI in the
-actual final image. Historical 3.5.9 evidence belongs to the earlier release.
+actual final image. The runtime also removes the Perl helpers `c_rehash`,
+`CA.pl`, `tsget.pl` and the `tsget` symlink. Check for broken links as well.
+Historical 3.5.9 evidence belongs to the earlier release.
+
+Use a changelog date and `SOURCE_DATE_EPOCH` that precede the build.
+Debian packaging caps later file timestamps at this epoch. Earlier timestamps
+can still change the package digest. Compare all three package checksums and
+the installed libraries across builds. Extract `/build/trip-openssl-build.log`
+from the `openssl-package-build` stage to review the distribution test results
+and skips even when the build console truncates output.

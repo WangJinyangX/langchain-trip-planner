@@ -264,7 +264,10 @@ RUN (id -u appuser >/dev/null 2>&1 || useradd -m -K SUB_UID_COUNT=0 -K SUB_GID_C
     && chown -R appuser:appuser /app
 # Apply after the final ownership setup; retain runtime libraries and inventory
 # tooling, and record actual removed binaries/aliases without erasing metadata.
-# No Perl consumer remains after useradd. Keep dpkg metadata for the final scanner.
+# The runtime removes Perl and the OpenSSL CLI. Remove their unused scripts too.
+RUN test "$(readlink /usr/lib/ssl/misc/tsget)" = tsget.pl \
+    && rm /usr/bin/c_rehash /usr/lib/ssl/misc/CA.pl /usr/lib/ssl/misc/tsget /usr/lib/ssl/misc/tsget.pl
+# Keep dpkg metadata for the final scanner.
 RUN path=/usr/lib/x86_64-linux-gnu/perl-base/File/Path.pm \
     && echo "5ed8eb2a8f5f1c3d40caec1f3104174880f8c653f87daa9927facaaa8e0cc9e5  $path" | sha256sum -c - \
     && rm "$path" && test ! -e "$path" \
