@@ -6,7 +6,7 @@
 
 Java、前端、gosu、pgvector、Prometheus、Alertmanager 和 Caddy 在使用各自的 Alpine 构建工具前先执行 `apk upgrade --no-cache`。监控与边缘配方也按摘要选择 Go 和运行基底。包仓库可能更新，复核时分别保留原始镜像和安装后阶段的包清单、全级别扫描结果及实际来源。Go 编译产物还要核对构建阶段的 `go version -m`。SQLite 构建基底独立于两种 Python 基底，更新后仍须通过编译器、补丁、动态库和软件包的摘要校验。
 
-Java 构建镜像使用 Maven 3.9.16 和 Temurin 21，核对 Maven 自带的 Guava 33.6.0-jre 后换为按 SHA-256 固定的 33.7.2-jre。复验时检查 Maven 的 lib 目录、插件依赖与应用 JAR 三份清单。该修改仅作用于容器构建阶段，本地 Maven Wrapper 需要单独核验。gosu 编译阶段采用 Go 1.27.5，源码归档仍须与最终二进制的工具链版本逐项匹配。
+Java 构建阶段使用 Temurin JDK 21.0.13.1+2。单独检查无系统包的 `maven-inputs` 阶段及其两个文件。用 JDK 解包已固定摘要的 Maven 3.9.16 ZIP，核对 Maven 自带的 Guava 33.6.0-jre 后换为按 SHA-256 固定的 33.7.2-jre。复验时检查 Maven 的 lib 目录、插件依赖与应用 JAR 三份清单。该修改仅作用于容器构建阶段，本地 Maven Wrapper 需要单独核验。gosu 编译阶段采用 Go 1.27.5，源码归档仍须与最终二进制的工具链版本逐项匹配。
 
 下列命令适用于 [v0.4.2](https://github.com/WangJinyangX/langchain-trip-planner/releases/tag/v0.4.2) 的四份附件与四个 GHCR 镜像。发布前继续使用 [v0.4.1 分发说明](https://github.com/WangJinyangX/langchain-trip-planner/blob/v0.4.1/docs/operations/container-distribution.md)。
 
