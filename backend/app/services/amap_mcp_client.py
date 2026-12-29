@@ -4,7 +4,8 @@ The official SDK owns protocol negotiation, HTTP/SSE framing and request IDs.
 One portal thread owns the session's entire async context-manager lifetime.
 """
 import json
-from concurrent.futures import TimeoutError as FutureTimeout
+import time
+from concurrent.futures import wait
 from datetime import timedelta
 from threading import Lock
 from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
@@ -16,12 +17,19 @@ from jsonschema import Draft202012Validator
 from mcp import ClientSession
 from mcp.client.streamable_http import streamable_http_client
 
-from .execution import remaining
+from .execution import cancellation_var, remaining
 from .call_budget import CallBudgetExceeded
 
 
 class AmapMCPError(RuntimeError):
     """Public, credential-free MCP failure."""
+
+
+def _time_left(deadline):
+    left = remaining(deadline - time.monotonic())
+    if left <= 0:
+        raise TimeoutError("高德 MCP 工具调用超时")
+    return left
 
 
 def decode_tool_result(result) -> dict:
@@ -91,29 +99,40 @@ class AmapMCPClient:
             self._close_locked()
             raise AmapMCPError("高德 MCP 连接或工具发现失败，请检查配置与服务状态") from None
 
-    async def _invoke(self, name, arguments, timeout):
+    async def _invoke(self, name, arguments, deadline):
         # Per-tool throttling does not serialize unrelated weather/POI calls.
-        with anyio.fail_after(timeout):
-            async with self._call_lock:
-                now = anyio.current_time()
-                slot = max(now, self._last_calls.get(name, 0) + 0.4)
-                self._last_calls[name] = slot
-            await anyio.sleep(max(0, slot - anyio.current_time()))
+        with anyio.fail_after(_time_left(deadline)):
+            while True:
+                async with self._call_lock:
+                    now = anyio.current_time()
+                    delay = self._last_calls.get(name, 0) + 0.4 - now
+                    if delay <= 0:
+                        _time_left(deadline)
+                        self._last_calls[name] = now
+                        break
+                if delay >= _time_left(deadline):
+                    raise TimeoutError("高德 MCP 工具排队超时")
+                await anyio.sleep(delay)
             from .call_budget import amap_request
             with amap_request(name, map_protocol="mcp"):
                 if name.startswith("maps_direction_"):
                     from .route_facts import note_route_dispatch
                     note_route_dispatch()
-                return await self._session.call_tool(name, arguments, read_timeout_seconds=timedelta(seconds=timeout))
+                # Reservation and route persistence are synchronous on the portal.
+                await anyio.lowlevel.checkpoint()
+                result = await self._session.call_tool(name, arguments, read_timeout_seconds=timedelta(seconds=_time_left(deadline)))
+                return decode_tool_result(result)
 
     def call(self, name: str, arguments: dict) -> dict:
         import os
         if os.getenv("FINAL_RUN_ID") or os.getenv("FINAL_ACCEPTANCE_RUN_ID"):
             raise AmapMCPError("固定验收批次要求 AMAP_TRANSPORT=rest；MCP工具内部REST请求数无法界定，已在连接和发送前停止")
-        if not self._lock.acquire(timeout=remaining(self._timeout)):
+        deadline = time.monotonic() + remaining(self._timeout)
+
+        if not self._lock.acquire(timeout=_time_left(deadline)):
             raise TimeoutError("高德 MCP 等待连接超时")
         try:
-            self._connect(remaining(self._timeout))
+            self._connect(_time_left(deadline))
             tool = self._tools.get(name)
             if tool is None:
                 raise AmapMCPError(f"高德 MCP 缺少工具：{name}")
@@ -121,14 +140,20 @@ class AmapMCPClient:
                 Draft202012Validator(tool.inputSchema).validate(arguments)
             except Exception:
                 raise AmapMCPError(f"高德 MCP 工具参数不符合契约：{name}") from None
-            timeout = remaining(self._timeout)
-            future = self._portal.start_task_soon(self._invoke, name, arguments, timeout)
+            _time_left(deadline)
+            future = self._portal.start_task_soon(self._invoke, name, arguments, deadline)
         finally:
             self._lock.release()
         try:
-            return decode_tool_result(future.result(timeout=timeout))
-        except (FutureTimeout, TimeoutError):
+            if cancellation_var.get() is not None:
+                while not future.done():
+                    wait([future], timeout=min(0.1, _time_left(deadline)))
+            result = future.result(timeout=_time_left(deadline))
+            remaining()
+            return result
+        except TimeoutError:
             future.cancel()
+            remaining()
             raise TimeoutError("高德 MCP 工具调用超时") from None
         except (AmapMCPError, CallBudgetExceeded):
             raise

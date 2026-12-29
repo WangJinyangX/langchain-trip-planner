@@ -49,7 +49,7 @@ def classify(plan, request, report):
         add("RULE_FALLBACK", f"day:{index}", "模型未完成，本日使用可信景点规则安排", "核对安排或重新规划", False, True)
     for gap in report.get("data_gaps", []):
         if gap == "meal_pois_unavailable":
-            add("MEAL_POI_UNAVAILABLE", "plan", "暂未获取到可信餐饮候选，未编造餐厅",
+            add("MEAL_POI_UNAVAILABLE", "plan", "部分餐次仍未安排可信餐厅或确认自理",
                 "可稍后重试餐饮推荐或自行补充餐厅", False, True)
         elif gap.startswith("transport_predeparture_buffer_unverified:"):
             add("TRANSPORT_BUFFER_UNVERIFIED", "plan", "固定交通接驳仅按用户输入起止计算，尚未确认提前到站、安检和检票要求",

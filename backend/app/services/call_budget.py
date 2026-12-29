@@ -7,7 +7,9 @@ import os
 import json
 import logging
 import time
+from asyncio import CancelledError
 from contextlib import contextmanager
+from .execution import remaining
 from ..core.exceptions import BizException
 from ..storage.database import DatabaseSettings, PostgresDatabase, StorageUnavailable
 from ..storage.ledger import LedgerExhausted, PostgresBudgetLedger
@@ -49,6 +51,7 @@ def reserve(kind: str, *, reserved_tokens: int | None = None, map_protocol: str 
     from ..evals import provider_usage
     provider_usage.enabled()
     from .durable_execution import reserve_outbound
+    remaining()
     receipt=reserve_outbound(kind, reserved_tokens=reserved_tokens,map_protocol=map_protocol)
     if identity is not None:
         try:
@@ -165,12 +168,17 @@ def _reserve_request(request,kind):
     if receipt or "trip.eval_usage" in request.extensions:
         # Preserve parseable raw SSE at the transport boundary.
         request.headers["Accept-Encoding"] = "identity"
+    # Reservation may block on storage. Never refund it or send after cancellation.
+    remaining()
 
 
 def async_hooks(kind: str):
     async def before_send(request):
+        import asyncio
         await request.aread()
         _reserve_request(request,kind)
+        await asyncio.sleep(0)
+        remaining()
     async def after_response(response):
         import asyncio
         receipt = response.request.extensions.get("trip.reservation")
@@ -199,12 +207,14 @@ def amap_request(operation, *, map_protocol="rest"):
     receipt = reserve("amap", map_protocol=map_protocol)
     audit = provider_usage.reserve("amap", model=None, input_bound=None, output_bound=None,
         operation=operation, java_request_key=receipt.get("request_key") if receipt else None)
+    response = {}
     try:
-        yield
-    except Exception:
+        remaining()
+        yield response
+    except (Exception, CancelledError):
         if audit:
-            _record_eval(audit, status="map_error")
+            _record_eval(audit, status="map_error", **response)
         raise
     else:
         if audit:
-            _record_eval(audit, status="completed")
+            _record_eval(audit, status="completed", **response)

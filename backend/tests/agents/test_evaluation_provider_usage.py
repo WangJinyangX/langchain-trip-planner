@@ -311,6 +311,8 @@ def test_paid_cli_retains_interrupted_attempts_and_binds_report_campaign(ledger,
     assert report["rate_card_sha256"] == meter.rate_card_sha256
     assert report["total"] == 2 and report["passed"] == 0
     assert all(row["critical_checks"]["retained_interrupted_attempt"] is False for row in report["rows"])
+    assert all(not row["critical_checks"]["expected_paid_calls"] for row in report["rows"])
+    assert all(row["usage"]["unconfirmed_counts"]["text"] == 1 for row in report["rows"])
     assert len(meter.records()) == 2 and executed == []
     assert agent_benchmark.main([*argv, "--resume"]) == 0
     assert len(meter.records()) == 2 and executed == []
@@ -336,3 +338,247 @@ def test_paid_cli_missing_campaign_does_not_create_report(ledger, tmp_path, monk
         agent_benchmark.main(["--mode", "paired", "--budget-phase", "diagnostics",
                               "--case", case["id"], "--output", str(output)])
     assert not output.exists() and "missing" not in ledger[2].campaigns
+
+
+@pytest.mark.parametrize("kind", ["text", "embedding"])
+@pytest.mark.parametrize("asynchronous", [False, True])
+def test_cancellation_during_reservation_stops_the_actual_send(monkeypatch, ledger, kind, asynchronous):
+    from threading import Event
+    from app.services.execution import cancellation_var
+
+    sent = []
+    cancelled = Event()
+    original = provider_usage.reserve
+
+    def cancel_after_reserve(*args, **kwargs):
+        receipt = original(*args, **kwargs)
+        cancelled.set()
+        return receipt
+
+    monkeypatch.setenv("TRIP_EVAL_USAGE_PHASE", "live")
+    monkeypatch.setattr(provider_usage, "reserve", cancel_after_reserve)
+    transport = httpx.MockTransport(lambda req: sent.append(req) or httpx.Response(200, json={}))
+    payload = REQUEST if kind == "text" else {"model": "embedding-v", "input": ["synthetic"]}
+
+    async def invoke():
+        async with httpx.AsyncClient(transport=transport, event_hooks=async_hooks(kind)) as client:
+            await client.post(URL, json=payload)
+
+    token = cancellation_var.set(cancelled)
+    try:
+        with pytest.raises(TimeoutError, match="cancelled"):
+            if asynchronous:
+                asyncio.run(invoke())
+            else:
+                with httpx.Client(transport=transport, event_hooks=hooks(kind)) as client:
+                    client.post(URL, json=payload)
+    finally:
+        cancellation_var.reset(token)
+    assert sent == []
+    row, = provider_usage.read_usage(ledger[0])
+    assert row["kind"] == kind and row["status"] != "completed"
+    usage = provider_usage.summarize_usage([row])
+    assert usage["reservation_counts"][kind] == usage["model_reservations"] == 1
+    assert usage["response_counts"][kind] == usage["cost_known"] == 0
+    assert usage["unconfirmed_counts"][kind] == 1
+
+
+@pytest.mark.parametrize("info,expected", [
+    ("CUQPS_HAS_EXCEEDED_THE_LIMIT", ["map_error", "completed"]),
+    ("INVALID_USER_KEY", ["map_error"]),
+])
+def test_map_business_errors_are_charged_to_the_right_attempt(ledger, monkeypatch, info, expected):
+    from app.services import amap_service
+    from types import SimpleNamespace
+
+    monkeypatch.setenv("TRIP_EVAL_USAGE_PHASE", "live")
+    monkeypatch.setattr(amap_service, "get_settings", lambda: SimpleNamespace(amap_api_key="offline",
+        amap_poi_cache_ttl_seconds=0, amap_weather_cache_ttl_seconds=0))
+    monkeypatch.setattr(amap_service, "time", SimpleNamespace(monotonic=lambda: 1, sleep=lambda _: None))
+    service = amap_service.AmapService()
+    calls = []
+
+    def respond(request):
+        calls.append(request.url.path)
+        body = {"status": "0", "info": info} if len(calls) == 1 else {"status": "1"}
+        return httpx.Response(200, json=body)
+
+    service.close()
+    with httpx.Client(transport=httpx.MockTransport(respond)) as service.client:
+        if len(expected) == 1:
+            with pytest.raises(ValueError, match=info):
+                service._get("/v3/place/text", {})
+        else:
+            assert service._get("/v3/place/text", {})["status"] == "1"
+    assert calls == ["/v3/place/text"] * len(expected)
+    attempts = provider_usage.read_usage(ledger[0])
+    assert [row["status"] for row in attempts] == expected
+    assert [row["http_status"] for row in attempts] == [200] * len(expected)
+    usage = provider_usage.summarize_usage(attempts)
+    assert usage["response_counts"]["amap"] == len(expected)
+    assert usage["unconfirmed_counts"]["amap"] == 0
+
+
+def test_cancelled_rest_queue_never_reserves_or_dispatches(ledger, monkeypatch):
+    from threading import Event
+    from app.services import amap_service
+    from app.services.execution import cancellation_var
+    from types import SimpleNamespace
+
+    monkeypatch.setenv("TRIP_EVAL_USAGE_PHASE", "live")
+    service = amap_service.AmapService()
+    cancelled = Event()
+    service._last_requests["/v3/place/text"] = 1
+    monkeypatch.setattr(amap_service, "time", SimpleNamespace(monotonic=lambda: 1, sleep=lambda _: cancelled.set()))
+    monkeypatch.setattr(service.client, "get", lambda *a, **kw: pytest.fail("queued request was sent"))
+    token = cancellation_var.set(cancelled)
+    try:
+        with pytest.raises(TimeoutError, match="cancelled"):
+            service._get("/v3/place/text", {})
+    finally:
+        cancellation_var.reset(token)
+        service.close()
+    assert not provider_usage.read_usage(ledger[0])
+
+
+def test_mcp_error_is_not_a_completed_tool(ledger, monkeypatch):
+    from types import SimpleNamespace
+    from app.services.amap_mcp_client import AmapMCPClient, AmapMCPError
+    import anyio
+
+    async def respond(*args, **kwargs):
+        return SimpleNamespace(isError=True)
+
+    async def invoke():
+        client = AmapMCPClient("http://localhost/mcp", "test-key")
+        client._call_lock = anyio.Lock()
+        client._session = SimpleNamespace(call_tool=respond)
+        await client._invoke("maps_weather", {}, anyio.current_time() + 3)
+
+    monkeypatch.setenv("TRIP_EVAL_USAGE_PHASE", "live")
+    with pytest.raises(AmapMCPError):
+        asyncio.run(invoke())
+    row, = provider_usage.read_usage(ledger[0])
+    assert (row["operation"], row["status"]) == ("maps_weather", "map_error")
+
+
+def test_mcp_cancellation_only_stops_the_owned_call(ledger, monkeypatch):
+    from threading import Event
+    from types import SimpleNamespace
+    import anyio
+    from anyio.from_thread import start_blocking_portal
+    from app.services.amap_mcp_client import AmapMCPClient
+    from app.services.execution import cancellation_var
+
+    cancelled, stopped = Event(), Event()
+
+    async def respond(name, *args, **kwargs):
+        if name == "weather":
+            cancelled.set()
+            try:
+                await anyio.sleep_forever()
+            finally:
+                stopped.set()
+        return SimpleNamespace(isError=False, structuredContent={"status": "1"})
+
+    monkeypatch.setenv("TRIP_EVAL_USAGE_PHASE", "live")
+    client = AmapMCPClient("http://localhost/mcp", "test-key", timeout=3)
+    monkeypatch.setattr(client, "_connect", lambda *_: None)
+    client._session = SimpleNamespace(call_tool=respond)
+    client._tools = {name: SimpleNamespace(inputSchema={}) for name in ("weather", "poi")}
+    with start_blocking_portal() as portal:
+        client._portal = portal
+        client._call_lock = portal.call(anyio.Lock)
+        token = cancellation_var.set(cancelled)
+        try:
+            with pytest.raises(TimeoutError, match="cancelled"):
+                client.call("weather", {})
+        finally:
+            cancellation_var.reset(token)
+        assert stopped.wait(1)
+        assert client.call("poi", {}) == {"status": "1"}
+    assert [(r["operation"], r["status"]) for r in provider_usage.read_usage(ledger[0])] == [
+        ("weather", "map_error"), ("poi", "completed")]
+
+
+def test_queued_mcp_deadline_does_not_use_a_slot_or_reservation(ledger, monkeypatch):
+    import time
+    import anyio
+    from app.services.amap_mcp_client import AmapMCPClient
+
+    async def invoke():
+        client = AmapMCPClient("http://localhost/mcp", "test-key")
+        client._call_lock = anyio.Lock()
+        last = anyio.current_time()
+        client._last_calls["maps_weather"] = last
+        with pytest.raises(TimeoutError):
+            await client._invoke("maps_weather", {}, time.monotonic() + 0.05)
+        assert client._last_calls == {"maps_weather": last}
+
+    monkeypatch.setenv("TRIP_EVAL_USAGE_PHASE", "live")
+    asyncio.run(invoke())
+    assert not provider_usage.read_usage(ledger[0])
+
+
+def test_route_persistence_can_cancel_before_rest_send(ledger, monkeypatch):
+    from threading import Event
+    from app.services.amap_service import AmapService
+    from app.services.execution import cancellation_var
+    from app.services.route_facts import route_dispatch
+
+    monkeypatch.setenv("TRIP_EVAL_USAGE_PHASE", "live")
+    service = AmapService()
+    monkeypatch.setattr(service.client, "get", lambda *a, **kw: pytest.fail("sent after cancellation"))
+    cancelled = Event()
+    token = cancellation_var.set(cancelled)
+    record = route_dispatch.set(cancelled.set)
+    try:
+        with pytest.raises(TimeoutError, match="cancelled"):
+            service._get("/v3/direction/walking", {})
+    finally:
+        route_dispatch.reset(record)
+        cancellation_var.reset(token)
+        service.close()
+    row, = provider_usage.read_usage(ledger[0])
+    assert row["status"] == "map_error"
+    usage = provider_usage.summarize_usage([row])
+    assert usage["reservation_counts"]["amap"] == usage["unconfirmed_counts"]["amap"] == 1
+    assert usage["response_counts"]["amap"] == 0
+
+
+@pytest.mark.parametrize("kind", ["text", "embedding"])
+def test_local_deadline_covers_synchronous_http_reservation(monkeypatch, kind):
+    from datetime import datetime, timedelta, timezone
+    from app.services import durable_execution, execution
+    from app.agents.day_generation import DayGeneration
+    from app.services.retrieval.embeddings import _OpenAICompatEmbeddings
+
+    clock = [datetime.now(timezone.utc)]
+
+    class Clock:
+        @staticmethod
+        def now(tz):
+            return clock[0]
+
+    def delay(*args, **kwargs):
+        clock[0] += timedelta(minutes=1)
+
+    class Chain:
+        async def astream(self, payload):
+            transport = httpx.MockTransport(lambda _: pytest.fail("request sent after the daily deadline"))
+            async with httpx.AsyncClient(transport=transport, event_hooks=async_hooks("text")) as client:
+                yield await client.post(URL, json=REQUEST)
+
+    monkeypatch.setattr(execution, "datetime", Clock)
+    monkeypatch.setattr(durable_execution, "reserve_outbound", delay)
+    async def unexpected(*args, **kwargs):
+        pytest.fail("transport reached after local timeout")
+
+    monkeypatch.setattr(httpx.AsyncHTTPTransport, "handle_async_request", unexpected)
+    with execution.execution_deadline(clock[0].replace(tzinfo=None) + timedelta(minutes=3)):
+        with pytest.raises(TimeoutError, match="deadline"):
+            if kind == "text":
+                DayGeneration._stream_day_response(Chain(), {}, lambda: None, timeout=10)
+            else:
+                _OpenAICompatEmbeddings("test", "https://api.openai.com/v1").embed_query("synthetic")
+        assert execution.remaining() == 120

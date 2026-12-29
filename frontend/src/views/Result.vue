@@ -130,8 +130,9 @@
           <a-alert v-if="needsTransportArrivalBuffer" data-testid="transport-predeparture-warning" type="warning" show-icon
             message="跨城交通到站提前量待核实" description="尚未核实进站、安检和检票所需提前量；请按班次要求提前到站并调整出发时间或住宿。" />
           <section v-if="quality.unmet_meals?.length" data-testid="unmet-meals" aria-label="未安排的餐饮候选">
-            <a-alert v-for="(meal, index) in quality.unmet_meals" :key="meal.activity_id || `${meal.day_index}-${meal.type}-${index}`" type="warning" show-icon
-              :message="unmetMealTitle(meal)" :description="unmetMealDescription(meal)" />
+            <MealGap v-for="(meal, index) in quality.unmet_meals" :key="meal.activity_id || `${meal.day_index}-${meal.type}-${index}`"
+              :meal="meal" :day="tripPlan.days[meal.day_index]" :now="now" :editable="canRevise" :revision="planningRevision"
+              @preview="previewMeal" />
           </section>
           <a-alert v-for="warning in (quality.warnings || []).filter((w: string) => !(quality.issues || []).some((i: any) => i.blocking && i.reason === w))" :key="warning" type="warning" :message="warning" />
         </div>
@@ -500,6 +501,7 @@ import { useTripRevision } from '@/composables/useTripRevision'
 import ProposalReviewPanel from '@/components/trip/ProposalReviewPanel.vue'
 import ActivityTimeline from '@/components/trip/ActivityTimeline.vue'
 import RevisionScopeEditor from '@/components/trip/RevisionScopeEditor.vue'
+import MealGap from '@/components/trip/MealGap.vue'
 import TripAttention from '@/components/trip/TripAttention.vue'
 import TripToday from '@/components/trip/TripToday.vue'
 import { useTripExport } from '@/composables/useTripExport'
@@ -696,7 +698,7 @@ const factGapMessage = computed(() => {
   if (gaps.some(gap => gap.startsWith('route_fact_expired_or_unobserved'))) notes.push('部分路线证据已过期或缺少观测时间，请重新核验')
   if (gaps.includes('hotel_and_meal_routes_unverified')) notes.push('酒店或餐厅接驳路线仍待核实，请补充准确地点并重新核验')
   if (gaps.includes('in_attraction_walking_unknown')) notes.push('景区内部步行距离尚无可靠数据')
-  if (gaps.includes('meal_pois_unavailable')) notes.push('部分用餐尚无可信餐厅，可补充餐厅或在工作台确认自理用餐')
+  if (gaps.includes('meal_pois_unavailable')) notes.push('部分餐次尚未安排，可补充餐厅或在工作台确认自理用餐')
   if (gaps.some(gap => gap.split(':')[0] === 'arrival_endpoint_unknown')) notes.push('抵达地点尚未确认，请补充实际到达车站、机场或其他地点后重新核验首段接驳')
   if (gaps.some(gap => gap.split(':')[0] === 'departure_endpoint_unknown')) notes.push('离开地点尚未确认，请补充实际离开车站、机场或其他地点后重新核验末段接驳')
   if (gaps.some(gap => gap.split(':')[0] === 'start_endpoint_unknown')) notes.push('当天出发地点尚未确认，请补充酒店或其他实际出发地点后重新核验首段接驳')
@@ -717,13 +719,10 @@ const needsTransportArrivalBuffer = computed(() => {
     return origin && destination ? origin !== destination : cities.size > 1
   })
 })
-function unmetMealTitle(meal: { day_index: number; type: string; title?: string }) {
-  const date = tripPlan.value?.days.find(day => day.day_index === meal.day_index)?.date
-  return `第 ${meal.day_index + 1} 天${date ? `（${date}）` : ''} · ${getMealLabel(meal.type)} · ${meal.title || '餐饮候选'}：未安排`
-}
-function unmetMealDescription(meal: { reason?: string; action?: string }) {
-  const reason = meal.reason === 'restaurant_candidate_does_not_fit_time_and_routes' ? '该餐厅无法同时满足用餐时间与接驳路线。' : meal.reason && /[\u3400-\u9fff]/.test(meal.reason) ? meal.reason : '餐饮候选无法纳入当前安排。'
-  return `${reason} ${meal.action || '该餐厅未安排，需就近用餐并重新核验'}`
+function previewMeal(day: number, instruction: string) {
+  if (!canRevise.value || revisionLoading.value) return
+  openRevision(day)
+  revisionInstruction.value = instruction
 }
 const acceptVersion = (response: any) => {
   recordVersion.value = response.version

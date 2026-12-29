@@ -1,13 +1,15 @@
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 import os
+from time import monotonic
 from zoneinfo import ZoneInfo
 from ..planning_semantics import CONTRACT
 from ..travel_facts import boarding_minutes, relation_pairs
 from ..route_facts import current as route_current, instant as route_instant
 from .hotels import _hotel_anchor
+from .meal_comparison import compare_meals, meal_gaps
 from .constraints import (
     _local_minute, _minutes, city_for_day, confirmed, day_time_bounds, effective_locks,
-    fact_current,
+    day_fact_expiry, fact_current,
 )
 from .routes import _location, _route, _route_key, _route_notes
 
@@ -155,6 +157,7 @@ def solve_day(day, request, route_planner=None, cache=None, seconds=None, previo
     from ..plan_quality import transport_to_route_type
     from ..execution import remaining
     inputs, zone = request.planning_input, ZoneInfo(request.planning_input.timezone)
+    snapshot_expiry = day_fact_expiry(day, inputs, datetime.now(timezone.utc))
     low, high, hard_start, hard_end = day_time_bounds(request, day.day_index, day.date)
     city = city_for_day(request,day.day_index)
     unknown, cache = set(), cache if cache is not None else {}
@@ -283,6 +286,7 @@ def solve_day(day, request, route_planner=None, cache=None, seconds=None, previo
     conflicts = [c for c in conflicts if not any(c == f"no_time_window:{identity}" for identity in forced_omissions)]
     nodes = [n for n in nodes if n["activity_id"] not in forced_omissions]
     report = {"status": "unverified", "solver_status": "NOT_RUN", "unknown": [], "conflicts": conflicts, "omitted_activity_ids": [], "contract_version": CONTRACT["version"]}
+    candidates, report["unmet_meals"] = meal_gaps(day, request)
     if conflicts or low >= high or (not nodes and attraction_limit is None):
         model_unknown=any(not gap.startswith("transport_predeparture_buffer_unverified:") for gap in unknown)
         proven = proven_connection_conflicts or proven_window_conflicts.intersection(conflicts) or low >= proof_high
@@ -398,10 +402,14 @@ def solve_day(day, request, route_planner=None, cache=None, seconds=None, previo
     solver.parameters.max_time_in_seconds = min(remaining(), seconds if seconds is not None else float(os.getenv("PLANNER_DAY_SECONDS", "2")))
     solver.parameters.num_search_workers = 1
     solver.parameters.random_seed = 0
+    deadline = min(cache.get("_deadline", float("inf")), monotonic() + solver.parameters.max_time_in_seconds)
     status = solver.solve(model)
     report.update(solver_status=solver.status_name(status), omitted_activity_ids=forced_omissions)
     if status not in (cp_model.OPTIMAL, cp_model.FEASIBLE):
         unknown.update(gap for gaps in edge_unknown.values() for gap in gaps)
+        if status == cp_model.UNKNOWN:
+            report["unmet_meals"].extend(dict(activity_id=m.activity_id, title=m.name, type=m.type,
+                                                reason="solver_timeout", solver_status="UNKNOWN") for m in candidates)
         report["unknown"] = sorted(unknown)
         model_unknown=any(not gap.startswith("transport_predeparture_buffer_unverified:") for gap in unknown)
         report["status"] = "infeasible" if status == cp_model.INFEASIBLE and not model_unknown else "not_found"
@@ -412,6 +420,7 @@ def solve_day(day, request, route_planner=None, cache=None, seconds=None, previo
     timeline, order, total_travel = [], [], 0
     previous, cursor = 0, low
     omitted = forced_omissions + [node["activity_id"] for i,node in enumerate(nodes) if not solver.value(presence[i])]
+    incomplete = bool(unknown or any(edge_unknown.values()))
     unknown = {gap for gap in unknown if not any(gap.endswith(":"+identity) for identity in omitted)}
     selected_edges = [key for key, literal in literals.items() if solver.value(literal)]
     selected_facts = [cache["_route_facts"][key] for key in connection_route_keys]
@@ -436,12 +445,12 @@ def solve_day(day, request, route_planner=None, cache=None, seconds=None, previo
                 travels[edge] = (travels[edge][0], False)
         unknown.update(edge_unknown[edge])
     report["omitted_activity_ids"] = omitted
-    from ..plan_quality import expected_meal_types
-    expected_meals = expected_meal_types(request, day.day_index, day.date)
-    report["unmet_meals"]=[{"activity_id":meal.activity_id,"type":meal.type,"title":meal.name,
-        "reason":"restaurant_candidate_does_not_fit_time_and_routes","action":"该餐厅未安排，需就近用餐并重新核验"}
-        for meal in day.meals if meal.activity_id in omitted and meal.type in expected_meals]
-    unknown.update(f"meal_candidate_unassigned:{meal['type']}:{meal['activity_id']}" for meal in report["unmet_meals"])
+    if any(m.activity_id in omitted for m in candidates):
+        compare_meals(day, request, candidates, report, model, solver, nodes, presence, starts,
+                      literals, travels, edge_keys, connection_route_keys, cache, incomplete or bool(unknown),
+                      deadline, instant, snapshot_expiry)
+    unknown.update(f"meal_candidate_unassigned:{meal['type']}:{meal['activity_id']}"
+                   for meal in report["unmet_meals"] if meal["activity_id"])
     report["unknown"]=sorted(unknown)
     for _ in nodes:
         following = next(right for (left, right), literal in literals.items() if left == previous and solver.value(literal))
