@@ -33,7 +33,7 @@
     "backend/security/cpython-backports/CVE-2026-124249.patch": "5c7bb0ca68079f3f440cacf88564d680f63cb65af510f243af5abedc22e3a76a",
     "backend/security/cpython-backports/CVE-2026-16052.patch": "aee651efa981ca23141f9914858d56b4e9a8dea0a655824a0c30aa92593aabb3",
     "backend/security/cpython-backports/CVE-2026-19552.patch": "6d1dc9e573dee42b88cba82d5185264572c5e228c034332c8233d2a2cb83db78",
-    "business-backend/Dockerfile": "5b91e8b42c76e4538d397feaf98e3bb8c4a26d6764dde59a6fa14ef526960eb0",
+    "business-backend/Dockerfile": "2172f36961bba899db3d50c3efe21ca7bb36c4c50d6a72472f789da99a99e0db",
     "deploy/docker/openssl-backport/build.sh": "7aac4b2530d8bf8da6f09a3bd714c221785ee01d1fc835981eafd26b0518e6fc",
     "deploy/docker/openssl-backport/cli.sha256": "9ca8a7a22af6ffa2a350004ff95c906155c157b2a055000c4286324be1001640",
     "deploy/docker/openssl-backport/install.sh": "e1f2eed75e4b9f4dbf68ececaa8b4c9545be142da6fc7696a3aa06ac39fd7809",
@@ -2697,5 +2697,5 @@
     "previous_revision": "1d4603f2a1e1e624d93bcc0c3f460070e73dcee1",
     "scope": "Inventory now uses the full stopped container ID, retains only borrowed objects, and records an export digest without retaining the temporary root filesystem. Package and file extraction rules, native evidence, source validation, classification and thresholds remain unchanged. The gate CLI documents the cleanup behavior."
   },
-  "build_base_review": "2026-12-30: Upgrade Alpine packages before using Maven, Node, Go, gosu and pgvector build tools. Lock Go, Alpine and Caddy inputs. Use Go 1.27.5 for gosu. Use Temurin JDK 21.0.13.1+2 and the pinned Maven 3.9.16 ZIP with Guava 33.7.2-jre in the builder only. The downstream install steps and runtime evidence requirements remain unchanged."
+  "build_base_review": "2026-12-30: Upgrade Alpine packages before using Maven, Node, Go, gosu and pgvector build tools. Lock Go, Alpine and Caddy inputs. Use Go 1.27.5 for gosu. Use Temurin JDK 21.0.13.1+2 and the pinned Maven 3.10.3 ZIP with its unmodified libraries in the builder only. The downstream install steps and runtime evidence requirements remain unchanged."
 }

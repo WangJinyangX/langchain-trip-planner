@@ -58,7 +58,7 @@ PostgreSQL 17.12 和 pgvector 服务器扩展 1.0.0 保留各自原 PostgreSQL �
 
 ## 源码发布与镜像
 
-Java 构建阶段保留 Maven 3.9.16 发行包的原始 LICENSE 和 NOTICE。该发行包记录的 Guava 33.6.0-jre 在构建器中替换为 [Guava 33.7.2-jre](https://github.com/google/guava/releases/tag/v33.7.2)，沿用 Apache-2.0。新 JAR 内含 `META-INF/LICENSE`，[对应源码](https://repo.maven.apache.org/maven2/com/google/guava/guava/33.7.2-jre/guava-33.7.2-jre-sources.jar)与构建配方指定版本一致。此替换只涉及 Maven 自带的库，应用 JAR 内的依赖按发布清单另核。
+Java 构建阶段使用 [Apache Maven 3.10.3](https://maven.apache.org/docs/3.10.3/release-notes.html) 的原始发行包，保留其中的 LICENSE、NOTICE 和各库许可文件。构建工具及插件单独核查，应用 JAR 的运行依赖见发布清单。
 
 `v0.1.0` 至 `v0.1.2` 的 GitHub Release 只发布项目源码。`v0.1.3` 新增三个应用容器的分发流程；实际发布结果以对应 Release 的制品与校验清单为准，获取和许可材料见[应用镜像与源码材料](docs/operations/container-distribution.md)。Dockerfile 下载的第三方源代码和基底镜像仍受各自许可约束；本项目的构建脚本不授予额外分发权。
 

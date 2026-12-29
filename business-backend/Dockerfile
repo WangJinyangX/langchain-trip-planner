@@ -22,20 +22,15 @@ RUN --network=none --mount=type=cache,id=trip-alpine-curl-maintenance-source,tar
 
 FROM scratch AS maven-inputs
 ARG MAVEN_MIRROR_URL=https://repo.maven.apache.org/maven2
-ADD --checksum=sha256:5af3b743dd8b876b5c45da33b676251e5f1687712644abb4ee519ca56e1d89ce ${MAVEN_MIRROR_URL}/org/apache/maven/apache-maven/3.9.16/apache-maven-3.9.16-bin.zip /maven.zip
-ADD --checksum=sha256:b530942257fb935f8b2cfaa5f8eb5bd59c555fd8e8d01b8ce98912e077ea606c ${MAVEN_MIRROR_URL}/com/google/guava/guava/33.7.2-jre/guava-33.7.2-jre.jar /guava-33.7.2-jre.jar
+ADD --checksum=sha256:2de8fb0ea3128cf57d070602a2aa05821647943e1e09bd36f29eb1f7b2bd935d ${MAVEN_MIRROR_URL}/org/apache/maven/apache-maven/3.10.3/apache-maven-3.10.3-bin.zip /maven.zip
 
 FROM eclipse-temurin:21-jdk-alpine-3.24@sha256:c07bb82e004a166b5d3d63b84ad70e2e822f228505e2e0c0b8dfdc2890d22f13 AS build
 ARG MAVEN_MIRROR_URL=https://repo.maven.apache.org/maven2
 # This Java-only build uses javac, jar and BusyBox, without native linking or GPG.
 RUN apk del --no-network binutils coreutils gnupg && apk upgrade --no-cache
-# Maven's bundled Guava is outside the application dependency graph.
 RUN --network=none --mount=type=bind,from=maven-inputs,target=/inputs \
     cd /usr/share && jar xf /inputs/maven.zip \
-    && mv apache-maven-3.9.16 maven && chmod +x maven/bin/mvn \
-    && cd maven/lib \
-    && echo "dc573e1fca4fd5454f4a5fd3d7da2df03002876a4175bafc14a95980dd7713b3  guava-33.6.0-jre.jar" | sha256sum -c - \
-    && rm guava-33.6.0-jre.jar && cp /inputs/guava-33.7.2-jre.jar .
+    && mv apache-maven-3.10.3 maven && chmod +x maven/bin/mvn
 ENV PATH="/usr/share/maven/bin:${PATH}"
 WORKDIR /build
 COPY pom.xml .
