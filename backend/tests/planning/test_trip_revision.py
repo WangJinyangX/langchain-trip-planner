@@ -160,3 +160,42 @@ def test_meal_drafts_use_new_identity_without_invalidating_unrelated_revisions()
     assert input_hash(document, document, "第二天想吃早茶", 1) != "9b235f603b157c233db9276e16cbcc81a563d0161fb673792d2d9fcfda0d46c5"
     assert input_hash(document, document, "不要再安排火锅", 1) != "b1b465327a7ac33ec03d2034e1c240457365467868b608915586edca9c4d0c38"
     assert input_hash(document, document, "第二天调整节奏", 1) == "2e6452b938b4f2c3f8c9edb54c9d60ee7841bb9c131e35fcd853dad22032b9a7"
+
+
+def test_only_target_day_windows_decide_restaurant_dispatch(monkeypatch):
+    planner = object.__new__(MultiAgentTripPlanner)
+    request, plan = _request(), _plan()
+    request.planning_input = type(request.planning_input).model_validate({
+        "day_windows": [{"day_index": 0, "start": "14:30", "end": "17:00"}]})
+    monkeypatch.setattr(planner, "_search_attractions", lambda state: {"attraction_pois": []})
+    calls = []
+    monkeypatch.setattr(planner, "_search_restaurants", lambda state: calls.append(state) or {})
+    monkeypatch.setattr(planner, "_generate_one_day", lambda *args: plan.days[0].model_copy(deep=True))
+    planner.revise_trip_day(request, plan, 0, "第一天只调整游览节奏")
+    assert not calls
+
+
+def test_explicit_hotel_change_on_single_day_needs_a_real_replacement(monkeypatch):
+    from types import SimpleNamespace
+    import pytest
+    from app.core.exceptions import BizException
+    from app.models.schemas import Hotel
+
+    planner = object.__new__(MultiAgentTripPlanner)
+    request, plan = _request(), _plan()
+    request.travel_days = 1
+    request.end_date = plan.end_date = request.start_date
+    plan.days = plan.days[:1]
+    plan.days[0].hotel = Hotel(name="原酒店")
+    candidates = []
+    planner.amap_service = SimpleNamespace(search_poi=lambda keyword, city: candidates)
+    monkeypatch.setattr(planner, "_search_attractions", lambda state: {"attraction_pois": []})
+    monkeypatch.setattr(planner, "_search_restaurants", lambda state: {})
+    monkeypatch.setattr(planner, "_generate_one_day", lambda *args: plan.days[0].model_copy(deep=True))
+    with pytest.raises(BizException, match="替代酒店"):
+        planner.revise_trip_day(request, plan, 0, "第一天换酒店")
+    assert plan.days[0].hotel.name == "原酒店"
+    candidates.append(POIInfo(id="new", name="新酒店", type="酒店", address="北京",
+                              location=Location(longitude=116.3, latitude=39.9)))
+    planner.revise_trip_day(request, plan, 0, "第一天换酒店")
+    assert plan.days[0].hotel.name == "新酒店"

@@ -98,15 +98,16 @@ def test_transit_empty_uses_verified_short_walk_but_not_long_walk(monkeypatch):
     assert service.plan_route_by_locations(location, location, 'transit', '上海') == {}
 
 
-def test_amap_qps_failure_has_one_bounded_retry(monkeypatch):
+def test_amap_qps_failure_has_one_bounded_retry(monkeypatch, request):
     from app.services.amap_service import AmapService
-    from types import SimpleNamespace
+    import httpx
     service = AmapService()
+    request.addfinalizer(service.close)
     calls = []
     def get(*args, **kwargs):
         calls.append(1)
         body = {'status': '0', 'info': 'CUQPS_HAS_EXCEEDED_THE_LIMIT'} if len(calls) == 1 else {'status': '1'}
-        return SimpleNamespace(raise_for_status=lambda: None, json=lambda: body)
+        return httpx.Response(200, request=httpx.Request('GET', args[0]), json=body)
     monkeypatch.setattr(service.client, 'get', get)
     monkeypatch.setattr('app.services.amap_service.time.sleep', lambda _: None)
     assert service._get('/v3/direction/walking', {}) == {'status': '1'}

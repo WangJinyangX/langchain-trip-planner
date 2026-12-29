@@ -81,6 +81,18 @@ def test_attraction_fallback_queries_run_in_parallel_and_do_not_rebuild_city_ind
     rag.get_knowledge_attractions.assert_called_once_with("北京", ensure_city=False)
 
 
+def test_avoided_knowledge_name_is_not_sent_to_map(monkeypatch):
+    planner = object.__new__(MultiAgentTripPlanner)
+    keywords = []
+    planner.amap_service = SimpleNamespace(search_poi=lambda name, city: keywords.append(name) or [])
+    rag = SimpleNamespace(get_knowledge_attractions=lambda *a, **kw: ["北海公园", "故宫博物院"])
+    monkeypatch.setattr("app.services.rag_service.get_rag_service", lambda: rag)
+    request = TripRequest(city="北京", start_date="2026-08-01", end_date="2026-08-01", travel_days=1,
+                          transportation="步行", accommodation="经济型酒店", constraints={"avoid": ["北海公园"]})
+    planner._search_attractions({"request": request})
+    assert "北海公园" not in keywords and keywords.count("故宫博物院") == 1
+
+
 def test_first_attraction_lookup_timeout_keeps_existing_candidate_searches(monkeypatch):
     from app.models.schemas import Location, POIInfo
 

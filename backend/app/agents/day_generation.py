@@ -1,6 +1,6 @@
 import logging
 import asyncio
-from ..services.execution import remaining
+from ..services.execution import provider_deadline, remaining
 import time
 from typing import Callable
 from langchain_core.prompts import ChatPromptTemplate
@@ -65,19 +65,33 @@ class DayGeneration(DayCompletion):
 
         day_deadline = time.monotonic() + remaining(day_timeout)
         last_parse_error_type = ""
+        fallback_reason = "invalid_response"
+        attempts = 0
+        invoke_seconds = 0.0
         for attempt in range(2):
+            remaining()
+            if time.monotonic() >= day_deadline:
+                fallback_reason = "timeout"
+                break
             started_at = time.perf_counter()
             from ..services.eval_budget import reserve
             reserve(day_query, settings.llm_day_max_tokens)
             from ..services.execution import record_usage
-            record_usage()
             remaining()
+            if time.monotonic() >= day_deadline:
+                fallback_reason = "timeout"
+                break
+            record_usage()
+            attempts += 1
             try:
+                timeout = min(day_deadline - time.monotonic(), remaining(day_timeout))
+                if timeout <= 0:
+                    raise TimeoutError("单日模型调用已超时")
                 response = self._stream_day_response(
                     day_chain,
                     {"query": day_query},
                     lambda: self._on_day_first_token(state, day_index, started_at),
-                    timeout=max(0.001, min(day_deadline - time.monotonic(), remaining(day_timeout))),
+                    timeout=timeout,
                 )
             except (APIError, httpx.HTTPError, TimeoutError) as exc:
                 remaining()
@@ -125,6 +139,8 @@ class DayGeneration(DayCompletion):
                 return self._fallback_day(
                     request, day_index, current_date, state, fallback_reason=reason
                 )
+            usage = response.usage_metadata or {}
+            record_usage(usage)
             remaining()
             invoke_seconds = time.perf_counter() - started_at
             total_seconds = time.perf_counter() - day_started_at
@@ -138,8 +154,6 @@ class DayGeneration(DayCompletion):
             )
             observe_daily_llm(invoke_seconds)
             content = response.content
-            usage = response.usage_metadata or {}
-            record_usage(usage)
             observe_model_call(
                 "trip_day",
                 invoke_seconds,
@@ -198,9 +212,11 @@ class DayGeneration(DayCompletion):
 
         total_seconds = time.perf_counter() - day_started_at
         logger.warning(
-            "daily_llm_result day=%s attempt=2 outcome=fallback reason=invalid_response "
+            "daily_llm_result day=%s attempt=%s outcome=fallback reason=%s "
             "elapsed_seconds=%.2f total_seconds=%.2f error_type=%s",
             day_index + 1,
+            attempts,
+            fallback_reason,
             invoke_seconds,
             total_seconds,
             last_parse_error_type,
@@ -209,15 +225,15 @@ class DayGeneration(DayCompletion):
             state,
             "llm_day_result",
             day_index=day_index,
-            attempt=2,
+            attempt=attempts,
             seconds=invoke_seconds,
             total_seconds=total_seconds,
             outcome="fallback",
-            reason="invalid_response",
+            reason=fallback_reason,
             error_type=last_parse_error_type,
         )
         return self._fallback_day(
-            request, day_index, current_date, state, fallback_reason="invalid_response"
+            request, day_index, current_date, state, fallback_reason=fallback_reason
         )
 
     @staticmethod
@@ -229,6 +245,7 @@ class DayGeneration(DayCompletion):
                 stream = day_chain.astream(payload)
                 try:
                     async for chunk in stream:
+                        remaining()
                         if getattr(chunk, "content", chunk) and not first:
                             first = True
                             on_first_token()
@@ -238,7 +255,10 @@ class DayGeneration(DayCompletion):
             if response is None:
                 return AIMessageChunk(content="")
             return response
-        return asyncio.run(consume())
+        # HTTP hooks can block on synchronous accounting before the event loop
+        # delivers asyncio.timeout. Make the shorter day deadline visible there.
+        with provider_deadline(timeout):
+            return asyncio.run(consume())
 
     def _on_day_first_token(self, state: GraphState, day_index: int, started_at: float) -> None:
         """同时记录 Prometheus TTFT 与评测用事件，不泄露 prompt 或模型输出。"""
