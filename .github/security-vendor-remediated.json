@@ -6,6 +6,7 @@
   "v040_deployment_review": "The generator now creates the Java JWT locally and leaves REST configuration to the private Java file. Existing Java keys are retained. Agent MCP, model settings and the runtime DSN remain separate. Backup credentials now use a client-only tmpfs file. No package, image entry point, media processing, or advisory disposition change. Recheck built images.",
   "pillow_backport_review": "2026-12-29: The locked 13.0.0 wheel supplies the unchanged codecs. The host installer and Docker stage replace _imagingmath using the 13.0.0 headers and upstream change f1d7ae1. Release sources include this directory and the installation manifest. Recheck the installed extension, RECORD, arithmetic and extraction. No runtime OS package, service entrypoint or accepted finding changes.",
   "source_bindings": {
+    "docs/evidence/security-v0.4.2/agent-perl-yaml.md": "4fdfe78afede7e2b62f6411204d0a9fe406758a0019b50d06fa6ecaa1224551b",
     "backend/security/pillow-backport/LICENSE": "15181e7363dca9aed78b79bebebc7fde7f1814b8bd311ea3b87ae8ccadfc185b",
     "backend/security/pillow-backport/README.md": "f22be53c4ea8d87943911b53b13feec5ce1c494101c3ecc90bd925c181474aef",
     "backend/security/pillow-backport/backport.py": "b283758d7e03429a299464a227bf39926578cff13778dabb5f81c6cbf42b7b12",
@@ -325,6 +326,56 @@
     "backend/app/contracts/planning-semantics.json": "0d7e33b3195bac83241632e12cfaf0e26f6b63cc43b408328c0bdf39bd52309d"
   },
   "assessments": [
+    {
+      "distribution": "debian",
+      "release": "13",
+      "artifact_type": "deb",
+      "artifact_versions": {
+        "perl-base": "5.40.1-6+deb13u1"
+      },
+      "requires_dpkg": {
+        "perl-base": "5.40.1-6+deb13u1"
+      },
+      "requires_packages_absent": [
+        "perl",
+        "perl-modules-5.40",
+        "libcpan-meta-yaml-perl",
+        "libyaml-tiny-perl"
+      ],
+      "ids": [
+        "CVE-2026-147836",
+        "CVE-2026-147837"
+      ],
+      "classification": "not_affected_component_absent",
+      "reason": "The affected CPAN::Meta::YAML and YAML::Tiny modules are not in perl-base. Require the reviewed binary package inventory, no module providers, and absence of both modules and interpreters in the final image.",
+      "references": [
+        "https://security-tracker.debian.org/tracker/CVE-2026-147836",
+        "https://security-tracker.debian.org/tracker/CVE-2026-147837",
+        "https://packages.debian.org/trixie/amd64/perl-base/filelist",
+        "https://packages.debian.org/trixie/all/perl-modules-5.40/filelist",
+        "https://deb.debian.org/debian/pool/main/p/perl/perl_5.44.0-4.debian.tar.xz",
+        "https://packages.debian.org/trixie/all/libyaml-tiny-perl/filelist"
+      ],
+      "review_record": "docs/evidence/security-v0.4.2/agent-perl-yaml.md",
+      "file_sha256": {
+        "/usr/local/share/tripplanner/restricted-runtime-tools.json": "6f138d16714bb36883468f6171652865bdfad418252176f51db2c7e5c7f2c77b",
+        "/var/lib/dpkg/info/perl-base.list": "4bd6abff4e3c6268ab8541d8f335e7899506dd6522f41db5d549caa6eb7d44de"
+      },
+      "absent_paths": [
+        "/usr/bin/perl",
+        "/usr/bin/perl5.40.1",
+        "/usr/lib/x86_64-linux-gnu/perl-base/CPAN/Meta/YAML.pm",
+        "/usr/share/perl/5.40.1/CPAN/Meta/YAML.pm",
+        "/usr/share/perl/5.40/CPAN/Meta/YAML.pm",
+        "/usr/share/perl5/CPAN/Meta/YAML.pm",
+        "/usr/lib/x86_64-linux-gnu/perl-base/YAML/Tiny.pm",
+        "/usr/share/perl/5.40.1/YAML/Tiny.pm",
+        "/usr/share/perl/5.40/YAML/Tiny.pm",
+        "/usr/share/perl5/YAML/Tiny.pm"
+      ],
+      "requires_architecture": "amd64",
+      "manifest_delta_review": "docs/evidence/security-v0.4.0/agent-pg-inventory.md"
+    },
     {
       "distribution": "debian",
       "release": "13",
