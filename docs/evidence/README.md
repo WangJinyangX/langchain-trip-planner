@@ -2,6 +2,21 @@
 
 部分历史审查原件按文件摘要校验，保留了当时的仓库地址。访问其中的 GitHub 链接时，请将仓库路径替换为 `WangJinyangX/langchain-trip-planner`，保留后面的提交、版本或运行编号。
 
+## 餐次取舍的离线回放
+
+复用下文 v0.4.1 北京改排的合成输入和已观测路线，按原观测有效期内的时点回放。五个活动包括两个景点和三餐，故宫为必去。20 条活动间有向路线中有 19 条取得供应商时长，另一条及当天起点接驳仍使用估算。原始记录仅在本地保留。
+
+| 同一快照 | 原方案 | 固定早餐的对照 |
+| --- | --- | --- |
+| 用餐 | 午餐、晚餐 | 早餐、晚餐 |
+| 故宫 / 妙应寺白塔开始时间 | 13:18 / 09:30 | 11:32 / 14:55 |
+| 当天接驳 / 结束时间 | 177 分钟 / 18:30 | 207 分钟 / 18:30 |
+| 预算预留 | 250 元 | 210 元 |
+
+独立枚举全部五项的 120 种顺序，没有同一时窗下的全选解。允许省略可选项后，有 22 个满足排程约束的子序，其中 8 个含早餐。更新前后各回放五次，原方案均未改变。新增对照与独立枚举一致，没有新增地图或模型请求。两种方案仍有餐次缺口，40 元差值不含补餐支出。该回放不能证明商户营业、路线实时可用或其他城市的效果。
+
+[合成回归](../../backend/tests/planning/test_meal_comparison.py)覆盖有向接驳、锁定、无候选、时间不足、证据不足和预算边界。[单日预览](../operations/final-planning.md#未安排的餐次)会重新取数并等待用户确认。
+
 ## v0.4.1 正式交付与运行验收
 
 本版应用 Tag 指向 [9bd29819](https://github.com/WangJinyangX/langchain-trip-planner/commit/9bd29819b6fe753fe9b2a185f0b939529f4bc7c9)，四镜像由独立构建控制 [a0c8489](https://github.com/WangJinyangX/langchain-trip-planner/commit/a0c8489ffd825e87026737f9e279a583a70c0839) 绑定封装；[正式 Release](https://github.com/WangJinyangX/langchain-trip-planner/releases/tag/v0.4.1) 的附件、校验清单和对应源码先于镜像推广公开。与应用标签分开的构建工具见 [build-tools/v0.4.1](https://github.com/WangJinyangX/langchain-trip-planner/tree/build-tools/v0.4.1/.github/v041)，不会改变正式应用标签。同一正式 Release 已核为 [Latest](https://github.com/WangJinyangX/langchain-trip-planner/releases/latest)，未重新发布或替换四份附件。测试使用合成业务及已有受保护环境，未经证实的外部事实和费用不作完备声明。

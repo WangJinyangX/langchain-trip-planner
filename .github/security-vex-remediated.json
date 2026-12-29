@@ -37,7 +37,7 @@
     "backend/app/agent_api/contracts.py": "61a3e87e2529c9da585d477204ed370604cdd1caebfeda01fd0562cf1812e7a3",
     "backend/app/agent_api/extraction.py": "f62ff5d35ffa546b5a0ad4eac120756041c75274521d1dffe11b69414480c61d",
     "backend/app/agent_api/indexing.py": "35f5beb3c8384597ca9c92b393cc02713ed5f2d2aecc8591ac7e6eada2bee1e3",
-    "backend/app/agent_api/main.py": "f23a7b3323c0c7f74943ebfd04616eaf2aee9ac8902ed69f9cf3e354fa2f1b1a",
+    "backend/app/agent_api/main.py": "4561ff24676471ef31c0bdd405d3abf60e24bb29a429e8cd0c74a4bfa18588fc",
     "backend/app/agent_api/rebuild.py": "7ac40598038e0464310b160990d37941e7912f4ffbb49c7ba3013692b6670a12",
     "backend/app/agent_api/research.py": "c2e08da65f36a58e7fd693a7e454e89e7792472700733cce2884a3fc93f6c9cd",
     "backend/app/agent_api/__init__.py": "20a67725888e796306f2f6558e2f65e83c4f8ed63e5c2f29358c7049f4861064",
@@ -62,22 +62,22 @@
     "backend/app/services/attraction_names.py": "4b8adbb18abeababc3976374c638e97e5dc6722a7eb4fd454908db454f01a973",
     "backend/app/services/call_budget.py": "8df8847e138915ac4cdb2d5b53c702a5e5ff04872a980ad9dddd6a421b6a1e13",
     "backend/app/services/dataset_identity.py": "e0f06c09f34d89033a4ff505bb52ab0bf4d3cff686ac8d90c8d6eda1fdd290ca",
-    "backend/app/services/durable_execution.py": "3a7f53ff91462d34f124c9101969d726270e51933aee352159ce738593c181cf",
+    "backend/app/services/durable_execution.py": "0bb4c2d56f0a82eee129cec94f767202cd5267cc45a51bfcd2065cb2bdc1449b",
     "backend/app/services/embedding_identity.py": "b259f862fbdbe10ad6bc28c55e267332d16e0d808a1e6227b07327c11f0853e3",
     "backend/app/services/eval_budget.py": "98d815c2494252ff266cdc62ef6f41df1a37a86096f8963cabfc874c74bfec39",
     "backend/app/services/execution.py": "6bd95a79c6e4c3a973f3664d1c857dbb094d4f18b1d60e7f96c74ba8d677e0e9",
     "backend/app/services/knowledge_chunks.py": "c01f291900c24efb29e46ea7e711be0a852752a6e5ce133c2c0ae785a0dd2aa1",
     "backend/app/services/llm_service.py": "f0e55ac49ffd345c80332833267f25d3519c7daefae6e0e2219070776d1263f5",
-    "backend/app/services/planning_constraints.py": "4462ba848f39656074484264348bfac046439d92b02b7c9a23591e576e314e24",
+    "backend/app/services/planning_constraints.py": "30bb9de0cb63d6ccc6d1efe0832947fa468c998c8786b4bacea50f0aa69e11d9",
     "backend/app/services/planning_semantics.py": "21b402db60d21b69bd6a5c916faad2010acb58fb08e78b4da8dd71acbcf3752e",
     "backend/app/services/plan_quality.py": "d4c313572b990db5739d4275956274db1611d3eeede759d71a1f5626ff81fa09",
     "backend/app/services/rag_runtime.py": "7f50112750ef0c1b03e303d42282357ea5f2d04dd860b380cb04a46a3866be8a",
     "backend/app/services/rag_service.py": "234ac393bc0017c8d493d0ebe627208856629f72255841eb4ad674719233e445",
     "backend/app/services/research_answer.py": "56afa2b4ee29688532f472128d54fa024b82927e06d1962d79ae3e48666b96c4",
     "backend/app/services/research_evidence.py": "7a0ae3139a253d074a6d51f22c61e938d0543cc44503409b1e5b38cffe65b6f4",
-    "backend/app/services/result_policy.py": "6fc5ff76f5dd1fde1213a67cdca609d38647290ab43cbbfdf92b1fe3e7853eb4",
+    "backend/app/services/result_policy.py": "353e03b651a7d683addd6e618ce1212f39c124a2d7d3f9377a9af25d25dc5766",
     "backend/app/services/route_facts.py": "c280971f1c7e91e7ca8c63b5c11cfc025cf9b65e27e671fd61fe6e3e6509a473",
-    "backend/app/services/time_planner.py": "649ca3fdeb52476baf6b050449fce9a1c4c60405038fdad6fd30c1369552e6f9",
+    "backend/app/services/time_planner.py": "09f7bddb5b36cfba2434e95feabbb006e9c6224c24b51582aa01250aa22f0293",
     "backend/app/services/travel_facts.py": "3737af75556438efd900dac9d859f794adb58fd0b66ccea1a6f6e76ca5678b4f",
     "backend/app/services/__init__.py": "94339787272cfe40a2821c9839506698136d95861fc221d9213ff73e96963e3b",
     "backend/Dockerfile": "e4628400bd19d73b12e17e3382a643307f870c91fb0d3d4f8f124ad0c09f7cb4",
@@ -231,10 +231,10 @@
     "backend/app/agents/graph.py": "4e942d7f42cb6de47a0e2d81d2dd99e13d0cf131a3c94ae9a85632172a99a429",
     "backend/app/agents/revision.py": "edad5526daf0f59ccfc2992db0bcdee4f2b795b139da2e83c27bc4f70cb7a1e3",
     "backend/app/services/scheduling/__init__.py": "a286607fa5b420b5221891d79ca2af6c979a9d5f3e9def8d5252e13c9228e89a",
-    "backend/app/services/scheduling/constraints.py": "423eab58e6e589e36d6279a50710bd0df4e7a00d670311d60582f8c332ca8205",
+    "backend/app/services/scheduling/constraints.py": "059a553907676a0162082324effd66e37d0ca1fa5465c64e6be5beb8983ef24b",
     "backend/app/services/scheduling/hotels.py": "4f026d66991f7a2d2a096ca02046400997ba2480c81e18c9b288f0221b08449a",
     "backend/app/services/scheduling/routes.py": "f2b7367f00358698cd3d4a1cdcbdedd5b911534e70fa221c15222ea729487ce4",
-    "backend/app/services/scheduling/solver.py": "15fa16ba96940fa2482039c16f30f67ccc2d128e0a0beee0884dde741c370c52",
+    "backend/app/services/scheduling/solver.py": "ab8acca9c3600f4409b330612d3946601f20d410b700f789203ffc73cb8e551d",
     "backend/app/services/retrieval/__init__.py": "6f55aaf6d4b64ebdef312bf157a40d187cd351c2e254a25c8cbf486ef41e6553",
     "backend/app/services/retrieval/embeddings.py": "6724bb6627488baee6f6090f667c558362cf39210d117674b6c1e1d9cd3ea321",
     "backend/app/services/retrieval/hybrid_search.py": "ec7d1642d4a9d0d3712e94968aa92ba579e28484d53e2ee703e681510a288d9c",
@@ -262,7 +262,8 @@
     "backend/security/libpq/inputs.sha256": "0a18f5d30f6070734cb301f3da902baaf886f0001207d813a0d64c1456db5310",
     "backend/scripts/initialize_agent_storage.py": "12cdc2e148cc90ce6b1b825747dd42ec05ad7f69b721f90d028c7e2b0d394583",
     "backend/scripts/prepare_java_deployment.py": "a4c72d128aa741adfb417b35d7322db27d2b656a84a4b8fbe7b63a7ff46b9eb4",
-    "backend/scripts/backup_java_deployment.py": "39f8a6892d4d13b58a2f9155293da0ce57fc274b82d17de260692b7d68d8416c"
+    "backend/scripts/backup_java_deployment.py": "39f8a6892d4d13b58a2f9155293da0ce57fc274b82d17de260692b7d68d8416c",
+    "backend/app/services/scheduling/meal_comparison.py": "be8053803d804dad98929f1a1f9375508e591d0dbe97d3017218532ae98e9126"
   },
   "assumptions_tests": [
     "backend/tests/runtime/test_pillow_backport.py::test_installed_imagemath_backport",
@@ -646,5 +647,6 @@
       "backend/app/services/retrieval/hybrid_search.py"
     ],
     "reviewed_delta": "The bounded distinct meal shortlist, derived-checkpoint compatibility and read-time public POI citation identity use existing Python data and existing repository reads. The document extraction/decoder/runtime package/build inputs, provider/GitHub/network integration and authorization boundaries, scoped private-history visibility and existing native assessments are unchanged. The research response exposes additional read-only citation metadata. No new reviewed package, version, CVE, exception, risk classification or scanner tolerance. Current image, dependency and full gate rechecks remain mandatory; this does not establish new dependency/image scan results."
-  }
+  },
+  "meal_comparison_review": "2026-12-30: Single-day CP-SAT meal comparisons reuse the existing model and route observations. The revision request adds a temporary content lock only for an identified meal in the new day. No changes to document decoding, Pillow call sites, native inputs, packages, entry points or subprocess use. Image inventory, extension identity and applicability must be checked on the actual candidate."
 }
