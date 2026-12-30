@@ -8,6 +8,8 @@ Java、前端、gosu、pgvector、Prometheus、Alertmanager 和 Caddy 在使用�
 
 Java 构建阶段使用 Temurin JDK 21.0.13.1+2。无系统包的 `maven-inputs` 阶段只下载按 SHA-256 固定的 Maven 3.10.3 ZIP。用 JDK 解包并保留原始库和许可证。复验时分别检查归档、构建器、Maven 插件、应用 JAR 和本地 Wrapper。gosu 编译阶段采用 Go 1.27.5，源码归档须与最终二进制的工具链版本匹配。
 
+若网络在传输 GCC 或 LLVM 包时中断，可在构建 PostgreSQL 时用 `--build-context pgvector-apk=<main目录>` 提供同一 Alpine 分支的官方 `main` 仓库快照。目录下的 `x86_64/` 应包含原始签名索引和编译依赖的完整包集。检测到该子目录时，只有安装 pgvector 编译依赖的事务改为离线并沿用镜像内的签名信任。缺包或索引校验失败会终止安装。默认空上下文仍使用上游仓库。该选项不替代基础镜像更新、SHA 校验、编译和运行时验证。
+
 前端容器和 Linux x64 CI 共用 `frontend/Dockerfile` 的 `esbuild-security` 阶段。它按 `frontend/build/esbuild.go.mod`、`esbuild.go.sum` 重编与 npm 锁一致的 CLI。CI 在两处使用 `npm ci --ignore-scripts`，用重编文件替换平台包内的二进制，再比对版本并执行一次转换。浏览器安装仍由 Playwright 显式完成。升级 Vite 或 esbuild 时，一并复核 npm 锁、Go 模块、`go version -m` 和静态产物。该 CLI 不进入 Nginx 运行镜像，开发机直接运行 `npm ci` 仍使用 npm 提供的平台包。
 
 PostgreSQL 原始镜像层中的 gosu 1.20 使用 `golang.org/x/sys v0.1.0`。上游签名回执仅覆盖该原始二进制。项目在同一源码上使用 `deploy/docker/gosu.go.mod` 和 `gosu.go.sum` 重建，采用 `x/sys v0.50.0`。收集时分别校验两套模块与实际 ELF，保留两版模块源码、元数据、LICENSE 和 PATENTS。Alertmanager 的 `go-smtp v0.25.1` 用于邮件测试，运行镜像的依赖以编译结果为准。

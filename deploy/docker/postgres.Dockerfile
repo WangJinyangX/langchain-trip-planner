@@ -26,14 +26,21 @@ RUN --mount=type=cache,target=/go/pkg/mod --mount=type=cache,target=/root/.cache
     && grep -Eq 'github\.com/moby/sys/user[[:space:]]v0\.4\.1[[:space:]]' /out/gosu.buildinfo \
     && grep -Eq 'golang\.org/x/sys[[:space:]]v0\.50\.0[[:space:]]' /out/gosu.buildinfo
 
+# An optional named context supplies the signed Alpine main repository for large compiler packages.
+FROM scratch AS pgvector-apk
+
 FROM postgres:17.12-alpine@sha256:526f86d93c6ea08fd3f1fe5605650cacc781b2c6013169a0ad8f42c7d3d84f32 AS pgvector-build
 RUN apk upgrade --no-cache
 # Build against the exact official PostgreSQL server headers and PGXS.
 # Do not mix Alpine's independently packaged PostgreSQL server binaries.
 # The pinned server's actual build config is LLVM21/clang-21, not LLVM22.
-RUN set -eu; \
+RUN --mount=type=bind,from=pgvector-apk,target=/pg-apk set -eu; \
     test "$(printf '%s' "$DOCKER_PG_LLVM_DEPS" | xargs)" = "llvm21-dev clang21"; \
-    apk add --no-cache build-base linux-headers llvm21-dev clang21; \
+    set --; \
+    if [ -d /pg-apk/x86_64 ]; then \
+      set -- --no-network --repositories-file /dev/null --repository /pg-apk; \
+    fi; \
+    apk "$@" add --no-cache build-base linux-headers llvm21-dev clang21; \
     test "$(pg_config --version)" = "PostgreSQL 17.12"; \
     test -f "$(pg_config --includedir-server)/postgres.h"; \
     test -f "$(pg_config --pgxs)"; \
