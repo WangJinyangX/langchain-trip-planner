@@ -22,11 +22,22 @@ grep -qx 'pkgrel=35' APKBUILD
 abuild -F verify
 # r35 already includes this change. Check the reviewed copy without applying it twice.
 cmp /trip-busybox/CVE-2025-60876.patch 0044-wget-control-chars-or-spaces-in-url.patch
+# Runtime probes need unauthenticated HTTP only. Do not compile URL credentials
+# or FTP into wget. The loopback httpd fixture below belongs to the builder.
+grep -qx 'CONFIG_FEATURE_WGET_AUTHENTICATION=y' busyboxconfig
+grep -qx 'CONFIG_FEATURE_WGET_FTP=y' busyboxconfig
+sed -i \
+    -e 's/^CONFIG_FEATURE_WGET_AUTHENTICATION=y$/# CONFIG_FEATURE_WGET_AUTHENTICATION is not set/' \
+    -e 's/^CONFIG_FEATURE_WGET_FTP=y$/# CONFIG_FEATURE_WGET_FTP is not set/' busyboxconfig
+grep -qx '# CONFIG_HTTPD is not set' busyboxconfig
+grep -qx '# CONFIG_FEATURE_HTTPD_CGI is not set' busyboxconfig
 sed -i \
     -e "s/^pkgver=1.37.0$/_upstream=1.37.0\npkgver=$PACKAGE_VERSION/" \
     -e 's/^pkgrel=35$/pkgrel=0/' \
     -e 's@busybox-$pkgver.tar.bz2@busybox-$_upstream.tar.bz2@' \
     -e 's/^# Maintainer:/# Upstream maintainer:/' \
+    -e '/^check() {$/a\
+\tcp "$_dyndir"/include/autoconf.h /tmp/trip-dynamic-config.h || return 1' \
     -e '/^prepare() {$/a\
 \tlocal wget_test\
 \tfor wget_test in wget--O-overrides--P wget-handles-empty-path wget-retrieves-google-index wget-supports--P; do\
@@ -58,6 +69,12 @@ for attempt in 1 2 3 4 5; do
     sleep 1
 done
 abuild -F
+# Only the dynamic main applet binary ships. Check its generated feature macros.
+for feature in WGET FEATURE_WGET_AUTHENTICATION FEATURE_WGET_FTP HTTPD FEATURE_HTTPD_CGI; do
+    enabled=0
+    if [ "$feature" = WGET ]; then enabled=1; fi
+    grep -x "#define ENABLE_$feature $enabled" /tmp/trip-dynamic-config.h >> /out/provenance/runtime-features.txt
+done
 kill "$fixture_pid"
 wait "$fixture_pid" || true
 trap - EXIT
@@ -67,7 +84,7 @@ for name in busybox busybox-binsh ssl_client; do
     cp "$package" /out/packages/
 done
 cp /root/.abuild/*.pub /out/keys/
-cp APKBUILD /trip-busybox/source.lock /trip-busybox/CVE-2025-60876.patch \
+cp APKBUILD busyboxconfig /trip-busybox/source.lock /trip-busybox/CVE-2025-60876.patch \
     /trip-busybox/aports-busybox.tar.gz /out/provenance/
 sha256sum /out/packages/*.apk > /out/provenance/package-sha256.txt
 cp /trip-busybox/install.sh /out/install.sh

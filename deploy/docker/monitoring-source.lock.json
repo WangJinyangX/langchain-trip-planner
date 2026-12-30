@@ -7,11 +7,14 @@
   "go_toolchain": "1.27.5",
   "dependency_patches": {
     "golang.org/x/net": "v0.64.0",
-    "github.com/emersion/go-smtp": "v0.25.1"
+    "github.com/emersion/go-smtp": "v0.25.1",
+    "go.opentelemetry.io/otel/exporters/otlp/otlptrace": "v1.48.0",
+    "go.opentelemetry.io/otel/exporters/otlp/otlptrace/otlptracegrpc": "v1.48.0",
+    "go.opentelemetry.io/otel/exporters/otlp/otlptrace/otlptracehttp": "v1.48.0"
   },
   "lock_sha256": {
-    "alertmanager.go.mod": "f5fde72c52c2960a627215a753e081147282e4a5df19bd99447f44ce1e1dc176",
-    "alertmanager.go.sum": "63e3fe3e7dc0ba25d952e13e6525091a1334d0113a1de7a8a57370be498b09ab"
+    "alertmanager.go.mod": "d3bffdceeae2cd868e3dfc51e9a8a2dac3d617feafc45314f4e9d8c742f6b525",
+    "alertmanager.go.sum": "a1c0865c58027db9417a68c596c1675f7b36e69f216484cdd94a3c350685c508"
   },
   "prometheus": {
     "version": "3.16.0",
@@ -21,13 +24,16 @@
     "source_archive_sha256": "5691de55569c79ac40b5ddef0336cfd13f8b50ae85e541f401af16be45b9a270",
     "official_web_ui_sha256": "000a45231f6dd22a5703218aad3ee11da125c8a44d1824a27670416c07531001",
     "dependency_patches": {
-      "golang.org/x/net": "v0.64.0"
+      "golang.org/x/net": "v0.64.0",
+      "go.opentelemetry.io/otel/exporters/otlp/otlptrace": "v1.48.0",
+      "go.opentelemetry.io/otel/exporters/otlp/otlptrace/otlptracegrpc": "v1.48.0",
+      "go.opentelemetry.io/otel/exporters/otlp/otlptrace/otlptracehttp": "v1.48.0"
     },
     "official_compress_version": "v1.20.3",
-    "binary_policy": "Official source and builtinassets UI; Go 1.27.5 and x/net v0.64.0 address GO-2026-7051 and GO-2026-7052; build info also verifies the retained compression dependency.",
+    "binary_policy": "Official source and builtinassets UI; Go 1.27.5 and x/net v0.64.0 address GO-2026-7051 and GO-2026-7052; build info also verifies the retained compression dependency. Prometheus links OTLP trace v1.48.0. Check promtool separately against its own package graph.",
     "lock_sha256": {
-      "prometheus.go.mod": "abf2bbacf402321bbc6cee46b8fc907f848222584467a8cd253f399ef6a18567",
-      "prometheus.go.sum": "1cd4eb104e67ab8fa5d03e962db18760905781fbc6d994084c5464e400daebd1"
+      "prometheus.go.mod": "3e518510ea6d590d7356cfe3b13e8cf6c2706bbdc15c12c756cf406e53a1b572",
+      "prometheus.go.sum": "223a0dd004b812f12f015993ba3a7228a1d036593fb58a9d202c56ec51e72fb4"
     },
     "go_toolchain": "1.27.5"
   },

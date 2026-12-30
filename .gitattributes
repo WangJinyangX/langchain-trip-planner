@@ -125,3 +125,5 @@ docs/evidence/security-v0.5.0/codeql-meals-review.json text eol=lf
 docs/evidence/security-v0.5.0/codeql-tools-review.json text eol=lf
 docs/evidence/security-v0.5.0/codeql-revision-review.json text eol=lf
 docs/evidence/security-v0.5.0/codeql-maven-review.json text eol=lf
+docs/evidence/security-v0.5.0/codeql-container-review.json text eol=lf
+docs/evidence/security-v0.5.0/agent-native-inventory.json text eol=lf

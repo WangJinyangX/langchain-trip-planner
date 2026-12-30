@@ -32,8 +32,8 @@ RUN --mount=type=cache,target=/go/pkg/mod --mount=type=cache,target=/root/.cache
       if [ "$attempt" -eq 3 ]; then exit 1; fi; sleep 2; \
     done \
     && go mod verify \
-    && go build -p 2 -mod=readonly -trimpath -tags=netgo,builtinassets -ldflags="-s -w -X github.com/prometheus/common/version.Version=3.16.0 -X github.com/prometheus/common/version.Revision=e2e28adeee2c5883d000fc82aca6008cfbf7e96d-security2 -X github.com/prometheus/common/version.Branch=HEAD -X github.com/prometheus/common/version.BuildUser=trip-planner-security" -o /out/prometheus ./cmd/prometheus \
-    && go build -p 2 -mod=readonly -trimpath -tags=netgo,builtinassets -ldflags="-s -w -X github.com/prometheus/common/version.Version=3.16.0 -X github.com/prometheus/common/version.Revision=e2e28adeee2c5883d000fc82aca6008cfbf7e96d-security2 -X github.com/prometheus/common/version.Branch=HEAD -X github.com/prometheus/common/version.BuildUser=trip-planner-security" -o /out/promtool ./cmd/promtool \
+    && go build -p 2 -mod=readonly -trimpath -tags=netgo,builtinassets -ldflags="-s -w -X github.com/prometheus/common/version.Version=3.16.0 -X github.com/prometheus/common/version.Revision=e2e28adeee2c5883d000fc82aca6008cfbf7e96d-security3 -X github.com/prometheus/common/version.Branch=HEAD -X github.com/prometheus/common/version.BuildUser=trip-planner-security" -o /out/prometheus ./cmd/prometheus \
+    && go build -p 2 -mod=readonly -trimpath -tags=netgo,builtinassets -ldflags="-s -w -X github.com/prometheus/common/version.Version=3.16.0 -X github.com/prometheus/common/version.Revision=e2e28adeee2c5883d000fc82aca6008cfbf7e96d-security3 -X github.com/prometheus/common/version.Branch=HEAD -X github.com/prometheus/common/version.BuildUser=trip-planner-security" -o /out/promtool ./cmd/promtool \
     && for binary in prometheus promtool; do \
       go list -deps -mod=readonly -trimpath -tags=netgo,builtinassets ./cmd/$binary > /out/$binary.packages || exit 1; \
       if ! awk '$0=="github.com/aws/aws-sdk-go/service/s3/s3crypto" {found=1} END {exit (NR==0 || found)}' /out/$binary.packages; then \
@@ -42,7 +42,8 @@ RUN --mount=type=cache,target=/go/pkg/mod --mount=type=cache,target=/root/.cache
       go version -m /out/$binary > /out/$binary.buildinfo; \
       grep -q 'golang.org/x/net[[:space:]]v0.64.0' /out/$binary.buildinfo \
       && grep -q 'github.com/klauspost/compress[[:space:]]v1.20.3' /out/$binary.buildinfo || exit 1; \
-    done
+    done \
+    && grep -q 'go.opentelemetry.io/otel/exporters/otlp/otlptrace[[:space:]]v1.48.0' /out/prometheus.buildinfo
 FROM alpine:3.24@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf
 RUN apk upgrade --no-cache && apk add --no-cache ca-certificates tzdata \
     && mkdir -p /prometheus /etc/prometheus \
@@ -63,6 +64,6 @@ VOLUME ["/prometheus"]
 ARG VCS_REF=unknown
 LABEL org.opencontainers.image.revision=$VCS_REF \
       org.opencontainers.image.source="https://github.com/WangJinyangX/langchain-trip-planner" \
-      io.tripplanner.upstream="prometheus-v3.16.0-security2"
+      io.tripplanner.upstream="prometheus-v3.16.0-security3"
 ENTRYPOINT ["/bin/prometheus"]
 CMD ["--config.file=/etc/prometheus/prometheus.yml", "--storage.tsdb.path=/prometheus"]

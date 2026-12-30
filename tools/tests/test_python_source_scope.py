@@ -163,6 +163,10 @@ class PythonScopeTests(unittest.TestCase):
             with self.assertRaisesRegex(RuntimeError, 'Duplicate downstream'):
                 source.stage_rebuilt_gosu_dependency(collector, root)
             lock.write_bytes(lines)
+            original = collector.root / 'runtime-provenance/postgres/official-base/sumdb-go.sum'
+            original.parent.mkdir(parents=True)
+            original.write_text('github.com/moby/sys/user v0.4.1/go.mod '
+                                'h1:E9QsW5WRe1kUAf7kW8hXKwu1uhsZEAdPLYHYSDudF4Y=\n', encoding='ascii')
             bad = collector.root / 'postgres-source/gosu-modules/golang.org-x-sys-v0.50.0/source.zip'
             bad.parent.mkdir(parents=True)
             bad.write_bytes(b'wrong archive')

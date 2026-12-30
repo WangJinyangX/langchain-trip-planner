@@ -621,13 +621,23 @@ def alpine_recipe_sources(collector, origin, commit, recipe_sha256=None, recipe_
     return files
 
 
-def verify_busybox_recipe(original, modified, patch, version):
+def verify_busybox_recipe(original, modified, patch, version, upstream_config, runtime_config):
     def sums(recipe):
         block = re.search(r'sha512sums="(.*?)"', recipe, re.S)
         if not block:
             raise RuntimeError('BusyBox recipe checksums missing')
         return {name: digest for digest, name in re.findall(r'([a-f0-9]{128})\s+(\S+)', block.group(1))}
     expected = sums(original)
+    if expected.get('busyboxconfig') != hashlib.sha512(upstream_config).hexdigest():
+        raise RuntimeError('Original BusyBox configuration checksum mismatch')
+    config = upstream_config
+    for option in (b'CONFIG_FEATURE_WGET_AUTHENTICATION', b'CONFIG_FEATURE_WGET_FTP'):
+        config, replacements = re.subn(rb'(?m)^' + option + rb'=y$', b'# ' + option + b' is not set', config)
+        if replacements != 1:
+            raise RuntimeError('Unexpected upstream BusyBox configuration')
+    if config != runtime_config:
+        raise RuntimeError('Unreviewed downstream BusyBox configuration')
+    expected['busyboxconfig'] = hashlib.sha512(runtime_config).hexdigest()
     if (expected.get('0044-wget-control-chars-or-spaces-in-url.patch') != hashlib.sha512(patch).hexdigest()
             or sums(modified) != expected
             or not re.search(r'^pkgver=' + re.escape(version) + '$', modified, re.M)):
@@ -644,13 +654,19 @@ def busybox_provenance(collector, image, service, packages):
         raise RuntimeError('Unexpected installed downstream BusyBox package identity')
     path = '/usr/local/share/tripplanner/busybox-backport/'
     provenance = {name: docker(image, 'cat', path + name) for name in
-                  ('source.lock', 'CVE-2025-60876.patch', 'aports-busybox.tar.gz', 'APKBUILD', 'runtime-sha256.txt', 'package-sha256.txt')}
+                  ('source.lock', 'CVE-2025-60876.patch', 'aports-busybox.tar.gz', 'APKBUILD', 'busyboxconfig',
+                   'runtime-sha256.txt', 'package-sha256.txt', 'runtime-features.txt')}
     for name in ('source.lock', 'CVE-2025-60876.patch', 'aports-busybox.tar.gz'):
         if provenance[name] != (canonical / name).read_bytes():
             raise RuntimeError('Installed BusyBox source provenance differs from the project: ' + name)
     if hashlib.sha256(provenance['aports-busybox.tar.gz']).hexdigest() != lock['APKBUILD_SHA256']:
         raise RuntimeError('Vendored BusyBox recipe archive checksum mismatch')
-    docker(image, 'sha256sum', '-c', path + 'runtime-sha256.txt')
+    if provenance['runtime-features.txt'] != (
+            b'#define ENABLE_WGET 1\n#define ENABLE_FEATURE_WGET_AUTHENTICATION 0\n'
+            b'#define ENABLE_FEATURE_WGET_FTP 0\n#define ENABLE_HTTPD 0\n#define ENABLE_FEATURE_HTTPD_CGI 0\n'):
+        raise RuntimeError('Unexpected BusyBox runtime features')
+    if provenance['runtime-sha256.txt'] != docker(image, 'sha256sum', '/bin/busybox', '/usr/bin/ssl_client'):
+        raise RuntimeError('BusyBox runtime file digests differ from installed binaries')
     destination = collector.root / 'runtime-provenance' / service / 'busybox'
     destination.mkdir(parents=True, exist_ok=True)
     for name, content in provenance.items():
@@ -663,8 +679,6 @@ def alpine_openssl_provenance(collector, image, service, packages):
     lock = dict(line.split('=', 1) for line in (canonical / 'source.lock').read_text().splitlines())
     names = {'libcrypto3', 'libssl3', 'openssl'}
     installed = {row['P']: row for row in packages if row['P'] in names}
-    if all(row['V'] != lock['PACKAGE_VERSION'] for row in installed.values()):
-        return set()
     if (not {'libcrypto3', 'libssl3'}.issubset(installed)
             or any(row['V'] != lock['PACKAGE_VERSION'] or row['o'] != 'openssl' or row['A'] != 'x86_64'
                    for row in installed.values())):
@@ -1038,7 +1052,8 @@ def alpine_sources(collector, image, service, *, profile=LEGACY_PYTHON_PROFILE):
                                       if origin == 'busybox' else None)
         if origin == 'busybox':
             verify_busybox_recipe(files['APKBUILD'].decode(), provenance['APKBUILD'].decode(),
-                                  provenance['CVE-2025-60876.patch'], lock['PACKAGE_VERSION'])
+                                  provenance['CVE-2025-60876.patch'], lock['PACKAGE_VERSION'],
+                                  files['busyboxconfig'], provenance['busyboxconfig'])
             source = collector.root / 'alpine/distfiles' / ('busybox-' + lock['UPSTREAM_VERSION'] + '.tar.bz2')
             if checksum(source) != lock['UPSTREAM_SHA256']:
                 raise RuntimeError('BusyBox original source SHA-256 mismatch')
@@ -1171,6 +1186,11 @@ def stage_rebuilt_gosu_dependency(collector, root):
     if (set(locked) != {(n, v + suffix) for n, v, _ in GOSU_REBUILT_MODULES for suffix in ('', '/go.mod')}
             or any(locked[n, v] != digest for n, v, digest in GOSU_REBUILT_MODULES)):
         raise RuntimeError('Downstream Gosu module closure differs')
+    moby, original_version, _ = GOSU_REBUILT_MODULES[0]
+    key = (moby, original_version + '/go.mod')
+    original = collector.root / 'runtime-provenance/postgres/official-base/sumdb-go.sum'
+    if ' '.join((*key, locked[key])) not in original.read_text(encoding='ascii').splitlines():
+        raise RuntimeError('Downstream Gosu Moby module file differs from the signed layer')
     folder = 'golang.org-x-sys-' + version
     sources = {ext: collector.fetch('https://proxy.golang.org/' + module + '/@v/' + version + '.' + ext,
                                     'postgres-source/gosu-modules/' + folder + '/source.' + ext,
@@ -2425,6 +2445,10 @@ def java_sources(collector, image):
                 'licenses/java-terms/expressly-6.0.0-LICENSE.md',
                 '6e1f002892b81cbe0647019b150c8a056efc1add565671a4f8af629b6cd2cc7b')
             shutil.copyfile(terms, destination / 'LICENSE.md')
+            collector.fetch(
+                'https://raw.githubusercontent.com/eclipse-ee4j/expressly/28cb234b8df944c3e5fe4df0808a2ac78bb191f6/NOTICE.md',
+                'licenses/java/expressly-6.0.0/NOTICE.md',
+                '0eb698671f779a65ecb692f219922f5c8adf999720cc31a2e5b7efd6585d920a')
         else:
             for license in declared:
                 identifier = license['license']['id']
@@ -2481,6 +2505,12 @@ print(json.dumps(packages))
                 raise RuntimeError('Missing Python source: ' + row['name'])
             repository, tag, commit = PYTHON_SOURCE_RELEASES[identity]
             row['source_release'] = {'repository': repository, 'tag': tag, 'commit': commit}
+            if identity == ('ortools', '9.15.6755'):
+                # Preserve the official license as a standalone file, outside the wheel metadata JSON.
+                notice = row['notices'].get('ortools-9.15.6755.dist-info/licenses/LICENSE', '').encode('utf-8')
+                if hashlib.sha256(notice).hexdigest() != 'cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30':
+                    raise RuntimeError('Installed OR-Tools license differs from the reviewed upstream license')
+                (folder / 'LICENSE').write_bytes(notice)
             if not row['notices']:
                 if identity != ('flatbuffers', '25.12.19'):
                     raise RuntimeError('Permissive core notices unavailable: ' + row['name'])

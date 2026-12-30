@@ -6,7 +6,7 @@ cd /build/openssl-3.5.10
 for patch in /openssl-patches/patches/*.patch; do
   patch --batch --fuzz=0 -p1 < "$patch"
 done
-python - <<'PY'
+python3 - <<'PY'
 from pathlib import Path
 path = Path('debian/changelog')
 path.write_text('openssl (3.5.10-1~deb13u1+trip1) trixie-security; urgency=high\n\n'

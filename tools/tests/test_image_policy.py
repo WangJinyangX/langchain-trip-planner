@@ -14,6 +14,22 @@ from tools import image_policy
 
 
 class DistributionPolicyTests(unittest.TestCase):
+    def test_policy_hashes_recipe_archive_bytes_without_text_normalization(self):
+        policy, _, _ = self.bound_sample('not_affected_build_configuration')
+        archive = b'\x1f\x8b\x08\r\n'
+        policy['source_bindings']['recipe.tar.gz'] = hashlib.sha256(archive).hexdigest()
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            (root / 'review.md').write_bytes(b'reviewed boundary\r\n')
+            path = root / 'policy.json'
+            path.write_text(json.dumps(policy))
+            recipe = root / 'recipe.tar.gz'
+            recipe.write_bytes(archive)
+            image_policy.load_policy(path, root)
+            recipe.write_bytes(archive.replace(b'\r\n', b'\n'))
+            with self.assertRaisesRegex(RuntimeError, 'binding changed: recipe.tar.gz'):
+                image_policy.load_policy(path, root)
+
     def bound_sample(self, classification):
         policy, match, evidence = self.sample()
         entry = policy['assessments'][0]
@@ -368,7 +384,10 @@ class AlpineOpenSslTests(unittest.TestCase):
     def test_only_reviewed_openssl_matches_with_exact_installed_bytes_apply(self):
         root = Path(__file__).resolve().parents[2]
         policy = image_policy.load_policy(root / '.github/security-vendor-policy-alpine-openssl.json', root)
-        for entry in policy['assessments']:
+        openssl = [e for e in policy['assessments'] if e['classification'] == 'fixed_by_distribution_backport']
+        self.assertCountEqual([list(e['artifact_versions']) for e in openssl],
+                              [['openssl'], ['libssl3'], ['libcrypto3']])
+        for entry in openssl:
             name, = entry['artifact_versions']
             version = entry['artifact_versions'][name]
             upstream = '' if name == 'openssl' else '&upstream=openssl'
@@ -384,7 +403,7 @@ class AlpineOpenSslTests(unittest.TestCase):
                         'elf_paths': entry['requires_elf_paths'], 'file_sha256': entry['file_sha256']}
             with self.subTest(package=name):
                 self.assertEqual('fixed_by_distribution_backport', image_policy.assess(policy, match, evidence))
-                for repaired in ('CVE-2026-107494', 'CVE-2026-84786', 'CVE-2026-95690'):
+                for repaired in ('CVE-2026-107494', 'CVE-2026-84786', 'CVE-2026-95690', 'CVE-2026-120664'):
                     self.assertEqual('fixed_by_distribution_backport', image_policy.assess(
                         policy, {**match, 'vulnerability': {'id': repaired}}, evidence))
                 unseen = {**match, 'vulnerability': {'id': 'CVE-unreviewed'}}
@@ -396,6 +415,47 @@ class AlpineOpenSslTests(unittest.TestCase):
                     self.assertIsNone(image_policy.assess(policy, match, corrupted))
                 spoofed = {**match, 'artifact': {**match['artifact'], 'locations': []}}
                 self.assertIsNone(image_policy.assess(policy, spoofed, evidence))
+
+
+class BusyBoxConfigurationTests(unittest.TestCase):
+    def test_only_dynamic_runtime_with_reviewed_build_and_applet_list(self):
+        root = Path(__file__).resolve().parents[2]
+        for filename in ('security-vendor-policy-alpine-openssl.json', 'security-vendor-policy-receiver.json'):
+            policy = image_policy.load_policy(root / '.github' / filename, root)
+            entry, = [e for e in policy['assessments'] if 'busybox' in e['artifact_versions']]
+            for name, arch, origin in (('busybox', 'x86_64', ''), ('busybox-binsh', 'noarch', '&upstream=busybox'),
+                                       ('ssl_client', 'x86_64', '&upstream=busybox')):
+                version = '1.37.0_p20261230-r0'
+                location = {'path': '/lib/apk/db/installed', 'accessPath': '/lib/apk/db/installed',
+                            'annotations': {'evidence': 'primary'}}
+                artifact = {'name': name, 'version': version, 'type': 'apk', 'locations': [location],
+                            'purl': f'pkg:apk/alpine/{name}@{version}?arch={arch}&distro=alpine-3.24.4{origin}'}
+                packages = dict.fromkeys(('busybox', 'busybox-binsh', 'ssl_client'), version)
+                evidence = {'distribution': 'alpine', 'release': '3.24.4', 'architecture': 'amd64',
+                            'package_manager': 'apk', 'apk_architecture': 'x86_64', 'packages': packages,
+                            'apk_package_architectures': {'busybox': 'x86_64', 'busybox-binsh': 'noarch',
+                                                          'ssl_client': 'x86_64'},
+                            'elf_paths': ['/bin/busybox', '/bin/sh', '/usr/bin/ssl_client'],
+                            'file_sha256': entry['file_sha256']}
+                for cve in ('CVE-2026-157324', 'CVE-2026-157325'):
+                    with self.subTest(policy=filename, package=name, advisory=cve):
+                        match = {'artifact': artifact, 'vulnerability': {'id': cve}}
+                        self.assertEqual('not_affected_build_configuration', image_policy.assess(policy, match, evidence))
+                        for delta in ({'packages': {**packages, 'busybox-extras': version}},
+                                      {'packages': {**packages, 'busybox': '1.37.0-r35'}},
+                                      {'apk_package_architectures': {}}, {'elf_paths': []}):
+                            self.assertIsNone(image_policy.assess(policy, match, {**evidence, **delta}))
+                        for path in entry['file_sha256']:
+                            hashes = {**entry['file_sha256'], path: '0' * 64}
+                            self.assertIsNone(image_policy.assess(policy, match, {**evidence, 'file_sha256': hashes}))
+                        for change in ({'locations': []}, {'purl': artifact['purl'] + '&origin=other'}):
+                            spoofed = {**match, 'artifact': {**artifact, **change}}
+                            self.assertIsNone(image_policy.assess(policy, spoofed, evidence))
+                        unknown = {**match, 'vulnerability': {'id': 'CVE-unreviewed'}}
+                        self.assertIsNone(image_policy.assess(policy, unknown, evidence))
+            bindings = dict(policy['source_bindings'])
+            del bindings['deploy/docker/busybox-backport/build.sh']
+            self.assertTrue(image_policy.apk_assessment_error({**policy, 'source_bindings': bindings}, entry))
 
 
 class AlpineBackportTests(unittest.TestCase):

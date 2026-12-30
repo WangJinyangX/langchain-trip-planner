@@ -1,6 +1,6 @@
 # 后端服务镜像: Python 3.13 精简版
 ARG PYTHON_BASE=python:3.13.18-slim-trixie@sha256:8ecf205d1da0963036b80808e1d91b2a92c6eb305ecf9e663b5b4934e33d0f1f
-ARG NATIVE_BUILD_BASE=python:3.11.18-slim-trixie@sha256:460ebf263e489b10d56154d7e3f4380623a3dbbb28c1c71d49a0a9766864801d
+ARG NATIVE_BUILD_BASE=debian:trixie-slim@sha256:faa19aad47c2bab02ff384beff2e98af8a452d6a089015a639b502e123d48979
 ARG DEBIAN_MIRROR=http://deb.debian.org
 
 FROM debian:trixie-slim@sha256:faa19aad47c2bab02ff384beff2e98af8a452d6a089015a639b502e123d48979 AS sqlite-security
@@ -28,18 +28,27 @@ RUN tar -xf /inputs/source.tar.xz --strip-components=1 \
          'e73efb77ceedeecb251067e643e78bafd974f9f7e3045e2887e0061d1030cf26  ext/fts5/fts5_expr.c' \
          '47ddfb98f4af7e8a0bd663ba202f6a1e50037813c0739e50448f87dcf9f4880f  ext/fts5/fts5_index.c' \
          '1c0eb84f5de4b2d54b5706d62d6f95713a6bbff8e9d8e145c52356a255fa53cf  ext/fts5/fts5_main.c' \
+         '27cca498a3e5664cec1c98540fab924be955b44fd329b95c1a623ed8adbbc211  ext/fts5/fts5_storage.c' \
+       | sha256sum -c - \
+    && echo 'd249401d1f1b20b32c8b0f8d69b53ceff3ff2f9c108b456c6ffc323ef0cdb823  /inputs/fts5-sync.patch' | sha256sum -c - \
+    && patch --fuzz=0 -p1 < /inputs/fts5-sync.patch \
+    && printf '%s\n' \
+         'd024f2279830003f90c823ec782ad4f058739fd36438b03b4506e5f385bc1d78  ext/fts5/fts5Int.h' \
+         '01fd67cf056368faa65b824c3ccafbde817709059758ac886f90e47f622b0aa2  ext/fts5/fts5_index.c' \
+         '493867a247b4a4d9b11b692deb5983ff6937f939803b33e18abe437b8a481a63  ext/fts5/fts5_storage.c' \
+         '66c7a28f3bb60fa9cdf45f909b2be690d375b92ef2173beba58d337fa1a3e615  ext/fts5/fts5_main.c' \
        | sha256sum -c -
 RUN sed '/^\s*dh_testdir$/d' debian/rules > /tmp/library.mk \
     && printf '\nshared: configure\n\t$(MAKE) -C debian/8.6 -j2 libsqlite3.so\n' >> /tmp/library.mk \
     && make -f /tmp/library.mk TCLV_SECONDARY= shared \
     && install -D -m 0644 debian/8.6/libsqlite3.so /out/usr/lib/x86_64-linux-gnu/libsqlite3.so.3.55.0 \
     && strip --strip-unneeded /out/usr/lib/x86_64-linux-gnu/libsqlite3.so.3.55.0 \
-    && echo '68135083a8018d23af81891e1bf39f4947d2a920704d9c47796abc39093643f2  /out/usr/lib/x86_64-linux-gnu/libsqlite3.so.3.55.0' | sha256sum -c -
+    && echo 'bb3d8e2ad4333323004ad0bd86b27bf4f94ab798385c5e7e664094bd86d0f454  /out/usr/lib/x86_64-linux-gnu/libsqlite3.so.3.55.0' | sha256sum -c -
 ADD --checksum=sha256:ffc824ffcf0031d997987da0fcca9991bf0e58b650e96f7f1625bef18d1ebfb0 https://snapshot.debian.org/file/3497aa47974951a3d9385beb9bd7f4559a13a4f5 /inputs/libsqlite3.deb
 # Keep the signed-index package layout, SONAME and dependencies, and record the local revision.
 RUN set -eu; \
     library=usr/lib/x86_64-linux-gnu/libsqlite3.so.3.55.0; \
-    echo "68135083a8018d23af81891e1bf39f4947d2a920704d9c47796abc39093643f2  /out/$library" | sha256sum -c -; \
+    echo "bb3d8e2ad4333323004ad0bd86b27bf4f94ab798385c5e7e664094bd86d0f454  /out/$library" | sha256sum -c -; \
     dpkg-deb -R /inputs/libsqlite3.deb /package; \
     cd /package; \
     md5sum -c DEBIAN/md5sums; \
@@ -47,23 +56,24 @@ RUN set -eu; \
     install -m 0644 "/out/$library" "$library"; \
     sed -i "s|^.*  $library$|$(md5sum "$library")|" DEBIAN/md5sums; \
     md5sum -c DEBIAN/md5sums; \
-    sed -i -e 's/^Version: 3\.55\.0-1$/Version: 3.55.0-1+trip1/' \
+    sed -i -e 's/^Version: 3\.55\.0-1$/Version: 3.55.0-1+trip2/' \
         -e 's/^Maintainer: .*/Maintainer: Trip Planner downstream build <build@tripplanner.invalid>/' \
         -e "s/^Installed-Size: .*/Installed-Size: $(du -sk --apparent-size usr | cut -f1)/" DEBIAN/control; \
     mkdir -p /packages; \
     dpkg-deb --root-owner-group --build . /packages/libsqlite3-0.deb; \
-    test "$(dpkg-deb -f /packages/libsqlite3-0.deb Version)" = '3.55.0-1+trip1'
+    test "$(dpkg-deb -f /packages/libsqlite3-0.deb Version)" = '3.55.0-1+trip2'
 
 FROM ${NATIVE_BUILD_BASE} AS native-base
-# The native builds use Python's standard library and Debian build dependencies.
-# No Python package installer or bundled bootstrap archives are needed here.
-RUN --network=none python -m pip uninstall -y wheel setuptools pip \
-    && rm -r /usr/local/lib/python3.11/ensurepip \
-    && test -z "$(command -v pip pip3 pip3.11 wheel)" \
-    && python -c "import importlib.util as u; assert all(u.find_spec(p) is None for p in ('wheel', 'setuptools', 'pip', 'ensurepip'))"
 ARG DEBIAN_MIRROR
 RUN sed -i "s|http://deb.debian.org/|${DEBIAN_MIRROR}/|g" /etc/apt/sources.list.d/debian.sources \
     && mv /etc/apt/apt.conf.d/docker-clean /tmp/trip-apt-docker-clean
+# Use the same interpreter as Debian's native build dependencies.
+RUN --mount=type=cache,id=trip-agent-trixie-lists,target=/var/lib/apt/lists,sharing=locked \
+    --mount=type=cache,id=trip-agent-trixie-archives,target=/var/cache/apt/archives,sharing=locked \
+    apt-get update && apt-get install -y --no-install-recommends ca-certificates python3 \
+    && test "$(command -v python3)" = /usr/bin/python3 \
+    && test -z "$(command -v pip pip3 wheel)" \
+    && python3 -c "import importlib.util as u; assert all(u.find_spec(p) is None for p in ('wheel', 'setuptools', 'pip', 'ensurepip'))"
 
 FROM ${PYTHON_BASE} AS python-base
 ARG DEBIAN_MIRROR
@@ -116,7 +126,13 @@ RUN bash /openssl-patches/build.sh
 
 FROM openssl-package-build AS openssl-backport-build
 COPY security/openssl-backport/test-dgram-detect-peer.c /openssl-patches/
-RUN cc -O2 -Wall -Wextra -Werror /openssl-patches/test-dgram-detect-peer.c -o /out/provenance/test-dgram-detect-peer -lcrypto
+# Build the regression probe with the headers and shared library from the same Debian build.
+RUN --network=none --mount=type=tmpfs,target=/probe \
+    dpkg-deb -x /build/libssl-dev_*_amd64.deb /probe \
+    && dpkg-deb -x /out/packages/libssl3t64_*_amd64.deb /probe \
+    && cc -O2 -Wall -Wextra -Werror -I/probe/usr/include -I/probe/usr/include/x86_64-linux-gnu \
+       /openssl-patches/test-dgram-detect-peer.c /probe/usr/lib/x86_64-linux-gnu/libcrypto.so.3 \
+       -o /out/provenance/test-dgram-detect-peer
 
 FROM python-base AS openssl-backport
 RUN --mount=type=cache,id=trip-agent-trixie-lists,target=/var/lib/apt/lists,sharing=locked \
@@ -130,6 +146,10 @@ COPY security/openssl-backport/check-backport.sh /openssl-patches/
 RUN bash /openssl-patches/check-backport.sh
 
 FROM native-build-inputs AS util-linux-backport
+# Only liblastlog2 needs SQLite development files. Use the signed indexes above.
+RUN --mount=type=cache,id=trip-agent-trixie-archives,target=/var/cache/apt/archives,sharing=locked \
+    DEBIAN_FRONTEND=noninteractive apt-get build-dep -y --no-install-recommends \
+        -P nocheck,nodoc util-linux
 COPY security/native-backports/build-util-linux.sh security/native-backports/util-linux-patches.txt security/native-backports/util-linux-patches.sha256 security/native-backports/openat2-regression.c security/native-backports/login-pam-rhost-regression.c security/native-backports/check-login-pam-rhost.py /patches/
 COPY security/native-backports/patches/util-*.patch /patches/patches/
 RUN bash /patches/build-util-linux.sh

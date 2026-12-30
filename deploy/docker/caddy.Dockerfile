@@ -40,12 +40,15 @@ RUN --mount=type=cache,target=/go/pkg/mod --mount=type=cache,target=/root/.cache
       if [ "$attempt" -eq 3 ]; then exit 1; fi; sleep 2; \
     done \
     && go mod verify \
-    && go build -p 2 -mod=readonly -trimpath -ldflags="-s -w -X github.com/caddyserver/caddy/v2.CustomVersion=v2.11.9-security2" -o /out/caddy ./cmd/caddy \
+    && go build -p 2 -mod=readonly -trimpath -ldflags="-s -w -X github.com/caddyserver/caddy/v2.CustomVersion=v2.11.9-security3" -o /out/caddy ./cmd/caddy \
     && go version -m /out/caddy > /out/buildinfo.txt \
     && ! grep -q 'github.com/go-jose/go-jose/v3' /out/buildinfo.txt \
     && grep -q 'golang.org/x/net[[:space:]]v0.64.0' /out/buildinfo.txt \
     && grep -q 'go.step.sm/crypto[[:space:]]v0.92.0' /out/buildinfo.txt \
-    && grep -q 'go.opentelemetry.io/otel/sdk/log[[:space:]]v1.47.0' /out/buildinfo.txt
+    && grep -q 'go.opentelemetry.io/otel/sdk/log[[:space:]]v1.48.0' /out/buildinfo.txt \
+    && grep -q 'go.opentelemetry.io/otel/exporters/otlp/otlplog/otlploghttp[[:space:]]v0.24.0' /out/buildinfo.txt \
+    && grep -q 'go.opentelemetry.io/otel/exporters/otlp/otlpmetric/otlpmetrichttp[[:space:]]v1.48.0' /out/buildinfo.txt \
+    && grep -q 'go.opentelemetry.io/otel/exporters/otlp/otlptrace[[:space:]]v1.48.0' /out/buildinfo.txt
 # Preserve upstream entrypoint, ACME support, trust roots and persistent directories.
 FROM caddy:2.11.9-alpine@sha256:003a97808e781aa9f7e75cc2f43d34d461099031faf5e20faefb9f61126836f0
 RUN apk upgrade --no-cache
@@ -59,4 +62,4 @@ COPY --from=build /out/caddy /usr/bin/caddy
 ARG VCS_REF=unknown
 LABEL org.opencontainers.image.revision=$VCS_REF \
       org.opencontainers.image.source="https://github.com/WangJinyangX/langchain-trip-planner" \
-      io.tripplanner.upstream="caddy-v2.11.9-security2"
+      io.tripplanner.upstream="caddy-v2.11.9-security3"

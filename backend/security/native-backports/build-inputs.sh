@@ -17,11 +17,11 @@ if [ "$mode" != --sources-only ]; then
     sed -i 's/^Types: deb$/Types: deb deb-src/' /etc/apt/sources.list.d/debian.sources
     apt-get update
     DEBIAN_FRONTEND=noninteractive apt-get build-dep -y --no-install-recommends \
-        -P nobiarch,nocheck,nodoc glibc util-linux
+        -P nobiarch,nocheck,nodoc glibc
     DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
         gcc-14 g++-14 libgmp-dev libmpfr-dev libmpc-dev libisl-dev flex texinfo \
         autoconf automake libtool pkg-config gettext libcap-ng-dev libpam0g-dev \
-        libselinux1-dev libncurses-dev libreadline-dev zlib1g-dev libsqlite3-dev
+        libselinux1-dev libncurses-dev libreadline-dev zlib1g-dev
     test "$(dpkg-query -W -f='${Version}' g++-14)" = '14.2.0-19'
 fi
 if [ "$mode" = --dependencies-only ]; then

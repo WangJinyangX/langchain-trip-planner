@@ -6,7 +6,7 @@ cd /build/util-linux-2.41.5
 while read -r patch_file; do
   patch --batch --fuzz=0 -p1 < "/patches/$patch_file"
 done < /patches/util-linux-patches.txt
-python - <<'PY'
+python3 - <<'PY'
 from pathlib import Path
 path = Path('debian/changelog')
 path.write_text('util-linux (2.41.5-0+deb13u1+trip2) trixie; urgency=high\n\n'
@@ -25,7 +25,7 @@ gcc -D_GNU_SOURCE -DHAVE_CONFIG_H -include config.h -I. -Iinclude -Ilibmount/src
 /build/openat2-regression
 gcc -shared -fPIC -Wall -Wextra /patches/login-pam-rhost-regression.c \
   -o /build/login-pam-rhost-regression.so
-python /patches/check-login-pam-rhost.py
+python3 /patches/check-login-pam-rhost.py
 # Preserve the runtime package set. Development tools remain in this build stage.
 for package in bsdutils libblkid1 liblastlog2-2 libmount1 libsmartcols1 libuuid1 login mount util-linux; do
   cp /build/"${package}"_*trip2_amd64.deb /out/

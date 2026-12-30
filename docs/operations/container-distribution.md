@@ -2,9 +2,9 @@
 
 四个核心镜像的命名空间为 `ghcr.io/wangjinyangx/langchain-trip-planner-{agent,backend,frontend,postgres}`，平台 `linux/amd64`。Prometheus、Alertmanager、告警接收器和可选 Caddy 作为配套组件单独构建。
 
-四个核心配方的外部基础镜像使用摘要固定。Java 的 Maven/JDK、前端的 Node 和 PostgreSQL 中构建 gosu 的 Go 属于构建环境。Agent 的 Python 3.11 构建环境与最终 Python 3.13 运行环境各有独立摘要。复核时从同次构建记录确认目标平台、实际材料及复制到成品的文件。镜像清单中的 `base_id` 对应补充许可前的应用镜像，不能据此判断各个构建阶段的安全检查结果。
+四个核心配方的外部基础镜像使用摘要固定。Java 的 Maven/JDK、前端的 Node 和 PostgreSQL 中构建 gosu 的 Go 属于构建环境。Agent 的原生包构建脚本使用 Debian 的系统 Python 3，应用运行时由独立的 Python 3.13 镜像提供。复核时从同次构建记录确认目标平台、实际材料及复制到成品的文件。镜像清单中的 `base_id` 对应补充许可前的应用镜像，不能据此判断各个构建阶段的安全检查结果。
 
-Java、前端、gosu、pgvector、Prometheus、Alertmanager 和 Caddy 在使用各自的 Alpine 构建工具前先执行 `apk upgrade --no-cache`。监控与边缘配方也按摘要选择 Go 和运行基底。包仓库可能更新，复核时分别保留原始镜像和安装后阶段的包清单、全级别扫描结果及实际来源。Go 编译产物还要核对构建阶段的 `go version -m`。SQLite 构建基底独立于两种 Python 基底，更新后仍须通过编译器、补丁、动态库和软件包的摘要校验。
+Java、前端、gosu、pgvector、Prometheus、Alertmanager 和 Caddy 在使用各自的 Alpine 构建工具前先执行 `apk upgrade --no-cache`。监控与边缘配方也按摘要选择 Go 和运行基底。包仓库可能更新，复核时分别保留原始镜像和安装后阶段的包清单、全级别扫描结果及实际来源。Go 编译产物还要核对构建阶段的 `go version -m`。SQLite 和原生包的构建阶段采用同一 Debian 基底，分别安装依赖。SQLite 更新后仍须通过编译器、补丁、动态库和软件包的摘要校验。
 
 Java 构建阶段使用 Temurin JDK 21.0.13.1+2。无系统包的 `maven-inputs` 阶段只下载按 SHA-256 固定的 Maven 3.10.3 ZIP。用 JDK 解包并保留原始库和许可证。复验时分别检查归档、构建器、Maven 插件、应用 JAR 和本地 Wrapper。gosu 编译阶段采用 Go 1.27.5，源码归档须与最终二进制的工具链版本匹配。
 
@@ -150,7 +150,9 @@ v0.4.1 修复了行程切换后旧请求仍会覆盖内容或清除当前提案�
 
 从 v0.3.2 升级时，三个应用镜像应一起更新。数据库迁移、卷布局、向量分块算法和嵌入身份约定未变。此次修正了[静态检索评测](agent-evaluation.md#静态知识检索)的标注和索引检查，无需为此重建已有知识或历史。仅评测环境需要与当前 Markdown 一致的静态索引。宿主开发时请用新的虚拟环境按[贡献指南](../../CONTRIBUTING.md)安装锁定依赖。
 
-Agent 镜像中的 [SQLite 运行库](../../backend/security/sqlite-backport/README.md) 更新为 `3.55.0-1+trip1`，保留四项 FTS5 修复。此变更不要求升级 PostgreSQL。在隔离恢复副本中用新镜像检索旧 Chroma 资料，写入一条测试记录后重启复查。演练回退时先停写，用原镜像及其配套数据验证检索，避免两个版本同时打开同一索引。
+Agent 镜像中的 [SQLite 运行库](../../backend/security/sqlite-backport/README.md) 更新为 `3.55.0-1+trip2`，在原有修复上回补 FTS5 同步和排序游标修复。此变更不要求升级 PostgreSQL。在隔离恢复副本中用新镜像检索旧 Chroma 资料，写入一条测试记录后重启复查。演练回退时先停写，用原镜像及其配套数据验证检索，避免两个版本同时打开同一索引。
+
+本地监控和边缘代理的派生版本为 `security3`。使用同一提交的 Compose 配置重建 Alertmanager、Prometheus 和 Caddy。三者的 OTLP trace 导出模块使用 1.48.0，Caddy 的 metric 和 log 导出模块分别使用 1.48.0 和 0.24.0。核对 [OpenTelemetry 公告](https://github.com/advisories/GHSA-fjhj-hvgg-j937)时需区分旧版父模块和后续独立发布的 HTTP、gRPC 导出模块。保留扫描器原始记录，并以各个可执行文件实际链接的模块为准。
 
 维护者运行隔离验证栈时，请用同一提交的编排和镜像。替身服务已移到 `backend/scripts/fixtures/`，旧验证镜像需要重建。时间窗评测改用 `python -m app.evals.time_window_benchmark`。当前备份工具写入 `Java/Flyway-v2`，恢复工具仍兼容 `Java/Flyway`。旧 Java 迁移专用验收脚本已退役。真实链路验收改用 [live_project_acceptance.py](scripts.md#真实供应商验证需独立授权可用凭据和调用预算)，旧批次证据保留。
 
