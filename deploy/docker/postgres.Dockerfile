@@ -17,11 +17,14 @@ ENV CGO_ENABLED=0 GOTOOLCHAIN=local GOPROXY=https://proxy.golang.org GOSUMDB=sum
 WORKDIR /src
 ADD --checksum=sha256:2b70da8a5480fafedc16bb1fc91b572f064d03df736cbd91a616af2f1b66ab51 https://codeload.github.com/tianon/gosu/tar.gz/29b939aa5bd4dc588af765b8248f6e39150d2565 /tmp/gosu-source.tar.gz
 RUN tar -xzf /tmp/gosu-source.tar.gz --strip-components=1 -C /src
+COPY gosu.go.mod ./go.mod
+COPY gosu.go.sum ./go.sum
 RUN --mount=type=cache,target=/go/pkg/mod --mount=type=cache,target=/root/.cache/go-build \
     go mod download && go mod verify \
     && go build -mod=readonly -trimpath -ldflags='-s -w' -o /out/gosu . \
     && go version -m /out/gosu > /out/gosu.buildinfo \
-    && grep -q 'github.com/moby/sys/user[[:space:]]v0.4.1' /out/gosu.buildinfo
+    && grep -Eq 'github\.com/moby/sys/user[[:space:]]v0\.4\.1[[:space:]]' /out/gosu.buildinfo \
+    && grep -Eq 'golang\.org/x/sys[[:space:]]v0\.50\.0[[:space:]]' /out/gosu.buildinfo
 
 FROM postgres:17.12-alpine@sha256:526f86d93c6ea08fd3f1fe5605650cacc781b2c6013169a0ad8f42c7d3d84f32 AS pgvector-build
 RUN apk upgrade --no-cache

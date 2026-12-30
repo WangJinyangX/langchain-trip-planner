@@ -130,17 +130,45 @@ class PythonScopeTests(unittest.TestCase):
             'backend/scripts/export_legacy_index.py','backend/scripts/import_legacy_index.py',
             'backend/scripts/finalize_legacy_storage.py','backend/scripts/migrate_agent_ledgers.py',
             'backend/scripts/provision_agent_database.py','backend/scripts/rag_migrate.py'}
+        gosu = {'deploy/docker/gosu.go.mod', 'deploy/docker/gosu.go.sum'}
         self.assertEqual(set(source.profile_project_paths(profile)),
-                         old | {'backend/security/pillow-backport', 'backend/requirements.txt'})
+                         old | gosu | {'backend/security/pillow-backport', 'backend/requirements.txt'})
 
         previous = '9bd29819b6fe753fe9b2a185f0b939529f4bc7c9'
         files = {'backend/security/pillow-backport/' + path for path in ('LICENSE', 'src/_imagingmath.c', 'backport.py')}
-        current = old | files | {'backend/requirements.txt'}
+        current = old | files | gosu | {'backend/requirements.txt'}
         self.assertEqual(source.required_project_files(current, profile=profile, revision=previous), old)
+        v042 = '82bc89bbd4d61b28afab6fee6699f16615e58d72'
+        self.assertEqual(source.required_project_files(current, profile=profile, revision=v042), current - gosu)
+        with self.assertRaisesRegex(RuntimeError, 'Missing tracked rebuild input'):
+            source.required_project_files(current - files, profile=profile, revision=v042)
         self.assertEqual(source.required_project_files(current, profile=profile), current)
-        for missing in (files, {'backend/requirements.txt'}):
+        for missing in (files, {'backend/requirements.txt'}, *({path} for path in gosu)):
             with self.subTest(missing=missing), self.assertRaisesRegex(RuntimeError, 'Missing tracked rebuild input'):
                 source.required_project_files(current - missing, profile=profile, revision='b'*40)
+
+    def test_rebuilt_gosu_needs_its_own_verified_module(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory).resolve()
+            locks = root / 'deploy/docker'
+            locks.mkdir(parents=True)
+            lock = locks / 'gosu.go.sum'
+            lines = (Path(__file__).resolve().parents[2] / 'deploy/docker/gosu.go.sum').read_bytes()
+            collector = source.Collector(root / 'bundle')
+            lock.write_bytes(lines.replace(b'v0.50.0', b'v0.1.0'))
+            with self.assertRaisesRegex(RuntimeError, 'module closure differs'):
+                source.stage_rebuilt_gosu_dependency(collector, root)
+            lock.write_bytes(lines + lines)
+            with self.assertRaisesRegex(RuntimeError, 'Duplicate downstream'):
+                source.stage_rebuilt_gosu_dependency(collector, root)
+            lock.write_bytes(lines)
+            bad = collector.root / 'postgres-source/gosu-modules/golang.org-x-sys-v0.50.0/source.zip'
+            bad.parent.mkdir(parents=True)
+            bad.write_bytes(b'wrong archive')
+            with patch.object(source, 'urlopen', side_effect=AssertionError('unexpected network')):
+                with self.assertRaisesRegex(RuntimeError, 'checksum mismatch'):
+                    source.stage_rebuilt_gosu_dependency(collector, root)
+            self.assertFalse((collector.root / 'licenses').exists())
 
     def test_unbound_full_postgres_role_cannot_package(self):
         with tempfile.TemporaryDirectory() as temporary:
@@ -325,13 +353,14 @@ class PythonScopeTests(unittest.TestCase):
         candidate = {'archive': {'bytes': 100, 'sha256': '7' * 64}, 'images': images, 'ordered_layer_bytes_verified': True}
         deps = [['github.com/moby/sys/user', 'v0.4.1', 'h1:RgjRlaDKi/Xmyrz4t8lyzXT6v2ooFeO/7xtchmhVWE0='],
                 ['golang.org/x/sys', 'v0.1.0', 'h1:kunALQeHf1/185U1i0GOB/fy1IPRDDpuoOOqRReG57U=']]
+        rebuilt = [deps[0], ['golang.org/x/sys', 'v0.50.0', 'h1:dkKZEFTEKaLr1sjhs0WiKqoi8Jj5nHbS3Njmx1UoMJs=']]
         url, length, digest = source.GOSU_GO_UPSTREAM_SOURCE_PINS['go1.27.4']
         go = {'version': 'go1.27.4', 'url': url, 'bytes': length, 'source_sha256': digest,
               'notices': {'LICENSE': {'bytes': 1, 'sha256': '8' * 64}, 'PATENTS': {'bytes': 1, 'sha256': '9' * 64}}}
         pg = images['postgres']
         postgres = {'actual_final_postgres_image_id': pg['id'], 'ordered_layers': pg['layers'],
                     'source_revision': revision, 'runtime_elf_executed': False, 'new_gosu_elf_sha256': '0' * 64,
-                    'new_gosu_buildinfo': {'toolchain': 'go1.27.4', 'dependencies': deps,
+                    'new_gosu_buildinfo': {'toolchain': 'go1.27.4', 'dependencies': rebuilt,
                        'settings': {'GOOS': 'linux', 'GOARCH': 'amd64', 'CGO_ENABLED': '0', '-trimpath': 'true'}},
                     'new_gosu_toolchain_source': go}
         official = {'official_base_index': source.POSTGRES_BASE_INDEX, 'official_base_amd64': source.POSTGRES_BASE_AMD64,
@@ -395,6 +424,8 @@ class PythonScopeTests(unittest.TestCase):
             lambda a: a['actual_candidate']['images']['postgres'].update(layers=['sha256:'+'f'*64]),
             lambda a: a['actual_postgres'].update(new_gosu_elf_sha256='f'*64),
             lambda a: a['actual_postgres']['new_gosu_buildinfo'].update(toolchain='go1.25.0'),
+            lambda a: a['actual_postgres']['new_gosu_buildinfo'].update(dependencies=source.GOSU_ORIGINAL_MODULES),
+            lambda a: a['actual_official']['original_gosu_modules'][1].update(version='v0.50.0'),
             lambda a: a['actual_extension'].update(llvm21_bitcode_index_sha256='f'*64),
             lambda a: a['actual_core'].update(sha256='f'*64),
             lambda a: a['actual_system'].pop('postgres'),

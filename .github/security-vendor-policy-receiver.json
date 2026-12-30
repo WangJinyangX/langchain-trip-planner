@@ -40,11 +40,11 @@
     "deploy/docker/openssl-backport/libraries.sha256": "9d7534331a85737dc4e8a1a4ac5befba0eee04652431b2b64effb023ca98c7e9",
     "deploy/docker/openssl-backport/recipe.tar.gz": "33b117425f4230d91fc532e2c509cca11595cd864589e53e5c9e0fd2d730396e",
     "deploy/docker/openssl-backport/source.lock": "9b39a2c94afd611d634a78a2fd22178e13ba316e5df998cc1fc9855fee32665c",
-    "deploy/docker/.dockerignore": "5154d4eae2573f5642747674d486ffac17c02889c40e8c4d81f6ae9aca9d9da8",
+    "deploy/docker/.dockerignore": "b44a460b7aa1deb8ecd4c7ab81a16e6a3ab0c5f6d590a343a0fa3a3dc4a9d943",
     "deploy/docker/alertmanager.Dockerfile": "d7d79b52406f7aca24d9d017e479c09ae8571a8869385094c1143abd9674e1dd",
     "deploy/docker/caddy.Dockerfile": "073d0353876c4cb6740b4f4d9ffd5ce309a68353bd5019ffd2f6ae30af6020da",
     "deploy/docker/openssl-backport/README.md": "07e4d5c4cfa0c11b96f776ebf08bea9d5cac8223ce3665b5de9072b614437fae",
-    "deploy/docker/postgres.Dockerfile": "4ba31c6919b2dbebfaa2d2080fe2c22ed69c98e694961f5105bc6c27105b7c9d",
+    "deploy/docker/postgres.Dockerfile": "c116e8f74a41da4222a4ee33d1c4296c8383dbcbadfdc47e84c4dd99d62a551b",
     "deploy/docker/prometheus.Dockerfile": "c517aca314a017c3b8f3c324e40267b5a0b6dfec389e17ba46867f1cfe93a017",
     "frontend/Dockerfile": "cbd940bbbc3f5e52d52ab83934ecebcf5914bc4eaf26ff7d3fb7f8c9be94a695",
     "backend/security/cpython-backports/CVE-2026-115559.patch": "bc0e2b359273b84af2c53467d8452126ec0f8fb79bb3e526f19ead88916103a1",
@@ -61,7 +61,9 @@
     "backend/security/cpython-backports/CVE-2026-147483.patch": "96938a47f6222dcfcd9e0777fd78e64e9299209557c219d83693c4eeaba29247",
     "docs/evidence/security-20261220/runtime-review.md": "c0062c7223a8226cfb6737a79b0b0880591711539740a07286f0db5e8ced0820",
     "docs/evidence/security-v0.3.3/receiver-review.md": "3986cf45f5d6d040131d99bd7386c2d83098c8dd7187d78b1a339f3273528ab2",
-    "docs/evidence/security-20261224/receiver-apk-review.md": "3a78acc38e49c2b2b36171252441c18e9bf1bcfa8cc78594a1ff9dc0353e12da"
+    "docs/evidence/security-20261224/receiver-apk-review.md": "3a78acc38e49c2b2b36171252441c18e9bf1bcfa8cc78594a1ff9dc0353e12da",
+    "deploy/docker/gosu.go.mod": "84187ec1c69e7b4741ac9c2a4bbf583e7638284b3f9527aff7620e17601bd827",
+    "deploy/docker/gosu.go.sum": "c6b58e2c37804dd57b13715c7a6f879b12492d257f53fb97312089b8b16e3bf6"
   },
   "assessments": [
     {
@@ -2697,5 +2699,6 @@
     "previous_revision": "1d4603f2a1e1e624d93bcc0c3f460070e73dcee1",
     "scope": "Inventory now uses the full stopped container ID, retains only borrowed objects, and records an export digest without retaining the temporary root filesystem. Package and file extraction rules, native evidence, source validation, classification and thresholds remain unchanged. The gate CLI documents the cleanup behavior."
   },
-  "build_base_review": "2026-12-30: Upgrade Alpine packages before using Maven, Node, Go, gosu and pgvector build tools. Lock Go, Alpine and Caddy inputs. Use Go 1.27.5 for gosu. Use Temurin JDK 21.0.13.1+2 and the pinned Maven 3.10.3 ZIP with its unmodified libraries in the builder only. The downstream install steps and runtime evidence requirements remain unchanged."
+  "build_base_review": "2026-12-30: Upgrade Alpine packages before using Maven, Node, Go, gosu and pgvector build tools. Lock Go, Alpine and Caddy inputs. Use Go 1.27.5 for gosu. Use Temurin JDK 21.0.13.1+2 and the pinned Maven 3.10.3 ZIP with its unmodified libraries in the builder only. The downstream install steps and runtime evidence requirements remain unchanged.",
+  "gosu_dependency_review": "2026-12-30: Only the derived gosu uses x/sys v0.50.0. Preserve the signed base layer and its own module and license checks. The build context adds exactly the two Go lock files. PostgreSQL does not install the downstream curl package."
 }

@@ -9,6 +9,8 @@ docs/evidence/security-v0.2.5/*.json -text
 docs/evidence/optimization-20261026/** -text whitespace=trailing-space,space-before-tab,cr-at-eol
 backend/security/native-backports/*.sh text eol=lf
 frontend/40-trip-runtime-config.sh text eol=lf
+deploy/docker/gosu.go.mod text eol=lf
+deploy/docker/gosu.go.sum text eol=lf
 backend/security/native-backports/*.sha256 text eol=lf
 backend/security/native-backports/*.txt text eol=lf
 backend/security/native-backports/patches/*.patch -text -whitespace

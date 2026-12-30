@@ -8,6 +8,8 @@ Java、前端、gosu、pgvector、Prometheus、Alertmanager 和 Caddy 在使用�
 
 Java 构建阶段使用 Temurin JDK 21.0.13.1+2。无系统包的 `maven-inputs` 阶段只下载按 SHA-256 固定的 Maven 3.10.3 ZIP。用 JDK 解包并保留原始库和许可证。复验时分别检查归档、构建器、Maven 插件、应用 JAR 和本地 Wrapper。gosu 编译阶段采用 Go 1.27.5，源码归档须与最终二进制的工具链版本匹配。
 
+PostgreSQL 原始镜像层中的 gosu 1.20 使用 `golang.org/x/sys v0.1.0`。上游签名回执仅覆盖该原始二进制。项目在同一源码上使用 `deploy/docker/gosu.go.mod` 和 `gosu.go.sum` 重建，采用 `x/sys v0.50.0`。收集时分别校验两套模块与实际 ELF，保留两版模块源码、元数据、LICENSE 和 PATENTS。Alertmanager 的 `go-smtp v0.25.1` 用于邮件测试，运行镜像的依赖以编译结果为准。
+
 下列命令适用于 [v0.4.2](https://github.com/WangJinyangX/langchain-trip-planner/releases/tag/v0.4.2) 的四份附件与四个 GHCR 镜像。发布前继续使用 [v0.4.1 分发说明](https://github.com/WangJinyangX/langchain-trip-planner/blob/v0.4.1/docs/operations/container-distribution.md)。
 
 从 v0.4.1 或 v0.4.0 更新请读 [v0.4.2 升级与回退](#v042-升级与回退)。从 v0.3.3 更新请读 [v0.4.0 升级与回退](#v040-升级与回退)；更早版本先看 [v0.3.3 的兼容性说明](#v033-升级与回退)和 [v0.3.1 升级](#v031-升级)。
