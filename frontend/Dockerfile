@@ -37,6 +37,7 @@ RUN --network=none set -eu; \
       mkdir -p "/updates/$name"; \
       tar -xzf "${name##*/}.tgz" --strip-components=1 -C "/updates/$name"; \
     done
+ADD --checksum=sha256:fa0711dd513fa1386bbad3962a292cb813461cb57dedf07d6eb7efe76dffe897 https://registry.npmjs.org/npm/-/npm-12.2.3.tgz /updates/npm.tgz
 
 # Keep Vite's locked esbuild API, but compile the CLI with the maintained Go toolchain.
 FROM golang:1.27.5-alpine@sha256:8a75a689dd0c842764e6df05ff6d8a06fd2c2824f3668352f747bef28e6b39fa AS esbuild-security
@@ -54,7 +55,11 @@ FROM node:22-alpine@sha256:83d923b3c7447fd998cbada9d918d67f64efc7375a104f4ce681f
 RUN apk upgrade --no-cache
 RUN --network=none --mount=type=bind,from=npm-maintenance,source=/updates,target=/updates \
     --mount=type=bind,source=build/prepare-npm.cjs,target=/prepare-npm.cjs \
-    cd /usr/local/lib/node_modules/npm && node /prepare-npm.cjs && npm --version
+    rm -rf /usr/local/lib/node_modules/npm \
+    && mkdir /usr/local/lib/node_modules/npm \
+    && cd /usr/local/lib/node_modules/npm \
+    && tar -xzf /updates/npm.tgz --strip-components=1 \
+    && node /prepare-npm.cjs && npm --version
 
 WORKDIR /app
 COPY --from=esbuild-security /out/esbuild /usr/local/bin/esbuild
