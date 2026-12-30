@@ -78,7 +78,8 @@ def test_each_retry_needs_a_new_irrevocable_reservation_key(monkeypatch):
     assert sum(call["reserved_tokens"] for call in calls)==10000
 
 
-@pytest.mark.parametrize("code", ["OUTBOUND_BUDGET_EXHAUSTED", "CAMPAIGN_BUDGET_EXHAUSTED", "USER_OUTBOUND_QUOTA"])
+@pytest.mark.parametrize("code", ["OUTBOUND_BUDGET_EXHAUSTED", "CAMPAIGN_BUDGET_EXHAUSTED",
+                                  "CAMPAIGN_WORKFLOW_EXHAUSTED", "USER_OUTBOUND_QUOTA"])
 def test_java_budget_rejection_preserves_code_before_local_accounting(code, monkeypatch):
     fake = install_database(monkeypatch)
     ledger = budget_campaign(monkeypatch, fake)
@@ -96,6 +97,8 @@ def test_java_budget_rejection_preserves_code_before_local_accounting(code, monk
 
 
 @pytest.mark.parametrize("status,body", [(429, b'not json'), (429, b'[]'),
+    (409, b'{"code":"CAMPAIGN_BUDGET_EXHAUSTED"}'), (409, b'{"code":"VERSION_CONFLICT"}'),
+    (429, b'{"code":"CAMPAIGN_SAMPLE_NOT_REGISTERED"}'), (409, b'{"code":[]}'),
     (429, b'{"code":"CAPACITY_EXHAUSTED"}'), (503, b'{"code":"OUTBOUND_BUDGET_EXHAUSTED"}')])
 def test_other_internal_http_errors_are_not_reclassified_as_budget(status, body, monkeypatch):
     monkeypatch.setenv("OUTBOUND_LEDGER_REQUIRED", "true")

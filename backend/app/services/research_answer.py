@@ -7,7 +7,7 @@ import time
 
 from langchain_core.messages import HumanMessage, SystemMessage
 
-from .llm_service import get_llm
+from .llm_service import get_llm, raise_for_outbound_rejection
 from .research_evidence import evidence_contract, check_answer_support
 from ..config import get_settings
 from ..core.trip_metrics import observe_agent_stage, observe_model_call
@@ -125,6 +125,7 @@ def build_research_answer(query: str, city: str, evidence: list[dict], trip_cont
         observe_model_call("travel_research", elapsed, getattr(reply, "usage_metadata", None))
         observe_agent_stage("research_answer", elapsed)
     except Exception as exc:
+        raise_for_outbound_rejection(exc)
         elapsed = time.perf_counter() - started_at
         observe_model_call("travel_research", elapsed, outcome="error")
         observe_agent_stage("research_answer", elapsed, "fallback")

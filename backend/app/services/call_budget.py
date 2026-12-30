@@ -17,7 +17,11 @@ from ..storage.ledger import LedgerExhausted, PostgresBudgetLedger
 LIMITS = {"text": 12, "vision": 1, "embedding": 40, "amap": 120}
 
 
-class CallBudgetExceeded(BizException, RuntimeError):
+class OutboundRejected(BizException, RuntimeError):
+    """A local or business policy refused the call before provider dispatch."""
+
+
+class CallBudgetExceeded(OutboundRejected):
     def __init__(self, detail: str, *, code: str = "OUTBOUND_BUDGET_EXHAUSTED"):
         super().__init__(detail, status_code=429, code=code)
 

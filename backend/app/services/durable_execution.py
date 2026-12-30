@@ -64,17 +64,28 @@ def reserve_outbound(kind, *, reserved_tokens=None,map_protocol="rest"):
     try:
         receipt=_call("POST", "/internal/v2/outbound/reserve",payload)
     except httpx.HTTPStatusError as error:
-        if error.response.status_code == 429:
+        status = error.response.status_code
+        if status in (409, 429):
+            from .call_budget import CallBudgetExceeded, OutboundRejected
             try:
                 rejection = error.response.json()
             except ValueError:
                 raise error from None
-            if isinstance(rejection, dict) and rejection.get("code") in {
-                "OUTBOUND_BUDGET_EXHAUSTED", "CAMPAIGN_BUDGET_EXHAUSTED", "USER_OUTBOUND_QUOTA"
-            }:
-                from .call_budget import CallBudgetExceeded
+            code = rejection.get("code") if isinstance(rejection, dict) else None
+            if status == 409 and code in (
+                "CAMPAIGN_SAMPLE_NOT_REGISTERED", "CAMPAIGN_PHASE_MISMATCH",
+                "CAMPAIGN_SAMPLE_MISMATCH", "CAMPAIGN_SAMPLE_REUSED",
+                "CAMPAIGN_ID_MISMATCH", "CAMPAIGN_SAMPLE_REGISTRY_CHANGED",
+                "CAMPAIGN_SAMPLE_REGISTRY_EXHAUSTED", "CAMPAIGN_REST_REQUIRED",
+            ):
+                raise OutboundRejected("Campaign rejected the reservation",
+                                       status_code=409, code=code) from None
+            if status == 429 and code in (
+                "OUTBOUND_BUDGET_EXHAUSTED", "CAMPAIGN_BUDGET_EXHAUSTED",
+                "CAMPAIGN_WORKFLOW_EXHAUSTED", "USER_OUTBOUND_QUOTA",
+            ):
                 raise CallBudgetExceeded("External call budget exhausted; execution stopped",
-                    code=rejection["code"]) from None
+                                         code=code) from None
         raise
     return {"request_key":payload["request_key"],"run_id":receipt.get("run_id","")}
 

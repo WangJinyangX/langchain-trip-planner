@@ -1,5 +1,7 @@
 # 接口契约
 
+固定验收批次在外呼前通过 `/internal/v2/outbound/reserve` 核对样本、分组、工作流和额度。未登记的改排任务会收到 `409 CAMPAIGN_SAMPLE_NOT_REGISTERED`，工作流槽位用尽会收到 `429 CAMPAIGN_WORKFLOW_EXHAUSTED`。这些 HTTP 状态属于内部预扣接口。已开启的规划执行流可先报告进度和用量，遇到已识别的批次冲突或额度拒绝时以同码 `error` 事件结束，不产生 `result`。预览和原计划的任务指纹分别核对，拒绝不会为这次请求增加外呼预扣。研究问答在生成前被拒时也保留拒绝原因，不计为已发出的模型请求。
+
 在 `backend/` 下分别运行 `python scripts/export_internal_contracts.py --version 1` 和 `--version 2` 更新内部契约。用 `python -m pytest tests/contracts/test_internal_contracts.py tests/contracts/test_protocol_v2_schema.py` 检查两个版本的文件集合及内容。模型退出协议时须同时核对调用方、样例和旧文件。
 
 行程 `days[].schedule_dependencies.expires_at` 为 ISO 时间或显式 `null`：时间值绑定实际使用事实中的最早有效期；`null` 表示本次排程没有带有效期的已核验事实，不另造 30 分钟期限。`null` 不会把估算交通或未知营业、预约提升为已核验。缺失绑定、缺少该字段、输入／事实哈希变化以及已有事实到期仍使时间轴失效；旧记录不会因读取而续期。`/api/capabilities` 的 `rag` 区分 `available`、主动 `disabled`、配置后运行 `unavailable` 及等待 Agent 的状态。
