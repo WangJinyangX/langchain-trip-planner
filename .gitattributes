@@ -120,3 +120,4 @@ docs/evidence/security-v0.4.2/codeql-pillow-review.json text eol=lf
 docs/evidence/security-v0.5.0/codeql-meals-review.json text eol=lf
 docs/evidence/security-v0.5.0/codeql-tools-review.json text eol=lf
 docs/evidence/security-v0.5.0/codeql-revision-review.json text eol=lf
+docs/evidence/security-v0.5.0/codeql-maven-review.json text eol=lf

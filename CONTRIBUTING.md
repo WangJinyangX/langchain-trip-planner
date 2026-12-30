@@ -46,6 +46,10 @@ pytest 配置会替换模型和地图凭据、隔离运行目录，默认不调�
 
 ### Java 和 PostgreSQL
 
+单元测试、依赖扫描和 CodeQL 编译都使用 Maven Wrapper。Wrapper 下载 Maven 3.10.3 ZIP 后校验 `distributionSha256Sum`。升级时用 `maven-wrapper-plugin:3.3.4:wrapper` 重新生成配置，核对 Apache 发布的校验值和两个启动脚本。分别核查发行包自带的库、实际加载的插件依赖和容器构建器。
+
+检查构建依赖时，在 `business-backend` 用 Wrapper 分别执行 `dependency:tree -Dverbose` 和 `dependency:resolve-plugins`。前者包含应用和测试依赖，后者在 3.11.0 还会解析父 POM 的 `pluginManagement`，包括本次未执行的插件。结合实际构建核对插件及 Surefire Provider 加载的组件，另验生成 SBOM 的 CycloneDX 和采集依赖树的插件自身。插件的依赖版本在 `pom.xml` 的插件配置中管理，变更后比较应用依赖树和 SBOM 的组件、许可及依赖关系。
+
 Java 改动使用仓库的 Maven Wrapper。只运行单元测试时，可不设置 `TEST_DATABASE_URL`；账号、任务、权限、存储及迁移改动还需运行 PostgreSQL 集成测试。预算集成测试刻意保留每次运行的用量记录，要求空数据库。停止开发栈后，用新的 Compose 项目启动测试依赖。复用停止的容器仍会读到上次的账本。执行前确认本机 15439、11025、18025、19190 端口可用。
 
 ```powershell

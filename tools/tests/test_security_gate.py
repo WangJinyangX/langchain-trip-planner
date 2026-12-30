@@ -197,6 +197,18 @@ class GateFailureTests(unittest.TestCase):
         self.assertTrue(found['dependencies'])
         self.assertTrue(found['sarif'])
 
+    def test_sbom_uses_repository_wrapper_and_stops_if_it_fails(self):
+        documents = [{'dependencies': [{'name': 'fixture', 'version': '1', 'vulns': []}]},
+                     {'metadata': {'vulnerabilities': {'total': 0}}}, None]
+        with tempfile.TemporaryDirectory() as folder, patch.object(gate, 'run', side_effect=[0, 0, 125]) as scanner, \
+             patch.object(gate, 'report', side_effect=documents):
+            records = gate.dependencies(Path(folder), all_severities=True)
+        command = scanner.call_args.args[0]
+        wrapper = gate.ROOT / 'business-backend' / ('mvnw.cmd' if gate.os.name == 'nt' else 'mvnw')
+        self.assertIn(str(wrapper), command)
+        self.assertTrue(any(arg.endswith(':makeAggregateBom') for arg in command))
+        self.assertEqual('error', next(r['status'] for r in records if r['scanner'] == 'osv-maven'))
+
     def test_npm_low_report_blocks_all_mode_even_with_successful_cli_exit(self):
         documents = [
             {'dependencies': [{'name': 'fixture', 'version': '1', 'vulns': []}]},
