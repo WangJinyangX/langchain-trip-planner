@@ -80,7 +80,7 @@
     "backend/app/services/time_planner.py": "09f7bddb5b36cfba2434e95feabbb006e9c6224c24b51582aa01250aa22f0293",
     "backend/app/services/travel_facts.py": "3737af75556438efd900dac9d859f794adb58fd0b66ccea1a6f6e76ca5678b4f",
     "backend/app/services/__init__.py": "94339787272cfe40a2821c9839506698136d95861fc221d9213ff73e96963e3b",
-    "backend/Dockerfile": "46fa576e0a69808d7662b16b62e0c07756a931040b903fcf2bcb0a76e6170862",
+    "backend/Dockerfile": "29976cc91e52bb359b96facb04648faa5af397f432c6205d399a95a4f72cf0af",
     "backend/scripts/restrict_runtime_tools.py": "81a7c044062c51dafe3bf5862df253d395f54a39692c8d43387e91f340290858",
     "backend/runtime-security-packages.json": "4208d20a130e8783eb4152fb9d63e111613830fab9f63177b12b2bd5a347dfb4",
     "backend/requirements-lock.txt": "407143ceb905e2cdb80a530741d300e79d3235e174e5a08ef55831a9cae1e975",

@@ -106,6 +106,7 @@ FROM native-build-inputs AS openssl-source-inputs
 COPY security/openssl-backport/build-inputs.sh security/openssl-backport/sources.sha256 /openssl-patches/
 RUN --mount=type=cache,id=trip-agent-trixie-lists,target=/var/lib/apt/lists,sharing=locked \
     --mount=type=cache,id=trip-agent-trixie-archives,target=/var/cache/apt/archives,sharing=locked \
+    --mount=type=cache,id=trip-agent-openssl-sources,target=/openssl-sources,sharing=locked \
     bash /openssl-patches/build-inputs.sh
 
 FROM openssl-source-inputs AS openssl-package-build

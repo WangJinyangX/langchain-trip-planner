@@ -6,6 +6,10 @@ upstream archive and Debian packaging. Keep Debian's configuration, quilt
 series and test suite. The Debian changelog lists the upstream fixes that
 supersede the earlier 3.5.9 patch set.
 
+The `trip-agent-openssl-sources` BuildKit cache keeps APT source downloads
+between builds. APT still resolves the pinned revision against signed indexes.
+Only the four files checked against `sources.sha256` enter the build directory.
+
 The downstream revision `3.5.10-1~deb13u1+trip1` retains three changes.
 Their original numbers and digests in `patches.sha256` preserve provenance.
 
