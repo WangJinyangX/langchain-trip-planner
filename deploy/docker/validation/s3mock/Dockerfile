@@ -10,11 +10,14 @@ RUN --network=none --mount=type=bind,from=maven-inputs,target=/inputs \
     && mv apache-maven-3.10.3 maven && chmod +x maven/bin/mvn
 WORKDIR /build
 COPY pom.xml dependencies.sha256 ./
-RUN /usr/share/maven/bin/mvn -B -ntp org.apache.maven.plugins:maven-dependency-plugin:3.11.0:copy-dependencies \
+RUN /usr/share/maven/bin/mvn -B -C -ntp org.apache.maven.plugins:maven-dependency-plugin:copy-dependencies \
     -DincludeScope=runtime -DoutputDirectory=/opt/s3mock/lib
 RUN --network=none cd /opt/s3mock/lib \
     && test "$(find . -type f | wc -l)" -eq "$(wc -l < /build/dependencies.sha256)" \
-    && sha256sum -c /build/dependencies.sha256
+    && sha256sum *.jar > /tmp/actual \
+    && LC_ALL=C sort /tmp/actual > /tmp/jars \
+    && LC_ALL=C sort /build/dependencies.sha256 > /tmp/locked \
+    && cmp /tmp/jars /tmp/locked
 
 FROM java
 COPY --from=build /opt/s3mock/lib /opt/s3mock/lib
