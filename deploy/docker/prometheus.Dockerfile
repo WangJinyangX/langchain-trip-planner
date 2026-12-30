@@ -25,6 +25,7 @@ RUN apk add --no-cache bash gzip \
     && bash scripts/compress_assets.sh
 COPY prometheus.go.mod ./go.mod
 COPY prometheus.go.sum ./go.sum
+# Discovery still needs AWS v1. Keep the actual package graph next to each binary's build info.
 RUN --mount=type=cache,target=/go/pkg/mod --mount=type=cache,target=/root/.cache/go-build \
     for attempt in 1 2 3; do \
       go mod download && break; \
@@ -34,6 +35,10 @@ RUN --mount=type=cache,target=/go/pkg/mod --mount=type=cache,target=/root/.cache
     && go build -p 2 -mod=readonly -trimpath -tags=netgo,builtinassets -ldflags="-s -w -X github.com/prometheus/common/version.Version=3.16.0 -X github.com/prometheus/common/version.Revision=e2e28adeee2c5883d000fc82aca6008cfbf7e96d-security2 -X github.com/prometheus/common/version.Branch=HEAD -X github.com/prometheus/common/version.BuildUser=trip-planner-security" -o /out/prometheus ./cmd/prometheus \
     && go build -p 2 -mod=readonly -trimpath -tags=netgo,builtinassets -ldflags="-s -w -X github.com/prometheus/common/version.Version=3.16.0 -X github.com/prometheus/common/version.Revision=e2e28adeee2c5883d000fc82aca6008cfbf7e96d-security2 -X github.com/prometheus/common/version.Branch=HEAD -X github.com/prometheus/common/version.BuildUser=trip-planner-security" -o /out/promtool ./cmd/promtool \
     && for binary in prometheus promtool; do \
+      go list -deps -mod=readonly -trimpath -tags=netgo,builtinassets ./cmd/$binary > /out/$binary.packages || exit 1; \
+      if ! awk '$0=="github.com/aws/aws-sdk-go/service/s3/s3crypto" {found=1} END {exit (NR==0 || found)}' /out/$binary.packages; then \
+        echo "Review the AWS v1 S3 encryption dependency in $binary before shipping" >&2; exit 1; \
+      fi; \
       go version -m /out/$binary > /out/$binary.buildinfo; \
       grep -q 'golang.org/x/net[[:space:]]v0.64.0' /out/$binary.buildinfo \
       && grep -q 'github.com/klauspost/compress[[:space:]]v1.20.3' /out/$binary.buildinfo || exit 1; \
