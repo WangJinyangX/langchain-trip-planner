@@ -10,6 +10,8 @@ Java 构建阶段使用 Temurin JDK 21.0.13.1+2。无系统包的 `maven-inputs`
 
 PostgreSQL 原始镜像层中的 gosu 1.20 使用 `golang.org/x/sys v0.1.0`。上游签名回执仅覆盖该原始二进制。项目在同一源码上使用 `deploy/docker/gosu.go.mod` 和 `gosu.go.sum` 重建，采用 `x/sys v0.50.0`。收集时分别校验两套模块与实际 ELF，保留两版模块源码、元数据、LICENSE 和 PATENTS。Alertmanager 的 `go-smtp v0.25.1` 用于邮件测试，运行镜像的依赖以编译结果为准。
 
+前端构建阶段使用 Node 镜像随附的 npm 12.2.3。`frontend/Dockerfile` 固定五个 npm 源包和 Debian 的 node-tar 二进制包摘要，`frontend/build/prepare-npm.cjs` 只更新 CLI 自带的依赖，禁用项目初始化命令并移除其提示库。Debian 回补版本为 `7.5.24+~4.0.1-2`，模块版本仍显示 `7.5.24`，复核扫描结果时需比对补丁与实际文件。应用依赖仍由 `npm ci` 按锁文件安装。运行镜像只从 Node 阶段复制静态构建产物。
+
 下列命令适用于 [v0.4.2](https://github.com/WangJinyangX/langchain-trip-planner/releases/tag/v0.4.2) 的四份附件与四个 GHCR 镜像。发布前继续使用 [v0.4.1 分发说明](https://github.com/WangJinyangX/langchain-trip-planner/blob/v0.4.1/docs/operations/container-distribution.md)。
 
 从 v0.4.1 或 v0.4.0 更新请读 [v0.4.2 升级与回退](#v042-升级与回退)。从 v0.3.3 更新请读 [v0.4.0 升级与回退](#v040-升级与回退)；更早版本先看 [v0.3.3 的兼容性说明](#v033-升级与回退)和 [v0.3.1 升级](#v031-升级)。

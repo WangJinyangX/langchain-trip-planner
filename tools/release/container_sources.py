@@ -2659,6 +2659,7 @@ def private_source_path(name):
 
 
 _PILLOW_REBUILD_INPUTS = ('backend/security/pillow-backport', 'backend/requirements.txt')
+_POST_V042_INPUTS = ('deploy/docker/gosu.go.mod', 'deploy/docker/gosu.go.sum', 'frontend/build/prepare-npm.cjs')
 
 
 def profile_project_paths(profile):
@@ -2668,7 +2669,7 @@ def profile_project_paths(profile):
                 'backend/requirements-lock.txt', 'backend/requirements.in',
                 'backend/requirements-no-orjson.txt', 'backend/requirements-security-constraints.txt',
                 'backend/install_requirements.py', 'deploy/docker/postgres.Dockerfile', 'tools/release/postgres',
-                'deploy/docker/gosu.go.mod', 'deploy/docker/gosu.go.sum',
+                *_POST_V042_INPUTS,
                 'backend/app/storage',
                 'backend/scripts/inspect_legacy_index_source.py', 'backend/scripts/export_legacy_index.py',
                 'backend/scripts/import_legacy_index.py', 'backend/scripts/finalize_legacy_storage.py',
@@ -2694,7 +2695,7 @@ def required_project_files(names, *, profile=LEGACY_PYTHON_PROFILE, revision=Non
     if revision in _HISTORICAL_BUNDLES:
         if profile != _HISTORICAL_BUNDLES[revision]:
             raise RuntimeError('Published source profile differs')
-        paths = [path for path in paths if path not in ('deploy/docker/gosu.go.mod', 'deploy/docker/gosu.go.sum')]
+        paths = [path for path in paths if path not in _POST_V042_INPUTS]
         if revision != _V042_REVISION:
             paths = [path for path in paths if path not in _PILLOW_REBUILD_INPUTS]
         # v0.4.1 already used deploy/docker/ but predates the Pillow backport.

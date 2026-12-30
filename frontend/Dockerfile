@@ -20,8 +20,29 @@ RUN --mount=type=cache,id=trip-alpine-curl-maintenance-source,target=/sources,sh
 RUN --network=none --mount=type=cache,id=trip-alpine-curl-maintenance-source,target=/sources,sharing=locked \
     sh /trip-curl/build.sh
 
+# Use the existing Alpine archive tools to unpack only npm CLI inputs, never app dependencies.
+FROM busybox-security AS npm-maintenance
+ADD --checksum=sha256:dd50f9425eb1d614f1cc8f6772b7ff6b2aa71213651d82b23b5878a90af8de0a https://deb.debian.org/debian/pool/main/n/node-tar/node-tar_7.5.24+~4.0.1-2_all.deb /packages/node-tar.deb
+ADD --checksum=sha256:2496cc925f2b0e50b74b565ba97add36146ee3cf995c3e602f2a9e5a4333c0ba https://registry.npmjs.org/glob/-/glob-14.0.9.tgz /packages/glob.tgz
+ADD --checksum=sha256:d40cebf4cdc8685dc7d4dad80e9da37e37d40a182d23232a9468062a46304258 https://registry.npmjs.org/minimatch/-/minimatch-11.0.10.tgz /packages/minimatch.tgz
+ADD --checksum=sha256:d8eab172188bcaa83b950160fcd7c0b9dc68f44f7c470660e5d7f4c8a437d658 https://registry.npmjs.org/@isaacs/nonrecursive-glob-match/-/nonrecursive-glob-match-1.1.0.tgz /packages/nonrecursive-glob-match.tgz
+ADD --checksum=sha256:28d5862f70595973f00d63bb219083d6ed7a28488685a73a1c3340ba55688675 https://registry.npmjs.org/path-scurry/-/path-scurry-3.0.0.tgz /packages/path-scurry.tgz
+ADD --checksum=sha256:4c4f8cd6dcf08fce4cbf1b1514aebbc5036da6b2aa1f4b7674a6ad62b8584956 https://registry.npmjs.org/postcss-selector-parser/-/postcss-selector-parser-7.2.1.tgz /packages/postcss-selector-parser.tgz
+WORKDIR /packages
+RUN --network=none set -eu; \
+    ar x node-tar.deb data.tar.xz; unxz data.tar.xz; \
+    tar xf data.tar ./usr/share/nodejs/tar ./usr/share/doc/node-tar; \
+    mkdir /updates; mv usr/share/nodejs/tar /updates/tar; mv usr/share/doc/node-tar /updates/tar/debian; \
+    for name in glob minimatch @isaacs/nonrecursive-glob-match path-scurry postcss-selector-parser; do \
+      mkdir -p "/updates/$name"; \
+      tar -xzf "${name##*/}.tgz" --strip-components=1 -C "/updates/$name"; \
+    done
+
 FROM node:22-alpine@sha256:83d923b3c7447fd998cbada9d918d67f64efc7375a104f4ce681f0e8cd496400 AS build
 RUN apk upgrade --no-cache
+RUN --network=none --mount=type=bind,from=npm-maintenance,source=/updates,target=/updates \
+    --mount=type=bind,source=build/prepare-npm.cjs,target=/prepare-npm.cjs \
+    cd /usr/local/lib/node_modules/npm && node /prepare-npm.cjs && npm --version
 
 WORKDIR /app
 COPY package.json package-lock.json ./

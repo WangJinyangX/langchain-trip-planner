@@ -130,20 +130,20 @@ class PythonScopeTests(unittest.TestCase):
             'backend/scripts/export_legacy_index.py','backend/scripts/import_legacy_index.py',
             'backend/scripts/finalize_legacy_storage.py','backend/scripts/migrate_agent_ledgers.py',
             'backend/scripts/provision_agent_database.py','backend/scripts/rag_migrate.py'}
-        gosu = {'deploy/docker/gosu.go.mod', 'deploy/docker/gosu.go.sum'}
+        added = {'deploy/docker/gosu.go.mod', 'deploy/docker/gosu.go.sum', 'frontend/build/prepare-npm.cjs'}
         self.assertEqual(set(source.profile_project_paths(profile)),
-                         old | gosu | {'backend/security/pillow-backport', 'backend/requirements.txt'})
+                         old | added | {'backend/security/pillow-backport', 'backend/requirements.txt'})
 
         previous = '9bd29819b6fe753fe9b2a185f0b939529f4bc7c9'
         files = {'backend/security/pillow-backport/' + path for path in ('LICENSE', 'src/_imagingmath.c', 'backport.py')}
-        current = old | files | gosu | {'backend/requirements.txt'}
+        current = old | files | added | {'backend/requirements.txt'}
         self.assertEqual(source.required_project_files(current, profile=profile, revision=previous), old)
         v042 = '82bc89bbd4d61b28afab6fee6699f16615e58d72'
-        self.assertEqual(source.required_project_files(current, profile=profile, revision=v042), current - gosu)
+        self.assertEqual(source.required_project_files(current, profile=profile, revision=v042), current - added)
         with self.assertRaisesRegex(RuntimeError, 'Missing tracked rebuild input'):
             source.required_project_files(current - files, profile=profile, revision=v042)
         self.assertEqual(source.required_project_files(current, profile=profile), current)
-        for missing in (files, {'backend/requirements.txt'}, *({path} for path in gosu)):
+        for missing in (files, {'backend/requirements.txt'}, *({path} for path in added)):
             with self.subTest(missing=missing), self.assertRaisesRegex(RuntimeError, 'Missing tracked rebuild input'):
                 source.required_project_files(current - missing, profile=profile, revision='b'*40)
 
