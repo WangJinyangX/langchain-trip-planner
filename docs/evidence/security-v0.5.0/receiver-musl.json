@@ -1,0 +1,55 @@
+{
+  "scope": "Alpine x86_64 alert receiver. Package and installed file evidence only. Verify the final candidate and its own provenance separately.",
+  "source_revision": "da3d1fcf79ac234fdf19c84bc24f31b00729b45f",
+  "prior_review": "docs/evidence/security-20261224/receiver-apk-review.md",
+  "prior_scan": {
+    "image": "sha256:ae18386169bf989fa1454864b1184ebd8fcf7e546c9b510618f1d1bef8253f9b",
+    "inventory": "2b1fcd69f72c507bae6c48701eba74b768fc4bc3260c78862277795aec825f83",
+    "scan": "349018fb8f01c4abb25a54eae479ccace57b84114924f3d26cbe49e3cc3147b9"
+  },
+  "measured_scan": {
+    "image": "sha256:aa01e994cdc2fae1a3a3ffddb502d80c86f37820707004d06cc527757834fcb4",
+    "inventory": "a41f48d89f9324bb62c7ecef4f889df5852840c3750e70914392f3409a742b43",
+    "scan": "a0a004f25865a02edfbbf3c3369f697e91d55d57387d82426a804783883774be"
+  },
+  "reproduction": "For this diagnostic build, start with the same 31 Git inputs and point only the four apk transactions at a read-only mirror of signed official Alpine packages with networking disabled. Build all five targets together, run the five isolated receiver checks and collect the all-severity Grype report and stopped-image inventory. The existing r3 rule rejects all ten Python matches. Verify signed Alpine packages and compare the loader extracted from musl with both resolved paths.",
+  "source": "https://dl-cdn.alpinelinux.org/alpine/v3.24/main/x86_64/",
+  "apk_sha256": {
+    "musl-1.2.6-r5.apk": "68a66da8e260dfc2b9e9e79ca7dc27a86761f2ef37ce528691e4f703fd8b004a",
+    "musl-dev-1.2.6-r5.apk": "4e328d5efa22ae7826d08fa7f81fb799c5c5c2a9e64c4a408c537552dbd563e6",
+    "musl-utils-1.2.6-r5.apk": "d631fd288e7e80895ffa25afc0bd37ee56396c6c4a2cb0235503855f458531d2"
+  },
+  "package_delta": {
+    "musl": [
+      "1.2.6-r3",
+      "1.2.6-r5"
+    ],
+    "musl-utils": [
+      "1.2.6-r3",
+      "1.2.6-r5"
+    ]
+  },
+  "file_delta": {
+    "/lib/libc.musl-x86_64.so.1": [
+      "095b047c631447e4fa50401fa7ffce01f678587040d65ba18c574981dc630de5",
+      "7cf8883d95629f63854bf7cb23ae7ff6eec57380e613d4c9b2c8604ba866cf94"
+    ],
+    "/lib/ld-musl-x86_64.so.1": [
+      "095b047c631447e4fa50401fa7ffce01f678587040d65ba18c574981dc630de5",
+      "7cf8883d95629f63854bf7cb23ae7ff6eec57380e613d4c9b2c8604ba866cf94"
+    ]
+  },
+  "unchanged": "The other 25 package versions, all package architectures, the other 19 file digests, Entrypoint, Cmd, User and all ten Python advisory identifiers, locations, versions and severities match the prior evidence.",
+  "advisories": [
+    "CVE-2025-15367",
+    "CVE-2026-103995",
+    "CVE-2026-107784",
+    "CVE-2026-115559",
+    "CVE-2026-115791",
+    "CVE-2026-116566",
+    "CVE-2026-124249",
+    "CVE-2026-147483",
+    "CVE-2026-16052",
+    "CVE-2026-19552"
+  ]
+}

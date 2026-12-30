@@ -232,7 +232,7 @@ jobs:
           queries: security-extended
       - name: Build Java for semantic analysis (no tests)
         if: matrix.language == 'java-kotlin'
-        run: mvn -B -ntp -f business-backend/pom.xml -DskipTests compile
+        run: sh business-backend/mvnw -B -ntp -f business-backend/pom.xml -DskipTests compile
       - name: Analyze and publish SARIF
         id: codeql_analyze
         uses: github/codeql-action/analyze@9b3254085494b55a0f7c4c2b3d2d52cc712ce370
