@@ -70,11 +70,12 @@ echo "$UPSTREAM_SHA512  $src" | sha512sum -c -
 home=$(mktemp -d /tmp/trip-curl-gpg.XXXXXX)
 trap 'case "$home" in /tmp/trip-curl-gpg.*) rm -rf -- "$home";; esac' EXIT HUP INT TERM
 chmod 700 "$home"
-gpg --batch --no-tty --homedir "$home" --import "$root/release-public-certificate.asc" > "$home/import.log" 2>&1
-gpg --batch --no-tty --homedir "$home" --with-colons --fingerprint --list-keys > "$home/keys" 2>/dev/null
+# Public verification needs no agent. Its socket cleanup races with removal of this temporary home.
+gpg --no-autostart --batch --no-tty --homedir "$home" --import "$root/release-public-certificate.asc" > "$home/import.log" 2>&1
+gpg --no-autostart --batch --no-tty --homedir "$home" --with-colons --fingerprint --list-keys > "$home/keys" 2>/dev/null
 primary=$(awk -F: '$1=="pub"{pending=1;next} pending && $1=="fpr"{print $10;pending=0}' "$home/keys")
 test "$primary" = "$PRIMARY_FINGERPRINT"
-gpg --batch --no-tty --homedir "$home" --status-fd 1 --verify \
+gpg --no-autostart --batch --no-tty --homedir "$home" --status-fd 1 --verify \
   "$root/curl-8.24.0.tar.xz.asc" "$src" > "$home/signature.status" 2>/dev/null
 if grep -Eq '^\[GNUPG:\] (BADSIG|ERRSIG|NO_PUBKEY|REVKEYSIG|KEYREVOKED|EXPSIG|EXPKEYSIG|KEYEXPIRED|SIGEXPIRED|FAILURE|ERROR|BADARMOR|NODATA|UNEXPECTED)( |$)' "$home/signature.status"; then
   echo 'Official Curl signature has a rejected status' >&2
