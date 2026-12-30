@@ -111,7 +111,7 @@ FROM knowledge_ingest_jobs WHERE document_id=123 ORDER BY id DESC;
 
 相应 `phase=delete`、目标版本的作业应为 `succeeded`，并在对象服务确认当前对象不存在。历史版本仍遵循 Bucket 生命周期。
 
-隔离测试用 [S3Mock 配方](../../deploy/docker/validation/s3mock/) 将 Adobe S3Mock 5.2.3 的普通 JAR 与 Spring Boot 4.1.4 依赖清单组合，使用 Java 21 运行。升级时在该目录用 Maven 3.10.3 执行 `mvn -B -ntp org.apache.maven.plugins:maven-dependency-plugin:3.11.0:copy-dependencies -DincludeScope=runtime`。在干净目录核对实际解析版本、许可证和安全报告后，用 `(cd target/dependency && LC_ALL=C sha256sum *.jar) > dependencies.sha256` 更新清单。构建会校验 JAR 数量和每份摘要。
+隔离测试用 [S3Mock 配方](../../deploy/docker/validation/s3mock/) 将 Adobe S3Mock 5.2.3 的普通 JAR 与 Spring Boot 4.1.4 依赖清单组合，使用 Java 21 运行。升级时在该目录用 Maven 3.10.3 执行 `mvn -B -C -ntp org.apache.maven.plugins:maven-dependency-plugin:copy-dependencies -DincludeScope=runtime`。插件及其 BeanUtils 依赖由同目录的 POM 固定，构建阶段单独审计。在干净目录核对实际解析版本、许可证和安全报告后，用 `(cd target/dependency && LC_ALL=C sha256sum *.jar) > dependencies.sha256` 更新清单。构建会比对所有 JAR 的文件名、数量与摘要，重复行无法替代缺失项。
 
 设置 `TEST_S3_ENDPOINT=http://127.0.0.1:19190` 后运行 `S3ObjectStorageTest`，实际经过 SDK 的 PUT/HEAD/GET/DELETE、条件写和数据集标记。测试凭据为 `test/test`，仅测试有效。`ObjectStorageServiceTest` 和 `ObjectStorageToolTest` 验证本地兼容、流式校验、快照恢复和拒绝原位置。
 
