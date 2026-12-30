@@ -143,6 +143,27 @@ class DistributionPolicyTests(unittest.TestCase):
             with self.assertRaisesRegex(RuntimeError, 'source binding changed'):
                 image_policy.load_policy(path, root)
 
+    def test_agent_openssl_review_requires_complete_runtime_and_exact_advisories(self):
+        root = Path(__file__).resolve().parents[2]
+        policy = image_policy.load_policy(root / '.github/security-vendor-remediated.json', root)
+        review = json.loads((root / 'docs/evidence/security-v0.5.0/agent-openssl-3.5.10.json').read_bytes())
+        evidence = dict(review['required_runtime'], distribution='debian', release='13', architecture='amd64')
+        for package, version in evidence['packages'].items():
+            match = {'artifact': {'type': 'deb', 'name': package, 'version': version},
+                     'vulnerability': {'id': 'CVE-2026-107496'}}
+            self.assertIsNone(image_policy.assess(policy, match, evidence))
+            for advisory in ('CVE-2026-121481', 'CVE-2026-95690', 'CVE-2026-120664'):
+                match['vulnerability']['id'] = advisory
+                self.assertEqual('fixed_by_distribution_backport', image_policy.assess(policy, match, evidence))
+            changed = dict(evidence, packages={**evidence['packages'], package: '3.5.9-1~deb13u1+trip7'})
+            self.assertIsNone(image_policy.assess(policy, match, changed))
+            for path in evidence['file_sha256']:
+                changed = dict(evidence, file_sha256={**evidence['file_sha256'], path: '0' * 64})
+                self.assertIsNone(image_policy.assess(policy, match, changed), path)
+            for path in evidence['absent_paths']:
+                changed = dict(evidence, absent_paths=set(evidence['absent_paths']) - {path})
+                self.assertIsNone(image_policy.assess(policy, match, changed), path)
+
     def test_agent_perl_yaml_requires_absent_modules_and_providers(self):
         root = Path(__file__).resolve().parents[2]
         policy = image_policy.load_policy(root / '.github/security-vendor-remediated.json', root)
