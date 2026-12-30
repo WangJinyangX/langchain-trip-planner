@@ -21,7 +21,7 @@ if [ "$mode" != --sources-only ]; then
     DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
         gcc-14 g++-14 libgmp-dev libmpfr-dev libmpc-dev libisl-dev flex texinfo \
         autoconf automake libtool pkg-config gettext libcap-ng-dev libpam0g-dev \
-        libselinux1-dev libncurses-dev libreadline-dev zlib1g-dev libsqlite3-dev curl
+        libselinux1-dev libncurses-dev libreadline-dev zlib1g-dev libsqlite3-dev
     test "$(dpkg-query -W -f='${Version}' g++-14)" = '14.2.0-19'
 fi
 if [ "$mode" = --dependencies-only ]; then
@@ -41,8 +41,8 @@ while read -r digest name; do
         *) printf 'Unrecognized native build source: %s\n' "$name" >&2; exit 2 ;;
     esac
     if ! printf '%s  %s\n' "$digest" "$name" | sha256sum -c --status; then
-        curl --fail --silent --show-error --retry 3 --connect-timeout 15 \
-            --output "$name" "$pool/$component/$name"
+        /usr/lib/apt/apt-helper -o Acquire::Retries=3 -o Acquire::https::Timeout=15 \
+            download-file "$pool/$component/$name" "$name" "SHA256:$digest"
     fi
 done < /patches/sources.sha256
 sha256sum -c /patches/sources.sha256

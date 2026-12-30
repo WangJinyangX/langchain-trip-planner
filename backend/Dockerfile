@@ -152,19 +152,21 @@ RUN bash /dash-patches/build.sh
 FROM python-base AS cpython-backport
 RUN --mount=type=cache,id=trip-agent-trixie-lists,target=/var/lib/apt/lists,sharing=locked \
     --mount=type=cache,id=trip-agent-trixie-archives,target=/var/cache/apt/archives,sharing=locked \
-    apt-get update && apt-get install -y --no-install-recommends dpkg-dev gcc libc6-dev make patch xz-utils curl
+    apt-get update && apt-get install -y --no-install-recommends dpkg-dev gcc libc6-dev make patch xz-utils
 # An optional local archive covers proxies that repeatedly truncate upstream downloads.
 RUN --mount=type=bind,from=cpython-source,target=/source \
+    digest=abb0102e6d4ae027509bcb82327d9dd85515b44a3ba8ad538cfc5e9847029f68; \
     if [ -f /source/Python-3.13.18.tar.xz ]; then \
       cp /source/Python-3.13.18.tar.xz /tmp/Python-3.13.18.tar.xz; \
     else \
       for attempt in 1 2 3; do \
-        curl --fail --location --connect-timeout 20 --max-time 180 --continue-at - \
-          --output /tmp/Python-3.13.18.tar.xz https://www.python.org/ftp/python/3.13.18/Python-3.13.18.tar.xz && break; \
+        timeout 180 /usr/lib/apt/apt-helper -o Acquire::Retries=0 -o Acquire::https::Timeout=20 \
+          download-file https://www.python.org/ftp/python/3.13.18/Python-3.13.18.tar.xz \
+          /tmp/Python-3.13.18.tar.xz "SHA256:$digest" && break; \
         test "$attempt" -lt 3 || exit 1; \
       done; \
     fi \
-    && echo 'abb0102e6d4ae027509bcb82327d9dd85515b44a3ba8ad538cfc5e9847029f68  /tmp/Python-3.13.18.tar.xz' | sha256sum -c -
+    && echo "$digest  /tmp/Python-3.13.18.tar.xz" | sha256sum -c -
 RUN --mount=type=cache,id=trip-agent-trixie-lists,target=/var/lib/apt/lists,sharing=locked \
     --mount=type=cache,id=trip-agent-trixie-archives,target=/var/cache/apt/archives,sharing=locked \
     apt-get update && apt-get install -y --no-install-recommends libbluetooth-dev
@@ -204,8 +206,8 @@ RUN --mount=type=cache,id=trip-agent-trixie-archives,target=/var/cache/apt/archi
     apt-get update && apt-get install -y --no-install-recommends libssl-dev bison
 COPY security/libpq/inputs.sha256 ./
 RUN set -eu; while read -r digest file; do \
-        curl -fsSL --retry 2 --connect-timeout 20 --max-time 240 -o "$file" \
-          "https://deb.debian.org/debian/pool/main/p/postgresql-17/$file"; \
+        timeout 240 /usr/lib/apt/apt-helper -o Acquire::Retries=2 -o Acquire::https::Timeout=20 \
+            download-file "https://deb.debian.org/debian/pool/main/p/postgresql-17/$file" "$file" "SHA256:$digest"; \
     done < inputs.sha256; sha256sum -c inputs.sha256
 COPY security/libpq/build.sh ./
 RUN bash build.sh
