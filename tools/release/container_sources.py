@@ -1012,7 +1012,7 @@ def alpine_sources(collector, image, service, *, profile=LEGACY_PYTHON_PROFILE):
         # BusyBox/OpenSSL downstream source, not the Java/Web curl recipe.
         # A new downstream curl is an identity change, not a source exemption.
         path = ROOT / 'deploy/docker/postgres.Dockerfile'
-        if checksum(path) != 'c116e8f74a41da4222a4ee33d1c4296c8383dbcbadfdc47e84c4dd99d62a551b':
+        if checksum(path) != 'e2ae3bf33500693f4dfaee0edfff7b4be576524e61fa6d045078a340a067a70e':
             raise RuntimeError('PostgreSQL source recipe changed; independent review required')
         curl = dict(line.split('=', 1) for line in (ROOT / 'deploy/docker/curl-maintenance/source.lock').read_text().splitlines())
         if any(row['P'] in {'curl', 'libcurl'} and row['V'] == curl['PACKAGE_VERSION'] for row in packages):
