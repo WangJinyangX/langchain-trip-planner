@@ -22,7 +22,7 @@ services:
       # This stack exercises transport/auth only; never sends a real map request.
       AMAP_REST_BASE_URL: http://127.0.0.1:1
     depends_on:
-      mailpit: {condition: service_started}
+      mailpit: {condition: service_healthy}
   agent:
     image: ${PUBLIC_VALIDATION_AGENT_IMAGE:-trip-public-validation-agent:20261107}
   amap-fixture:
@@ -52,8 +52,8 @@ services:
     networks: [edge, notifications]
     depends_on: [frontend, webhook]
   mailpit:
-    image: axllent/mailpit:v1.30.7
-    ports: ['127.0.0.1:18028:8025']
+    extends: {file: ./public-validation.yml, service: mailpit}
+    ports: !override ['127.0.0.1:18028:8025']
     environment:
       MP_SMTP_TLS_CERT: /tls/mailpit.crt
       MP_SMTP_TLS_KEY: /tls/mailpit.key

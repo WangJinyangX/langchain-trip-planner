@@ -29,6 +29,7 @@ class ComposeLayout(unittest.TestCase):
             'postgres': 'deploy/docker', 'agent': 'backend', 'backend': 'business-backend',
             'frontend': 'frontend', 'edge': 'deploy/docker', 'amap-fixture': 'backend',
             'prometheus': 'deploy/docker', 'alertmanager': 'deploy/docker',
+            'mailpit': 'deploy/docker/validation/mailpit', 's3mock': 'deploy/docker/validation/s3mock',
         }
         for name, relative in contexts.items():
             if name in services:
@@ -138,6 +139,11 @@ class ComposeLayout(unittest.TestCase):
         edge = resolve('validation/public-edge-validation.yml')
         self.assertEqual(set(edge), set(e2e) | {'edge', 'alert-receiver', 'webhook', 'prometheus', 'alertmanager'})
         self.check_builds(edge)
+        for stack, published in ((fixtures, {'11025', '18025'}), (e2e, {'18026'}), (edge, {'18028'})):
+            mail = stack['mailpit']
+            self.assertEqual({(p['host_ip'], p['published']) for p in mail['ports']},
+                             {('127.0.0.1', port) for port in published})
+            self.assertEqual(mail['healthcheck']['test'], ['CMD', '/mailpit', 'readyz'])
         self.check_mounts(edge, 'edge', {
             '/repo/deploy/Caddyfile': 'deploy/edge/Caddyfile',
             '/etc/caddy/Caddyfile': 'deploy/edge/validation/Caddyfile.edge',

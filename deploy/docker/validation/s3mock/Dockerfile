@@ -1,0 +1,22 @@
+FROM scratch AS maven-inputs
+ADD --checksum=sha256:2de8fb0ea3128cf57d070602a2aa05821647943e1e09bd36f29eb1f7b2bd935d https://repo.maven.apache.org/maven2/org/apache/maven/apache-maven/3.10.3/apache-maven-3.10.3-bin.zip /maven.zip
+
+FROM eclipse-temurin:21-jdk-alpine-3.24@sha256:c07bb82e004a166b5d3d63b84ad70e2e822f228505e2e0c0b8dfdc2890d22f13 AS java
+RUN apk del --no-network binutils coreutils gnupg && apk upgrade --no-cache
+
+FROM java AS build
+RUN --network=none --mount=type=bind,from=maven-inputs,target=/inputs \
+    cd /usr/share && jar xf /inputs/maven.zip \
+    && mv apache-maven-3.10.3 maven && chmod +x maven/bin/mvn
+WORKDIR /build
+COPY pom.xml dependencies.sha256 ./
+RUN /usr/share/maven/bin/mvn -B -ntp org.apache.maven.plugins:maven-dependency-plugin:3.11.0:copy-dependencies \
+    -DincludeScope=runtime -DoutputDirectory=/opt/s3mock/lib
+RUN --network=none cd /opt/s3mock/lib \
+    && test "$(find . -type f | wc -l)" -eq "$(wc -l < /build/dependencies.sha256)" \
+    && sha256sum -c /build/dependencies.sha256
+
+FROM java
+COPY --from=build /opt/s3mock/lib /opt/s3mock/lib
+USER 1000:1000
+ENTRYPOINT ["java", "-Xmx260m", "-cp", "/opt/s3mock/lib/*", "com.adobe.testing.s3mock.S3MockApplication"]

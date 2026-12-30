@@ -52,7 +52,7 @@ Java 改动使用仓库的 Maven Wrapper。只运行单元测试时，可不设�
 $testProject = 'trip-contrib-' + [guid]::NewGuid().ToString('N')
 $deps = @('-p', $testProject, '-f', 'deploy/compose/validation/public-validation.yml')
 try {
-  docker compose @deps up -d --wait
+  docker compose @deps up -d --build --wait
   if ($LASTEXITCODE) { throw '测试依赖未就绪' }
   docker compose @deps exec -T mailpit /mailpit readyz
   if ($LASTEXITCODE) { throw 'Mailpit 未就绪' }
@@ -120,6 +120,7 @@ for project, name in projects.items():
     if public:
         for service in ("agent", "backend", "frontend"):
             env[f"PUBLIC_VALIDATION_{service.upper()}_IMAGE"] = f"trip-validation-{service}:latest"
+        run(*compose, "build", "mailpit", env=env)
         services = ["--no-build"]
         browser.update(PUBLIC_E2E_BASE_URL=url, TEST_MAILPIT_URL="http://127.0.0.1:18026")
         selection = ["public-operations.spec.ts"]

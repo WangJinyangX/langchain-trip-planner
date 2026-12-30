@@ -26,7 +26,7 @@ jobs:
     timeout-minutes: 15
     services:
       postgres:
-        image: postgres:17.11-alpine
+        image: ghcr.io/wangjinyangx/langchain-trip-planner-postgres@sha256:da7a581910fe4ca098fd8eafa58903d3423a41947d2181f3d4d871399284e974
         env:
           POSTGRES_USER: trip
           POSTGRES_PASSWORD: isolated-test-only
@@ -35,15 +35,6 @@ jobs:
         options: >-
           --health-cmd "pg_isready -U trip -d trip"
           --health-interval 5s --health-timeout 5s --health-retries 20
-      mailpit:
-        image: axllent/mailpit:v1.30.7
-        ports: ["11025:1025", "18025:8025"]
-        options: >-
-          --health-cmd "/mailpit readyz"
-          --health-interval 5s --health-timeout 5s --health-retries 20
-      s3mock:
-        image: adobe/s3mock:5.2.3
-        ports: ["19190:9090"]
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # verified v6, Node 24
         with:
@@ -53,6 +44,8 @@ jobs:
           distribution: temurin
           java-version: '21'
           cache: maven
+      - name: Start isolated SMTP and object storage fixtures
+        run: docker compose -p trip-java-ci -f deploy/compose/validation/public-validation.yml up -d --build --wait --wait-timeout 120 mailpit s3mock
       - name: Java rules, concurrency and PostgreSQL transactions
         working-directory: business-backend
         env:
@@ -61,6 +54,9 @@ jobs:
           TEST_SMTP_PORT: '11025'
           TEST_S3_ENDPOINT: http://localhost:19190
         run: sh mvnw -B -ntp test
+      - name: Stop Java test fixtures
+        if: always()
+        run: docker compose -p trip-java-ci -f deploy/compose/validation/public-validation.yml down
       - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # verified v6, Node 24
         if: always()
         with:
@@ -537,6 +533,7 @@ jobs:
           PUBLIC_E2E_BASE_URL: http://127.0.0.1:18881
           TEST_MAILPIT_URL: http://127.0.0.1:18026
         run: |
+          docker compose -p trip-public-ci -f deploy/compose/validation/public-e2e.yml build mailpit
           docker compose -p trip-public-ci -f deploy/compose/validation/public-e2e.yml up -d --no-build --wait --wait-timeout 120
           agent_runtime_container="$(docker compose -p trip-public-ci -f deploy/compose/validation/public-e2e.yml ps -q agent)"
           test -n "$agent_runtime_container"
@@ -574,7 +571,7 @@ jobs:
           # Bind-mounted 0600 credentials must be owned by the image's runtime UID.
           sudo chown 65534:65534 .cache/public-edge-validation/alertmanager.yml
           docker compose -p trip-public-edge -f deploy/compose/validation/public-edge-validation.yml config --quiet
-          docker compose -p trip-public-edge -f deploy/compose/validation/public-edge-validation.yml build edge alertmanager prometheus
+          docker compose -p trip-public-edge -f deploy/compose/validation/public-edge-validation.yml build edge alertmanager prometheus mailpit
           docker compose -p trip-public-edge -f deploy/compose/validation/public-edge-validation.yml up -d --no-build --wait --wait-timeout 150 postgres backend agent amap-fixture frontend webhook edge mailpit
           agent_runtime_container="$(docker compose -p trip-public-edge -f deploy/compose/validation/public-edge-validation.yml ps -q agent)"
           test -n "$agent_runtime_container"

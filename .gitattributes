@@ -10,6 +10,7 @@ docs/evidence/optimization-20261026/** -text whitespace=trailing-space,space-bef
 backend/security/native-backports/*.sh text eol=lf
 frontend/40-trip-runtime-config.sh text eol=lf
 backend/security/native-backports/*.sha256 text eol=lf
+deploy/docker/validation/s3mock/dependencies.sha256 text eol=lf
 backend/security/native-backports/*.txt text eol=lf
 backend/security/native-backports/patches/*.patch -text -whitespace
 backend/security/native-backports/*.c text eol=lf

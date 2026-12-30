@@ -16,10 +16,15 @@ services:
       timeout: 3s
       retries: 20
   mailpit:
-    image: axllent/mailpit:v1.30.7
+    build: ../../docker/validation/mailpit
+    healthcheck:
+      test: [CMD, /mailpit, readyz]
+      interval: 3s
+      timeout: 3s
+      retries: 20
     ports: ['127.0.0.1:11025:1025', '127.0.0.1:18025:8025']
   s3mock:
-    image: adobe/s3mock:5.2.3
+    build: ../../docker/validation/s3mock
     environment:
       COM_ADOBE_TESTING_S3MOCK_STORE_INITIAL_BUCKETS: trip-validation
       COM_ADOBE_TESTING_S3MOCK_STORE_ROOT: /tmp/trip-validation

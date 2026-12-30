@@ -150,7 +150,7 @@ python backend/scripts/restic_archive.py restore --env-file E:\trip-private\rest
 
 ## 本地隔离验证
 
-`deploy/compose/validation/public-validation.yml` 仅提供 PostgreSQL、Mailpit 和 S3Mock 测试依赖；Java 测试使用 `TEST_DATABASE_URL`、`TEST_MAILPIT_URL`、`TEST_SMTP_PORT` 和 `TEST_S3_ENDPOINT`。这些替身不对外投递邮件，不加载日常密钥或业务卷。
+`deploy/compose/validation/public-validation.yml` 仅提供 PostgreSQL、Mailpit 和 S3Mock 测试依赖。Java 测试使用 `TEST_DATABASE_URL`、`TEST_MAILPIT_URL`、`TEST_SMTP_PORT` 和 `TEST_S3_ENDPOINT`。隔离栈从 [验证镜像配方](../../deploy/docker/validation/) 构建 Mailpit 和 S3Mock。Mailpit 复用固定摘要的上游镜像并更新 Alpine 系统包，在三套验证栈中分别启动。测试服务不对外投递邮件，不加载日常密钥或业务卷，也不随正式应用镜像发布。
 
 完整浏览器栈为 `deploy/compose/validation/public-e2e.yml`，默认使用三个 `trip-public-validation-*` 测试镜像（也可用 `PUBLIC_VALIDATION_*_IMAGE` 指定当前已构建候选）。启动后入口 `http://127.0.0.1:18881`，测试收件箱 `http://127.0.0.1:18026`；设置相应 `PUBLIC_E2E_BASE_URL`、`TEST_MAILPIT_URL` 执行 `public-operations.spec.ts`。该栈的模型和地图为离线夹具，真实模型必须单独验收。
 
@@ -160,7 +160,7 @@ HTTPS／代理与外部告警使用另一独立项目 `trip-public-edge`，不�
 
 ```powershell
 python backend/scripts/public_edge_acceptance.py prepare
-docker compose -p trip-public-edge -f deploy/compose/validation/public-edge-validation.yml build postgres edge alertmanager prometheus
+docker compose -p trip-public-edge -f deploy/compose/validation/public-edge-validation.yml build postgres edge alertmanager prometheus mailpit
 docker compose -p trip-public-edge -f deploy/compose/validation/public-edge-validation.yml up -d --no-build --wait postgres backend agent amap-fixture frontend webhook edge mailpit
 python backend/scripts/public_edge_acceptance.py trust
 docker compose -p trip-public-edge -f deploy/compose/validation/public-edge-validation.yml up -d --no-build --wait --wait-timeout 120 alertmanager prometheus
