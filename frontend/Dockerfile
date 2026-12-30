@@ -38,6 +38,18 @@ RUN --network=none set -eu; \
       tar -xzf "${name##*/}.tgz" --strip-components=1 -C "/updates/$name"; \
     done
 
+# Keep Vite's locked esbuild API, but compile the CLI with the maintained Go toolchain.
+FROM golang:1.27.5-alpine@sha256:8a75a689dd0c842764e6df05ff6d8a06fd2c2824f3668352f747bef28e6b39fa AS esbuild-security
+RUN apk upgrade --no-cache
+ENV CGO_ENABLED=0 GOTOOLCHAIN=local
+WORKDIR /src
+COPY build/esbuild.go.mod go.mod
+COPY build/esbuild.go.sum go.sum
+RUN cp go.sum /tmp/locked && go mod download && cmp go.sum /tmp/locked && go mod verify
+RUN --network=none go build -p 2 -mod=readonly -trimpath -ldflags="-s -w" \
+    -o /out/esbuild github.com/evanw/esbuild/cmd/esbuild \
+    && go version -m /out/esbuild > /out/esbuild.buildinfo
+
 FROM node:22-alpine@sha256:83d923b3c7447fd998cbada9d918d67f64efc7375a104f4ce681f0e8cd496400 AS build
 RUN apk upgrade --no-cache
 RUN --network=none --mount=type=bind,from=npm-maintenance,source=/updates,target=/updates \
@@ -45,10 +57,17 @@ RUN --network=none --mount=type=bind,from=npm-maintenance,source=/updates,target
     cd /usr/local/lib/node_modules/npm && node /prepare-npm.cjs && npm --version
 
 WORKDIR /app
+COPY --from=esbuild-security /out/esbuild /usr/local/bin/esbuild
+ENV ESBUILD_BINARY_PATH=/usr/local/bin/esbuild
 COPY package.json package-lock.json ./
 RUN --mount=type=cache,target=/root/.npm \
     for attempt in 1 2 3; do \
-      npm ci --fetch-retries=5 --fetch-retry-mintimeout=10000 && exit 0; \
+      if npm ci --fetch-retries=5 --fetch-retry-mintimeout=10000; then \
+        test "$(esbuild --version)" = "$(node -p "require('esbuild/package.json').version")" \
+          && cp "$ESBUILD_BINARY_PATH" "node_modules/@esbuild/linux-$(node -p process.arch)/bin/esbuild" \
+          && node -e "require('esbuild').transformSync('let a = 1')" && exit 0; \
+        exit 1; \
+      fi; \
       if [ "$attempt" -lt 3 ]; then sleep 2; fi; \
     done; exit 1
 

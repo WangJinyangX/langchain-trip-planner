@@ -2659,7 +2659,8 @@ def private_source_path(name):
 
 
 _PILLOW_REBUILD_INPUTS = ('backend/security/pillow-backport', 'backend/requirements.txt')
-_POST_V042_INPUTS = ('deploy/docker/gosu.go.mod', 'deploy/docker/gosu.go.sum', 'frontend/build/prepare-npm.cjs')
+_POST_V042_INPUTS = ('deploy/docker/gosu.go.mod', 'deploy/docker/gosu.go.sum', 'frontend/build/prepare-npm.cjs',
+                     'frontend/build/esbuild.go.mod', 'frontend/build/esbuild.go.sum')
 
 
 def profile_project_paths(profile):

@@ -130,7 +130,8 @@ class PythonScopeTests(unittest.TestCase):
             'backend/scripts/export_legacy_index.py','backend/scripts/import_legacy_index.py',
             'backend/scripts/finalize_legacy_storage.py','backend/scripts/migrate_agent_ledgers.py',
             'backend/scripts/provision_agent_database.py','backend/scripts/rag_migrate.py'}
-        added = {'deploy/docker/gosu.go.mod', 'deploy/docker/gosu.go.sum', 'frontend/build/prepare-npm.cjs'}
+        added = {'deploy/docker/gosu.go.mod', 'deploy/docker/gosu.go.sum', 'frontend/build/prepare-npm.cjs',
+                 'frontend/build/esbuild.go.mod', 'frontend/build/esbuild.go.sum'}
         self.assertEqual(set(source.profile_project_paths(profile)),
                          old | added | {'backend/security/pillow-backport', 'backend/requirements.txt'})
 
