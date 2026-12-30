@@ -96,6 +96,10 @@ def report_outbound_usage(receipt, usage):
 def input_hash(request, original=None, instruction="", day_index=None):
     value = {"request":request.model_dump(mode="json"), "original":original.model_dump(mode="json") if original else None,
         "instruction":instruction, "day_index":day_index}
+    if original is not None:
+        from .assistant_intent import mentions_meal_choice
+        if mentions_meal_choice(instruction):
+            value["meal_preference_policy"] = "current-turn-v1"
     # Additive empty fact collections have the same meaning as absent collections
     # in saved v1 inputs. Nonempty declarations always change the stage digest.
     for item in (value["request"],value["original"]):
@@ -148,6 +152,9 @@ def checkpoint_compatible(stage, saved, current):
         return True
     if not isinstance(saved,dict) or not isinstance(current,dict):
         return False
+    if current.get("rules") == "time-windows-v13-meal-comparison":
+        return not stage.startswith("schedule") and checkpoint_compatible(
+            stage, saved, {**current, "rules": "time-windows-v12-fact-recovery"})
     if current.get("generation") == "day-candidates-v5-meal-coverage":
         # Raw provider POIs/weather are unchanged; prior derived meal/day
         # choices and route/schedule evidence must not revive the clipped pool.

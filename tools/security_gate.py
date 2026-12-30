@@ -203,8 +203,9 @@ def dependencies(destination: Path, policy=None, all_severities=False):
                     'severity_scope': 'all' if all_severities else 'high_critical',
                     'all_severities': totals, 'exit_code': code})
 
-    maven = shutil.which('mvn.cmd' if os.name == 'nt' else 'mvn') or 'mvn'
-    code = run([maven, '-B', '-ntp', '-f', str(ROOT / 'business-backend/pom.xml'),
+    project = ROOT / 'business-backend'
+    maven = [str(project / 'mvnw.cmd')] if os.name == 'nt' else ['sh', str(project / 'mvnw')]
+    code = run([*maven, '-B', '-ntp', '-f', str(project / 'pom.xml'),
                 'org.cyclonedx:cyclonedx-maven-plugin:2.9.3:makeAggregateBom', '-DoutputFormat=json', '-DoutputName=java.cdx',
                 '-DoutputDirectory=' + str(destination), '-DincludeTestScope=false', '-Dcyclonedx.skipAttach=true'], destination / 'maven-sbom.log')
     bom = destination / 'java.cdx.json'

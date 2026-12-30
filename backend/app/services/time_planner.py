@@ -114,6 +114,7 @@ def plan_time_windows(plan: TripPlan, request: TripRequest, route_planner=None, 
                     if not visit.activity_id:
                         visit.activity_id = f"poi:{day.day_index}:{visit.poi_id}"
     limits = attraction_limits(plan, request, allowed_days)
+    meal_pools = {}
     carry = 0
     for day in plan.days:
         if day.day_index not in allowed_days:
@@ -148,6 +149,7 @@ def plan_time_windows(plan: TripPlan, request: TripRequest, route_planner=None, 
         for meal in day.meals:
             if not meal.activity_id:
                 meal.activity_id = f"meal:{day.day_index}:{meal.type}:{meal.poi_id or 'unknown'}"
+        meal_pools[day.day_index] = list(day.meals)
         if time.monotonic()-started >= limit:
             day.feasibility = {"status":"not_found", "solver_status":"TOTAL_BUDGET_EXHAUSTED", "unknown":[], "conflicts":["Resume to continue scheduling remaining days"], "omitted_activity_ids":[]}
         else:
@@ -202,6 +204,7 @@ def plan_time_windows(plan: TripPlan, request: TripRequest, route_planner=None, 
                     trial[0].attractions[trial[0].attractions.index(a)] = b.model_copy(deep=True)
                     trial[1].attractions[trial[1].attractions.index(b)] = a.model_copy(deep=True)
                     for candidate in trial:
+                        candidate.meals = list(meal_pools[candidate.day_index])
                         previous_day=next((d for d in [*trial,*plan.days] if d.day_index==candidate.day_index-1),None)
                         timeline,report,order = solve_day(candidate,request,route_planner,cache,min(.3,max(.01,limit-(time.monotonic()-started))),previous_day)
                         candidate.timeline,candidate.feasibility = timeline,report

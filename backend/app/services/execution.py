@@ -1,7 +1,7 @@
 """Deadline propagation into LangGraph/thread-pool work."""
 from contextlib import contextmanager
 from contextvars import ContextVar
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from threading import Lock
 
 deadline_var = ContextVar("trip_deadline", default=None)
@@ -36,6 +36,18 @@ def execution_deadline(deadline, usage_sink=None):
     finally:
         stats_var.reset(stats_token)
         usage_sink_var.reset(sink_token)
+        deadline_var.reset(token)
+
+
+@contextmanager
+def provider_deadline(seconds):
+    """Expose the shorter I/O deadline to synchronous hooks without resetting usage."""
+    end = datetime.now(timezone.utc).replace(tzinfo=None) + timedelta(seconds=seconds)
+    outer = deadline_var.get()
+    token = deadline_var.set(min(end, outer) if outer is not None else end)
+    try:
+        yield
+    finally:
         deadline_var.reset(token)
 
 

@@ -338,8 +338,6 @@ def finalize_plan(plan: TripPlan, request: TripRequest, route_planner=None, *, r
                 saved.setdefault(field, [])
             schedules.append({**saved, "day_index": day.day_index})
         report["schedule_checks"] = schedules
-        report["unmet_meals"]=[{"day_index":day.day_index,**meal} for day in plan.days for meal in day.feasibility.get("unmet_meals",[])]
-        report["data_gaps"]=sorted(set(report["data_gaps"])|{f"meal_candidate_unassigned:{meal['type']}:{meal['activity_id']}" for meal in report["unmet_meals"]})
         report["time_policy_version"] = RULE_VERSION
         from .scheduling.constraints import fact_current
         if all(len([f for f in request.planning_input.opening_windows
@@ -379,6 +377,11 @@ def finalize_plan(plan: TripPlan, request: TripRequest, route_planner=None, *, r
         if request.planning_input.budget_mode == "confirmed" and estimated:
             report["cost_summary"]["unknown_items"].append("estimated_costs_not_confirmed")
         limit = request.planning_input.budget_cents
+        from .scheduling.meal_comparison import check_trip_limits
+        report["unmet_meals"] = check_trip_limits(plan, request, schedules, allowed_days, confirmed_amount + estimated)
+        report["data_gaps"] = sorted(set(report["data_gaps"]) | {
+            f"meal_candidate_unassigned:{meal['type']}:{meal['activity_id']}"
+            for meal in report["unmet_meals"] if meal["activity_id"]})
         report["cost_summary"]["within_limit"] = False if limit is not None and confirmed_amount+estimated > limit else (
             None if report["cost_summary"]["unknown_items"] or limit is None else True)
         if report["cost_summary"]["within_limit"] is None and plan.budget:

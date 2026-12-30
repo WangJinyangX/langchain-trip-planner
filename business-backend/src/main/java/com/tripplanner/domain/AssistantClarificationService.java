@@ -21,7 +21,8 @@ public class AssistantClarificationService {
   private final JsonMapper json;
   private final int ttl;
   @org.springframework.beans.factory.annotation.Autowired private TaskMapper tasks;
-  private static final Pattern DAY=Pattern.compile("第\\s*([0-9]{1,2}|[一二三四五六七八九十]{1,3})\\s*天");
+  private static final Pattern DAY_REPLY=Pattern.compile(
+      "(?:请|就)?(?:是|选|改成|改为|换到|换成|调整到)?第(?:[0-9]{1,2}|[一二三四五六七八九十]{1,3})天(?:吧|就好|就行)?");
   private static final Set<String> CANCEL=Set.of("取消","算了","不改了","取消修改","不用调整了","取消调整");
   public record Resolution(String content,JsonNode intent,String status,String reply,int revision,String taskId) {}
 
@@ -76,9 +77,8 @@ public class AssistantClarificationService {
     }
     String original=content;
     String classifiedContent=content;
-    boolean dayReply=DAY.matcher(content).find();
-    boolean replaces=content.matches("^(我改主意了?|换个需求|改为问|改成问).*");
-    if(pending&&dayReply&&!replaces){
+    // A new instruction or question may also contain a day. Only fill a bare slot.
+    if(pending&&DAY_REPLY.matcher(compact).matches()){
       original=previous.get("original_request").toString();
       // Put the explicit slot first so a corrected day overrides earlier text.
       classifiedContent=content+"；原调整需求："+original;
