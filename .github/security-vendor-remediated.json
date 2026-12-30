@@ -91,7 +91,7 @@
     "business-backend/src/main/java/com/tripplanner/domain/KnowledgeService.java": "adef1c4dcabf75c49bf079bef80c4e22286379b4cae3425242450c5f9e03c38c",
     "business-backend/src/main/java/com/tripplanner/domain/UploadStorage.java": "cb2fd92ae5537d7d6e41250abd79bbe1f3475a9377959b4d518eb515dac355dc",
     "tools/image_policy.py": "3ddd53b654a034dbc04793bfe4a3d8b8282cdcfbf55bf56c34ff6a7143aca417",
-    "tools/security_gate.py": "361558eba7ed569c089da7da76239912aef8a56c602c168842a34bb9b70f1daa",
+    "tools/security_gate.py": "336fc296672be7b7e3db1bd63d6433efc09968b81ccc6bbb808d99cb9c428ef4",
     "backend/security/native-backports/build-glibc.sh": "516cee3b15baf7acf848ffbefde606cbf912c1360d38dd89d802a0a7b9a2a4a1",
     "backend/security/native-backports/build-inputs.sh": "7b3b62cdc3b2e8aa0bfe4ff8367a51d76912d14811948b7e42990d712d184658",
     "backend/security/native-backports/build-libstdcxx.sh": "91a56c9b9c4ec3bf8ecb3d7c10c859f74d3b1aa42c4422753807a07e808fc54d",
@@ -197,7 +197,7 @@
     "docs/evidence/native-security-20261110/documentation-binding-delta.json": "0128b7c855e4c73cf1ebfd45baad13238e0c4d4e75b3de3f0f3e679db1c0e396",
     "docs/evidence/native-security-20261110/pre-activation-review-readme.md": "2293df793b42435f236fa9e9703d36ac5062d0769aa4ff0bd5e0319cc831aae8",
     "tools/sarif_rules.py": "dbf1a07b1e9c749977e57a3ca5f0143e3717fda0d4ed0d880c33703936ebe5db",
-    ".github/workflows/security.yml": "0e028184201397a314ff65f90b182603f11b6223e359ba3d81a9353bc800bf03",
+    ".github/workflows/security.yml": "82a3d4b3145755d1d1794af95ef188f3c92504b682587434f97604d1982c3a72",
     "docs/evidence/native-security-20261110/all-severity-scope-review.json": "26420794c46988c6b8bdd5f73773a20be3ca41875f44fb7bdc7361a6bac803a6",
     "docs/evidence/runtime-support-security-20261110/gate-review/activation-review.json": "a8fa28a70b61872b9e0ca436c7f8537817fc062a216522e6fd172b42116b588a",
     "docs/evidence/runtime-support-security-20261110/gate-review/actual-receiver-contract.json": "03e28292eba59f7de2c9cee12f01bf62977cff877339f97d2603384744dd03d2",
@@ -7063,5 +7063,6 @@
   },
   "meal_comparison_review": "2026-12-30: Single-day CP-SAT meal comparisons reuse the existing model and route observations. The revision request adds a temporary content lock only for an identified meal in the new day. No changes to document decoding, Pillow call sites, native inputs, packages, entry points or subprocess use. Image inventory, extension identity and applicability must be checked on the actual candidate.",
   "tool_accounting_review": "2026-12-30: Scope existing outbound calls to the caller and provider deadlines, account for map errors, avoid unneeded lookups and distinguish reservations from confirmed responses. No changes to packages, native extensions, document/image decoding, SQLite, system logging, dynamic loading or operating-system pattern matching. These source bindings alone do not establish the inventory or suitability of a candidate image. Verify each candidate separately.",
-  "revision_context_review": "2026-12-30: Restrict date continuations to day-only replies. Route explicit final adjacent food substitutions to confirmation. Keep recognized meal preferences local to a single day; invalidate meal-specific saved drafts. No changes to packages, native extensions, document/image decoding, SQLite, system logging, dynamic loading or operating-system pattern matching. These source bindings alone do not establish the inventory or suitability of a candidate image. Verify each candidate separately."
+  "revision_context_review": "2026-12-30: Restrict date continuations to day-only replies. Route explicit final adjacent food substitutions to confirmation. Keep recognized meal preferences local to a single day; invalidate meal-specific saved drafts. No changes to packages, native extensions, document/image decoding, SQLite, system logging, dynamic loading or operating-system pattern matching. These source bindings alone do not establish the inventory or suitability of a candidate image. Verify each candidate separately.",
+  "maven_wrapper_review": "2026-12-30: Use the checksum-pinned project Maven wrapper to compile Java for CodeQL and produce the dependency SBOM. Keep the same compiler goals, dependency scope, scanner options, image matrix and failure behavior."
 }

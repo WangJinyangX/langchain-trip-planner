@@ -4,7 +4,7 @@
   "scope": "Exact Alpine 3.24.4 amd64 OpenSSL 3.5.10 APK revisions and installed ELF review for six upstream fixes and the remaining DTLS backport. Grype raw findings are retained.",
   "pillow_workflow_review": "2026-12-29: The security workflow adds the ImageMath test only to the Debian Agent ABI job. Alpine builds, package versions, checks and applicability criteria are unchanged.",
   "source_bindings": {
-    ".github/workflows/security.yml": "0e028184201397a314ff65f90b182603f11b6223e359ba3d81a9353bc800bf03",
+    ".github/workflows/security.yml": "82a3d4b3145755d1d1794af95ef188f3c92504b682587434f97604d1982c3a72",
     "business-backend/Dockerfile": "0048e0c8616066006363db00bd8f9c7644d4060fe829780d1313c809f455e5e7",
     "deploy/docker/openssl-backport/build.sh": "7aac4b2530d8bf8da6f09a3bd714c221785ee01d1fc835981eafd26b0518e6fc",
     "deploy/docker/openssl-backport/cli.sha256": "9ca8a7a22af6ffa2a350004ff95c906155c157b2a055000c4286324be1001640",
@@ -22,7 +22,7 @@
     "deploy/docker/prometheus.Dockerfile": "4ac7ef7e1b91a5a57623fa8b8eaaa29f05429a1773a89760954bbb45f2c1d02a",
     "frontend/Dockerfile": "a6a445abd0faf65dc3f7a1d1031a83d76eee2cdfc5452d3191805e123583f81f",
     "tools/image_policy.py": "3ddd53b654a034dbc04793bfe4a3d8b8282cdcfbf55bf56c34ff6a7143aca417",
-    "tools/security_gate.py": "361558eba7ed569c089da7da76239912aef8a56c602c168842a34bb9b70f1daa",
+    "tools/security_gate.py": "336fc296672be7b7e3db1bd63d6433efc09968b81ccc6bbb808d99cb9c428ef4",
     "docs/evidence/security-20261225/alpine-curl-maintenance-source-review.json": "caee13313b750032d2daeb15b9e939703b999cbffb1ac33b06a4ae038b47ceb2"
   },
   "assessments": [
@@ -256,5 +256,6 @@
   "inventory_lifecycle_review": {
     "previous_revision": "1d4603f2a1e1e624d93bcc0c3f460070e73dcee1",
     "scope": "Inventory now uses the full stopped container ID, retains only borrowed objects, and records an export digest without retaining the temporary root filesystem. Package and file extraction rules, native evidence, source validation, classification and thresholds remain unchanged. The gate CLI documents the cleanup behavior."
-  }
+  },
+  "maven_wrapper_review": "2026-12-30: Use the checksum-pinned project Maven wrapper to compile Java for CodeQL and produce the dependency SBOM. Keep the same compiler goals, dependency scope, scanner options, image matrix and failure behavior."
 }
