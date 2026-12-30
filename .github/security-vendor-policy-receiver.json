@@ -46,7 +46,7 @@
     "deploy/docker/openssl-backport/README.md": "07e4d5c4cfa0c11b96f776ebf08bea9d5cac8223ce3665b5de9072b614437fae",
     "deploy/docker/postgres.Dockerfile": "c116e8f74a41da4222a4ee33d1c4296c8383dbcbadfdc47e84c4dd99d62a551b",
     "deploy/docker/prometheus.Dockerfile": "561018e2e63796af30231d7774e975f1bf72a53ed7e307c0cb3b45e6a1e9af1a",
-    "frontend/Dockerfile": "86f9854065c7ee00aca85b0bbd7e3a5e91e7dfb1d6c3d3e1a4a4cfa2748ea7c6",
+    "frontend/Dockerfile": "21cf097fc018e351e8522791a19ee797e9e2d64ce73409188ddde3d1abc9ec67",
     "backend/security/cpython-backports/CVE-2026-115559.patch": "bc0e2b359273b84af2c53467d8452126ec0f8fb79bb3e526f19ead88916103a1",
     "backend/security/cpython-backports/CVE-2026-115791.patch": "2008437c586077ec7c368a499c418bd95c6955520dcfb02899665ad8f4906c58",
     "backend/security/cpython-backports/test.sh": "8f99bff33c08245787e58a9d52b2964c7fb7aee1ff87e275f732617de82af2df",
@@ -2704,5 +2704,5 @@
   },
   "build_base_review": "2026-12-30: Upgrade Alpine packages before using Maven, Node, Go, gosu and pgvector build tools. Lock Go, Alpine and Caddy inputs. Use Go 1.27.5 for gosu. Use Temurin JDK 21.0.13.1+2 and the pinned Maven 3.10.3 ZIP with its unmodified libraries in the builder only. The downstream install steps and runtime evidence requirements remain unchanged.",
   "gosu_dependency_review": "2026-12-30: Only the derived gosu uses x/sys v0.50.0. Preserve the signed base layer and its own module and license checks. The build context adds exactly the two Go lock files. PostgreSQL does not install the downstream curl package.",
-  "builder_input_review": "2026-12-30: Prometheus records the package lists for both executables. The frontend replaces npm CLI modules only in the disposable Node stage. The final stages and their runtime verification requirements are unchanged. No assessment covers the new builder inputs. The isolated esbuild tool is built from the same version with Go 1.27.5. Only static assets enter nginx."
+  "builder_input_review": "2026-12-30: Prometheus records the package lists for both executables. The frontend unpacks the checksum-pinned npm 12.2.3 archive and replaces CLI modules only in the disposable Node stage. The final stages and their runtime verification requirements are unchanged. No assessment covers the new builder inputs. The isolated esbuild tool is built from the same version with Go 1.27.5. Only static assets enter nginx."
 }
