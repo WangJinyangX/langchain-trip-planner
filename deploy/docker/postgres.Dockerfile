@@ -40,7 +40,7 @@ RUN --mount=type=bind,from=pgvector-apk,target=/pg-apk set -eu; \
     if [ -d /pg-apk/x86_64 ]; then \
       set -- --no-network --repositories-file /dev/null --repository /pg-apk; \
     fi; \
-    apk "$@" add --no-cache build-base linux-headers llvm21-dev clang21; \
+    apk "$@" add --no-cache build-base linux-headers llvm21 clang21; \
     test "$(pg_config --version)" = "PostgreSQL 17.12"; \
     test -f "$(pg_config --includedir-server)/postgres.h"; \
     test -f "$(pg_config --pgxs)"; \
@@ -49,7 +49,7 @@ RUN --mount=type=bind,from=pgvector-apk,target=/pg-apk set -eu; \
     grep -Ex 'LLVM_BINPATH[[:space:]]*=[[:space:]]*/usr/lib/llvm21/bin[[:space:]]*' "$global"; \
     grep -Ex 'CLANG[[:space:]]*=[[:space:]]*(clang-21|/usr/bin/clang-21|/usr/lib/llvm21/bin/clang-21)[[:space:]]*' "$global"; \
     clang-21 --version | grep -E 'clang version 21\.'; \
-    /usr/lib/llvm21/bin/llvm-config --version | grep -E '^21\.[0-9]+\.[0-9]+$'
+    /usr/lib/llvm21/bin/llvm-lto --version | grep -E 'LLVM version 21\.[0-9]+\.[0-9]+'
 WORKDIR /src/pgvector
 ADD --checksum=sha256:da29e434fa3eca443878bd6f7995b1ed9479130185a83d5e8dd7214e940dc247 https://codeload.github.com/pgvector/pgvector/tar.gz/5ffa949c3f286ec8fe3b37ec4c17dd24d2522afc /tmp/pgvector-source.tar.gz
 RUN tar -xzf /tmp/pgvector-source.tar.gz --strip-components=1 \

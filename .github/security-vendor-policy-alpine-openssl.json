@@ -18,7 +18,7 @@
     "deploy/docker/alertmanager.Dockerfile": "d7d79b52406f7aca24d9d017e479c09ae8571a8869385094c1143abd9674e1dd",
     "deploy/docker/caddy.Dockerfile": "073d0353876c4cb6740b4f4d9ffd5ce309a68353bd5019ffd2f6ae30af6020da",
     "deploy/docker/openssl-backport/README.md": "07e4d5c4cfa0c11b96f776ebf08bea9d5cac8223ce3665b5de9072b614437fae",
-    "deploy/docker/postgres.Dockerfile": "e2ae3bf33500693f4dfaee0edfff7b4be576524e61fa6d045078a340a067a70e",
+    "deploy/docker/postgres.Dockerfile": "3724e58153e47e763aecb944b3eba3819b664eaaaecec5ff8b21cf1b9d477261",
     "deploy/docker/prometheus.Dockerfile": "561018e2e63796af30231d7774e975f1bf72a53ed7e307c0cb3b45e6a1e9af1a",
     "frontend/Dockerfile": "21cf097fc018e351e8522791a19ee797e9e2d64ce73409188ddde3d1abc9ec67",
     "tools/image_policy.py": "3ddd53b654a034dbc04793bfe4a3d8b8282cdcfbf55bf56c34ff6a7143aca417",

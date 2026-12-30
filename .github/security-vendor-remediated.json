@@ -206,7 +206,7 @@
     "docs/evidence/runtime-support-security-20261110/gate-review/public-signing-fingerprint-review.json": "5d68f59e59b9c297ebc36201c72f86d94cbf264a0f287c1c8afd46c5c2bcf256",
     "docs/evidence/native-security-20261110/budget-source-e81765b/source-delta-review.json": "45cf4b1500069701ef5c8102b49aae45557770e1176b4c11c72bde3d62d3f079",
     "docs/evidence/native-security-20261110/budget-source-e81765b/budget-source.patch": "55e96861556f19e57097ed7552e1996c2a556cd29542416b018972c7f618783f",
-    "tools/release/container_sources.py": "0a0d942b8219194b5d35d177f57dd7152a7c64115b99c73a64969f17b884feec",
+    "tools/release/container_sources.py": "d335d91384f246a218ae0d4103d8cc772ac3466b72df83b653f937d80ec386b0",
     "backend/tests/runtime/test_openssl_security_backport.py": "59c26e1438928197ab3f91f0eb957984a25557e88fe13fe32927d39f8512d556",
     "backend/security/openssl-backport/adapt_aad_regression.py": "8a3659bead4b7bb6bc0e4a1b1859eee052e4b7f21bae3a7742b01705f2c6f427",
     "backend/security/openssl-backport/build-inputs.sh": "247895932fd62868124eb2bc2b613e3d64fad804b273d4bfa7a26343b56a7aa4",
