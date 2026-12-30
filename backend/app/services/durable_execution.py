@@ -96,6 +96,10 @@ def report_outbound_usage(receipt, usage):
 def input_hash(request, original=None, instruction="", day_index=None):
     value = {"request":request.model_dump(mode="json"), "original":original.model_dump(mode="json") if original else None,
         "instruction":instruction, "day_index":day_index}
+    if original is not None:
+        from .assistant_intent import mentions_meal_choice
+        if mentions_meal_choice(instruction):
+            value["meal_preference_policy"] = "current-turn-v1"
     # Additive empty fact collections have the same meaning as absent collections
     # in saved v1 inputs. Nonempty declarations always change the stage digest.
     for item in (value["request"],value["original"]):

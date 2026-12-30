@@ -78,3 +78,22 @@ def test_conversation_probes():
 def test_explicit_revision_does_not_invert_declined_preferences():
     from app.services.assistant_intent import revision_preferences
     assert revision_preferences("不想吃火锅，别换酒店，少走路") == {"pace": "relaxed"}
+
+
+def test_meal_substitution_requires_confirmation_for_the_requested_day():
+    for text in ("第二天不要再安排火锅，想吃素食", "第二天不想吃火锅，想吃素食", "第二天不想吃火锅，改为安排素食。"):
+        result = classify_assistant_intent(text, 2)
+        assert result["operation"] == "propose_change" and result["confirmation_required"], text
+        assert result["target_day"] == 1 and result["constraints_patch"] == {"meal_keyword": "素食"}, text
+
+
+def test_meal_substitution_does_not_override_a_question_or_cancellation():
+    for text in ("不想吃火锅", "不想吃火锅，想吃素食，有什么推荐？", "不想吃火锅，想吃素食？",
+                 "不想吃火锅，想吃素食，算了", "不想吃火锅，想吃素食，取消", "不想吃火锅，想吃素食，取消修改",
+                 "不想吃火锅，想吃素食，有没有合适的",
+                 "不想吃火锅，想吃素食，取消调整", "不想吃火锅，想吃素食，不要调整",
+                 "想吃火锅，不想吃火锅", "不想吃火锅，不想吃素食", "取消安排火锅，想吃素食",
+                 "别改，想吃素食", "只想问不想吃火锅，想吃素食"):
+        result = classify_assistant_intent("第二天" + text, 2)
+        assert result["operation"] == "read_only" and not result["confirmation_required"], text
+        assert result["constraints_patch"] == {}, text
