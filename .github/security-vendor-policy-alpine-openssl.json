@@ -4,7 +4,7 @@
   "scope": "Exact Alpine 3.24.4 amd64 OpenSSL 3.5.10 APK revisions and installed ELF review for six upstream fixes and the remaining DTLS backport. Grype raw findings are retained.",
   "pillow_workflow_review": "2026-12-29: The security workflow adds the ImageMath test only to the Debian Agent ABI job. Alpine builds, package versions, checks and applicability criteria are unchanged.",
   "source_bindings": {
-    ".github/workflows/security.yml": "82a3d4b3145755d1d1794af95ef188f3c92504b682587434f97604d1982c3a72",
+    ".github/workflows/security.yml": "6f773aae23b23bf330eb62640e90a935ae28851a2be8687b5c7503d139c6036f",
     "business-backend/Dockerfile": "0048e0c8616066006363db00bd8f9c7644d4060fe829780d1313c809f455e5e7",
     "deploy/docker/openssl-backport/build.sh": "7aac4b2530d8bf8da6f09a3bd714c221785ee01d1fc835981eafd26b0518e6fc",
     "deploy/docker/openssl-backport/cli.sha256": "9ca8a7a22af6ffa2a350004ff95c906155c157b2a055000c4286324be1001640",
