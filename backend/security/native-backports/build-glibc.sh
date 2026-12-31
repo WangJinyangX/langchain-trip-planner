@@ -19,7 +19,7 @@ if [ "$package_revision" = trip6 ]; then
     patch --batch --fuzz=0 -p1 < "/hardening/$patch_file"
   done
 fi
-python - "$base_version" "$package_revision" <<'PY'
+python3 - "$base_version" "$package_revision" <<'PY'
 from pathlib import Path
 import sys
 path = Path('debian/changelog')

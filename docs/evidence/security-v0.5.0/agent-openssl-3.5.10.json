@@ -1,0 +1,80 @@
+{
+  "scope": "Agent linux/amd64 package and ABI stages. Check the complete final image separately. This record does not assess intermediate images or approve a release.",
+  "source_revision": "9286f1074f0cca750f931fba26e8b99630da5ba8",
+  "previous_review": "docs/evidence/security-20261224/agent-trip7-package-review.json",
+  "debian_source": "3.5.10-1~deb13u1",
+  "debian_changelog_fixes": [
+    "CVE-2026-107493",
+    "CVE-2026-107494",
+    "CVE-2026-107496",
+    "CVE-2026-120666",
+    "CVE-2026-121482",
+    "CVE-2026-124709",
+    "CVE-2026-35190",
+    "CVE-2026-84785",
+    "CVE-2026-84786",
+    "CVE-2026-88822",
+    "CVE-2026-88823",
+    "CVE-2026-95691",
+    "CVE-2026-95692"
+  ],
+  "downstream_patches": {
+    "backend/security/openssl-backport/patches/0014-CVE-2026-121481.patch": "ed0fa7446a2304e5cee5ca7d0ba469d51fc6582f6557c9994ef8c6ffdf544cff",
+    "backend/security/openssl-backport/patches/0017-CVE-2026-95690.patch": "9bf69d078e7311c794d6ca9bcba9b4107e9bbca3fbdd6eee93e22fa9cc581fba",
+    "backend/security/openssl-backport/patches/0020-CVE-2026-120664.patch": "25dd46f37a9fb8a67df235d36a2d1a21c16c4da36401461fa6627470f0777f2e"
+  },
+  "references": [
+    "https://github.com/openssl/openssl/pull/33652",
+    "https://github.com/openssl/openssl/pull/33729",
+    "https://github.com/openssl/openssl/commit/7b8b76968ed09e0d9b9e4a920f269c4b639953f9"
+  ],
+  "build_inputs": {
+    "backend/Dockerfile": "5174c3dfcf10434405ba58dc0effb1af64890e8cc212a4bcaed287ff186e23ee",
+    "backend/security/native-backports/build-inputs.sh": "59998fde916cb1cfb3888cb614c11eca773dc78bd5dfa1cf6a6f7300be7f93b4",
+    "backend/security/native-backports/sources.sha256": "4782cf38b014b2ee9549fde5788b0ecc3647e341f52090e435e701f9d75aab6e",
+    "backend/security/openssl-backport/build-inputs.sh": "247895932fd62868124eb2bc2b613e3d64fad804b273d4bfa7a26343b56a7aa4",
+    "backend/security/openssl-backport/build.sh": "9c8cdb4f71df5505749f08cc4778d6d95c7335814d328020fb254d7faece75a2",
+    "backend/security/openssl-backport/sources.sha256": "5f24c3729425bc7b20bc4ce56be981fcb4e5bf4e6b436db84d04893103d6522e",
+    "backend/security/openssl-backport/patches.sha256": "75e94180aa2bad9b5bb8e5e9c827353649234047ddea3214eb4db13276f23235",
+    "backend/security/openssl-backport/test-dgram-detect-peer.c": "3d3b2a276a5308235b22a44a425af88bdfadaba760cf3e55e8efc3391d3b874c",
+    "backend/security/openssl-backport/check-backport.sh": "8d52f2092e40aa2a8bc1e479f2697d8b94c6faae66f0097fb9e7f18d28a88285",
+    "backend/security/openssl-backport/patches/0014-CVE-2026-121481.patch": "ed0fa7446a2304e5cee5ca7d0ba469d51fc6582f6557c9994ef8c6ffdf544cff",
+    "backend/security/openssl-backport/patches/0017-CVE-2026-95690.patch": "9bf69d078e7311c794d6ca9bcba9b4107e9bbca3fbdd6eee93e22fa9cc581fba",
+    "backend/security/openssl-backport/patches/0020-CVE-2026-120664.patch": "25dd46f37a9fb8a67df235d36a2d1a21c16c4da36401461fa6627470f0777f2e"
+  },
+  "packages_sha256": {
+    "libssl3t64_3.5.10-1~deb13u1+trip1_amd64.deb": "bfd84ada4422c432470f1f65c520c8c8c761742461cb867b194d3535bb559cdc",
+    "openssl-provider-legacy_3.5.10-1~deb13u1+trip1_amd64.deb": "5866bb1f1117d87daa5a8d0c38b50c9616f9165489f48f9c3f807fc936258536",
+    "openssl_3.5.10-1~deb13u1+trip1_amd64.deb": "860bd2e87f9cabec5d2d0815dc1fe987f7f7b68ba37ed5957cdb4e3c62346bc9"
+  },
+  "stage_checks": {
+    "debian_suite": "349 files, 4943 tests, PASS. 13 test scripts reported skipped.",
+    "observed": [
+      "Debian 3.5.10 IPv4/IPv6 BIO datagram peer regression passed",
+      "IPv4/IPv6 peer detection, package installation, SONAME and exported ABI checks passed"
+    ]
+  },
+  "required_runtime": {
+    "packages": {
+      "libssl3t64": "3.5.10-1~deb13u1+trip1",
+      "openssl": "3.5.10-1~deb13u1+trip1",
+      "openssl-provider-legacy": "3.5.10-1~deb13u1+trip1"
+    },
+    "absent_paths": [
+      "/usr/bin/openssl",
+      "/usr/bin/c_rehash",
+      "/usr/lib/ssl/misc/CA.pl",
+      "/usr/lib/ssl/misc/tsget.pl",
+      "/usr/lib/ssl/misc/tsget"
+    ],
+    "file_sha256": {
+      "/usr/local/share/tripplanner/openssl-backport/DEBIAN-COPYRIGHT": "6a7da622fe0637a334d2a8fc470852d2ffb77d9a2b2f930f854e32a41ad6ef35",
+      "/usr/local/share/tripplanner/openssl-backport/package-sha256.txt": "4cc370f5dde3524910a5fe6b5d13bc86053cad2ff9d92f9983b6e83df1bc1a71",
+      "/usr/local/share/tripplanner/openssl-backport/patches.sha256": "75e94180aa2bad9b5bb8e5e9c827353649234047ddea3214eb4db13276f23235",
+      "/usr/local/share/tripplanner/openssl-backport/sources.sha256": "5f24c3729425bc7b20bc4ce56be981fcb4e5bf4e6b436db84d04893103d6522e",
+      "/usr/lib/x86_64-linux-gnu/libcrypto.so.3": "235f34b743ca082c77bce8a15fd82daf88ce9a6792813ca33931e2c4595371a2",
+      "/usr/lib/x86_64-linux-gnu/libssl.so.3": "4cf31e2ce7678c2efb9b8ba1e70e487237ba4a8660f19626ee424995c228d31c",
+      "/usr/lib/x86_64-linux-gnu/ossl-modules/legacy.so": "85fb605ab4d2a72683d7d80b65dc0073fde913f087218dac30bac9612b0e85a7"
+    }
+  }
+}

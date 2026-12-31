@@ -13,7 +13,11 @@ change for CVE-2026-95690 while the upstream stable-branch proposal is pending.
 [Upstream release](https://github.com/openssl/openssl/releases/tag/openssl-3.5.10).
 [DTLS backport proposal](https://github.com/openssl/openssl/pull/33729).
 
-The builder signs `3.5.10_p20261202-r0` with a per-build key. The installer
+Patch 0020 applies the [OpenSSL 3.5 fix for CVE-2026-120664](https://github.com/openssl/openssl/commit/7b8b76968ed09e0d9b9e4a920f269c4b639953f9).
+The recipe embeds the same patch bytes as the Debian build and verifies
+their SHA-512 before applying the patch.
+
+The builder signs `3.5.10_p20261230-r0` with a per-build key. The installer
 requires Alpine's exact base revision, then verifies the signature, installed
 package versions and library hashes. Images with the OpenSSL CLI install the
 matching CLI package. The final image records its recipe, source lock and ELF

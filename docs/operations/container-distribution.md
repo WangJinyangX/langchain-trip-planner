@@ -2,7 +2,21 @@
 
 四个核心镜像的命名空间为 `ghcr.io/wangjinyangx/langchain-trip-planner-{agent,backend,frontend,postgres}`，平台 `linux/amd64`。Prometheus、Alertmanager、告警接收器和可选 Caddy 作为配套组件单独构建。
 
-四个核心配方的外部基础镜像使用摘要固定。Java 的 Maven/JDK、前端的 Node 和 PostgreSQL 中构建 gosu 的 Go 属于构建环境。Agent 的 Python 3.11 构建环境与最终 Python 3.13 运行环境各有独立摘要。复核时从同次构建记录确认目标平台、实际材料及复制到成品的文件。镜像清单中的 `base_id` 对应补充许可前的应用镜像，不能据此判断各个构建阶段的安全检查结果。
+四个核心配方的外部基础镜像使用摘要固定。Java 的 Maven/JDK、前端的 Node 和 PostgreSQL 中构建 gosu 的 Go 属于构建环境。Agent 的原生包构建脚本使用 Debian 的系统 Python 3，应用运行时由独立的 Python 3.13 镜像提供。复核时从同次构建记录确认目标平台、实际材料及复制到成品的文件。镜像清单中的 `base_id` 对应补充许可前的应用镜像，不能据此判断各个构建阶段的安全检查结果。
+
+Java、前端、gosu、pgvector、Prometheus、Alertmanager 和 Caddy 在使用各自的 Alpine 构建工具前先执行 `apk upgrade --no-cache`。监控与边缘配方也按摘要选择 Go 和运行基底。包仓库可能更新，复核时分别保留原始镜像和安装后阶段的包清单、全级别扫描结果及实际来源。Go 编译产物还要核对构建阶段的 `go version -m`。SQLite 和原生包的构建阶段采用同一 Debian 基底，分别安装依赖。SQLite 更新后仍须通过编译器、补丁、动态库和软件包的摘要校验。
+
+Java 构建阶段使用 Temurin JDK 21.0.13.1+2。无系统包的 `maven-inputs` 阶段只下载按 SHA-256 固定的 Maven 3.10.3 ZIP。用 JDK 解包并保留原始库和许可证。复验时分别检查归档、构建器、Maven 插件、应用 JAR 和本地 Wrapper。gosu 编译阶段采用 Go 1.27.5，源码归档须与最终二进制的工具链版本匹配。
+
+若网络在传输 GCC 或 LLVM 包时中断，可在构建 PostgreSQL 时用 `--build-context pgvector-apk=<main目录>` 提供同一 Alpine 分支的官方 `main` 仓库快照。目录下的 `x86_64/` 应包含原始签名索引和编译依赖的完整包集。检测到该子目录时，只有安装 pgvector 编译依赖的事务改为离线并沿用镜像内的签名信任。缺包或索引校验失败会终止安装。默认空上下文仍使用上游仓库。该选项不替代基础镜像更新、SHA 校验、编译和运行时验证。
+
+前端容器和 Linux x64 CI 共用 `frontend/Dockerfile` 的 `esbuild-security` 阶段。它按 `frontend/build/esbuild.go.mod`、`esbuild.go.sum` 重编与 npm 锁一致的 CLI。CI 在两处使用 `npm ci --ignore-scripts`，用重编文件替换平台包内的二进制，再比对版本并执行一次转换。浏览器安装仍由 Playwright 显式完成。升级 Vite 或 esbuild 时，一并复核 npm 锁、Go 模块、`go version -m` 和静态产物。该 CLI 不进入 Nginx 运行镜像，开发机直接运行 `npm ci` 仍使用 npm 提供的平台包。
+
+PostgreSQL 原始镜像层中的 gosu 1.20 使用 `golang.org/x/sys v0.1.0`。上游签名回执仅覆盖该原始二进制。项目在同一源码上使用 `deploy/docker/gosu.go.mod` 和 `gosu.go.sum` 重建，采用 `x/sys v0.50.0`。收集时分别校验两套模块与实际 ELF，保留两版模块源码、元数据、LICENSE 和 PATENTS。Alertmanager 的 `go-smtp v0.25.1` 用于邮件测试，运行镜像的依赖以编译结果为准。
+
+前端容器构建时先将 Node 镜像随附的 npm 10.9.9 替换为官方 npm 12.2.3。`frontend/Dockerfile` 固定该 CLI、五个 npm 依赖包和 Debian 的 node-tar 二进制包摘要。`frontend/build/prepare-npm.cjs` 只更新 CLI 自带的依赖，禁用项目初始化命令并移除其提示库。Debian 回补版本为 `7.5.24+~4.0.1-2`，模块版本仍显示 `7.5.24`，复核扫描结果时需比对补丁与实际文件。
+
+应用依赖仍由 `npm ci` 按锁文件安装。Vite 使用的 esbuild 0.25.10 官方 Linux x64 二进制由 Go 1.23.12 编译。容器改用相同版本源码，按 `frontend/build/esbuild.go.mod` 和 `esbuild.go.sum` 使用 Go 1.27.5 重编。在安装前设置 `ESBUILD_BINARY_PATH`，安装后在同一层核对版本、替换平台包中的二进制并执行一次转换。宿主机直接安装 npm 包仍使用上游二进制。运行镜像只从 Node 阶段复制静态构建产物。
 
 下列命令适用于 [v0.4.2](https://github.com/WangJinyangX/langchain-trip-planner/releases/tag/v0.4.2) 的四份附件与四个 GHCR 镜像。发布前继续使用 [v0.4.1 分发说明](https://github.com/WangJinyangX/langchain-trip-planner/blob/v0.4.1/docs/operations/container-distribution.md)。
 
@@ -89,7 +103,7 @@ glibc、libstdc++ 和 util-linux 的项目修改见源码包 `project/backend/se
    python -m tools.release.postgres.prepare ../pg-inputs
    $images = @('--agent', 'trip-agent:candidate', '--backend', 'trip-backend:candidate', '--frontend', 'trip-frontend:candidate', '--postgres', 'trip-postgres:candidate')
    git -c core.autocrlf=false archive --format=zip --output=../canonical-git-source.zip HEAD
-   python tools/release/container_sources.py --profile pgvector-agent-v1 --prepare-current-core --postgres-source-evidence ../pg-inputs/postgres-evidence --canonical-git-archive ../canonical-git-source.zip --gosu-signature-receipt tools/release/postgres/gosu-signature.json --approved-gosu-signature-sha256 $approvedSignature --current-gosu-go-source ../pg-inputs/go1.27.4.src.tar.gz @images --image-archive ../inputs.tar --output ../sources
+   python tools/release/container_sources.py --profile pgvector-agent-v1 --prepare-current-core --postgres-source-evidence ../pg-inputs/postgres-evidence --canonical-git-archive ../canonical-git-source.zip --gosu-signature-receipt tools/release/postgres/gosu-signature.json --approved-gosu-signature-sha256 $approvedSignature --current-gosu-go-source ../pg-inputs/go1.27.5.src.tar.gz @images --image-archive ../inputs.tar --output ../sources
    python tools/release/container_license_supplements.py --sources ../sources --candidate-dossier ../candidate-dossier.json --bundle ../container-sources-vX.Y.Z.zip
    python tools/release/container_release.py --version vX.Y.Z seal --profile pgvector-agent-v1 --notes ../notes.md @images --sources ../sources --output ../sealed
    ```
@@ -136,7 +150,9 @@ v0.4.1 修复了行程切换后旧请求仍会覆盖内容或清除当前提案�
 
 从 v0.3.2 升级时，三个应用镜像应一起更新。数据库迁移、卷布局、向量分块算法和嵌入身份约定未变。此次修正了[静态检索评测](agent-evaluation.md#静态知识检索)的标注和索引检查，无需为此重建已有知识或历史。仅评测环境需要与当前 Markdown 一致的静态索引。宿主开发时请用新的虚拟环境按[贡献指南](../../CONTRIBUTING.md)安装锁定依赖。
 
-Agent 镜像中的 [SQLite 运行库](../../backend/security/sqlite-backport/README.md) 更新为 `3.55.0-1+trip1`，保留四项 FTS5 修复。此变更不要求升级 PostgreSQL。在隔离恢复副本中用新镜像检索旧 Chroma 资料，写入一条测试记录后重启复查。演练回退时先停写，用原镜像及其配套数据验证检索，避免两个版本同时打开同一索引。
+Agent 镜像中的 [SQLite 运行库](../../backend/security/sqlite-backport/README.md) 更新为 `3.55.0-1+trip2`，在原有修复上回补 FTS5 同步和排序游标修复。此变更不要求升级 PostgreSQL。在隔离恢复副本中用新镜像检索旧 Chroma 资料，写入一条测试记录后重启复查。演练回退时先停写，用原镜像及其配套数据验证检索，避免两个版本同时打开同一索引。
+
+本地监控和边缘代理的派生版本为 `security3`。使用同一提交的 Compose 配置重建 Alertmanager、Prometheus 和 Caddy。三者的 OTLP trace 导出模块使用 1.48.0，Caddy 的 metric 和 log 导出模块分别使用 1.48.0 和 0.24.0。核对 [OpenTelemetry 公告](https://github.com/advisories/GHSA-fjhj-hvgg-j937)时需区分旧版父模块和后续独立发布的 HTTP、gRPC 导出模块。保留扫描器原始记录，并以各个可执行文件实际链接的模块为准。
 
 维护者运行隔离验证栈时，请用同一提交的编排和镜像。替身服务已移到 `backend/scripts/fixtures/`，旧验证镜像需要重建。时间窗评测改用 `python -m app.evals.time_window_benchmark`。当前备份工具写入 `Java/Flyway-v2`，恢复工具仍兼容 `Java/Flyway`。旧 Java 迁移专用验收脚本已退役。真实链路验收改用 [live_project_acceptance.py](scripts.md#真实供应商验证需独立授权可用凭据和调用预算)，旧批次证据保留。
 
