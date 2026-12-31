@@ -4,7 +4,7 @@ cd /pam-patches
 sha256sum -c patches.sha256
 cd /build/pam-1.7.0
 patch --batch --fuzz=0 -p1 < /pam-patches/CVE-2026-54411.patch
-python - <<'PY'
+python3 - <<'PY'
 from pathlib import Path
 path = Path('debian/changelog')
 path.write_text('pam (1.7.0-5+trip1) trixie; urgency=high\n\n'

@@ -12,7 +12,7 @@ pytestmark = pytest.mark.skipif(
 )
 
 PROVENANCE = Path('/usr/local/share/tripplanner/openssl-backport')
-EXPECTED_VERSION = '3.5.9-1~deb13u1+trip7'
+EXPECTED_VERSION = '3.5.10-1~deb13u1+trip1'
 
 
 def test_openssl_source_backport_runtime_and_abi_proof():
@@ -26,7 +26,7 @@ def test_openssl_source_backport_runtime_and_abi_proof():
         'IPv4/IPv6 peer detection, package installation, SONAME and exported ABI checks passed'
     )
     assert (PROVENANCE / 'dgram-peer-baseline-result.txt').read_text().startswith(
-        'unpatched IPv4/IPv6 BIO datagram peer regression failed as expected'
+        'Debian 3.5.10 IPv4/IPv6 BIO datagram peer regression passed'
     )
     assert (PROVENANCE / 'dgram-peer-baseline.log').is_file()
     for library in ('libcrypto', 'libssl'):
@@ -34,15 +34,17 @@ def test_openssl_source_backport_runtime_and_abi_proof():
         after = (PROVENANCE / f'{library}-after.symbols').read_text()
         assert before == after
 
-    assert not Path('/usr/bin/openssl').exists()
+    for path in ('/usr/bin/openssl', '/usr/bin/c_rehash', '/usr/lib/ssl/misc/CA.pl',
+                 '/usr/lib/ssl/misc/tsget.pl', '/usr/lib/ssl/misc/tsget'):
+        assert not Path(path).exists() and not Path(path).is_symlink(), path
     expected = {
-        'libcrypto.so.3': '785b35489636eacbcc556483b8bfdfd39b012707f8bb7dfb4ed7cbeedf92a70d',
-        'libssl.so.3': 'c4f5c002a2d1dc72db2634a8c088f1afcaa2a057ad5ada4dcb78f681bb499c12',
-        'ossl-modules/legacy.so': '47af7436924d44b49719792780eaee3c472df720908cb969f00c940c219cba45',
+        'libcrypto.so.3': '235f34b743ca082c77bce8a15fd82daf88ce9a6792813ca33931e2c4595371a2',
+        'libssl.so.3': '4cf31e2ce7678c2efb9b8ba1e70e487237ba4a8660f19626ee424995c228d31c',
+        'ossl-modules/legacy.so': '85fb605ab4d2a72683d7d80b65dc0073fde913f087218dac30bac9612b0e85a7',
     }
     for name, digest in expected.items():
         assert hashlib.sha256((Path('/usr/lib/x86_64-linux-gnu') / name).read_bytes()).hexdigest() == digest
-    assert ssl.OPENSSL_VERSION.startswith('OpenSSL 3.5.9 ')
+    assert ssl.OPENSSL_VERSION.startswith('OpenSSL 3.5.10 ')
     crypto = ctypes.CDLL('libcrypto.so.3')
     crypto.OSSL_PROVIDER_load.argtypes = [ctypes.c_void_p, ctypes.c_char_p]
     crypto.OSSL_PROVIDER_load.restype = ctypes.c_void_p

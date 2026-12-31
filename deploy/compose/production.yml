@@ -174,7 +174,7 @@ services:
   prometheus:
     profiles:
     - monitoring
-    image: trip-planner-prometheus:3.16.0-security1
+    image: trip-planner-prometheus:3.16.0-security3
     build:
       context: ../docker
       dockerfile: prometheus.Dockerfile
@@ -201,7 +201,7 @@ services:
   alertmanager:
     profiles:
     - monitoring
-    image: trip-planner-alertmanager:0.35.1-security2
+    image: trip-planner-alertmanager:0.35.1-security3
     build:
       context: ../docker
       dockerfile: alertmanager.Dockerfile
