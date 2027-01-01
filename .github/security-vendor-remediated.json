@@ -82,7 +82,7 @@
     "backend/app/services/time_planner.py": "09f7bddb5b36cfba2434e95feabbb006e9c6224c24b51582aa01250aa22f0293",
     "backend/app/services/travel_facts.py": "3737af75556438efd900dac9d859f794adb58fd0b66ccea1a6f6e76ca5678b4f",
     "backend/app/services/__init__.py": "94339787272cfe40a2821c9839506698136d95861fc221d9213ff73e96963e3b",
-    "backend/Dockerfile": "9bc2a1e3df8dd6ff430fc90dc57c90b832ae2258b56cdd5dca6a0c9a4fa04ade",
+    "backend/Dockerfile": "0cb7ff7c8f024516abe9418efb70171ad81494f708f366f6ba71fc8c42e50cf5",
     "backend/scripts/restrict_runtime_tools.py": "81a7c044062c51dafe3bf5862df253d395f54a39692c8d43387e91f340290858",
     "backend/runtime-security-packages.json": "4208d20a130e8783eb4152fb9d63e111613830fab9f63177b12b2bd5a347dfb4",
     "backend/requirements-lock.txt": "407143ceb905e2cdb80a530741d300e79d3235e174e5a08ef55831a9cae1e975",
@@ -90,7 +90,7 @@
     "deploy/compose/production.yml": "64f439f04f8b0de441fa2909e65a07b66f1750805adf3051cdd6d436402329ba",
     "business-backend/src/main/java/com/tripplanner/domain/KnowledgeService.java": "adef1c4dcabf75c49bf079bef80c4e22286379b4cae3425242450c5f9e03c38c",
     "business-backend/src/main/java/com/tripplanner/domain/UploadStorage.java": "cb2fd92ae5537d7d6e41250abd79bbe1f3475a9377959b4d518eb515dac355dc",
-    "tools/image_policy.py": "16b960e34fac2bfd17c6540d351891fd168f79fbd8ed316cdc377955c546d102",
+    "tools/image_policy.py": "66e485ed58c0ed2c44b3f2bb605f9928e01dda5b0eb1da1bcdd479e409c4a454",
     "tools/security_gate.py": "336fc296672be7b7e3db1bd63d6433efc09968b81ccc6bbb808d99cb9c428ef4",
     "backend/security/native-backports/build-glibc.sh": "1a1c27d1fdd0c93a86a86279ad3398148ed3693967a653328618b0d822aa7c0d",
     "backend/security/native-backports/build-inputs.sh": "1f70892d000278db1dbeedf87189a9b35b0f602d9b63dd108ed74293d89a5d6d",
@@ -207,13 +207,13 @@
     "docs/evidence/native-security-20261110/budget-source-e81765b/source-delta-review.json": "45cf4b1500069701ef5c8102b49aae45557770e1176b4c11c72bde3d62d3f079",
     "docs/evidence/native-security-20261110/budget-source-e81765b/budget-source.patch": "55e96861556f19e57097ed7552e1996c2a556cd29542416b018972c7f618783f",
     "tools/release/container_sources.py": "1098ab11467fc7b1d5e1634c9c788ec27721a8a46b296a00eba326db296716d8",
-    "backend/tests/runtime/test_openssl_security_backport.py": "59c26e1438928197ab3f91f0eb957984a25557e88fe13fe32927d39f8512d556",
+    "backend/tests/runtime/test_openssl_security_backport.py": "88423546702b76e72b811cf9a58c5cf26ddbc6700ad279440b542b19f6a67f3f",
     "backend/security/openssl-backport/adapt_aad_regression.py": "8a3659bead4b7bb6bc0e4a1b1859eee052e4b7f21bae3a7742b01705f2c6f427",
     "backend/security/openssl-backport/build-inputs.sh": "73c64f62f1042d90c76d6c9aaedaec70f40373643366b60c558df977a599d297",
-    "backend/security/openssl-backport/build.sh": "37b5dfa059f64a699a20cb967ae1bc9e1c8996343ded4fb5d156029c4b54a37a",
-    "backend/security/openssl-backport/check-backport.sh": "8d52f2092e40aa2a8bc1e479f2697d8b94c6faae66f0097fb9e7f18d28a88285",
-    "backend/security/openssl-backport/patches.sha256": "75e94180aa2bad9b5bb8e5e9c827353649234047ddea3214eb4db13276f23235",
-    "backend/security/openssl-backport/README.md": "34841a4ed75dcf7a881699755930431d854d9a91f4143fc1b32bfa3979f00010",
+    "backend/security/openssl-backport/build.sh": "b0580381cd19947f5e97367c8788963b465497885c09676b26fccbba63ac2993",
+    "backend/security/openssl-backport/check-backport.sh": "83d397c326ca604643ac36821eb50cc01be5887951686b40ae2563b8418341d5",
+    "backend/security/openssl-backport/patches.sha256": "a5138f73c640b5ff372b7b4926951888ee1d5e560f38bc030700343013402ed8",
+    "backend/security/openssl-backport/README.md": "0faef290e602f14679258d5fbd17a1d8a8e91bff9f98ac8e08753eb85a18e284",
     "backend/security/openssl-backport/sources.sha256": "5f24c3729425bc7b20bc4ce56be981fcb4e5bf4e6b436db84d04893103d6522e",
     "backend/security/openssl-backport/test-dgram-detect-peer.c": "3d3b2a276a5308235b22a44a425af88bdfadaba760cf3e55e8efc3391d3b874c",
     "docs/evidence/native-security-20261112/openssl-manifest-delta-review.json": "eedcdc9031b7ffee22ab928b505c60f1d455bff9e6bcf80fdfeda87a3ed401ab",
@@ -255,10 +255,10 @@
     "docs/evidence/security-v0.2.3/agent-glibc-runtime-review.json": "3a8e0cea6856507159d99b9e415c03dec247d26d1f5953c132a5e33731ed8577",
     "docs/evidence/security-v0.2.3/agent-glibc-posix-regex-review.json": "0febeeecee795827a61d917e6a23f128925ddc197bd246699c001f47e18507da",
     "docs/evidence/security-v0.2.4/agent-perl-yaml-package-review.json": "3d775e09a27afff7021b7e7ff3dbb9e484fe6fe31e07caf2b9006edc51056a36",
-    "backend/tests/runtime/test_runtime_security_abi.py": "b8be8f38a739487a67c1b9bc6d44a412c4989b79152e25538639a7253469a686",
+    "backend/tests/runtime/test_runtime_security_abi.py": "2cdee2650c6c4d110ee71ea0b694431a6af3e4cd401cf9563ffbe64ed0993f45",
     "docs/evidence/security-20261218/runtime-review.md": "cafb19c72a756d35e80f07bd69a4c0b72325ef8b3861efe19d287bd9b06daad1",
     "backend/security/sqlite-backport/fts5-production.patch": "02c7d87dd48d7c3de4309d27a03ceec3657ff1de6519d82b4715d45ced92e9fc",
-    "backend/security/sqlite-backport/README.md": "3f23a336de2a225ff86aef389fedf1b599d8d205848be683be09f089b661ffbc",
+    "backend/security/sqlite-backport/README.md": "34b144fa088efa1fdbbb054f07e902c8f848b654d1edaac97641b52eb7de7564",
     "docs/evidence/security-20261218/agent-manifest-review.md": "956be7c2d524c2796ec082fff56b47b5357bc2a263a110a0d82b5606178cb54d",
     "backend/security/cpython-backports/CVE-2026-147483.patch": "96938a47f6222dcfcd9e0777fd78e64e9299209557c219d83693c4eeaba29247",
     "docs/evidence/security-20261220/runtime-review.md": "c0062c7223a8226cfb6737a79b0b0880591711539740a07286f0db5e8ced0820",
@@ -310,8 +310,11 @@
     "backend/app/services/scheduling/meal_comparison.py": "be8053803d804dad98929f1a1f9375508e591d0dbe97d3017218532ae98e9126",
     "docs/evidence/security-v0.5.0/agent-openssl-3.5.10.json": "bd0d80379a7e1c0322d62bbd465efe069ea760948ec018a8c758510bd83c5b3a",
     "backend/security/sqlite-backport/fts5-sync.patch": "d249401d1f1b20b32c8b0f8d69b53ceff3ff2f9c108b456c6ffc323ef0cdb823",
-    "docs/evidence/security-v0.5.0/agent-native-inventory.json": "bd38447a9057bca912ccca7b31aa06b0638a7daa1f872f513acab9cce057eb1b",
-    "docs/evidence/security-v0.5.0/agent-perl-modules.md": "3bb5f0540fd1bf31370d3853a6fc33ff39334539ab7d7f4fbc9e1593d37cf89e"
+    "docs/evidence/security-v0.5.0/agent-native-inventory.json": "b33ef9f2d2d31fded907066a3952ef70ed4258d145efba7d4f06e1cd2efc971a",
+    "docs/evidence/security-v0.5.0/agent-perl-modules.md": "3bb5f0540fd1bf31370d3853a6fc33ff39334539ab7d7f4fbc9e1593d37cf89e",
+    "docs/evidence/security-v0.5.0/agent-openssl-december.json": "0a7c8640ed979f8d41c0ee78a6888b7da7e1658decae46ca465e984712d4e764",
+    "backend/security/sqlite-backport/december-31.patch": "86c3841878126cfa504d2c620b8690148c18be28c568c6535e6dbad5e8e93779",
+    "backend/security/openssl-backport/patches/0021-december-29.patch": "b6e75b85fb73e67a98885b567cb1cba4aed8b3822cb4311a65df5abe429fa50c"
   },
   "assessments": [
     {
@@ -346,7 +349,7 @@
       ],
       "review_record": "docs/evidence/security-v0.4.2/agent-perl-yaml.md",
       "file_sha256": {
-        "/usr/local/share/tripplanner/restricted-runtime-tools.json": "68376357e6c873e732ec22261371dd9622c8b391b3390db6d78324a22d3434d1",
+        "/usr/local/share/tripplanner/restricted-runtime-tools.json": "991616146d5855d1a2a33ab638c5bed66fc989f55efc07eef3383f0adc3c4293",
         "/var/lib/dpkg/info/perl-base.list": "4bd6abff4e3c6268ab8541d8f335e7899506dd6522f41db5d549caa6eb7d44de"
       },
       "absent_paths": [
@@ -391,7 +394,7 @@
       ],
       "review_record": "docs/evidence/security-v0.2.4/agent-perl-yaml-package-review.json",
       "file_sha256": {
-        "/usr/local/share/tripplanner/restricted-runtime-tools.json": "68376357e6c873e732ec22261371dd9622c8b391b3390db6d78324a22d3434d1",
+        "/usr/local/share/tripplanner/restricted-runtime-tools.json": "991616146d5855d1a2a33ab638c5bed66fc989f55efc07eef3383f0adc3c4293",
         "/var/lib/dpkg/info/perl-base.list": "4bd6abff4e3c6268ab8541d8f335e7899506dd6522f41db5d549caa6eb7d44de"
       },
       "absent_paths": [
@@ -410,10 +413,10 @@
       "release": "13",
       "artifact_type": "deb",
       "artifact_versions": {
-        "libsqlite3-0": "3.55.0-1+trip2"
+        "libsqlite3-0": "3.55.0-1+trip3"
       },
       "requires_dpkg": {
-        "libsqlite3-0": "3.55.0-1+trip2"
+        "libsqlite3-0": "3.55.0-1+trip3"
       },
       "requires_architecture": "amd64",
       "ids": [
@@ -428,7 +431,7 @@
       ],
       "review_record": "backend/security/sqlite-backport/README.md",
       "file_sha256": {
-        "/usr/lib/x86_64-linux-gnu/libsqlite3.so.3.55.0": "bb3d8e2ad4333323004ad0bd86b27bf4f94ab798385c5e7e664094bd86d0f454"
+        "/usr/lib/x86_64-linux-gnu/libsqlite3.so.3.55.0": "364c289b52e48ec25d52d49561585e38f65cfbf6671e0d57b6d1551722b2ef5b"
       },
       "artifact_delta_review": "backend/security/sqlite-backport/README.md"
     },
@@ -452,7 +455,7 @@
       ],
       "review_record": "docs/evidence/security-20261121/README.md",
       "file_sha256": {
-        "/usr/local/share/tripplanner/restricted-runtime-tools.json": "68376357e6c873e732ec22261371dd9622c8b391b3390db6d78324a22d3434d1"
+        "/usr/local/share/tripplanner/restricted-runtime-tools.json": "991616146d5855d1a2a33ab638c5bed66fc989f55efc07eef3383f0adc3c4293"
       },
       "absent_paths": [
         "/usr/bin/perl",
@@ -481,7 +484,7 @@
       ],
       "review_record": "docs/evidence/security-20261127/agent-remediation.json",
       "file_sha256": {
-        "/usr/local/share/tripplanner/restricted-runtime-tools.json": "68376357e6c873e732ec22261371dd9622c8b391b3390db6d78324a22d3434d1"
+        "/usr/local/share/tripplanner/restricted-runtime-tools.json": "991616146d5855d1a2a33ab638c5bed66fc989f55efc07eef3383f0adc3c4293"
       },
       "absent_paths": [
         "/usr/bin/perl",
@@ -515,7 +518,7 @@
       ],
       "review_record": "docs/evidence/security-20261121/README.md",
       "file_sha256": {
-        "/usr/local/share/tripplanner/restricted-runtime-tools.json": "68376357e6c873e732ec22261371dd9622c8b391b3390db6d78324a22d3434d1"
+        "/usr/local/share/tripplanner/restricted-runtime-tools.json": "991616146d5855d1a2a33ab638c5bed66fc989f55efc07eef3383f0adc3c4293"
       },
       "absent_paths": [
         "/usr/bin/perl",
@@ -544,7 +547,7 @@
       ],
       "review_record": "docs/evidence/security-20261121/README.md",
       "file_sha256": {
-        "/usr/local/share/tripplanner/restricted-runtime-tools.json": "68376357e6c873e732ec22261371dd9622c8b391b3390db6d78324a22d3434d1",
+        "/usr/local/share/tripplanner/restricted-runtime-tools.json": "991616146d5855d1a2a33ab638c5bed66fc989f55efc07eef3383f0adc3c4293",
         "/usr/lib/x86_64-linux-gnu/libtinfo.so.6.5": "4013e7651ac68f547d8333517def25b2366c97eec7de7f06e105dbf3444ffebf",
         "/usr/lib/x86_64-linux-gnu/libncursesw.so.6.5": "ea1e3fea29b3d3f35e240f626e5e783885d1d17f7915e7840f2a1542058c154c"
       },
@@ -574,7 +577,7 @@
       ],
       "review_record": "docs/evidence/security-20261121/README.md",
       "file_sha256": {
-        "/usr/local/share/tripplanner/restricted-runtime-tools.json": "68376357e6c873e732ec22261371dd9622c8b391b3390db6d78324a22d3434d1",
+        "/usr/local/share/tripplanner/restricted-runtime-tools.json": "991616146d5855d1a2a33ab638c5bed66fc989f55efc07eef3383f0adc3c4293",
         "/usr/lib/x86_64-linux-gnu/libtinfo.so.6.5": "4013e7651ac68f547d8333517def25b2366c97eec7de7f06e105dbf3444ffebf",
         "/usr/lib/x86_64-linux-gnu/libncursesw.so.6.5": "ea1e3fea29b3d3f35e240f626e5e783885d1d17f7915e7840f2a1542058c154c"
       },
@@ -604,7 +607,7 @@
       ],
       "review_record": "docs/evidence/security-20261121/README.md",
       "file_sha256": {
-        "/usr/local/share/tripplanner/restricted-runtime-tools.json": "68376357e6c873e732ec22261371dd9622c8b391b3390db6d78324a22d3434d1",
+        "/usr/local/share/tripplanner/restricted-runtime-tools.json": "991616146d5855d1a2a33ab638c5bed66fc989f55efc07eef3383f0adc3c4293",
         "/usr/lib/x86_64-linux-gnu/libtinfo.so.6.5": "4013e7651ac68f547d8333517def25b2366c97eec7de7f06e105dbf3444ffebf",
         "/usr/lib/x86_64-linux-gnu/libncursesw.so.6.5": "ea1e3fea29b3d3f35e240f626e5e783885d1d17f7915e7840f2a1542058c154c"
       },
@@ -634,7 +637,7 @@
       ],
       "review_record": "docs/evidence/security-20261121/README.md",
       "file_sha256": {
-        "/usr/local/share/tripplanner/restricted-runtime-tools.json": "68376357e6c873e732ec22261371dd9622c8b391b3390db6d78324a22d3434d1",
+        "/usr/local/share/tripplanner/restricted-runtime-tools.json": "991616146d5855d1a2a33ab638c5bed66fc989f55efc07eef3383f0adc3c4293",
         "/usr/lib/x86_64-linux-gnu/libtinfo.so.6.5": "4013e7651ac68f547d8333517def25b2366c97eec7de7f06e105dbf3444ffebf",
         "/usr/lib/x86_64-linux-gnu/libncursesw.so.6.5": "ea1e3fea29b3d3f35e240f626e5e783885d1d17f7915e7840f2a1542058c154c"
       },
@@ -856,7 +859,7 @@
       ],
       "review_record": "docs/evidence/security-20261121/README.md",
       "file_sha256": {
-        "/usr/local/share/tripplanner/restricted-runtime-tools.json": "68376357e6c873e732ec22261371dd9622c8b391b3390db6d78324a22d3434d1"
+        "/usr/local/share/tripplanner/restricted-runtime-tools.json": "991616146d5855d1a2a33ab638c5bed66fc989f55efc07eef3383f0adc3c4293"
       },
       "absent_paths": [
         "/usr/bin/tar"
@@ -884,7 +887,7 @@
       ],
       "review_record": "docs/evidence/security-20261121/README.md",
       "file_sha256": {
-        "/usr/local/share/tripplanner/restricted-runtime-tools.json": "68376357e6c873e732ec22261371dd9622c8b391b3390db6d78324a22d3434d1"
+        "/usr/local/share/tripplanner/restricted-runtime-tools.json": "991616146d5855d1a2a33ab638c5bed66fc989f55efc07eef3383f0adc3c4293"
       },
       "absent_paths": [
         "/usr/bin/login"
@@ -912,7 +915,7 @@
       ],
       "review_record": "docs/evidence/security-20261121/README.md",
       "file_sha256": {
-        "/usr/local/share/tripplanner/restricted-runtime-tools.json": "68376357e6c873e732ec22261371dd9622c8b391b3390db6d78324a22d3434d1"
+        "/usr/local/share/tripplanner/restricted-runtime-tools.json": "991616146d5855d1a2a33ab638c5bed66fc989f55efc07eef3383f0adc3c4293"
       },
       "absent_paths": [
         "/usr/bin/login"
@@ -940,7 +943,7 @@
       ],
       "review_record": "docs/evidence/security-20261121/README.md",
       "file_sha256": {
-        "/usr/local/share/tripplanner/restricted-runtime-tools.json": "68376357e6c873e732ec22261371dd9622c8b391b3390db6d78324a22d3434d1"
+        "/usr/local/share/tripplanner/restricted-runtime-tools.json": "991616146d5855d1a2a33ab638c5bed66fc989f55efc07eef3383f0adc3c4293"
       },
       "absent_paths": [
         "/usr/bin/login"
@@ -968,7 +971,7 @@
       ],
       "review_record": "docs/evidence/security-20261121/README.md",
       "file_sha256": {
-        "/usr/local/share/tripplanner/restricted-runtime-tools.json": "68376357e6c873e732ec22261371dd9622c8b391b3390db6d78324a22d3434d1"
+        "/usr/local/share/tripplanner/restricted-runtime-tools.json": "991616146d5855d1a2a33ab638c5bed66fc989f55efc07eef3383f0adc3c4293"
       },
       "absent_paths": [
         "/usr/bin/login"
@@ -996,7 +999,7 @@
       ],
       "review_record": "docs/evidence/security-20261121/README.md",
       "file_sha256": {
-        "/usr/local/share/tripplanner/restricted-runtime-tools.json": "68376357e6c873e732ec22261371dd9622c8b391b3390db6d78324a22d3434d1"
+        "/usr/local/share/tripplanner/restricted-runtime-tools.json": "991616146d5855d1a2a33ab638c5bed66fc989f55efc07eef3383f0adc3c4293"
       },
       "absent_paths": [
         "/usr/bin/login"
@@ -1024,7 +1027,7 @@
       ],
       "review_record": "docs/evidence/security-20261121/README.md",
       "file_sha256": {
-        "/usr/local/share/tripplanner/restricted-runtime-tools.json": "68376357e6c873e732ec22261371dd9622c8b391b3390db6d78324a22d3434d1"
+        "/usr/local/share/tripplanner/restricted-runtime-tools.json": "991616146d5855d1a2a33ab638c5bed66fc989f55efc07eef3383f0adc3c4293"
       },
       "absent_paths": [
         "/usr/bin/login"
@@ -1052,7 +1055,7 @@
       ],
       "review_record": "docs/evidence/security-20261121/README.md",
       "file_sha256": {
-        "/usr/local/share/tripplanner/restricted-runtime-tools.json": "68376357e6c873e732ec22261371dd9622c8b391b3390db6d78324a22d3434d1"
+        "/usr/local/share/tripplanner/restricted-runtime-tools.json": "991616146d5855d1a2a33ab638c5bed66fc989f55efc07eef3383f0adc3c4293"
       },
       "absent_paths": [
         "/usr/bin/login"
@@ -1080,7 +1083,7 @@
       ],
       "review_record": "docs/evidence/security-20261121/README.md",
       "file_sha256": {
-        "/usr/local/share/tripplanner/restricted-runtime-tools.json": "68376357e6c873e732ec22261371dd9622c8b391b3390db6d78324a22d3434d1"
+        "/usr/local/share/tripplanner/restricted-runtime-tools.json": "991616146d5855d1a2a33ab638c5bed66fc989f55efc07eef3383f0adc3c4293"
       },
       "absent_paths": [
         "/usr/bin/login"
@@ -1108,7 +1111,7 @@
       ],
       "review_record": "docs/evidence/security-20261121/README.md",
       "file_sha256": {
-        "/usr/local/share/tripplanner/restricted-runtime-tools.json": "68376357e6c873e732ec22261371dd9622c8b391b3390db6d78324a22d3434d1"
+        "/usr/local/share/tripplanner/restricted-runtime-tools.json": "991616146d5855d1a2a33ab638c5bed66fc989f55efc07eef3383f0adc3c4293"
       },
       "absent_paths": [
         "/usr/bin/login"
@@ -1173,10 +1176,10 @@
       "release": "13",
       "artifact_type": "deb",
       "artifact_versions": {
-        "libsqlite3-0": "3.55.0-1+trip2"
+        "libsqlite3-0": "3.55.0-1+trip3"
       },
       "requires_dpkg": {
-        "libsqlite3-0": "3.55.0-1+trip2"
+        "libsqlite3-0": "3.55.0-1+trip3"
       },
       "ids": [
         "CVE-2026-119379"
@@ -1188,7 +1191,7 @@
       ],
       "review_record": "backend/security/sqlite-backport/README.md",
       "file_sha256": {
-        "/usr/lib/x86_64-linux-gnu/libsqlite3.so.3.55.0": "bb3d8e2ad4333323004ad0bd86b27bf4f94ab798385c5e7e664094bd86d0f454"
+        "/usr/lib/x86_64-linux-gnu/libsqlite3.so.3.55.0": "364c289b52e48ec25d52d49561585e38f65cfbf6671e0d57b6d1551722b2ef5b"
       },
       "artifact_delta_review": "backend/security/sqlite-backport/README.md",
       "requires_architecture": "amd64"
@@ -1444,7 +1447,7 @@
       ],
       "review_record": "docs/evidence/security-20261121/README.md",
       "file_sha256": {
-        "/usr/local/share/tripplanner/restricted-runtime-tools.json": "68376357e6c873e732ec22261371dd9622c8b391b3390db6d78324a22d3434d1"
+        "/usr/local/share/tripplanner/restricted-runtime-tools.json": "991616146d5855d1a2a33ab638c5bed66fc989f55efc07eef3383f0adc3c4293"
       },
       "absent_paths": [
         "/usr/bin/tar"
@@ -1653,10 +1656,10 @@
       "release": "13",
       "artifact_type": "deb",
       "artifact_versions": {
-        "libsqlite3-0": "3.55.0-1+trip2"
+        "libsqlite3-0": "3.55.0-1+trip3"
       },
       "requires_dpkg": {
-        "libsqlite3-0": "3.55.0-1+trip2"
+        "libsqlite3-0": "3.55.0-1+trip3"
       },
       "ids": [
         "CVE-2026-119374"
@@ -1668,7 +1671,7 @@
       ],
       "review_record": "backend/security/sqlite-backport/README.md",
       "file_sha256": {
-        "/usr/lib/x86_64-linux-gnu/libsqlite3.so.3.55.0": "bb3d8e2ad4333323004ad0bd86b27bf4f94ab798385c5e7e664094bd86d0f454"
+        "/usr/lib/x86_64-linux-gnu/libsqlite3.so.3.55.0": "364c289b52e48ec25d52d49561585e38f65cfbf6671e0d57b6d1551722b2ef5b"
       },
       "artifact_delta_review": "backend/security/sqlite-backport/README.md",
       "requires_architecture": "amd64"
@@ -1694,7 +1697,7 @@
       "review_record": "docs/evidence/security-20261121/README.md",
       "file_sha256": {
         "/usr/lib/x86_64-linux-gnu/libmount.so.1.1.0": "b5eafad43fc4813c82a904590a4988d41c533c747631cadceb62b74daf1e2f99",
-        "/usr/local/share/tripplanner/restricted-runtime-tools.json": "68376357e6c873e732ec22261371dd9622c8b391b3390db6d78324a22d3434d1"
+        "/usr/local/share/tripplanner/restricted-runtime-tools.json": "991616146d5855d1a2a33ab638c5bed66fc989f55efc07eef3383f0adc3c4293"
       },
       "manifest_delta_review": "docs/evidence/security-v0.5.0/agent-native-inventory.json",
       "artifact_delta_review": "docs/evidence/security-v0.2.3/agent-glibc-runtime-review.json"
@@ -1720,7 +1723,7 @@
       "review_record": "docs/evidence/security-20261121/README.md",
       "file_sha256": {
         "/usr/lib/x86_64-linux-gnu/libmount.so.1.1.0": "b5eafad43fc4813c82a904590a4988d41c533c747631cadceb62b74daf1e2f99",
-        "/usr/local/share/tripplanner/restricted-runtime-tools.json": "68376357e6c873e732ec22261371dd9622c8b391b3390db6d78324a22d3434d1"
+        "/usr/local/share/tripplanner/restricted-runtime-tools.json": "991616146d5855d1a2a33ab638c5bed66fc989f55efc07eef3383f0adc3c4293"
       },
       "manifest_delta_review": "docs/evidence/security-v0.5.0/agent-native-inventory.json",
       "artifact_delta_review": "docs/evidence/security-v0.2.3/agent-glibc-runtime-review.json"
@@ -1746,7 +1749,7 @@
       "review_record": "docs/evidence/security-20261121/README.md",
       "file_sha256": {
         "/usr/lib/x86_64-linux-gnu/libmount.so.1.1.0": "b5eafad43fc4813c82a904590a4988d41c533c747631cadceb62b74daf1e2f99",
-        "/usr/local/share/tripplanner/restricted-runtime-tools.json": "68376357e6c873e732ec22261371dd9622c8b391b3390db6d78324a22d3434d1"
+        "/usr/local/share/tripplanner/restricted-runtime-tools.json": "991616146d5855d1a2a33ab638c5bed66fc989f55efc07eef3383f0adc3c4293"
       },
       "manifest_delta_review": "docs/evidence/security-v0.5.0/agent-native-inventory.json",
       "artifact_delta_review": "docs/evidence/security-v0.2.3/agent-glibc-runtime-review.json"
@@ -1795,7 +1798,7 @@
       "review_record": "docs/evidence/security-20261121/README.md",
       "file_sha256": {
         "/usr/lib/x86_64-linux-gnu/libmount.so.1.1.0": "b5eafad43fc4813c82a904590a4988d41c533c747631cadceb62b74daf1e2f99",
-        "/usr/local/share/tripplanner/restricted-runtime-tools.json": "68376357e6c873e732ec22261371dd9622c8b391b3390db6d78324a22d3434d1"
+        "/usr/local/share/tripplanner/restricted-runtime-tools.json": "991616146d5855d1a2a33ab638c5bed66fc989f55efc07eef3383f0adc3c4293"
       },
       "manifest_delta_review": "docs/evidence/security-v0.5.0/agent-native-inventory.json",
       "artifact_delta_review": "docs/evidence/security-v0.2.3/agent-glibc-runtime-review.json"
@@ -1821,7 +1824,7 @@
       "review_record": "docs/evidence/security-20261121/README.md",
       "file_sha256": {
         "/usr/lib/x86_64-linux-gnu/libmount.so.1.1.0": "b5eafad43fc4813c82a904590a4988d41c533c747631cadceb62b74daf1e2f99",
-        "/usr/local/share/tripplanner/restricted-runtime-tools.json": "68376357e6c873e732ec22261371dd9622c8b391b3390db6d78324a22d3434d1"
+        "/usr/local/share/tripplanner/restricted-runtime-tools.json": "991616146d5855d1a2a33ab638c5bed66fc989f55efc07eef3383f0adc3c4293"
       },
       "manifest_delta_review": "docs/evidence/security-v0.5.0/agent-native-inventory.json",
       "artifact_delta_review": "docs/evidence/security-v0.2.3/agent-glibc-runtime-review.json"
@@ -1847,7 +1850,7 @@
       "review_record": "docs/evidence/security-20261121/README.md",
       "file_sha256": {
         "/usr/lib/x86_64-linux-gnu/libmount.so.1.1.0": "b5eafad43fc4813c82a904590a4988d41c533c747631cadceb62b74daf1e2f99",
-        "/usr/local/share/tripplanner/restricted-runtime-tools.json": "68376357e6c873e732ec22261371dd9622c8b391b3390db6d78324a22d3434d1"
+        "/usr/local/share/tripplanner/restricted-runtime-tools.json": "991616146d5855d1a2a33ab638c5bed66fc989f55efc07eef3383f0adc3c4293"
       },
       "manifest_delta_review": "docs/evidence/security-v0.5.0/agent-native-inventory.json",
       "artifact_delta_review": "docs/evidence/security-v0.2.3/agent-glibc-runtime-review.json"
@@ -1873,7 +1876,7 @@
       "review_record": "docs/evidence/security-20261121/README.md",
       "file_sha256": {
         "/usr/lib/x86_64-linux-gnu/libmount.so.1.1.0": "b5eafad43fc4813c82a904590a4988d41c533c747631cadceb62b74daf1e2f99",
-        "/usr/local/share/tripplanner/restricted-runtime-tools.json": "68376357e6c873e732ec22261371dd9622c8b391b3390db6d78324a22d3434d1"
+        "/usr/local/share/tripplanner/restricted-runtime-tools.json": "991616146d5855d1a2a33ab638c5bed66fc989f55efc07eef3383f0adc3c4293"
       },
       "manifest_delta_review": "docs/evidence/security-v0.5.0/agent-native-inventory.json",
       "artifact_delta_review": "docs/evidence/security-v0.2.3/agent-glibc-runtime-review.json"
@@ -1974,7 +1977,7 @@
       "review_record": "docs/evidence/security-20261121/README.md",
       "file_sha256": {
         "/usr/lib/x86_64-linux-gnu/libmount.so.1.1.0": "b5eafad43fc4813c82a904590a4988d41c533c747631cadceb62b74daf1e2f99",
-        "/usr/local/share/tripplanner/restricted-runtime-tools.json": "68376357e6c873e732ec22261371dd9622c8b391b3390db6d78324a22d3434d1"
+        "/usr/local/share/tripplanner/restricted-runtime-tools.json": "991616146d5855d1a2a33ab638c5bed66fc989f55efc07eef3383f0adc3c4293"
       },
       "manifest_delta_review": "docs/evidence/security-v0.5.0/agent-native-inventory.json",
       "artifact_delta_review": "docs/evidence/security-v0.2.3/agent-glibc-runtime-review.json"
@@ -2000,7 +2003,7 @@
       "review_record": "docs/evidence/security-20261121/README.md",
       "file_sha256": {
         "/usr/lib/x86_64-linux-gnu/libmount.so.1.1.0": "b5eafad43fc4813c82a904590a4988d41c533c747631cadceb62b74daf1e2f99",
-        "/usr/local/share/tripplanner/restricted-runtime-tools.json": "68376357e6c873e732ec22261371dd9622c8b391b3390db6d78324a22d3434d1"
+        "/usr/local/share/tripplanner/restricted-runtime-tools.json": "991616146d5855d1a2a33ab638c5bed66fc989f55efc07eef3383f0adc3c4293"
       },
       "manifest_delta_review": "docs/evidence/security-v0.5.0/agent-native-inventory.json",
       "artifact_delta_review": "docs/evidence/security-v0.2.3/agent-glibc-runtime-review.json"
@@ -2026,7 +2029,7 @@
       "review_record": "docs/evidence/security-20261121/README.md",
       "file_sha256": {
         "/usr/lib/x86_64-linux-gnu/libmount.so.1.1.0": "b5eafad43fc4813c82a904590a4988d41c533c747631cadceb62b74daf1e2f99",
-        "/usr/local/share/tripplanner/restricted-runtime-tools.json": "68376357e6c873e732ec22261371dd9622c8b391b3390db6d78324a22d3434d1"
+        "/usr/local/share/tripplanner/restricted-runtime-tools.json": "991616146d5855d1a2a33ab638c5bed66fc989f55efc07eef3383f0adc3c4293"
       },
       "manifest_delta_review": "docs/evidence/security-v0.5.0/agent-native-inventory.json",
       "artifact_delta_review": "docs/evidence/security-v0.2.3/agent-glibc-runtime-review.json"
@@ -2075,7 +2078,7 @@
       "review_record": "docs/evidence/security-20261121/README.md",
       "file_sha256": {
         "/usr/lib/x86_64-linux-gnu/libmount.so.1.1.0": "b5eafad43fc4813c82a904590a4988d41c533c747631cadceb62b74daf1e2f99",
-        "/usr/local/share/tripplanner/restricted-runtime-tools.json": "68376357e6c873e732ec22261371dd9622c8b391b3390db6d78324a22d3434d1"
+        "/usr/local/share/tripplanner/restricted-runtime-tools.json": "991616146d5855d1a2a33ab638c5bed66fc989f55efc07eef3383f0adc3c4293"
       },
       "manifest_delta_review": "docs/evidence/security-v0.5.0/agent-native-inventory.json",
       "artifact_delta_review": "docs/evidence/security-v0.2.3/agent-glibc-runtime-review.json"
@@ -2101,7 +2104,7 @@
       "review_record": "docs/evidence/security-20261121/README.md",
       "file_sha256": {
         "/usr/lib/x86_64-linux-gnu/libmount.so.1.1.0": "b5eafad43fc4813c82a904590a4988d41c533c747631cadceb62b74daf1e2f99",
-        "/usr/local/share/tripplanner/restricted-runtime-tools.json": "68376357e6c873e732ec22261371dd9622c8b391b3390db6d78324a22d3434d1"
+        "/usr/local/share/tripplanner/restricted-runtime-tools.json": "991616146d5855d1a2a33ab638c5bed66fc989f55efc07eef3383f0adc3c4293"
       },
       "manifest_delta_review": "docs/evidence/security-v0.5.0/agent-native-inventory.json",
       "artifact_delta_review": "docs/evidence/security-v0.2.3/agent-glibc-runtime-review.json"
@@ -2127,7 +2130,7 @@
       "review_record": "docs/evidence/security-20261121/README.md",
       "file_sha256": {
         "/usr/lib/x86_64-linux-gnu/libmount.so.1.1.0": "b5eafad43fc4813c82a904590a4988d41c533c747631cadceb62b74daf1e2f99",
-        "/usr/local/share/tripplanner/restricted-runtime-tools.json": "68376357e6c873e732ec22261371dd9622c8b391b3390db6d78324a22d3434d1"
+        "/usr/local/share/tripplanner/restricted-runtime-tools.json": "991616146d5855d1a2a33ab638c5bed66fc989f55efc07eef3383f0adc3c4293"
       },
       "manifest_delta_review": "docs/evidence/security-v0.5.0/agent-native-inventory.json",
       "artifact_delta_review": "docs/evidence/security-v0.2.3/agent-glibc-runtime-review.json"
@@ -2153,7 +2156,7 @@
       "review_record": "docs/evidence/security-20261121/README.md",
       "file_sha256": {
         "/usr/lib/x86_64-linux-gnu/libmount.so.1.1.0": "b5eafad43fc4813c82a904590a4988d41c533c747631cadceb62b74daf1e2f99",
-        "/usr/local/share/tripplanner/restricted-runtime-tools.json": "68376357e6c873e732ec22261371dd9622c8b391b3390db6d78324a22d3434d1"
+        "/usr/local/share/tripplanner/restricted-runtime-tools.json": "991616146d5855d1a2a33ab638c5bed66fc989f55efc07eef3383f0adc3c4293"
       },
       "manifest_delta_review": "docs/evidence/security-v0.5.0/agent-native-inventory.json",
       "artifact_delta_review": "docs/evidence/security-v0.2.3/agent-glibc-runtime-review.json"
@@ -2350,7 +2353,7 @@
       "review_record": "docs/evidence/security-20261121/README.md",
       "file_sha256": {
         "/usr/lib/x86_64-linux-gnu/libmount.so.1.1.0": "b5eafad43fc4813c82a904590a4988d41c533c747631cadceb62b74daf1e2f99",
-        "/usr/local/share/tripplanner/restricted-runtime-tools.json": "68376357e6c873e732ec22261371dd9622c8b391b3390db6d78324a22d3434d1"
+        "/usr/local/share/tripplanner/restricted-runtime-tools.json": "991616146d5855d1a2a33ab638c5bed66fc989f55efc07eef3383f0adc3c4293"
       },
       "manifest_delta_review": "docs/evidence/security-v0.5.0/agent-native-inventory.json",
       "artifact_delta_review": "docs/evidence/security-v0.2.3/agent-glibc-runtime-review.json"
@@ -2376,7 +2379,7 @@
       "review_record": "docs/evidence/security-20261121/README.md",
       "file_sha256": {
         "/usr/lib/x86_64-linux-gnu/libmount.so.1.1.0": "b5eafad43fc4813c82a904590a4988d41c533c747631cadceb62b74daf1e2f99",
-        "/usr/local/share/tripplanner/restricted-runtime-tools.json": "68376357e6c873e732ec22261371dd9622c8b391b3390db6d78324a22d3434d1"
+        "/usr/local/share/tripplanner/restricted-runtime-tools.json": "991616146d5855d1a2a33ab638c5bed66fc989f55efc07eef3383f0adc3c4293"
       },
       "manifest_delta_review": "docs/evidence/security-v0.5.0/agent-native-inventory.json",
       "artifact_delta_review": "docs/evidence/security-v0.2.3/agent-glibc-runtime-review.json"
@@ -2402,7 +2405,7 @@
       "review_record": "docs/evidence/security-20261121/README.md",
       "file_sha256": {
         "/usr/lib/x86_64-linux-gnu/libmount.so.1.1.0": "b5eafad43fc4813c82a904590a4988d41c533c747631cadceb62b74daf1e2f99",
-        "/usr/local/share/tripplanner/restricted-runtime-tools.json": "68376357e6c873e732ec22261371dd9622c8b391b3390db6d78324a22d3434d1"
+        "/usr/local/share/tripplanner/restricted-runtime-tools.json": "991616146d5855d1a2a33ab638c5bed66fc989f55efc07eef3383f0adc3c4293"
       },
       "manifest_delta_review": "docs/evidence/security-v0.5.0/agent-native-inventory.json",
       "artifact_delta_review": "docs/evidence/security-v0.2.3/agent-glibc-runtime-review.json"
@@ -2451,7 +2454,7 @@
       "review_record": "docs/evidence/security-20261121/README.md",
       "file_sha256": {
         "/usr/lib/x86_64-linux-gnu/libmount.so.1.1.0": "b5eafad43fc4813c82a904590a4988d41c533c747631cadceb62b74daf1e2f99",
-        "/usr/local/share/tripplanner/restricted-runtime-tools.json": "68376357e6c873e732ec22261371dd9622c8b391b3390db6d78324a22d3434d1"
+        "/usr/local/share/tripplanner/restricted-runtime-tools.json": "991616146d5855d1a2a33ab638c5bed66fc989f55efc07eef3383f0adc3c4293"
       },
       "manifest_delta_review": "docs/evidence/security-v0.5.0/agent-native-inventory.json",
       "artifact_delta_review": "docs/evidence/security-v0.2.3/agent-glibc-runtime-review.json"
@@ -2477,7 +2480,7 @@
       "review_record": "docs/evidence/security-20261121/README.md",
       "file_sha256": {
         "/usr/lib/x86_64-linux-gnu/libmount.so.1.1.0": "b5eafad43fc4813c82a904590a4988d41c533c747631cadceb62b74daf1e2f99",
-        "/usr/local/share/tripplanner/restricted-runtime-tools.json": "68376357e6c873e732ec22261371dd9622c8b391b3390db6d78324a22d3434d1"
+        "/usr/local/share/tripplanner/restricted-runtime-tools.json": "991616146d5855d1a2a33ab638c5bed66fc989f55efc07eef3383f0adc3c4293"
       },
       "manifest_delta_review": "docs/evidence/security-v0.5.0/agent-native-inventory.json",
       "artifact_delta_review": "docs/evidence/security-v0.2.3/agent-glibc-runtime-review.json"
@@ -2503,7 +2506,7 @@
       "review_record": "docs/evidence/security-20261121/README.md",
       "file_sha256": {
         "/usr/lib/x86_64-linux-gnu/libmount.so.1.1.0": "b5eafad43fc4813c82a904590a4988d41c533c747631cadceb62b74daf1e2f99",
-        "/usr/local/share/tripplanner/restricted-runtime-tools.json": "68376357e6c873e732ec22261371dd9622c8b391b3390db6d78324a22d3434d1"
+        "/usr/local/share/tripplanner/restricted-runtime-tools.json": "991616146d5855d1a2a33ab638c5bed66fc989f55efc07eef3383f0adc3c4293"
       },
       "manifest_delta_review": "docs/evidence/security-v0.5.0/agent-native-inventory.json",
       "artifact_delta_review": "docs/evidence/security-v0.2.3/agent-glibc-runtime-review.json"
@@ -2529,7 +2532,7 @@
       "review_record": "docs/evidence/security-20261121/README.md",
       "file_sha256": {
         "/usr/lib/x86_64-linux-gnu/libmount.so.1.1.0": "b5eafad43fc4813c82a904590a4988d41c533c747631cadceb62b74daf1e2f99",
-        "/usr/local/share/tripplanner/restricted-runtime-tools.json": "68376357e6c873e732ec22261371dd9622c8b391b3390db6d78324a22d3434d1"
+        "/usr/local/share/tripplanner/restricted-runtime-tools.json": "991616146d5855d1a2a33ab638c5bed66fc989f55efc07eef3383f0adc3c4293"
       },
       "manifest_delta_review": "docs/evidence/security-v0.5.0/agent-native-inventory.json",
       "artifact_delta_review": "docs/evidence/security-v0.2.3/agent-glibc-runtime-review.json"
@@ -2562,10 +2565,10 @@
       "release": "13",
       "artifact_type": "deb",
       "artifact_versions": {
-        "libsqlite3-0": "3.55.0-1+trip2"
+        "libsqlite3-0": "3.55.0-1+trip3"
       },
       "requires_dpkg": {
-        "libsqlite3-0": "3.55.0-1+trip2"
+        "libsqlite3-0": "3.55.0-1+trip3"
       },
       "ids": [
         "CVE-2026-119378"
@@ -2577,7 +2580,7 @@
       ],
       "review_record": "backend/security/sqlite-backport/README.md",
       "file_sha256": {
-        "/usr/lib/x86_64-linux-gnu/libsqlite3.so.3.55.0": "bb3d8e2ad4333323004ad0bd86b27bf4f94ab798385c5e7e664094bd86d0f454"
+        "/usr/lib/x86_64-linux-gnu/libsqlite3.so.3.55.0": "364c289b52e48ec25d52d49561585e38f65cfbf6671e0d57b6d1551722b2ef5b"
       },
       "artifact_delta_review": "backend/security/sqlite-backport/README.md",
       "requires_architecture": "amd64"
@@ -2604,7 +2607,7 @@
       "file_sha256": {
         "/etc/subuid": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
         "/etc/subgid": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-        "/usr/local/share/tripplanner/restricted-runtime-tools.json": "68376357e6c873e732ec22261371dd9622c8b391b3390db6d78324a22d3434d1"
+        "/usr/local/share/tripplanner/restricted-runtime-tools.json": "991616146d5855d1a2a33ab638c5bed66fc989f55efc07eef3383f0adc3c4293"
       },
       "absent_paths": [
         "/usr/sbin/useradd",
@@ -2638,7 +2641,7 @@
       "file_sha256": {
         "/etc/subuid": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
         "/etc/subgid": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-        "/usr/local/share/tripplanner/restricted-runtime-tools.json": "68376357e6c873e732ec22261371dd9622c8b391b3390db6d78324a22d3434d1"
+        "/usr/local/share/tripplanner/restricted-runtime-tools.json": "991616146d5855d1a2a33ab638c5bed66fc989f55efc07eef3383f0adc3c4293"
       },
       "absent_paths": [
         "/usr/sbin/useradd",
@@ -2891,10 +2894,10 @@
       "release": "13",
       "artifact_type": "deb",
       "artifact_versions": {
-        "libsqlite3-0": "3.55.0-1+trip2"
+        "libsqlite3-0": "3.55.0-1+trip3"
       },
       "requires_dpkg": {
-        "libsqlite3-0": "3.55.0-1+trip2"
+        "libsqlite3-0": "3.55.0-1+trip3"
       },
       "ids": [
         "CVE-2026-119373"
@@ -2906,7 +2909,7 @@
       ],
       "review_record": "backend/security/sqlite-backport/README.md",
       "file_sha256": {
-        "/usr/lib/x86_64-linux-gnu/libsqlite3.so.3.55.0": "bb3d8e2ad4333323004ad0bd86b27bf4f94ab798385c5e7e664094bd86d0f454"
+        "/usr/lib/x86_64-linux-gnu/libsqlite3.so.3.55.0": "364c289b52e48ec25d52d49561585e38f65cfbf6671e0d57b6d1551722b2ef5b"
       },
       "artifact_delta_review": "backend/security/sqlite-backport/README.md",
       "requires_architecture": "amd64"
@@ -3068,10 +3071,10 @@
       "release": "13",
       "artifact_type": "deb",
       "artifact_versions": {
-        "libsqlite3-0": "3.55.0-1+trip2"
+        "libsqlite3-0": "3.55.0-1+trip3"
       },
       "requires_dpkg": {
-        "libsqlite3-0": "3.55.0-1+trip2"
+        "libsqlite3-0": "3.55.0-1+trip3"
       },
       "ids": [
         "CVE-2026-119375"
@@ -3083,7 +3086,7 @@
       ],
       "review_record": "backend/security/sqlite-backport/README.md",
       "file_sha256": {
-        "/usr/lib/x86_64-linux-gnu/libsqlite3.so.3.55.0": "bb3d8e2ad4333323004ad0bd86b27bf4f94ab798385c5e7e664094bd86d0f454"
+        "/usr/lib/x86_64-linux-gnu/libsqlite3.so.3.55.0": "364c289b52e48ec25d52d49561585e38f65cfbf6671e0d57b6d1551722b2ef5b"
       },
       "artifact_delta_review": "backend/security/sqlite-backport/README.md",
       "requires_architecture": "amd64"
@@ -3093,10 +3096,10 @@
       "release": "13",
       "artifact_type": "deb",
       "artifact_versions": {
-        "libsqlite3-0": "3.55.0-1+trip2"
+        "libsqlite3-0": "3.55.0-1+trip3"
       },
       "requires_dpkg": {
-        "libsqlite3-0": "3.55.0-1+trip2"
+        "libsqlite3-0": "3.55.0-1+trip3"
       },
       "ids": [
         "CVE-2026-119371"
@@ -3108,7 +3111,7 @@
       ],
       "review_record": "backend/security/sqlite-backport/README.md",
       "file_sha256": {
-        "/usr/lib/x86_64-linux-gnu/libsqlite3.so.3.55.0": "bb3d8e2ad4333323004ad0bd86b27bf4f94ab798385c5e7e664094bd86d0f454"
+        "/usr/lib/x86_64-linux-gnu/libsqlite3.so.3.55.0": "364c289b52e48ec25d52d49561585e38f65cfbf6671e0d57b6d1551722b2ef5b"
       },
       "artifact_delta_review": "backend/security/sqlite-backport/README.md",
       "requires_architecture": "amd64"
@@ -3201,10 +3204,10 @@
       "release": "13",
       "artifact_type": "deb",
       "artifact_versions": {
-        "libsqlite3-0": "3.55.0-1+trip2"
+        "libsqlite3-0": "3.55.0-1+trip3"
       },
       "requires_dpkg": {
-        "libsqlite3-0": "3.55.0-1+trip2"
+        "libsqlite3-0": "3.55.0-1+trip3"
       },
       "ids": [
         "CVE-2026-119376"
@@ -3216,7 +3219,7 @@
       ],
       "review_record": "backend/security/sqlite-backport/README.md",
       "file_sha256": {
-        "/usr/lib/x86_64-linux-gnu/libsqlite3.so.3.55.0": "bb3d8e2ad4333323004ad0bd86b27bf4f94ab798385c5e7e664094bd86d0f454"
+        "/usr/lib/x86_64-linux-gnu/libsqlite3.so.3.55.0": "364c289b52e48ec25d52d49561585e38f65cfbf6671e0d57b6d1551722b2ef5b"
       },
       "artifact_delta_review": "backend/security/sqlite-backport/README.md",
       "requires_architecture": "amd64"
@@ -3226,10 +3229,10 @@
       "release": "13",
       "artifact_type": "deb",
       "artifact_versions": {
-        "libsqlite3-0": "3.55.0-1+trip2"
+        "libsqlite3-0": "3.55.0-1+trip3"
       },
       "requires_dpkg": {
-        "libsqlite3-0": "3.55.0-1+trip2"
+        "libsqlite3-0": "3.55.0-1+trip3"
       },
       "ids": [
         "CVE-2026-119591"
@@ -3241,7 +3244,7 @@
       ],
       "review_record": "backend/security/sqlite-backport/README.md",
       "file_sha256": {
-        "/usr/lib/x86_64-linux-gnu/libsqlite3.so.3.55.0": "bb3d8e2ad4333323004ad0bd86b27bf4f94ab798385c5e7e664094bd86d0f454"
+        "/usr/lib/x86_64-linux-gnu/libsqlite3.so.3.55.0": "364c289b52e48ec25d52d49561585e38f65cfbf6671e0d57b6d1551722b2ef5b"
       },
       "artifact_delta_review": "backend/security/sqlite-backport/README.md",
       "requires_architecture": "amd64"
@@ -3266,7 +3269,7 @@
       ],
       "review_record": "docs/evidence/security-20261121/README.md",
       "file_sha256": {
-        "/usr/local/share/tripplanner/restricted-runtime-tools.json": "68376357e6c873e732ec22261371dd9622c8b391b3390db6d78324a22d3434d1",
+        "/usr/local/share/tripplanner/restricted-runtime-tools.json": "991616146d5855d1a2a33ab638c5bed66fc989f55efc07eef3383f0adc3c4293",
         "/usr/lib/x86_64-linux-gnu/libtinfo.so.6.5": "4013e7651ac68f547d8333517def25b2366c97eec7de7f06e105dbf3444ffebf",
         "/usr/lib/x86_64-linux-gnu/libncursesw.so.6.5": "ea1e3fea29b3d3f35e240f626e5e783885d1d17f7915e7840f2a1542058c154c"
       },
@@ -3299,7 +3302,7 @@
       ],
       "review_record": "docs/evidence/security-20261121/README.md",
       "file_sha256": {
-        "/usr/local/share/tripplanner/restricted-runtime-tools.json": "68376357e6c873e732ec22261371dd9622c8b391b3390db6d78324a22d3434d1",
+        "/usr/local/share/tripplanner/restricted-runtime-tools.json": "991616146d5855d1a2a33ab638c5bed66fc989f55efc07eef3383f0adc3c4293",
         "/usr/lib/x86_64-linux-gnu/libtinfo.so.6.5": "4013e7651ac68f547d8333517def25b2366c97eec7de7f06e105dbf3444ffebf",
         "/usr/lib/x86_64-linux-gnu/libncursesw.so.6.5": "ea1e3fea29b3d3f35e240f626e5e783885d1d17f7915e7840f2a1542058c154c"
       },
@@ -3332,7 +3335,7 @@
       ],
       "review_record": "docs/evidence/security-20261121/README.md",
       "file_sha256": {
-        "/usr/local/share/tripplanner/restricted-runtime-tools.json": "68376357e6c873e732ec22261371dd9622c8b391b3390db6d78324a22d3434d1",
+        "/usr/local/share/tripplanner/restricted-runtime-tools.json": "991616146d5855d1a2a33ab638c5bed66fc989f55efc07eef3383f0adc3c4293",
         "/usr/lib/x86_64-linux-gnu/libtinfo.so.6.5": "4013e7651ac68f547d8333517def25b2366c97eec7de7f06e105dbf3444ffebf",
         "/usr/lib/x86_64-linux-gnu/libncursesw.so.6.5": "ea1e3fea29b3d3f35e240f626e5e783885d1d17f7915e7840f2a1542058c154c"
       },
@@ -3365,7 +3368,7 @@
       ],
       "review_record": "docs/evidence/security-20261121/README.md",
       "file_sha256": {
-        "/usr/local/share/tripplanner/restricted-runtime-tools.json": "68376357e6c873e732ec22261371dd9622c8b391b3390db6d78324a22d3434d1",
+        "/usr/local/share/tripplanner/restricted-runtime-tools.json": "991616146d5855d1a2a33ab638c5bed66fc989f55efc07eef3383f0adc3c4293",
         "/usr/lib/x86_64-linux-gnu/libtinfo.so.6.5": "4013e7651ac68f547d8333517def25b2366c97eec7de7f06e105dbf3444ffebf",
         "/usr/lib/x86_64-linux-gnu/libncursesw.so.6.5": "ea1e3fea29b3d3f35e240f626e5e783885d1d17f7915e7840f2a1542058c154c"
       },
@@ -3479,7 +3482,7 @@
       ],
       "review_record": "docs/evidence/security-20261121/README.md",
       "file_sha256": {
-        "/usr/local/share/tripplanner/restricted-runtime-tools.json": "68376357e6c873e732ec22261371dd9622c8b391b3390db6d78324a22d3434d1"
+        "/usr/local/share/tripplanner/restricted-runtime-tools.json": "991616146d5855d1a2a33ab638c5bed66fc989f55efc07eef3383f0adc3c4293"
       },
       "absent_paths": [
         "/usr/bin/perl",
@@ -3493,10 +3496,10 @@
       "release": "13",
       "artifact_type": "deb",
       "artifact_versions": {
-        "libsqlite3-0": "3.55.0-1+trip2"
+        "libsqlite3-0": "3.55.0-1+trip3"
       },
       "requires_dpkg": {
-        "libsqlite3-0": "3.55.0-1+trip2"
+        "libsqlite3-0": "3.55.0-1+trip3"
       },
       "ids": [
         "CVE-2026-119372"
@@ -3508,7 +3511,7 @@
       ],
       "review_record": "backend/security/sqlite-backport/README.md",
       "file_sha256": {
-        "/usr/lib/x86_64-linux-gnu/libsqlite3.so.3.55.0": "bb3d8e2ad4333323004ad0bd86b27bf4f94ab798385c5e7e664094bd86d0f454"
+        "/usr/lib/x86_64-linux-gnu/libsqlite3.so.3.55.0": "364c289b52e48ec25d52d49561585e38f65cfbf6671e0d57b6d1551722b2ef5b"
       },
       "artifact_delta_review": "backend/security/sqlite-backport/README.md",
       "requires_architecture": "amd64"
@@ -3597,10 +3600,10 @@
       "release": "13",
       "artifact_type": "deb",
       "artifact_versions": {
-        "libsqlite3-0": "3.55.0-1+trip2"
+        "libsqlite3-0": "3.55.0-1+trip3"
       },
       "requires_dpkg": {
-        "libsqlite3-0": "3.55.0-1+trip2"
+        "libsqlite3-0": "3.55.0-1+trip3"
       },
       "ids": [
         "CVE-2026-50812"
@@ -3612,7 +3615,7 @@
       ],
       "review_record": "backend/security/sqlite-backport/README.md",
       "file_sha256": {
-        "/usr/lib/x86_64-linux-gnu/libsqlite3.so.3.55.0": "bb3d8e2ad4333323004ad0bd86b27bf4f94ab798385c5e7e664094bd86d0f454"
+        "/usr/lib/x86_64-linux-gnu/libsqlite3.so.3.55.0": "364c289b52e48ec25d52d49561585e38f65cfbf6671e0d57b6d1551722b2ef5b"
       },
       "artifact_delta_review": "backend/security/sqlite-backport/README.md",
       "requires_architecture": "amd64"
@@ -3622,10 +3625,10 @@
       "release": "13",
       "artifact_type": "deb",
       "artifact_versions": {
-        "libsqlite3-0": "3.55.0-1+trip2"
+        "libsqlite3-0": "3.55.0-1+trip3"
       },
       "requires_dpkg": {
-        "libsqlite3-0": "3.55.0-1+trip2"
+        "libsqlite3-0": "3.55.0-1+trip3"
       },
       "ids": [
         "CVE-2026-50813"
@@ -3637,7 +3640,7 @@
       ],
       "review_record": "backend/security/sqlite-backport/README.md",
       "file_sha256": {
-        "/usr/lib/x86_64-linux-gnu/libsqlite3.so.3.55.0": "bb3d8e2ad4333323004ad0bd86b27bf4f94ab798385c5e7e664094bd86d0f454"
+        "/usr/lib/x86_64-linux-gnu/libsqlite3.so.3.55.0": "364c289b52e48ec25d52d49561585e38f65cfbf6671e0d57b6d1551722b2ef5b"
       },
       "artifact_delta_review": "backend/security/sqlite-backport/README.md",
       "requires_architecture": "amd64"
@@ -3834,7 +3837,7 @@
       ],
       "review_record": "docs/evidence/security-20261121/README.md",
       "file_sha256": {
-        "/usr/local/share/tripplanner/restricted-runtime-tools.json": "68376357e6c873e732ec22261371dd9622c8b391b3390db6d78324a22d3434d1"
+        "/usr/local/share/tripplanner/restricted-runtime-tools.json": "991616146d5855d1a2a33ab638c5bed66fc989f55efc07eef3383f0adc3c4293"
       },
       "absent_paths": [
         "/usr/bin/tar"
@@ -4010,7 +4013,7 @@
       ],
       "review_record": "docs/evidence/security-20261121/README.md",
       "file_sha256": {
-        "/usr/local/share/tripplanner/restricted-runtime-tools.json": "68376357e6c873e732ec22261371dd9622c8b391b3390db6d78324a22d3434d1"
+        "/usr/local/share/tripplanner/restricted-runtime-tools.json": "991616146d5855d1a2a33ab638c5bed66fc989f55efc07eef3383f0adc3c4293"
       },
       "absent_paths": [
         "/usr/bin/apt-key"
@@ -4038,7 +4041,7 @@
       ],
       "review_record": "docs/evidence/security-20261121/README.md",
       "file_sha256": {
-        "/usr/local/share/tripplanner/restricted-runtime-tools.json": "68376357e6c873e732ec22261371dd9622c8b391b3390db6d78324a22d3434d1"
+        "/usr/local/share/tripplanner/restricted-runtime-tools.json": "991616146d5855d1a2a33ab638c5bed66fc989f55efc07eef3383f0adc3c4293"
       },
       "absent_paths": [
         "/usr/bin/apt-key"
@@ -4197,7 +4200,7 @@
       ],
       "review_record": "docs/evidence/security-20261121/README.md",
       "file_sha256": {
-        "/usr/local/share/tripplanner/restricted-runtime-tools.json": "68376357e6c873e732ec22261371dd9622c8b391b3390db6d78324a22d3434d1"
+        "/usr/local/share/tripplanner/restricted-runtime-tools.json": "991616146d5855d1a2a33ab638c5bed66fc989f55efc07eef3383f0adc3c4293"
       },
       "absent_paths": [
         "/usr/bin/tar"
@@ -4272,10 +4275,10 @@
       "release": "13",
       "artifact_type": "deb",
       "artifact_versions": {
-        "libsqlite3-0": "3.55.0-1+trip2"
+        "libsqlite3-0": "3.55.0-1+trip3"
       },
       "requires_dpkg": {
-        "libsqlite3-0": "3.55.0-1+trip2"
+        "libsqlite3-0": "3.55.0-1+trip3"
       },
       "ids": [
         "CVE-2026-119377"
@@ -4287,7 +4290,7 @@
       ],
       "review_record": "backend/security/sqlite-backport/README.md",
       "file_sha256": {
-        "/usr/lib/x86_64-linux-gnu/libsqlite3.so.3.55.0": "bb3d8e2ad4333323004ad0bd86b27bf4f94ab798385c5e7e664094bd86d0f454"
+        "/usr/lib/x86_64-linux-gnu/libsqlite3.so.3.55.0": "364c289b52e48ec25d52d49561585e38f65cfbf6671e0d57b6d1551722b2ef5b"
       },
       "artifact_delta_review": "backend/security/sqlite-backport/README.md",
       "requires_architecture": "amd64"
@@ -4495,7 +4498,7 @@
       ],
       "review_record": "docs/evidence/security-20261121/README.md",
       "file_sha256": {
-        "/usr/local/share/tripplanner/restricted-runtime-tools.json": "68376357e6c873e732ec22261371dd9622c8b391b3390db6d78324a22d3434d1"
+        "/usr/local/share/tripplanner/restricted-runtime-tools.json": "991616146d5855d1a2a33ab638c5bed66fc989f55efc07eef3383f0adc3c4293"
       },
       "absent_paths": [
         "/usr/bin/perl",
@@ -4509,10 +4512,10 @@
       "release": "13",
       "artifact_type": "deb",
       "artifact_versions": {
-        "libsqlite3-0": "3.55.0-1+trip2"
+        "libsqlite3-0": "3.55.0-1+trip3"
       },
       "requires_dpkg": {
-        "libsqlite3-0": "3.55.0-1+trip2"
+        "libsqlite3-0": "3.55.0-1+trip3"
       },
       "ids": [
         "CVE-2025-70873"
@@ -4524,7 +4527,7 @@
       ],
       "review_record": "backend/security/sqlite-backport/README.md",
       "file_sha256": {
-        "/usr/lib/x86_64-linux-gnu/libsqlite3.so.3.55.0": "bb3d8e2ad4333323004ad0bd86b27bf4f94ab798385c5e7e664094bd86d0f454"
+        "/usr/lib/x86_64-linux-gnu/libsqlite3.so.3.55.0": "364c289b52e48ec25d52d49561585e38f65cfbf6671e0d57b6d1551722b2ef5b"
       },
       "artifact_delta_review": "backend/security/sqlite-backport/README.md",
       "requires_architecture": "amd64"
@@ -4628,7 +4631,7 @@
       ],
       "review_record": "docs/evidence/security-20261121/README.md",
       "file_sha256": {
-        "/usr/local/share/tripplanner/restricted-runtime-tools.json": "68376357e6c873e732ec22261371dd9622c8b391b3390db6d78324a22d3434d1"
+        "/usr/local/share/tripplanner/restricted-runtime-tools.json": "991616146d5855d1a2a33ab638c5bed66fc989f55efc07eef3383f0adc3c4293"
       },
       "absent_paths": [
         "/usr/bin/chfn",
@@ -4657,7 +4660,7 @@
       ],
       "review_record": "docs/evidence/security-20261121/README.md",
       "file_sha256": {
-        "/usr/local/share/tripplanner/restricted-runtime-tools.json": "68376357e6c873e732ec22261371dd9622c8b391b3390db6d78324a22d3434d1"
+        "/usr/local/share/tripplanner/restricted-runtime-tools.json": "991616146d5855d1a2a33ab638c5bed66fc989f55efc07eef3383f0adc3c4293"
       },
       "absent_paths": [
         "/usr/bin/chfn",
@@ -4686,7 +4689,7 @@
       ],
       "review_record": "docs/evidence/security-20261121/README.md",
       "file_sha256": {
-        "/usr/local/share/tripplanner/restricted-runtime-tools.json": "68376357e6c873e732ec22261371dd9622c8b391b3390db6d78324a22d3434d1"
+        "/usr/local/share/tripplanner/restricted-runtime-tools.json": "991616146d5855d1a2a33ab638c5bed66fc989f55efc07eef3383f0adc3c4293"
       },
       "absent_paths": [
         "/usr/bin/chfn",
@@ -4715,7 +4718,7 @@
       ],
       "review_record": "docs/evidence/security-20261121/README.md",
       "file_sha256": {
-        "/usr/local/share/tripplanner/restricted-runtime-tools.json": "68376357e6c873e732ec22261371dd9622c8b391b3390db6d78324a22d3434d1"
+        "/usr/local/share/tripplanner/restricted-runtime-tools.json": "991616146d5855d1a2a33ab638c5bed66fc989f55efc07eef3383f0adc3c4293"
       },
       "absent_paths": [
         "/usr/bin/chfn",
@@ -4744,7 +4747,7 @@
       ],
       "review_record": "docs/evidence/security-20261121/README.md",
       "file_sha256": {
-        "/usr/local/share/tripplanner/restricted-runtime-tools.json": "68376357e6c873e732ec22261371dd9622c8b391b3390db6d78324a22d3434d1"
+        "/usr/local/share/tripplanner/restricted-runtime-tools.json": "991616146d5855d1a2a33ab638c5bed66fc989f55efc07eef3383f0adc3c4293"
       },
       "absent_paths": [
         "/usr/bin/chfn",
@@ -4773,7 +4776,7 @@
       ],
       "review_record": "docs/evidence/security-20261121/README.md",
       "file_sha256": {
-        "/usr/local/share/tripplanner/restricted-runtime-tools.json": "68376357e6c873e732ec22261371dd9622c8b391b3390db6d78324a22d3434d1"
+        "/usr/local/share/tripplanner/restricted-runtime-tools.json": "991616146d5855d1a2a33ab638c5bed66fc989f55efc07eef3383f0adc3c4293"
       },
       "absent_paths": [
         "/usr/bin/chfn",
@@ -4802,7 +4805,7 @@
       ],
       "review_record": "docs/evidence/security-20261121/README.md",
       "file_sha256": {
-        "/usr/local/share/tripplanner/restricted-runtime-tools.json": "68376357e6c873e732ec22261371dd9622c8b391b3390db6d78324a22d3434d1"
+        "/usr/local/share/tripplanner/restricted-runtime-tools.json": "991616146d5855d1a2a33ab638c5bed66fc989f55efc07eef3383f0adc3c4293"
       },
       "absent_paths": [
         "/usr/bin/chfn",
@@ -4831,7 +4834,7 @@
       ],
       "review_record": "docs/evidence/security-20261121/README.md",
       "file_sha256": {
-        "/usr/local/share/tripplanner/restricted-runtime-tools.json": "68376357e6c873e732ec22261371dd9622c8b391b3390db6d78324a22d3434d1"
+        "/usr/local/share/tripplanner/restricted-runtime-tools.json": "991616146d5855d1a2a33ab638c5bed66fc989f55efc07eef3383f0adc3c4293"
       },
       "absent_paths": [
         "/usr/bin/chfn",
@@ -4860,7 +4863,7 @@
       ],
       "review_record": "docs/evidence/security-20261121/README.md",
       "file_sha256": {
-        "/usr/local/share/tripplanner/restricted-runtime-tools.json": "68376357e6c873e732ec22261371dd9622c8b391b3390db6d78324a22d3434d1"
+        "/usr/local/share/tripplanner/restricted-runtime-tools.json": "991616146d5855d1a2a33ab638c5bed66fc989f55efc07eef3383f0adc3c4293"
       },
       "absent_paths": [
         "/usr/bin/chfn",
@@ -4912,7 +4915,7 @@
       ],
       "review_record": "docs/evidence/security-20261121/README.md",
       "file_sha256": {
-        "/usr/local/share/tripplanner/restricted-runtime-tools.json": "68376357e6c873e732ec22261371dd9622c8b391b3390db6d78324a22d3434d1"
+        "/usr/local/share/tripplanner/restricted-runtime-tools.json": "991616146d5855d1a2a33ab638c5bed66fc989f55efc07eef3383f0adc3c4293"
       },
       "absent_paths": [
         "/usr/bin/chown",
@@ -5086,7 +5089,7 @@
       ],
       "review_record": "docs/evidence/security-20261121/README.md",
       "file_sha256": {
-        "/usr/local/share/tripplanner/restricted-runtime-tools.json": "68376357e6c873e732ec22261371dd9622c8b391b3390db6d78324a22d3434d1"
+        "/usr/local/share/tripplanner/restricted-runtime-tools.json": "991616146d5855d1a2a33ab638c5bed66fc989f55efc07eef3383f0adc3c4293"
       },
       "absent_paths": [
         "/usr/bin/sort"
@@ -5114,7 +5117,7 @@
       ],
       "review_record": "docs/evidence/security-20261121/README.md",
       "file_sha256": {
-        "/usr/local/share/tripplanner/restricted-runtime-tools.json": "68376357e6c873e732ec22261371dd9622c8b391b3390db6d78324a22d3434d1"
+        "/usr/local/share/tripplanner/restricted-runtime-tools.json": "991616146d5855d1a2a33ab638c5bed66fc989f55efc07eef3383f0adc3c4293"
       },
       "absent_paths": [
         "/usr/bin/diff3"
@@ -5142,7 +5145,7 @@
       ],
       "review_record": "docs/evidence/security-20261121/README.md",
       "file_sha256": {
-        "/usr/local/share/tripplanner/restricted-runtime-tools.json": "68376357e6c873e732ec22261371dd9622c8b391b3390db6d78324a22d3434d1"
+        "/usr/local/share/tripplanner/restricted-runtime-tools.json": "991616146d5855d1a2a33ab638c5bed66fc989f55efc07eef3383f0adc3c4293"
       },
       "absent_paths": [
         "/usr/bin/unexpand"
@@ -5170,7 +5173,7 @@
       ],
       "review_record": "docs/evidence/security-20261121/README.md",
       "file_sha256": {
-        "/usr/local/share/tripplanner/restricted-runtime-tools.json": "68376357e6c873e732ec22261371dd9622c8b391b3390db6d78324a22d3434d1"
+        "/usr/local/share/tripplanner/restricted-runtime-tools.json": "991616146d5855d1a2a33ab638c5bed66fc989f55efc07eef3383f0adc3c4293"
       },
       "absent_paths": [
         "/usr/bin/uniq"
@@ -5229,37 +5232,46 @@
       "release": "13",
       "artifact_type": "deb",
       "artifact_versions": {
-        "libssl3t64": "3.5.10-1~deb13u1+trip1",
-        "openssl": "3.5.10-1~deb13u1+trip1",
-        "openssl-provider-legacy": "3.5.10-1~deb13u1+trip1"
+        "libssl3t64": "3.5.10-1~deb13u1+trip2",
+        "openssl": "3.5.10-1~deb13u1+trip2",
+        "openssl-provider-legacy": "3.5.10-1~deb13u1+trip2"
       },
       "requires_dpkg": {
-        "libssl3t64": "3.5.10-1~deb13u1+trip1",
-        "openssl": "3.5.10-1~deb13u1+trip1",
-        "openssl-provider-legacy": "3.5.10-1~deb13u1+trip1"
+        "libssl3t64": "3.5.10-1~deb13u1+trip2",
+        "openssl": "3.5.10-1~deb13u1+trip2",
+        "openssl-provider-legacy": "3.5.10-1~deb13u1+trip2"
       },
       "requires_architecture": "amd64",
       "file_sha256": {
-        "/usr/lib/x86_64-linux-gnu/libcrypto.so.3": "235f34b743ca082c77bce8a15fd82daf88ce9a6792813ca33931e2c4595371a2",
-        "/usr/lib/x86_64-linux-gnu/libssl.so.3": "4cf31e2ce7678c2efb9b8ba1e70e487237ba4a8660f19626ee424995c228d31c",
-        "/usr/lib/x86_64-linux-gnu/ossl-modules/legacy.so": "85fb605ab4d2a72683d7d80b65dc0073fde913f087218dac30bac9612b0e85a7",
-        "/usr/local/share/tripplanner/openssl-backport/patches.sha256": "75e94180aa2bad9b5bb8e5e9c827353649234047ddea3214eb4db13276f23235",
+        "/usr/local/share/tripplanner/openssl-backport/DEBIAN-COPYRIGHT": "6a7da622fe0637a334d2a8fc470852d2ffb77d9a2b2f930f854e32a41ad6ef35",
+        "/usr/local/share/tripplanner/openssl-backport/package-sha256.txt": "3b38cea59a89b2af3ef185d514f3c758e1ca5f21a4f610230752bfc811d220b8",
+        "/usr/local/share/tripplanner/openssl-backport/patches.sha256": "a5138f73c640b5ff372b7b4926951888ee1d5e560f38bc030700343013402ed8",
         "/usr/local/share/tripplanner/openssl-backport/sources.sha256": "5f24c3729425bc7b20bc4ce56be981fcb4e5bf4e6b436db84d04893103d6522e",
-        "/usr/local/share/tripplanner/openssl-backport/package-sha256.txt": "4cc370f5dde3524910a5fe6b5d13bc86053cad2ff9d92f9983b6e83df1bc1a71",
-        "/usr/local/share/tripplanner/openssl-backport/DEBIAN-COPYRIGHT": "6a7da622fe0637a334d2a8fc470852d2ffb77d9a2b2f930f854e32a41ad6ef35"
+        "/usr/lib/x86_64-linux-gnu/libcrypto.so.3": "4828e6b8516f3779106908267483881c53e61be1f2277caaa0f2b7b252f8c970",
+        "/usr/lib/x86_64-linux-gnu/libssl.so.3": "fa1a34af5bd46e0cee702c61b45aab9fe990905a62fc050ca931363eaea896c5",
+        "/usr/lib/x86_64-linux-gnu/ossl-modules/legacy.so": "85fb605ab4d2a72683d7d80b65dc0073fde913f087218dac30bac9612b0e85a7"
       },
       "ids": [
         "CVE-2026-121481",
         "CVE-2026-95690",
-        "CVE-2026-120664"
+        "CVE-2026-120664",
+        "CVE-2026-133887",
+        "CVE-2026-72896",
+        "CVE-2026-107495",
+        "CVE-2026-136763"
       ],
       "classification": "fixed_by_distribution_backport",
       "vendor_status": "fixed_in_exact_tripplanner_source_backport",
-      "reason": "Debian 3.5.10 supersedes thirteen earlier fixes. The three retained patches cover the encoder length, DTLS state and maintenance fix. Require the exact installed Debian trip1 package set, library and provenance hashes, architecture and removal of the CLI and Perl helpers.",
+      "reason": "Debian 3.5.10 supersedes thirteen earlier fixes. Four patches retain three downstream fixes and the four upstream 3.5 fixes published on December 29. Require the exact installed packages, ELF and build receipts, architecture and removal of the CLI and Perl helpers.",
       "references": [
         "https://github.com/openssl/openssl/pull/33652",
         "https://github.com/openssl/openssl/pull/33729",
-        "https://github.com/openssl/openssl/commit/7b8b76968ed09e0d9b9e4a920f269c4b639953f9"
+        "https://github.com/openssl/openssl/commit/7b8b76968ed09e0d9b9e4a920f269c4b639953f9",
+        "https://github.com/openssl/openssl/commit/1de0360563458bbcef1f0411bef00824f04601e1",
+        "https://github.com/openssl/openssl/commit/9174ab1d126ac2b10b38c9ca825fa7330f4250f1",
+        "https://github.com/openssl/openssl/commit/26ab2fde0146d0322f46081d9473ea4a83b5bf51",
+        "https://github.com/openssl/openssl/commit/f89bf3e87a0927178b054f1de40df9b84c83b2f2",
+        "https://github.com/openssl/openssl/commit/03ac1828829ae7f5cc5a382cf91856ec474dd3b0"
       ],
       "absent_paths": [
         "/usr/bin/openssl",
@@ -5268,8 +5280,8 @@
         "/usr/lib/ssl/misc/tsget.pl",
         "/usr/lib/ssl/misc/tsget"
       ],
-      "review_record": "docs/evidence/security-v0.5.0/agent-openssl-3.5.10.json",
-      "artifact_delta_review": "docs/evidence/security-v0.5.0/agent-openssl-3.5.10.json"
+      "review_record": "docs/evidence/security-v0.5.0/agent-openssl-december.json",
+      "artifact_delta_review": "docs/evidence/security-v0.5.0/agent-openssl-december.json"
     },
     {
       "distribution": "debian",
@@ -5825,7 +5837,7 @@
       ],
       "review_record": "docs/evidence/security-20261218/runtime-review.md",
       "file_sha256": {
-        "/usr/local/share/tripplanner/restricted-runtime-tools.json": "68376357e6c873e732ec22261371dd9622c8b391b3390db6d78324a22d3434d1",
+        "/usr/local/share/tripplanner/restricted-runtime-tools.json": "991616146d5855d1a2a33ab638c5bed66fc989f55efc07eef3383f0adc3c4293",
         "/var/lib/dpkg/info/perl-base.list": "4bd6abff4e3c6268ab8541d8f335e7899506dd6522f41db5d549caa6eb7d44de"
       },
       "absent_paths": [
@@ -5870,7 +5882,7 @@
       ],
       "review_record": "docs/evidence/security-20261218/runtime-review.md",
       "file_sha256": {
-        "/usr/local/share/tripplanner/restricted-runtime-tools.json": "68376357e6c873e732ec22261371dd9622c8b391b3390db6d78324a22d3434d1",
+        "/usr/local/share/tripplanner/restricted-runtime-tools.json": "991616146d5855d1a2a33ab638c5bed66fc989f55efc07eef3383f0adc3c4293",
         "/var/lib/dpkg/info/perl-base.list": "4bd6abff4e3c6268ab8541d8f335e7899506dd6522f41db5d549caa6eb7d44de"
       },
       "absent_paths": [
@@ -5889,10 +5901,10 @@
       "release": "13",
       "artifact_type": "deb",
       "artifact_versions": {
-        "libsqlite3-0": "3.55.0-1+trip2"
+        "libsqlite3-0": "3.55.0-1+trip3"
       },
       "requires_dpkg": {
-        "libsqlite3-0": "3.55.0-1+trip2"
+        "libsqlite3-0": "3.55.0-1+trip3"
       },
       "requires_architecture": "amd64",
       "ids": [
@@ -5906,7 +5918,7 @@
       ],
       "review_record": "backend/security/sqlite-backport/README.md",
       "file_sha256": {
-        "/usr/lib/x86_64-linux-gnu/libsqlite3.so.3.55.0": "bb3d8e2ad4333323004ad0bd86b27bf4f94ab798385c5e7e664094bd86d0f454"
+        "/usr/lib/x86_64-linux-gnu/libsqlite3.so.3.55.0": "364c289b52e48ec25d52d49561585e38f65cfbf6671e0d57b6d1551722b2ef5b"
       },
       "artifact_delta_review": "backend/security/sqlite-backport/README.md",
       "requires_packages_absent": [
@@ -5922,10 +5934,10 @@
       "release": "13",
       "artifact_type": "deb",
       "artifact_versions": {
-        "libsqlite3-0": "3.55.0-1+trip2"
+        "libsqlite3-0": "3.55.0-1+trip3"
       },
       "requires_dpkg": {
-        "libsqlite3-0": "3.55.0-1+trip2"
+        "libsqlite3-0": "3.55.0-1+trip3"
       },
       "requires_architecture": "amd64",
       "ids": [
@@ -5936,7 +5948,7 @@
         "CVE-2026-154742"
       ],
       "classification": "fixed_by_distribution_backport",
-      "reason": "The downstream 3.55.0-1+trip2 package applies four upstream FTS5 fixes absent from the Debian source. Require the exact rebuilt ELF and package revision.",
+      "reason": "The downstream 3.55.0-1+trip3 package applies four upstream FTS5 fixes absent from the Debian source. Require the exact rebuilt ELF and package revision.",
       "references": [
         "https://security-tracker.debian.org/tracker/CVE-2026-152923",
         "https://github.com/sqlite/sqlite/commit/3504ed01978e059f6cdc1610d91e6ce77b59cd2b",
@@ -5950,7 +5962,7 @@
       ],
       "review_record": "backend/security/sqlite-backport/README.md",
       "file_sha256": {
-        "/usr/lib/x86_64-linux-gnu/libsqlite3.so.3.55.0": "bb3d8e2ad4333323004ad0bd86b27bf4f94ab798385c5e7e664094bd86d0f454"
+        "/usr/lib/x86_64-linux-gnu/libsqlite3.so.3.55.0": "364c289b52e48ec25d52d49561585e38f65cfbf6671e0d57b6d1551722b2ef5b"
       },
       "artifact_delta_review": "backend/security/sqlite-backport/README.md"
     },
@@ -5959,10 +5971,10 @@
       "release": "13",
       "artifact_type": "deb",
       "artifact_versions": {
-        "libsqlite3-0": "3.55.0-1+trip2"
+        "libsqlite3-0": "3.55.0-1+trip3"
       },
       "requires_dpkg": {
-        "libsqlite3-0": "3.55.0-1+trip2"
+        "libsqlite3-0": "3.55.0-1+trip3"
       },
       "ids": [
         "CVE-2026-156327",
@@ -5990,7 +6002,7 @@
       ],
       "review_record": "backend/security/sqlite-backport/README.md",
       "file_sha256": {
-        "/usr/lib/x86_64-linux-gnu/libsqlite3.so.3.55.0": "bb3d8e2ad4333323004ad0bd86b27bf4f94ab798385c5e7e664094bd86d0f454"
+        "/usr/lib/x86_64-linux-gnu/libsqlite3.so.3.55.0": "364c289b52e48ec25d52d49561585e38f65cfbf6671e0d57b6d1551722b2ef5b"
       },
       "artifact_delta_review": "backend/security/sqlite-backport/README.md",
       "requires_architecture": "amd64"
@@ -6000,10 +6012,10 @@
       "release": "13",
       "artifact_type": "deb",
       "artifact_versions": {
-        "libsqlite3-0": "3.55.0-1+trip2"
+        "libsqlite3-0": "3.55.0-1+trip3"
       },
       "requires_dpkg": {
-        "libsqlite3-0": "3.55.0-1+trip2"
+        "libsqlite3-0": "3.55.0-1+trip3"
       },
       "requires_architecture": "amd64",
       "ids": [
@@ -6020,7 +6032,7 @@
       ],
       "review_record": "backend/security/sqlite-backport/README.md",
       "file_sha256": {
-        "/usr/lib/x86_64-linux-gnu/libsqlite3.so.3.55.0": "bb3d8e2ad4333323004ad0bd86b27bf4f94ab798385c5e7e664094bd86d0f454"
+        "/usr/lib/x86_64-linux-gnu/libsqlite3.so.3.55.0": "364c289b52e48ec25d52d49561585e38f65cfbf6671e0d57b6d1551722b2ef5b"
       },
       "artifact_delta_review": "backend/security/sqlite-backport/README.md"
     },
@@ -6029,10 +6041,10 @@
       "release": "13",
       "artifact_type": "deb",
       "artifact_versions": {
-        "libsqlite3-0": "3.55.0-1+trip2"
+        "libsqlite3-0": "3.55.0-1+trip3"
       },
       "requires_dpkg": {
-        "libsqlite3-0": "3.55.0-1+trip2"
+        "libsqlite3-0": "3.55.0-1+trip3"
       },
       "requires_architecture": "amd64",
       "ids": [
@@ -6075,7 +6087,7 @@
       ],
       "review_record": "docs/evidence/security-v0.4.0/agent-runtime-paths.md",
       "file_sha256": {
-        "/usr/lib/x86_64-linux-gnu/libsqlite3.so.3.55.0": "bb3d8e2ad4333323004ad0bd86b27bf4f94ab798385c5e7e664094bd86d0f454"
+        "/usr/lib/x86_64-linux-gnu/libsqlite3.so.3.55.0": "364c289b52e48ec25d52d49561585e38f65cfbf6671e0d57b6d1551722b2ef5b"
       },
       "artifact_delta_review": "backend/security/sqlite-backport/README.md"
     },
@@ -6093,7 +6105,7 @@
         "libsystemd0": "257.13-1~deb13u1",
         "libudev1": "257.13-1~deb13u1",
         "libpq5": "17.12-0+deb13u1+trip1",
-        "libsqlite3-0": "3.55.0-1+trip2"
+        "libsqlite3-0": "3.55.0-1+trip3"
       },
       "ids": [
         "CVE-2010-4756",
@@ -6213,7 +6225,7 @@
         "/usr/lib/x86_64-linux-gnu/ld-linux-x86-64.so.2": "2f7a79761b803a09ac594dafa8e82e5b6421ab26c95ecea88184bd94530b5400",
         "/usr/lib/x86_64-linux-gnu/libc.so.6": "21f1d6aa76eadf1e9767a35be8a0550d9ae4c5fbf3eb43a5359f7e1ef650182d",
         "/usr/lib/x86_64-linux-gnu/libpq.so.5.17": "919bf632f4222588be35a560a5c446f4766ac051ae4cee3f136526109cf53282",
-        "/usr/lib/x86_64-linux-gnu/libsqlite3.so.3.55.0": "bb3d8e2ad4333323004ad0bd86b27bf4f94ab798385c5e7e664094bd86d0f454",
+        "/usr/lib/x86_64-linux-gnu/libsqlite3.so.3.55.0": "364c289b52e48ec25d52d49561585e38f65cfbf6671e0d57b6d1551722b2ef5b",
         "/usr/lib/x86_64-linux-gnu/libsystemd.so.0.40.0": "c59f9015342de9c2dcb2decccb3d83218849fe3e4388c723a6528254fd7606f0",
         "/usr/lib/x86_64-linux-gnu/libudev.so.1.7.10": "902fd5e300dacfd8f8292ce18fb8aca4775d67218cb44414a2a6fd89e09cc9a9",
         "/usr/lib64/ld-linux-x86-64.so.2": "2f7a79761b803a09ac594dafa8e82e5b6421ab26c95ecea88184bd94530b5400",
@@ -6240,7 +6252,7 @@
       "release": "13",
       "artifact_type": "deb",
       "artifact_versions": {
-        "libsqlite3-0": "3.55.0-1+trip2"
+        "libsqlite3-0": "3.55.0-1+trip3"
       },
       "requires_dpkg": {
         "libc-bin": "2.41-12+deb13u6+trip6",
@@ -6248,7 +6260,7 @@
         "libsystemd0": "257.13-1~deb13u1",
         "libudev1": "257.13-1~deb13u1",
         "libpq5": "17.12-0+deb13u1+trip1",
-        "libsqlite3-0": "3.55.0-1+trip2"
+        "libsqlite3-0": "3.55.0-1+trip3"
       },
       "ids": [
         "CVE-2021-45346"
@@ -6360,7 +6372,7 @@
         "/usr/lib/x86_64-linux-gnu/ld-linux-x86-64.so.2": "2f7a79761b803a09ac594dafa8e82e5b6421ab26c95ecea88184bd94530b5400",
         "/usr/lib/x86_64-linux-gnu/libc.so.6": "21f1d6aa76eadf1e9767a35be8a0550d9ae4c5fbf3eb43a5359f7e1ef650182d",
         "/usr/lib/x86_64-linux-gnu/libpq.so.5.17": "919bf632f4222588be35a560a5c446f4766ac051ae4cee3f136526109cf53282",
-        "/usr/lib/x86_64-linux-gnu/libsqlite3.so.3.55.0": "bb3d8e2ad4333323004ad0bd86b27bf4f94ab798385c5e7e664094bd86d0f454",
+        "/usr/lib/x86_64-linux-gnu/libsqlite3.so.3.55.0": "364c289b52e48ec25d52d49561585e38f65cfbf6671e0d57b6d1551722b2ef5b",
         "/usr/lib/x86_64-linux-gnu/libsystemd.so.0.40.0": "c59f9015342de9c2dcb2decccb3d83218849fe3e4388c723a6528254fd7606f0",
         "/usr/lib/x86_64-linux-gnu/libudev.so.1.7.10": "902fd5e300dacfd8f8292ce18fb8aca4775d67218cb44414a2a6fd89e09cc9a9",
         "/usr/lib64/ld-linux-x86-64.so.2": "2f7a79761b803a09ac594dafa8e82e5b6421ab26c95ecea88184bd94530b5400",
@@ -6396,7 +6408,7 @@
         "libsystemd0": "257.13-1~deb13u1",
         "libudev1": "257.13-1~deb13u1",
         "libpq5": "17.12-0+deb13u1+trip1",
-        "libsqlite3-0": "3.55.0-1+trip2"
+        "libsqlite3-0": "3.55.0-1+trip3"
       },
       "ids": [
         "CVE-2023-31437",
@@ -6512,7 +6524,7 @@
         "/usr/lib/x86_64-linux-gnu/ld-linux-x86-64.so.2": "2f7a79761b803a09ac594dafa8e82e5b6421ab26c95ecea88184bd94530b5400",
         "/usr/lib/x86_64-linux-gnu/libc.so.6": "21f1d6aa76eadf1e9767a35be8a0550d9ae4c5fbf3eb43a5359f7e1ef650182d",
         "/usr/lib/x86_64-linux-gnu/libpq.so.5.17": "919bf632f4222588be35a560a5c446f4766ac051ae4cee3f136526109cf53282",
-        "/usr/lib/x86_64-linux-gnu/libsqlite3.so.3.55.0": "bb3d8e2ad4333323004ad0bd86b27bf4f94ab798385c5e7e664094bd86d0f454",
+        "/usr/lib/x86_64-linux-gnu/libsqlite3.so.3.55.0": "364c289b52e48ec25d52d49561585e38f65cfbf6671e0d57b6d1551722b2ef5b",
         "/usr/lib/x86_64-linux-gnu/libsystemd.so.0.40.0": "c59f9015342de9c2dcb2decccb3d83218849fe3e4388c723a6528254fd7606f0",
         "/usr/lib/x86_64-linux-gnu/libudev.so.1.7.10": "902fd5e300dacfd8f8292ce18fb8aca4775d67218cb44414a2a6fd89e09cc9a9",
         "/usr/lib64/ld-linux-x86-64.so.2": "2f7a79761b803a09ac594dafa8e82e5b6421ab26c95ecea88184bd94530b5400",
@@ -6539,10 +6551,10 @@
       "release": "13",
       "artifact_type": "deb",
       "artifact_versions": {
-        "libsqlite3-0": "3.55.0-1+trip2"
+        "libsqlite3-0": "3.55.0-1+trip3"
       },
       "requires_dpkg": {
-        "libsqlite3-0": "3.55.0-1+trip2"
+        "libsqlite3-0": "3.55.0-1+trip3"
       },
       "requires_architecture": "amd64",
       "ids": [
@@ -6559,7 +6571,7 @@
       ],
       "review_record": "backend/security/sqlite-backport/README.md",
       "file_sha256": {
-        "/usr/lib/x86_64-linux-gnu/libsqlite3.so.3.55.0": "bb3d8e2ad4333323004ad0bd86b27bf4f94ab798385c5e7e664094bd86d0f454"
+        "/usr/lib/x86_64-linux-gnu/libsqlite3.so.3.55.0": "364c289b52e48ec25d52d49561585e38f65cfbf6671e0d57b6d1551722b2ef5b"
       },
       "artifact_delta_review": "backend/security/sqlite-backport/README.md"
     },
@@ -6618,7 +6630,7 @@
       ],
       "review_record": "docs/evidence/security-v0.5.0/agent-perl-modules.md",
       "file_sha256": {
-        "/usr/local/share/tripplanner/restricted-runtime-tools.json": "68376357e6c873e732ec22261371dd9622c8b391b3390db6d78324a22d3434d1",
+        "/usr/local/share/tripplanner/restricted-runtime-tools.json": "991616146d5855d1a2a33ab638c5bed66fc989f55efc07eef3383f0adc3c4293",
         "/var/lib/dpkg/info/perl-base.list": "4bd6abff4e3c6268ab8541d8f335e7899506dd6522f41db5d549caa6eb7d44de"
       },
       "absent_paths": [
@@ -6662,6 +6674,41 @@
       ],
       "requires_architecture": "amd64",
       "manifest_delta_review": "docs/evidence/security-v0.5.0/agent-native-inventory.json"
+    },
+    {
+      "distribution": "debian",
+      "release": "13",
+      "artifact_type": "deb",
+      "artifact_versions": {
+        "libsqlite3-0": "3.55.0-1+trip3"
+      },
+      "requires_dpkg": {
+        "libsqlite3-0": "3.55.0-1+trip3"
+      },
+      "requires_architecture": "amd64",
+      "ids": [
+        "CVE-2026-162305",
+        "CVE-2026-162306",
+        "CVE-2026-162307",
+        "CVE-2026-162312",
+        "CVE-2026-162442",
+        "CVE-2026-162672"
+      ],
+      "classification": "fixed_by_distribution_backport",
+      "reason": "The Debian-based build applies the upstream SQLite production changes to R-Tree, FTS5, FTS3, JSON, generated columns and table access. Verify the installed downstream package, library digest and source bindings.",
+      "references": [
+        "https://github.com/sqlite/sqlite/commit/ed87e3c0f2c4b880f4fdfdcef80a1e073b90d051",
+        "https://github.com/sqlite/sqlite/commit/932afe8238c0ff7c665c6ec16d75119a6b361a18",
+        "https://github.com/sqlite/sqlite/commit/2845f9e77b8bbea9927bc3aca028824df69145ac",
+        "https://github.com/sqlite/sqlite/commit/7d7f091ddeed8278646a999fd3c3e97cd189031a",
+        "https://github.com/sqlite/sqlite/commit/318e80e8f8a1c16476597e17ad268405f91e638c",
+        "https://github.com/sqlite/sqlite/commit/d2708a67f8a10270ad563b2f21933a4caf580bcb"
+      ],
+      "review_record": "backend/security/sqlite-backport/README.md",
+      "file_sha256": {
+        "/usr/lib/x86_64-linux-gnu/libsqlite3.so.3.55.0": "364c289b52e48ec25d52d49561585e38f65cfbf6671e0d57b6d1551722b2ef5b"
+      },
+      "artifact_delta_review": "backend/security/sqlite-backport/README.md"
     }
   ],
   "documentation_binding_delta": {

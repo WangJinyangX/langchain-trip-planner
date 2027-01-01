@@ -162,15 +162,22 @@ class DistributionPolicyTests(unittest.TestCase):
     def test_agent_openssl_review_requires_complete_runtime_and_exact_advisories(self):
         root = Path(__file__).resolve().parents[2]
         policy = image_policy.load_policy(root / '.github/security-vendor-remediated.json', root)
-        review = json.loads((root / 'docs/evidence/security-v0.5.0/agent-openssl-3.5.10.json').read_bytes())
+        reviews = root / 'docs/evidence/security-v0.5.0'
+        review = json.loads((reviews / 'agent-openssl-december.json').read_bytes())
+        previous = json.loads((reviews / 'agent-openssl-3.5.10.json').read_bytes())
         evidence = dict(review['required_runtime'], distribution='debian', release='13', architecture='amd64')
+        old = dict(previous['required_runtime'], distribution='debian', release='13', architecture='amd64')
+        self.assertEqual(set(evidence['packages']), {'libssl3t64', 'openssl', 'openssl-provider-legacy'})
         for package, version in evidence['packages'].items():
             match = {'artifact': {'type': 'deb', 'name': package, 'version': version},
                      'vulnerability': {'id': 'CVE-2026-107496'}}
             self.assertIsNone(image_policy.assess(policy, match, evidence))
-            for advisory in ('CVE-2026-121481', 'CVE-2026-95690', 'CVE-2026-120664'):
+            for advisory in ('CVE-2026-121481', 'CVE-2026-95690', 'CVE-2026-120664',
+                             'CVE-2026-133887', 'CVE-2026-72896', 'CVE-2026-107495', 'CVE-2026-136763'):
                 match['vulnerability']['id'] = advisory
                 self.assertEqual('fixed_by_distribution_backport', image_policy.assess(policy, match, evidence))
+                old_match = dict(match, artifact=dict(match['artifact'], version=old['packages'][package]))
+                self.assertIsNone(image_policy.assess(policy, old_match, old))
             changed = dict(evidence, packages={**evidence['packages'], package: '3.5.9-1~deb13u1+trip7'})
             self.assertIsNone(image_policy.assess(policy, match, changed))
             for path in evidence['file_sha256']:
