@@ -73,7 +73,9 @@ def test_planning_stops_on_campaign_refusal_before_sdk_send(daily, rag, monkeypa
                 [Document(page_content="攻略", metadata={"city": request.city})])
             state["attraction_pois"] = []
 
-    with pytest.raises(OutboundRejected) as error:
+    usage_events = []
+    with execution_deadline(None, usage_sink=lambda stats, before: usage_events.append((stats, before))) as usage, \
+            pytest.raises(OutboundRejected) as error:
         if stage == "model":
             planner._generate_one_day_uncached("测试", 0, request.start_date, request, state)
         else:
@@ -81,6 +83,9 @@ def test_planning_stops_on_campaign_refusal_before_sdk_send(daily, rag, monkeypa
     assert error.value.code == "CAMPAIGN_SAMPLE_NOT_REGISTERED"
     assert attempts == ["text" if stage == "model" else "embedding"]
     assert sends == []
+    expected = {"calls": int(stage == "model"), "input_tokens": 0, "output_tokens": 0}
+    assert usage == expected
+    assert usage_events == ([(expected, True)] if stage == "model" else [])
 
 
 @pytest.mark.parametrize("error", [AttributeError("construction bug"), ValueError("construction bug")])
