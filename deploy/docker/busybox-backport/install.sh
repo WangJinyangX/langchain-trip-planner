@@ -16,4 +16,4 @@ apk --repositories-file /dev/null --keys-dir "$key_dir" add --no-network --no-ca
 mkdir -p /usr/local/share/tripplanner/busybox-backport
 cp /tmp/trip-busybox/provenance/* /usr/local/share/tripplanner/busybox-backport/
 sha256sum /bin/busybox /usr/bin/ssl_client > /usr/local/share/tripplanner/busybox-backport/runtime-sha256.txt
-apk --no-network info -e 'busybox=1.37.0_p20261218-r0' > /dev/null
+apk --no-network info -e 'busybox=1.37.0_p20261230-r0' > /dev/null

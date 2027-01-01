@@ -5,6 +5,8 @@
 !prometheus.go.mod
 !prometheus.go.sum
 !postgres.Dockerfile
+!gosu.go.mod
+!gosu.go.sum
 !alertmanager.Dockerfile
 !alertmanager.go.mod
 !alertmanager.go.sum

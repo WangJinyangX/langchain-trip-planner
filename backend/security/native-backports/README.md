@@ -1,10 +1,16 @@
 # Debian 13 native security backports
 
 The Agent stays on Debian 13 amd64. Its native build toolchain is kept separate
-from the application Python runtime. The multi-stage Dockerfile
+from the application Python runtime. Native build scripts use Debian's
+system Python 3 and its standard library, with no second interpreter or pip
+installation under /usr/local. The multi-stage Dockerfile
 builds the existing stable source packages with upstream security fixes. Only
 runtime `.deb` packages reach the final image; compilers, development headers and
 downloaded source archives remain in build stages.
+
+The util-linux stage installs its package-specific build dependencies from
+the same signed indexes. This keeps SQLite development files for liblastlog2
+out of the common compiler stage.
 
 `sources.sha256` records the exact source archives verified against Debian's
 signed source indexes on 2026-10-30. `patches.sha256` binds the upstream patches

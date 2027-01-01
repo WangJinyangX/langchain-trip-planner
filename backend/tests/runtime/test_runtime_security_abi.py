@@ -21,7 +21,7 @@ def test_exact_native_library_revisions_keep_zlib_and_acl_abi_compatible():
     revisions = subprocess.check_output(
         ['dpkg-query', '-W', '-f=${Package}\t${Version}\n', 'libacl1', 'zlib1g', 'libsqlite3-0'], text=True)
     assert dict(line.split('\t') for line in revisions.splitlines()) == {
-        'libsqlite3-0': '3.55.0-1+trip1', 'libacl1': '2.4.0-1', 'zlib1g': '1:1.3.dfsg+really1.3.2-4'}
+        'libsqlite3-0': '3.55.0-1+trip2', 'libacl1': '2.4.0-1', 'zlib1g': '1:1.3.dfsg+really1.3.2-4'}
     library = ctypes.CDLL('libz.so.1')
     library.zlibVersion.restype = ctypes.c_char_p
     assert library.zlibVersion().decode() == zlib.ZLIB_RUNTIME_VERSION == '1.3.2'
@@ -69,6 +69,16 @@ def test_python_sqlite_loads_fixed_library_and_queries_fts5_prefix():
         assert db.execute(
             "SELECT highlight(guides, 0, '[', ']') FROM guides WHERE guides MATCH 'NEAR(city museum)'"
         ).fetchall() == [('visit [city] [museum]',)]
+        db.execute("SAVEPOINT edit")
+        db.execute("INSERT INTO guides(body) VALUES ('museum closed')")
+        db.execute("ROLLBACK TO edit")
+        db.execute("RELEASE edit")
+        db.execute("INSERT INTO guides(body) VALUES ('city gallery')")
+        db.commit()
+        assert db.execute(
+            "SELECT body FROM guides WHERE guides MATCH 'museum' ORDER BY rank"
+        ).fetchall() == [('visit city museum',)]
+        db.execute("INSERT INTO guides(guides) VALUES ('integrity-check')")
     finally:
         db.close()
 

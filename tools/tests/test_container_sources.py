@@ -17,6 +17,42 @@ from tools.release.container_sources import Collector, PROJECT_SOURCE_PATHS, alp
 
 
 class SourceCollectionTests(unittest.TestCase):
+    def test_ortools_requires_the_original_wheel_license_before_collecting_sources(self):
+        from tools.release.container_sources import python_sources
+
+        with tempfile.TemporaryDirectory() as temporary:
+            folder = Path(temporary)
+            collector = Collector(folder)
+            for notices in ({}, {'ortools-9.15.6755.dist-info/licenses/LICENSE': 'unreviewed text'}):
+                packages = [{'name': 'ortools', 'version': '9.15.6755', 'notices': notices}]
+                with self.subTest(notices=notices), \
+                     patch('tools.release.container_sources.docker', return_value=json.dumps(packages).encode()), \
+                     patch.object(collector, 'json', return_value={'urls': []}):
+                    with self.assertRaisesRegex(RuntimeError, 'Installed OR-Tools license'):
+                        python_sources(collector, 'agent')
+                self.assertFalse((folder / 'licenses/python/ortools-9.15.6755/LICENSE').exists())
+
+    def test_rebuilt_gosu_preserves_the_official_moby_module_file(self):
+        from tools.release.container_sources import stage_rebuilt_gosu_dependency
+
+        real = Path(__file__).resolve().parents[2] / 'deploy/docker/gosu.go.sum'
+        lock = real.read_text(encoding='ascii').splitlines()
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            folder = root / 'deploy/docker'
+            folder.mkdir(parents=True)
+            collector = Collector(root)
+            original = root / 'runtime-provenance/postgres/official-base/sumdb-go.sum'
+            original.parent.mkdir(parents=True)
+            original.write_text('\n'.join(line for line in lock if line.startswith('github.com/moby/')) + '\n',
+                                encoding='ascii')
+            changed = [line.split(' h1:')[0] + ' h1:changed' if 'moby/sys/user v0.4.1/go.mod ' in line else line
+                       for line in lock]
+            (folder / 'gosu.go.sum').write_text('\n'.join(changed) + '\n', encoding='ascii')
+            with patch.object(collector, 'fetch', side_effect=AssertionError('unexpected download')):
+                with self.assertRaisesRegex(RuntimeError, 'Moby module file'):
+                    stage_rebuilt_gosu_dependency(collector, root)
+
     def test_release_materials_include_collector_recipes_and_license_commands(self):
         root = Path(__file__).resolve().parents[2]
         materials = {
@@ -116,6 +152,45 @@ class SourceCollectionTests(unittest.TestCase):
                 with self.assertRaisesRegex(RuntimeError, 'source provenance differs.*aports-busybox'):
                     busybox_provenance(collector, 'immutable-image', 'fixture', packages)
             self.assertFalse((collector.root / 'runtime-provenance').exists())
+
+    def test_busybox_provenance_checks_compiled_features_and_both_executables(self):
+        canonical = Path(__file__).resolve().parents[2] / 'deploy/docker/busybox-backport'
+        lock = dict(line.split('=', 1) for line in (canonical / 'source.lock').read_text().splitlines())
+        packages = [{'P': name, 'V': lock['PACKAGE_VERSION'] + '-r0', 'o': 'busybox'}
+                    for name in ('busybox', 'busybox-binsh', 'ssl_client')]
+        features = (b'#define ENABLE_WGET 1\n#define ENABLE_FEATURE_WGET_AUTHENTICATION 0\n'
+                    b'#define ENABLE_FEATURE_WGET_FTP 0\n#define ENABLE_HTTPD 0\n#define ENABLE_FEATURE_HTTPD_CGI 0\n')
+        sums = b'a' * 64 + b'  /bin/busybox\n' + b'b' * 64 + b'  /usr/bin/ssl_client\n'
+        metadata = {'runtime-features.txt': features, 'runtime-sha256.txt': sums}
+
+        def image_content(image, *args):
+            if args[0] == 'sha256sum':
+                self.assertEqual(args[1:], ('/bin/busybox', '/usr/bin/ssl_client'))
+                return sums
+            name = args[1].rsplit('/', 1)[1]
+            source = canonical / name
+            return source.read_bytes() if source.is_file() else metadata.get(name, b'fixture')
+
+        with tempfile.TemporaryDirectory() as temporary, patch(
+                'tools.release.container_sources.docker', side_effect=image_content):
+            collector = Collector(Path(temporary))
+            metadata['runtime-features.txt'] = features.replace(b'HTTPD 0', b'HTTPD 1')
+            with self.assertRaisesRegex(RuntimeError, 'runtime features'):
+                busybox_provenance(collector, 'immutable-image', 'fixture', packages)
+            metadata['runtime-features.txt'] = features
+            metadata['runtime-sha256.txt'] = sums.splitlines(keepends=True)[0]
+            with self.assertRaisesRegex(RuntimeError, 'file digests'):
+                busybox_provenance(collector, 'immutable-image', 'fixture', packages)
+            metadata['runtime-sha256.txt'] = sums
+            busybox_provenance(collector, 'immutable-image', 'fixture', packages)
+
+    def test_core_alpine_images_require_both_downstream_openssl_libraries(self):
+        from tools.release.container_sources import alpine_openssl_provenance
+        packages = [{'P': name, 'V': 'upstream', 'o': 'openssl', 'A': 'x86_64'}
+                    for name in ('libssl3', 'libcrypto3')]
+        for inventory in ([], packages[:1], packages):
+            with self.subTest(inventory=inventory), self.assertRaisesRegex(RuntimeError, 'OpenSSL package set'):
+                alpine_openssl_provenance(None, 'immutable-image', 'fixture', inventory)
 
     def test_only_reviewed_nss_wrapper_uses_community_and_checks_recipe_bytes(self):
         commit = '44ce39a091100c59a3bd90df6c0312d302be3171'
@@ -337,17 +412,32 @@ class SourceCollectionTests(unittest.TestCase):
 
     def test_downstream_busybox_preserves_all_inputs_including_alpine_wget_fix(self):
         patch = b'upstream security patch'
+        upstream = b'CONFIG_WGET=y\nCONFIG_FEATURE_WGET_FTP=y\nCONFIG_FEATURE_WGET_AUTHENTICATION=y\n'
+        runtime = (b'CONFIG_WGET=y\n# CONFIG_FEATURE_WGET_FTP is not set\n'
+                   b'# CONFIG_FEATURE_WGET_AUTHENTICATION is not set\n')
         original = ('pkgver=1.37.0\nsha512sums="\n' + 'a' * 128 + '  source.tar.bz2\n'
                     + 'b' * 128 + '  prior-security.patch\n'
+                    + hashlib.sha512(upstream).hexdigest() + '  busyboxconfig\n'
                     + hashlib.sha512(patch).hexdigest() + '  0044-wget-control-chars-or-spaces-in-url.patch\n"\n')
-        modified = original.replace('pkgver=1.37.0\n', 'pkgver=1.37.0_p20261110\n')
-        verify_busybox_recipe(original, modified, patch, '1.37.0_p20261110')
+        modified = original.replace('pkgver=1.37.0\n', 'pkgver=1.37.0_p20261230\n').replace(
+            hashlib.sha512(upstream).hexdigest(), hashlib.sha512(runtime).hexdigest())
+
+        def verify(recipe, source_patch=patch, version='1.37.0_p20261230', config=runtime):
+            verify_busybox_recipe(original, recipe, source_patch, version, upstream, config)
+
+        verify(modified)
         with self.assertRaisesRegex(RuntimeError, 'inputs differ'):
-            verify_busybox_recipe(original, modified.replace('b' * 128 + '  prior-security.patch\n', ''), patch, '1.37.0_p20261110')
+            verify(modified.replace('b' * 128 + '  prior-security.patch\n', ''))
         with self.assertRaisesRegex(RuntimeError, 'inputs differ'):
-            verify_busybox_recipe(original, modified, b'different patch', '1.37.0_p20261110')
+            verify(modified, source_patch=b'different patch')
         with self.assertRaisesRegex(RuntimeError, 'inputs differ'):
-            verify_busybox_recipe(original, modified, patch, '1.37.0_unreviewed')
+            verify(modified, version='1.37.0_unreviewed')
+        with self.assertRaisesRegex(RuntimeError, 'inputs differ'):
+            verify(modified.replace(hashlib.sha512(runtime).hexdigest(), 'f' * 128))
+        for drift in (upstream, runtime.replace(b'CONFIG_WGET=y', b'# CONFIG_WGET is not set')):
+            with self.subTest(config=drift), self.assertRaisesRegex(RuntimeError, 'configuration'):
+                verify(modified.replace(hashlib.sha512(runtime).hexdigest(), hashlib.sha512(drift).hexdigest()),
+                       config=drift)
 
     def test_distribution_multiline_checksums_and_epochs_survive_parsing(self):
         row, = paragraphs('Package: zlib\nVersion: 1:1.3-1\nChecksums-Sha256:\n abc 12 file.tar\n def 4 file.dsc\n')

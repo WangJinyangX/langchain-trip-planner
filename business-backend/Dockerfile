@@ -20,8 +20,18 @@ RUN --mount=type=cache,id=trip-alpine-curl-maintenance-source,target=/sources,sh
 RUN --network=none --mount=type=cache,id=trip-alpine-curl-maintenance-source,target=/sources,sharing=locked \
     sh /trip-curl/build.sh
 
-FROM maven:3.9.9-eclipse-temurin-21@sha256:3a4ab3276a087bf276f79cae96b1af04f53731bec53fb2e651aca79e4b10211e AS build
+FROM scratch AS maven-inputs
 ARG MAVEN_MIRROR_URL=https://repo.maven.apache.org/maven2
+ADD --checksum=sha256:2de8fb0ea3128cf57d070602a2aa05821647943e1e09bd36f29eb1f7b2bd935d ${MAVEN_MIRROR_URL}/org/apache/maven/apache-maven/3.10.3/apache-maven-3.10.3-bin.zip /maven.zip
+
+FROM eclipse-temurin:21-jdk-alpine-3.24@sha256:c07bb82e004a166b5d3d63b84ad70e2e822f228505e2e0c0b8dfdc2890d22f13 AS build
+ARG MAVEN_MIRROR_URL=https://repo.maven.apache.org/maven2
+# This Java-only build uses javac, jar and BusyBox, without native linking or GPG.
+RUN apk del --no-network binutils coreutils gnupg && apk upgrade --no-cache
+RUN --network=none --mount=type=bind,from=maven-inputs,target=/inputs \
+    cd /usr/share && jar xf /inputs/maven.zip \
+    && mv apache-maven-3.10.3 maven && chmod +x maven/bin/mvn
+ENV PATH="/usr/share/maven/bin:${PATH}"
 WORKDIR /build
 COPY pom.xml .
 COPY .mvn/docker-settings.xml /tmp/maven-settings.xml
