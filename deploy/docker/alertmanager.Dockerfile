@@ -11,7 +11,8 @@ RUN apk upgrade --no-cache \
 COPY busybox-backport /trip-busybox
 RUN sh /trip-busybox/build.sh
 
-FROM golang:1.27.5-alpine AS build
+FROM golang:1.27.5-alpine@sha256:8a75a689dd0c842764e6df05ff6d8a06fd2c2824f3668352f747bef28e6b39fa AS build
+RUN apk upgrade --no-cache
 # The local build proxy truncates Go HTTP/2 downloads; this affects build fetches only.
 ENV CGO_ENABLED=0 GOTOOLCHAIN=local GOPROXY=https://proxy.golang.org GOSUMDB=sum.golang.org GODEBUG=http2client=0
 WORKDIR /src
@@ -29,16 +30,17 @@ RUN --mount=type=cache,target=/go/pkg/mod --mount=type=cache,target=/root/.cache
       if [ "$attempt" -eq 3 ]; then exit 1; fi; sleep 2; \
     done \
     && go mod verify \
-    && go build -p 2 -mod=readonly -trimpath -ldflags="-s -w -X github.com/prometheus/common/version.Version=0.35.1 -X github.com/prometheus/common/version.Revision=cc2a702d3833dcdb115465827b2820cdef8a0a38-security2" -o /out/alertmanager ./cmd/alertmanager \
-    && go build -p 2 -mod=readonly -trimpath -ldflags="-s -w -X github.com/prometheus/common/version.Version=0.35.1 -X github.com/prometheus/common/version.Revision=cc2a702d3833dcdb115465827b2820cdef8a0a38-security2" -o /out/amtool ./cmd/amtool
-RUN for binary in alertmanager amtool; do \
+    && go build -p 2 -mod=readonly -trimpath -ldflags="-s -w -X github.com/prometheus/common/version.Version=0.35.1 -X github.com/prometheus/common/version.Revision=cc2a702d3833dcdb115465827b2820cdef8a0a38-security3" -o /out/alertmanager ./cmd/alertmanager \
+    && go build -p 2 -mod=readonly -trimpath -ldflags="-s -w -X github.com/prometheus/common/version.Version=0.35.1 -X github.com/prometheus/common/version.Revision=cc2a702d3833dcdb115465827b2820cdef8a0a38-security3" -o /out/amtool ./cmd/amtool
+RUN grep -q 'github.com/emersion/go-smtp v0.25.1' go.mod \
+    && for binary in alertmanager amtool; do \
       go version -m /out/$binary > /out/$binary.buildinfo \
-      && grep -q 'go.opentelemetry.io/otel/sdk[[:space:]]v1.47.0' /out/$binary.buildinfo \
-      && grep -q 'go.opentelemetry.io/otel/trace[[:space:]]v1.47.0' /out/$binary.buildinfo \
-      && grep -q 'go.opentelemetry.io/otel/exporters/otlp/otlptrace[[:space:]]v1.47.0' /out/$binary.buildinfo \
+      && grep -q 'go.opentelemetry.io/otel/sdk[[:space:]]v1.48.0' /out/$binary.buildinfo \
+      && grep -q 'go.opentelemetry.io/otel/trace[[:space:]]v1.48.0' /out/$binary.buildinfo \
+      && grep -q 'go.opentelemetry.io/otel/exporters/otlp/otlptrace[[:space:]]v1.48.0' /out/$binary.buildinfo \
       && grep -q 'golang.org/x/net[[:space:]]v0.64.0' /out/$binary.buildinfo || exit 1; \
     done
-FROM alpine:3.24
+FROM alpine:3.24@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf
 RUN apk upgrade --no-cache && apk add --no-cache ca-certificates tzdata \
     && mkdir -p /alertmanager /etc/alertmanager \
     && chown -R 65534:65534 /alertmanager /etc/alertmanager && chmod -R g+w /alertmanager
@@ -58,6 +60,6 @@ VOLUME ["/alertmanager"]
 ARG VCS_REF=unknown
 LABEL org.opencontainers.image.revision=$VCS_REF \
       org.opencontainers.image.source="https://github.com/WangJinyangX/langchain-trip-planner" \
-      io.tripplanner.upstream="alertmanager-v0.35.1-security2"
+      io.tripplanner.upstream="alertmanager-v0.35.1-security3"
 ENTRYPOINT ["/bin/alertmanager"]
 CMD ["--config.file=/etc/alertmanager/alertmanager.yml", "--storage.path=/alertmanager"]
