@@ -6,6 +6,7 @@
 
 | 路径或材料 | 来源与适用许可 |
 |---|---|
+| `business-backend/mvnw`、`business-backend/mvnw.cmd` | [Apache Maven Wrapper 3.4.0](https://github.com/apache/maven-wrapper/tree/maven-wrapper-3.4.0) 的 `only-script` 启动脚本，保留上游文件头，随源码提供 [Apache-2.0 全文](docs/licenses/Apache-2.0.txt) 和 [上游通知](docs/licenses/Maven-Wrapper-NOTICE.txt)。生成插件和 Maven 发行包不随这两个脚本分发。 |
 | `contracts/openapi-3.1.schema.json` | OpenAPI Initiative 的 [2022-10-07 schema](https://spec.openapis.org/oas/3.1/schema/2022-10-07)，Copyright The Linux Foundation；原样保留，[Apache-2.0 全文](contracts/openapi-3.1.LICENSE)及校验说明见 [contracts/README.md](contracts/README.md) |
 | `backend/security/native-backports/patches/glibc-19499-sourceware.patch`、`glibc-84243-trixie.patch` | GNU C Library，上游作者与 Free Software Foundation 版权声明保留；涉及的库代码和回归测试使用 LGPL-2.1-or-later。后者为本项目对上游补丁的适配，差异和日期见补丁头 |
 | `backend/security/native-backports/patches/glibc-5435-trixie.patch` | GNU C Library 的 `resolv/ns_print.c`；该文件使用 ISC 许可，版权归 Internet Systems Consortium / Internet Software Consortium，不能概括为 LGPL |
