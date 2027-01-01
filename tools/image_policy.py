@@ -33,10 +33,12 @@ APK_RECEIVER_PATCH_FILES = {APK_RECEIVER_SOCKET, '/usr/local/lib/python3.13/http
                             '/usr/local/lib/python3.13/poplib.py'}
 APK_DATABASE = '/lib/apk/db/installed'
 APK_OPENSSL_LIBRARIES = {'/usr/lib/libcrypto.so.3', '/usr/lib/libssl.so.3', '/usr/lib/ossl-modules/legacy.so'}
-APK_OPENSSL_PACKAGE_VERSION = '3.5.10_p20261202-r0'
+APK_OPENSSL_PACKAGE_VERSION = '3.5.10_p20261230-r0'
 APK_OPENSSL_PROVENANCE = '/usr/local/share/tripplanner/openssl-backport/'
 APK_OPENSSL_FIXED_IDS = {'CVE-2026-124709', 'CVE-2026-121482', 'CVE-2026-107493', 'CVE-2026-35190',
-                         'CVE-2026-107494', 'CVE-2026-84786', 'CVE-2026-95690'}
+                         'CVE-2026-107494', 'CVE-2026-84786', 'CVE-2026-95690', 'CVE-2026-120664'}
+APK_BUSYBOX_ARCHITECTURES = {'busybox': 'x86_64', 'busybox-binsh': 'noarch', 'ssl_client': 'x86_64'}
+APK_BUSYBOX_PROVENANCE = '/usr/local/share/tripplanner/busybox-backport/'
 
 
 def assessment_package_manager(entry):
@@ -54,6 +56,8 @@ def assessment_package_manager(entry):
 def apk_assessment_error(policy, entry):
     """Only reviewed Alpine backports with exact installed file evidence."""
     if entry.get('artifact_type') == 'apk':
+        if entry.get('classification') == 'not_affected_build_configuration':
+            return apk_busybox_assessment_error(policy, entry)
         return apk_openssl_assessment_error(policy, entry)
     if 'requires_apk' not in entry:
         return 'Alpine assessment requires explicit APK requirements' if entry.get('distribution') == 'alpine' else None
@@ -125,11 +129,36 @@ def apk_openssl_assessment_error(policy, entry):
     return None
 
 
-def apk_openssl_artifact_matches(artifact, entry):
+def apk_busybox_assessment_error(policy, entry):
+    versions = dict.fromkeys(APK_BUSYBOX_ARCHITECTURES, '1.37.0_p20261230-r0')
+    runtime = ['/bin/busybox', '/bin/sh', '/usr/bin/ssl_client']
+    inputs = ('source.lock', 'aports-busybox.tar.gz', 'CVE-2025-60876.patch')
+    sources = ('APKBUILD', 'busyboxconfig', 'runtime-features.txt', *inputs)
+    hashes = entry.get('file_sha256', {})
+    if (bound_assessment_error(policy, entry) or entry.get('distribution') != 'alpine'
+            or entry.get('release') != '3.24.4' or entry.get('requires_architecture') != 'amd64'
+            or entry.get('ids') != ['CVE-2026-157324', 'CVE-2026-157325']
+            or entry.get('review_record') != 'deploy/docker/busybox-backport/README.md'
+            or any('deploy/docker/busybox-backport/' + name not in policy['source_bindings']
+                   for name in (*inputs, 'build.sh', 'install.sh'))
+            or entry.get('artifact_versions') != versions or entry.get('requires_apk') != versions
+            or entry.get('requires_apk_architectures') != APK_BUSYBOX_ARCHITECTURES
+            or entry.get('requires_packages_absent') != ['busybox-extras']
+            or entry.get('requires_elf_paths') != runtime
+            or set(hashes) != set(runtime) | {'/etc/busybox-paths.d/busybox'} | {
+                APK_BUSYBOX_PROVENANCE + name for name in sources}
+            or hashes['/bin/sh'] != hashes['/bin/busybox']):
+        return 'BusyBox review requires the exact applets, runtime configuration, APK set and signed build inputs'
+    return None
+
+
+def apk_package_artifact_matches(artifact, entry):
     name, version = artifact['name'], artifact['version']
-    purl = f"pkg:apk/alpine/{name}@{version}?arch=x86_64&distro=alpine-{entry['release']}"
-    if name != 'openssl':
-        purl += '&upstream=openssl'
+    origin = 'busybox' if name in APK_BUSYBOX_ARCHITECTURES else 'openssl'
+    arch = entry['requires_apk_architectures'][name]
+    purl = f"pkg:apk/alpine/{name}@{version}?arch={arch}&distro=alpine-{entry['release']}"
+    if name != origin:
+        purl += '&upstream=' + origin
     locations = artifact.get('locations')
     if artifact.get('purl') != purl or not isinstance(locations, list) or len(locations) != 1:
         return False
@@ -215,7 +244,10 @@ def load_policy(path, root, today=None):
         source = (root / relative).resolve()
         if not source.is_relative_to(root.resolve()):
             raise RuntimeError('Distribution source binding escapes repository')
-        actual = hashlib.sha256(source.read_bytes().replace(b'\r\n', b'\n')).hexdigest()
+        data = source.read_bytes()
+        if not relative.endswith('.tar.gz'):
+            data = data.replace(b'\r\n', b'\n')
+        actual = hashlib.sha256(data).hexdigest()
         if actual != digest:
             raise RuntimeError('Distribution source binding changed: ' + relative)
     for entry in policy['assessments']:
@@ -631,7 +663,7 @@ def assess(policy, match, evidence, acceptance=None):
                 continue
             architectures = evidence.get('apk_package_architectures', {})
             if entry['artifact_type'] == 'apk':
-                if (not apk_openssl_artifact_matches(artifact, entry)
+                if (not apk_package_artifact_matches(artifact, entry)
                         or any(architectures.get(name) != arch for name, arch in entry['requires_apk_architectures'].items())):
                     continue
             elif (evidence.get('image_configuration') != entry['requires_image_configuration']

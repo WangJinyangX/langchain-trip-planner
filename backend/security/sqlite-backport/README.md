@@ -1,13 +1,25 @@
 # Debian SQLite downstream library
 
-The Debian 13 amd64 Agent installs `libsqlite3-0 3.55.0-1+trip1`. The
+The Debian 13 amd64 Agent installs `libsqlite3-0 3.55.0-1+trip2`. The
 [package lock](../../runtime-security-packages.json) selects the official
 [Debian Snapshot](https://snapshot.debian.org/package/sqlite3/3.55.0-1/).
 The [Dockerfile](../../Dockerfile) builds only the shared library from
-the same source and packaging series with two FTS5 patches. It preserves
+the same source and packaging series with three FTS5 patch files. It preserves
 the Debian SONAME, dependency declarations and copyright notices. The
 package version, maintainer, checksums and installed size reflect the rebuild.
 SQLite is public domain. Debian packaging retains its original terms.
+
+## v0.5.0 FTS5 updates
+
+The third patch carries six production hunks from the upstream
+[FTS5 synchronization fix](https://github.com/sqlite/sqlite/commit/775866a8b0cc2640e487c8cea2eefb084a642273)
+and [rank cursor fix](https://github.com/sqlite/sqlite/commit/106755d1166e88aeb9bb2e97647514871af46204).
+Debian links these changes to
+[CVE-2026-161338](https://security-tracker.debian.org/tracker/CVE-2026-161338)
+and [CVE-2026-161339](https://security-tracker.debian.org/tracker/CVE-2026-161339).
+The build checks the four affected source files before and after applying
+the patch without fuzz. The Python ABI test checks normal savepoint rollback,
+ranked search and index integrity with FTS5 enabled.
 
 ## v0.4.0 applicability
 

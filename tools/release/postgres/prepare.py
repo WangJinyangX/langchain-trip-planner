@@ -82,8 +82,8 @@ for name, (size, digest) in objects.items():
         url = sources.POSTGRES_PUBLIC_SOURCE_PAYLOADS[name][1]
         download(url, pg / name, size, digest)
 sources.verify_reviewed_postgres_evidence(pg)
-url, size, digest = sources.GOSU_GO_UPSTREAM_SOURCE_PINS['go1.27.4']
-go = stage / 'go1.27.4.src.tar.gz'
+url, size, digest = sources.GOSU_GO_UPSTREAM_SOURCE_PINS['go1.27.5']
+go = stage / 'go1.27.5.src.tar.gz'
 download(url, go, size, digest)
-sources.gosu_toolchain_source_requirement('go1.27.4', go)
+sources.gosu_toolchain_source_requirement('go1.27.5', go)
 print('All 39 PostgreSQL source inputs and Gosu signature and toolchain verified')

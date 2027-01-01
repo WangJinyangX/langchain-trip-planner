@@ -34,7 +34,7 @@ services:
       TRUSTED_PROXY_CIDR: ${PUBLIC_EDGE_TEST_CIDR:-10.253.245.0/28}
     networks: [default, edge]
   edge:
-    image: ${PUBLIC_EDGE_CADDY_IMAGE:-trip-planner-caddy:2.11.9-security1}
+    image: ${PUBLIC_EDGE_CADDY_IMAGE:-trip-planner-caddy:2.11.9-security3}
     build:
       context: ../../docker
       dockerfile: caddy.Dockerfile
@@ -73,7 +73,7 @@ services:
       - edge_alert_inbox:/app/runtime
     networks: [notifications]
   alertmanager:
-    image: ${PUBLIC_EDGE_ALERTMANAGER_IMAGE:-trip-planner-alertmanager:0.35.1-security2}
+    image: ${PUBLIC_EDGE_ALERTMANAGER_IMAGE:-trip-planner-alertmanager:0.35.1-security3}
     build:
       context: ../../docker
       dockerfile: alertmanager.Dockerfile
@@ -92,7 +92,7 @@ services:
       timeout: 3s
       retries: 20
   prometheus:
-    image: ${PUBLIC_EDGE_PROMETHEUS_IMAGE:-trip-planner-prometheus:3.16.0-security1}
+    image: ${PUBLIC_EDGE_PROMETHEUS_IMAGE:-trip-planner-prometheus:3.16.0-security3}
     build:
       context: ../../docker
       dockerfile: prometheus.Dockerfile

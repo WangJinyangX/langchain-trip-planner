@@ -1,0 +1,31 @@
+{
+  "date": "2026-12-30",
+  "scope": "Debian 13 amd64 Agent runtime. Compare the restricted-tools manifest and installed library identities again on each actual build.",
+  "manifest_sha256": {
+    "v0.4.2": "6f138d16714bb36883468f6171652865bdfad418252176f51db2c7e5c7f2c77b",
+    "openssl_update": "54edd8d574255db86ff0caaf197a464e7f72f6bf1113306b08f1c2c1d1bbe292",
+    "sqlite_update": "68376357e6c873e732ec22261371dd9622c8b391b3390db6d78324a22d3434d1"
+  },
+  "openssl_cli_removed": {
+    "before": {
+      "sha256": "238d03b1d3a7f5aa3c9cf8171d483a32c227df0f5a606a55ab31f154c8aa60be",
+      "size": 1103272
+    },
+    "after": {
+      "sha256": "f2c0a1d66c49d2c4ba6988afaa4e44a3218846152c9f2fdfe9e7680e19854a76",
+      "size": 1103272
+    }
+  },
+  "removed_paths_unchanged": 114,
+  "remaining_entries": 0,
+  "retained_parser_libraries": "identical hashes",
+  "package_database_sha256": "90da8c5c848dab08c7d7bf9abdac910f9b6c065008a3caf8a57adebfd43f02e4",
+  "sqlite": {
+    "package": "3.55.0-1+trip2",
+    "library": "/usr/lib/x86_64-linux-gnu/libsqlite3.so.3.55.0",
+    "sha256": "bb3d8e2ad4333323004ad0bd86b27bf4f94ab798385c5e7e664094bd86d0f454",
+    "patch": "backend/security/sqlite-backport/fts5-sync.patch",
+    "patch_sha256": "d249401d1f1b20b32c8b0f8d69b53ceff3ff2f9c108b456c6ffc323ef0cdb823"
+  },
+  "verification": "Compare the final pre-removal OpenSSL CLI to the single changed fingerprint in the runtime manifest. Check the installed dpkg database hash, unchanged removed paths, unchanged retained parser libraries and the empty remaining list. Require the exact rebuilt SQLite ELF and package. Keep all raw matches. These checks cover neither builder contents nor other executables."
+}

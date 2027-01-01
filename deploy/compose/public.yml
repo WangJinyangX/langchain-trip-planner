@@ -14,7 +14,7 @@ services:
       TRUSTED_PROXY_CIDR: ${PUBLIC_EDGE_CIDR:-172.30.244.0/28}
     networks: [default, edge]
   edge:
-    image: ${PUBLIC_CADDY_IMAGE:-trip-planner-caddy:2.11.9-security1}
+    image: ${PUBLIC_CADDY_IMAGE:-trip-planner-caddy:2.11.9-security3}
     build:
       context: ../docker
       dockerfile: caddy.Dockerfile

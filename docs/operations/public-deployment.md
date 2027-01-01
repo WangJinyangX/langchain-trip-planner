@@ -53,7 +53,7 @@ Caddy 自动申请和续期证书，证书卷需持久化。只有 Caddy 公开�
 
 当前公网模板固定发布80／443；`PUBLIC_BASE_URL` 应使用与443入口一致的 HTTPS 来源，不带路径或自定义端口。`config --quiet` 检查合并配置；启动后还需核对 DNS、端口可达、证书签发及账号流程。
 
-入口使用 `deploy/docker/caddy.Dockerfile` 固定官方 Caddy 2.11.9 源码与标准模块，生成 `trip-planner-caddy:2.11.9-security1`。固定的 `caddy.go.mod`／`caddy.go.sum` 将 Smallstep Crypto 升至 0.92.0，配套固定证书库的[官方兼容迁移提交 cddde30af36e](https://github.com/smallstep/certificates/commit/cddde30af36e238f156bb557bfd1f11a05ffe6f9)（使用已修复的 Go JOSE v4，移除链接的 v3），并将 `x/net` 升至 0.62.0 修复 GO-2026-6860；不修改 Caddy 业务源码或关闭 ACME。构建检查最终 Go 模块清单，CI 扫描真实镜像。`PUBLIC_CADDY_IMAGE` 仅用于指定已构建、已扫描的同一派生版本。依据见 [Caddy 2.11.9 发布记录](https://github.com/caddyserver/caddy/releases/tag/v2.11.9)、[Smallstep Crypto 0.92.0](https://github.com/smallstep/crypto/releases/tag/v0.92.0) 与 [Go 官方漏洞记录](https://pkg.go.dev/vuln/GO-2026-6860)。
+入口使用 `deploy/docker/caddy.Dockerfile` 固定官方 Caddy 2.11.9 源码与标准模块，生成 `trip-planner-caddy:2.11.9-security3`。固定的 `caddy.go.mod`／`caddy.go.sum` 将 Smallstep Crypto 升至 0.92.0，配套固定证书库的[官方兼容迁移提交 cddde30af36e](https://github.com/smallstep/certificates/commit/cddde30af36e238f156bb557bfd1f11a05ffe6f9)（使用已修复的 Go JOSE v4，移除链接的 v3），并使用 x/net 0.64.0、OTLP trace 和 metric 1.48.0 及 log 0.24.0。保留 Caddy 原有业务源码和 ACME。构建检查最终 Go 模块清单，CI 扫描真实镜像。`PUBLIC_CADDY_IMAGE` 仅用于指定已构建、已扫描的同一派生版本。依据见 [Caddy 2.11.9 发布记录](https://github.com/caddyserver/caddy/releases/tag/v2.11.9)、[Smallstep Crypto 0.92.0](https://github.com/smallstep/crypto/releases/tag/v0.92.0) 与 [Go 官方漏洞记录](https://pkg.go.dev/vuln/GO-2026-6860)。
 
 上线核对：通过 HTTPS 完成注册、收信、验证、重新登录；检查会话 Cookie 为 Secure／HttpOnly，未验证账号的 AI 请求被拒绝；从公网请求 `/internal/`、`/metrics`、`/actuator/` 必须不可读。两名客户端的请求限额应独立，伪造 `X-Forwarded-For` 不应改变客户端身份。
 

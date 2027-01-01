@@ -131,6 +131,53 @@ class GateFailureTests(unittest.TestCase):
                 self.assertEqual(valid, inventory.called)
                 self.assertEqual(0, record['contextual_not_affected'])
 
+    def test_apk_configuration_and_backport_keep_raw_results_and_require_successful_scan(self):
+        path = gate.ROOT / '.github/security-vendor-policy-alpine-openssl.json'
+        policy = gate.image_policy.load_policy(path, gate.ROOT)
+        matches = []
+        evidence = {'distribution': 'alpine', 'release': '3.24.4', 'architecture': 'amd64',
+                    'package_manager': 'apk', 'apk_architecture': 'x86_64', 'packages': {},
+                    'apk_package_architectures': {}, 'elf_paths': [], 'file_sha256': {}}
+        for name, advisory, upstream in (('busybox', 'CVE-2026-157325', ''),
+                                         ('libcrypto3', 'CVE-2026-120664', '&upstream=openssl')):
+            entry, = [row for row in policy['assessments'] if name in row['artifact_versions']]
+            version = entry['artifact_versions'][name]
+            evidence['packages'].update(entry['requires_apk'])
+            evidence['apk_package_architectures'].update(entry['requires_apk_architectures'])
+            evidence['file_sha256'].update(entry['file_sha256'])
+            evidence['elf_paths'].extend(entry['requires_elf_paths'])
+            matches.append({'artifact': {'name': name, 'version': version, 'type': 'apk',
+                                         'purl': f'pkg:apk/alpine/{name}@{version}?arch=x86_64&distro=alpine-3.24.4{upstream}',
+                                         'locations': [{'path': '/lib/apk/db/installed', 'accessPath': '/lib/apk/db/installed',
+                                                        'annotations': {'evidence': 'primary'}}]},
+                            'vulnerability': {'id': advisory}})
+        current = 'a' * 40
+        for revision, code, unknown, expected in ((current, 2, False, 'pass_vendor_policy'),
+                                                   ('b' * 40, 2, False, 'blocked_findings'),
+                                                   (current, 2, True, 'blocked_findings'),
+                                                   (current, 1, False, 'error')):
+            def inspection(command, **kwargs):
+                field = command[-2]
+                value = {'{{json .Id}}': '"sha256:fixture"', '{{json .Config.Cmd}}': 'null'}.get(field, revision)
+                return subprocess.CompletedProcess(command, 0, stdout=value)
+
+            rows = list(matches)
+            if unknown:
+                rows.append({**matches[0], 'vulnerability': {'id': 'CVE-unreviewed'}})
+            raw = {'source': {'type': 'image'}, 'matches': rows}
+            with self.subTest(revision=revision, code=code, unknown=unknown), tempfile.TemporaryDirectory() as name, \
+                 patch.object(gate, 'tool', return_value='grype'), patch.object(gate, 'run', return_value=code), \
+                 patch.object(gate, 'report', return_value=raw), patch.object(gate.subprocess, 'run', side_effect=inspection), \
+                 patch.object(gate.subprocess, 'check_output', return_value=current), \
+                 patch.object(gate.image_policy, 'inventory', return_value=evidence):
+                record = gate.image(Path(name), 'fixture', vendor_policy=policy, all_severities=True)[0]
+                self.assertEqual(expected, record['status'])
+                self.assertEqual(len(rows), record['all_findings'])
+                self.assertEqual(len(rows) if revision != current else int(unknown), record['blocking_findings'])
+                if revision == current:
+                    self.assertEqual(1, record['distribution_assessments']['fixed_by_distribution_backport'])
+                    self.assertEqual(1, record['distribution_assessments']['not_affected_build_configuration'])
+
     def test_fixed_receiver_branch_forbids_python_vex_risk_acceptance_and_broad_policy(self):
         from tools.tests.test_image_policy import AlpineBackportTests
         policy, _, _ = AlpineBackportTests().sample()

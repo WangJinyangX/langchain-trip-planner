@@ -10,18 +10,18 @@ test "$(dpkg --print-architecture)" = amd64
 if [ "$mode" != --sources-only ]; then
     # Check the pinned base before installing current Debian build dependencies.
     base_libc=$(dpkg-query -W -f='${Version}' libc6)
-    if [ "$base_libc" != '2.41-12+deb13u4' ]; then
+    if [ "$base_libc" != '2.41-12+deb13u6' ]; then
         printf 'Unexpected libc6 in pinned build base: %s\n' "$base_libc" >&2
         exit 1
     fi
     sed -i 's/^Types: deb$/Types: deb deb-src/' /etc/apt/sources.list.d/debian.sources
     apt-get update
     DEBIAN_FRONTEND=noninteractive apt-get build-dep -y --no-install-recommends \
-        -P nobiarch,nocheck,nodoc glibc util-linux
+        -P nobiarch,nocheck,nodoc glibc
     DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
         gcc-14 g++-14 libgmp-dev libmpfr-dev libmpc-dev libisl-dev flex texinfo \
         autoconf automake libtool pkg-config gettext libcap-ng-dev libpam0g-dev \
-        libselinux1-dev libncurses-dev libreadline-dev zlib1g-dev libsqlite3-dev curl
+        libselinux1-dev libncurses-dev libreadline-dev zlib1g-dev
     test "$(dpkg-query -W -f='${Version}' g++-14)" = '14.2.0-19'
 fi
 if [ "$mode" = --dependencies-only ]; then
@@ -41,8 +41,8 @@ while read -r digest name; do
         *) printf 'Unrecognized native build source: %s\n' "$name" >&2; exit 2 ;;
     esac
     if ! printf '%s  %s\n' "$digest" "$name" | sha256sum -c --status; then
-        curl --fail --silent --show-error --retry 3 --connect-timeout 15 \
-            --output "$name" "$pool/$component/$name"
+        /usr/lib/apt/apt-helper -o Acquire::Retries=3 -o Acquire::https::Timeout=15 \
+            download-file "$pool/$component/$name" "$name" "SHA256:$digest"
     fi
 done < /patches/sources.sha256
 sha256sum -c /patches/sources.sha256

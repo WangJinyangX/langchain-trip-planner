@@ -151,8 +151,19 @@ jobs:
           cache: 'npm'
           cache-dependency-path: frontend/package-lock.json
 
-      - name: Install frontend deps
-        run: npm ci
+      - &install_frontend
+        name: Install frontend dependencies with the reviewed esbuild CLI
+        working-directory: frontend
+        run: |
+          # Do not run the registry binary during postinstall. Reuse the image build's Go lock.
+          npm ci --ignore-scripts
+          docker build --build-context trip-alpine=../deploy/docker --target esbuild-security \
+            --iidfile "$RUNNER_TEMP/esbuild-image" .
+          cli=node_modules/@esbuild/linux-x64/bin/esbuild
+          test -f "$cli"
+          docker run --rm --network none --entrypoint cat "$(cat "$RUNNER_TEMP/esbuild-image")" /out/esbuild > "$cli"
+          test "$("$cli" --version)" = "$(node -p "require('esbuild/package.json').version")"
+          node -e "require('esbuild').transformSync('let a = 1')"
 
       - name: Type-check + build
         run: npm run build
@@ -509,11 +520,12 @@ jobs:
         with:
           node-version: '22'
 
+      - *install_frontend
+
       - name: Browser recovery and isolation
         working-directory: frontend
         run: |
           python ../backend/scripts/optimization_seed_admin.py --project trip-validation --base-url http://127.0.0.1:18080 --output ../.codex-optimization/admin-ci.json --allow-optional-admin-mfa
-          npm ci
           npx playwright install --with-deps chromium
           python - <<'PY'
           import json,os,subprocess

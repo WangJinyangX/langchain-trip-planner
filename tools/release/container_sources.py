@@ -177,6 +177,17 @@ POSTGRES_SERVER_SHA256 = '9cf136a703d8ee2f83465c43be4e9e8e7930c82b0bfba13be7e253
 GOSU_SOURCE_REVISION = '29b939aa5bd4dc588af765b8248f6e39150d2565'
 GOSU_ORIGINAL_BINARY_SHA256 = 'b1892636c281590f34bc63c1118f058cd9de66c4ea463772e3909672d8b302ac'
 GOSU_ORIGINAL_TOOLCHAIN = 'go1.24.6'
+GOSU_ORIGINAL_MODULES = [
+    ['github.com/moby/sys/user', 'v0.4.1', 'h1:RgjRlaDKi/Xmyrz4t8lyzXT6v2ooFeO/7xtchmhVWE0='],
+    ['golang.org/x/sys', 'v0.1.0', 'h1:kunALQeHf1/185U1i0GOB/fy1IPRDDpuoOOqRReG57U=']]
+GOSU_REBUILT_MODULES = [
+    GOSU_ORIGINAL_MODULES[0],
+    ['golang.org/x/sys', 'v0.50.0', 'h1:dkKZEFTEKaLr1sjhs0WiKqoi8Jj5nHbS3Njmx1UoMJs=']]
+GOSU_SYS_SOURCES = {
+    'zip': 'b115e8a144a7c9d1df3ffb8af20b283e162844b5b624a97ee342955cca69b9e6',
+    'mod': '9522f4c9806d1c26586ea80fa56292929bd295865e71981927f52996c6b1c831',
+    'info': '66d20b66b4e79360b772477ae1dcf4de59404583e01052192f7400facd03c05d',
+}
 GOSU_ORIGINAL_TOOLCHAIN_SHA256 = 'e1cb5582aab588668bc04c07de18688070f6b8c9b2aaf361f821e19bd47cfdbd'
 GOSU_KEY_FINGERPRINT = 'B42F6819007F00F88E364FD4036A9C25BF357DD4'
 # Immutable public upstream source identities only. They do not claim that
@@ -188,6 +199,8 @@ GOSU_GO_UPSTREAM_SOURCE_PINS = {
                   'e1cb5582aab588668bc04c07de18688070f6b8c9b2aaf361f821e19bd47cfdbd'),
     'go1.27.4': ('https://go.dev/dl/go1.27.4.src.tar.gz', 35153471,
                   '73cfb8571aec0c01177687db87163d46aa20e9779672772891aa17654d9a6099'),
+    'go1.27.5': ('https://go.dev/dl/go1.27.5.src.tar.gz', 35216288,
+                  '72b8bac669666b1a72706f0703babf8936f316183afd4cdc479adb2a59b34779'),
 }
 FINAL_SOURCE_DOSSIER_SCHEMA = 'tripplanner-final-source-dossier-v1'
 CURRENT_SOURCE_ROLES = ('agent', 'backend', 'frontend', 'postgres')
@@ -608,13 +621,23 @@ def alpine_recipe_sources(collector, origin, commit, recipe_sha256=None, recipe_
     return files
 
 
-def verify_busybox_recipe(original, modified, patch, version):
+def verify_busybox_recipe(original, modified, patch, version, upstream_config, runtime_config):
     def sums(recipe):
         block = re.search(r'sha512sums="(.*?)"', recipe, re.S)
         if not block:
             raise RuntimeError('BusyBox recipe checksums missing')
         return {name: digest for digest, name in re.findall(r'([a-f0-9]{128})\s+(\S+)', block.group(1))}
     expected = sums(original)
+    if expected.get('busyboxconfig') != hashlib.sha512(upstream_config).hexdigest():
+        raise RuntimeError('Original BusyBox configuration checksum mismatch')
+    config = upstream_config
+    for option in (b'CONFIG_FEATURE_WGET_AUTHENTICATION', b'CONFIG_FEATURE_WGET_FTP'):
+        config, replacements = re.subn(rb'(?m)^' + option + rb'=y$', b'# ' + option + b' is not set', config)
+        if replacements != 1:
+            raise RuntimeError('Unexpected upstream BusyBox configuration')
+    if config != runtime_config:
+        raise RuntimeError('Unreviewed downstream BusyBox configuration')
+    expected['busyboxconfig'] = hashlib.sha512(runtime_config).hexdigest()
     if (expected.get('0044-wget-control-chars-or-spaces-in-url.patch') != hashlib.sha512(patch).hexdigest()
             or sums(modified) != expected
             or not re.search(r'^pkgver=' + re.escape(version) + '$', modified, re.M)):
@@ -631,13 +654,19 @@ def busybox_provenance(collector, image, service, packages):
         raise RuntimeError('Unexpected installed downstream BusyBox package identity')
     path = '/usr/local/share/tripplanner/busybox-backport/'
     provenance = {name: docker(image, 'cat', path + name) for name in
-                  ('source.lock', 'CVE-2025-60876.patch', 'aports-busybox.tar.gz', 'APKBUILD', 'runtime-sha256.txt', 'package-sha256.txt')}
+                  ('source.lock', 'CVE-2025-60876.patch', 'aports-busybox.tar.gz', 'APKBUILD', 'busyboxconfig',
+                   'runtime-sha256.txt', 'package-sha256.txt', 'runtime-features.txt')}
     for name in ('source.lock', 'CVE-2025-60876.patch', 'aports-busybox.tar.gz'):
         if provenance[name] != (canonical / name).read_bytes():
             raise RuntimeError('Installed BusyBox source provenance differs from the project: ' + name)
     if hashlib.sha256(provenance['aports-busybox.tar.gz']).hexdigest() != lock['APKBUILD_SHA256']:
         raise RuntimeError('Vendored BusyBox recipe archive checksum mismatch')
-    docker(image, 'sha256sum', '-c', path + 'runtime-sha256.txt')
+    if provenance['runtime-features.txt'] != (
+            b'#define ENABLE_WGET 1\n#define ENABLE_FEATURE_WGET_AUTHENTICATION 0\n'
+            b'#define ENABLE_FEATURE_WGET_FTP 0\n#define ENABLE_HTTPD 0\n#define ENABLE_FEATURE_HTTPD_CGI 0\n'):
+        raise RuntimeError('Unexpected BusyBox runtime features')
+    if provenance['runtime-sha256.txt'] != docker(image, 'sha256sum', '/bin/busybox', '/usr/bin/ssl_client'):
+        raise RuntimeError('BusyBox runtime file digests differ from installed binaries')
     destination = collector.root / 'runtime-provenance' / service / 'busybox'
     destination.mkdir(parents=True, exist_ok=True)
     for name, content in provenance.items():
@@ -650,8 +679,6 @@ def alpine_openssl_provenance(collector, image, service, packages):
     lock = dict(line.split('=', 1) for line in (canonical / 'source.lock').read_text().splitlines())
     names = {'libcrypto3', 'libssl3', 'openssl'}
     installed = {row['P']: row for row in packages if row['P'] in names}
-    if all(row['V'] != lock['PACKAGE_VERSION'] for row in installed.values()):
-        return set()
     if (not {'libcrypto3', 'libssl3'}.issubset(installed)
             or any(row['V'] != lock['PACKAGE_VERSION'] or row['o'] != 'openssl' or row['A'] != 'x86_64'
                    for row in installed.values())):
@@ -999,7 +1026,7 @@ def alpine_sources(collector, image, service, *, profile=LEGACY_PYTHON_PROFILE):
         # BusyBox/OpenSSL downstream source, not the Java/Web curl recipe.
         # A new downstream curl is an identity change, not a source exemption.
         path = ROOT / 'deploy/docker/postgres.Dockerfile'
-        if checksum(path) != 'b44c0f0b4d0c6d25124d7084b2a32efb37253d9d35aacecf945901b95842d5f2':
+        if checksum(path) != '3724e58153e47e763aecb944b3eba3819b664eaaaecec5ff8b21cf1b9d477261':
             raise RuntimeError('PostgreSQL source recipe changed; independent review required')
         curl = dict(line.split('=', 1) for line in (ROOT / 'deploy/docker/curl-maintenance/source.lock').read_text().splitlines())
         if any(row['P'] in {'curl', 'libcurl'} and row['V'] == curl['PACKAGE_VERSION'] for row in packages):
@@ -1025,7 +1052,8 @@ def alpine_sources(collector, image, service, *, profile=LEGACY_PYTHON_PROFILE):
                                       if origin == 'busybox' else None)
         if origin == 'busybox':
             verify_busybox_recipe(files['APKBUILD'].decode(), provenance['APKBUILD'].decode(),
-                                  provenance['CVE-2025-60876.patch'], lock['PACKAGE_VERSION'])
+                                  provenance['CVE-2025-60876.patch'], lock['PACKAGE_VERSION'],
+                                  files['busyboxconfig'], provenance['busyboxconfig'])
             source = collector.root / 'alpine/distfiles' / ('busybox-' + lock['UPSTREAM_VERSION'] + '.tar.bz2')
             if checksum(source) != lock['UPSTREAM_SHA256']:
                 raise RuntimeError('BusyBox original source SHA-256 mismatch')
@@ -1123,6 +1151,17 @@ def verify_reviewed_go_module(root, module, version, folder, locked):
     info = json.loads(verified_postgres_evidence_file(root, prefix + 'source.info').read_bytes())
     if info.get('Version') != version:
         raise RuntimeError('Official Go module metadata version differs')
+    files = _verified_module_files(module, version, source, mod, locked)
+    for notice in ('LICENSE', 'PATENTS'):
+        key = prefix + notice
+        if key in POSTGRES_REVIEWED_PUBLIC_OBJECTS and files.get(module + '@' + version + '/' + notice) != verified_postgres_evidence_file(root, key).read_bytes():
+            raise RuntimeError('Go module original notice differs')
+    return {'module': module, 'version': version, 'h1': locked[(module, version)],
+            'go_mod_h1': locked[(module, version + '/go.mod')], 'members': len(files),
+            'archive_sha256': checksum(source)}
+
+
+def _verified_module_files(module, version, source, mod, locked):
     with zipfile.ZipFile(source) as archive:
         names = archive.namelist()
         if (not names or len(names) != len(set(names)) or any(
@@ -1132,13 +1171,43 @@ def verify_reviewed_go_module(root, module, version, folder, locked):
         files = {name: archive.read(name) for name in names}
     if go_h1(files) != locked[(module, version)] or go_h1({'go.mod': mod}) != locked[(module, version + '/go.mod')]:
         raise RuntimeError('Go module source or module file differs from original pinned H1')
-    for notice in ('LICENSE', 'PATENTS'):
-        key = prefix + notice
-        if key in POSTGRES_REVIEWED_PUBLIC_OBJECTS and files.get(module + '@' + version + '/' + notice) != verified_postgres_evidence_file(root, key).read_bytes():
-            raise RuntimeError('Go module original notice differs')
-    return {'module': module, 'version': version, 'h1': locked[(module, version)],
-            'go_mod_h1': locked[(module, version + '/go.mod')], 'members': len(files),
-            'archive_sha256': checksum(source)}
+    return files
+
+
+def stage_rebuilt_gosu_dependency(collector, root):
+    """Ship the downstream x/sys separately from the original signed layer."""
+    module, version, _ = GOSU_REBUILT_MODULES[1]
+    locked = {}
+    for line in (root / 'deploy/docker/gosu.go.sum').read_text(encoding='ascii').splitlines():
+        name, ver, value = line.split()
+        if (name, ver) in locked:
+            raise RuntimeError('Duplicate downstream Gosu module lock')
+        locked[name, ver] = value
+    if (set(locked) != {(n, v + suffix) for n, v, _ in GOSU_REBUILT_MODULES for suffix in ('', '/go.mod')}
+            or any(locked[n, v] != digest for n, v, digest in GOSU_REBUILT_MODULES)):
+        raise RuntimeError('Downstream Gosu module closure differs')
+    moby, original_version, _ = GOSU_REBUILT_MODULES[0]
+    key = (moby, original_version + '/go.mod')
+    original = collector.root / 'runtime-provenance/postgres/official-base/sumdb-go.sum'
+    if ' '.join((*key, locked[key])) not in original.read_text(encoding='ascii').splitlines():
+        raise RuntimeError('Downstream Gosu Moby module file differs from the signed layer')
+    folder = 'golang.org-x-sys-' + version
+    sources = {ext: collector.fetch('https://proxy.golang.org/' + module + '/@v/' + version + '.' + ext,
+                                    'postgres-source/gosu-modules/' + folder + '/source.' + ext,
+                                    expected=digest, immutable=True)
+               for ext, digest in GOSU_SYS_SOURCES.items()}
+    mod = sources['mod'].read_bytes()
+    files = _verified_module_files(module, version, sources['zip'], mod, locked)
+    prefix = module + '@' + version + '/'
+    if files.get(prefix + 'go.mod') != mod or json.loads(sources['info'].read_bytes()).get('Version') != version:
+        raise RuntimeError('Downstream Gosu module metadata differs')
+    terms = collector.root / 'licenses/postgres' / folder
+    if terms.resolve() != terms:
+        raise RuntimeError('Unexpected downstream Gosu license destination')
+    terms.mkdir(parents=True, exist_ok=False)
+    for name in ('LICENSE', 'PATENTS'):
+        with (terms / name).open('xb') as stream:
+            stream.write(files[prefix + name])
 
 
 def verify_small_base_layer(root, manifest, config, index, paths):
@@ -1853,8 +1922,7 @@ def verify_postgres_candidate_image(collector, image, official_proof, expected_r
     installed = parse_actual_gosu_buildinfo(docker(image, 'cat', '/usr/local/share/tripplanner/gosu/gosu.buildinfo'))
     if static != installed:
         raise RuntimeError('Actual Gosu ELF does not match the recorded build metadata')
-    if static['dependencies'] != sorted([[row['module'], row['version'], row['h1']]
-                                         for row in official_proof['original_gosu_modules']]):
+    if static['dependencies'] != GOSU_REBUILT_MODULES:
         raise RuntimeError('Actual new Gosu linked Go dependency closure changed')
     old_notice = POSTGRES_REVIEWED_PUBLIC_OBJECTS['gosu-metadata/LICENSE'][1]
     if hashlib.sha256(docker(image, 'cat', '/usr/local/share/tripplanner/gosu/LICENSE')).hexdigest() != old_notice:
@@ -2035,11 +2103,9 @@ def candidate_dossier_from_actual(*, actual_source, actual_candidate, actual_pos
         raise RuntimeError('Actual official PostgreSQL/Gosu source baseline differs')
     expected_modules = sorted([[row['module'], row['version'], row['h1']]
                                for row in actual_official['original_gosu_modules']])
-    fixed_modules = [
-        ['github.com/moby/sys/user', 'v0.4.1', 'h1:RgjRlaDKi/Xmyrz4t8lyzXT6v2ooFeO/7xtchmhVWE0='],
-        ['golang.org/x/sys', 'v0.1.0', 'h1:kunALQeHf1/185U1i0GOB/fy1IPRDDpuoOOqRReG57U=']]
+    fixed_modules = GOSU_ORIGINAL_MODULES if revision in _HISTORICAL_BUNDLES else GOSU_REBUILT_MODULES
     settings = actual_postgres['new_gosu_buildinfo']['settings']
-    if (expected_modules != fixed_modules
+    if (expected_modules != GOSU_ORIGINAL_MODULES
             or actual_postgres['new_gosu_buildinfo']['dependencies'] != fixed_modules
             or any(settings.get(k) != v for k, v in {'GOOS': 'linux', 'GOARCH': 'amd64',
                                                     '-trimpath': 'true', 'CGO_ENABLED': '0'}.items())):
@@ -2379,6 +2445,10 @@ def java_sources(collector, image):
                 'licenses/java-terms/expressly-6.0.0-LICENSE.md',
                 '6e1f002892b81cbe0647019b150c8a056efc1add565671a4f8af629b6cd2cc7b')
             shutil.copyfile(terms, destination / 'LICENSE.md')
+            collector.fetch(
+                'https://raw.githubusercontent.com/eclipse-ee4j/expressly/28cb234b8df944c3e5fe4df0808a2ac78bb191f6/NOTICE.md',
+                'licenses/java/expressly-6.0.0/NOTICE.md',
+                '0eb698671f779a65ecb692f219922f5c8adf999720cc31a2e5b7efd6585d920a')
         else:
             for license in declared:
                 identifier = license['license']['id']
@@ -2435,6 +2505,12 @@ print(json.dumps(packages))
                 raise RuntimeError('Missing Python source: ' + row['name'])
             repository, tag, commit = PYTHON_SOURCE_RELEASES[identity]
             row['source_release'] = {'repository': repository, 'tag': tag, 'commit': commit}
+            if identity == ('ortools', '9.15.6755'):
+                # Preserve the official license as a standalone file, outside the wheel metadata JSON.
+                notice = row['notices'].get('ortools-9.15.6755.dist-info/licenses/LICENSE', '').encode('utf-8')
+                if hashlib.sha256(notice).hexdigest() != 'cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30':
+                    raise RuntimeError('Installed OR-Tools license differs from the reviewed upstream license')
+                (folder / 'LICENSE').write_bytes(notice)
             if not row['notices']:
                 if identity != ('flatbuffers', '25.12.19'):
                     raise RuntimeError('Permissive core notices unavailable: ' + row['name'])
@@ -2613,6 +2689,8 @@ def private_source_path(name):
 
 
 _PILLOW_REBUILD_INPUTS = ('backend/security/pillow-backport', 'backend/requirements.txt')
+_POST_V042_INPUTS = ('deploy/docker/gosu.go.mod', 'deploy/docker/gosu.go.sum', 'frontend/build/prepare-npm.cjs',
+                     'frontend/build/esbuild.go.mod', 'frontend/build/esbuild.go.sum')
 
 
 def profile_project_paths(profile):
@@ -2622,6 +2700,7 @@ def profile_project_paths(profile):
                 'backend/requirements-lock.txt', 'backend/requirements.in',
                 'backend/requirements-no-orjson.txt', 'backend/requirements-security-constraints.txt',
                 'backend/install_requirements.py', 'deploy/docker/postgres.Dockerfile', 'tools/release/postgres',
+                *_POST_V042_INPUTS,
                 'backend/app/storage',
                 'backend/scripts/inspect_legacy_index_source.py', 'backend/scripts/export_legacy_index.py',
                 'backend/scripts/import_legacy_index.py', 'backend/scripts/finalize_legacy_storage.py',
@@ -2632,7 +2711,9 @@ def profile_project_paths(profile):
 
 # An absent input on any newer tag must not select an earlier inventory.
 _V041_REVISION = '9bd29819b6fe753fe9b2a185f0b939529f4bc7c9'
+_V042_REVISION = '82bc89bbd4d61b28afab6fee6699f16615e58d72'
 _HISTORICAL_BUNDLES = {
+    _V042_REVISION: PGVECTOR_PYTHON_PROFILE,
     _V041_REVISION: PGVECTOR_PYTHON_PROFILE,
     '13f7489dccfef00b7b133faf55d872d22404a86e': LEGACY_PYTHON_PROFILE,  # v0.3.2
     '0a09701632bca676bfb6be0bc8ed7d149750227b': LEGACY_PYTHON_PROFILE,  # v0.3.3
@@ -2645,9 +2726,11 @@ def required_project_files(names, *, profile=LEGACY_PYTHON_PROFILE, revision=Non
     if revision in _HISTORICAL_BUNDLES:
         if profile != _HISTORICAL_BUNDLES[revision]:
             raise RuntimeError('Published source profile differs')
-        paths = [path for path in paths if path not in _PILLOW_REBUILD_INPUTS]
+        paths = [path for path in paths if path not in _POST_V042_INPUTS]
+        if revision != _V042_REVISION:
+            paths = [path for path in paths if path not in _PILLOW_REBUILD_INPUTS]
         # v0.4.1 already used deploy/docker/ but predates the Pillow backport.
-        if revision != _V041_REVISION:
+        if revision not in (_V041_REVISION, _V042_REVISION):
             excluded = {'tools/release/postgres'}
             if profile == LEGACY_PYTHON_PROFILE:
                 excluded.add('deploy/docker/curl-maintenance')
@@ -2981,6 +3064,7 @@ def main():
                                                          revision, args.current_gosu_go_source)
         actual_extension = pgvector_extension_sources(collector, images['postgres']['Id'])
         stage_current_go_source(collector, args.current_gosu_go_source, actual_postgres['new_gosu_toolchain_source'])
+        stage_rebuilt_gosu_dependency(collector, root)
         # The prior independently approved detached-signature receipt is
         # included as provenance, not final source approval.
         receipt = collector.root / 'runtime-provenance/postgres/gosu-signature-receipt.json'
