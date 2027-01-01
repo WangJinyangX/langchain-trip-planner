@@ -20,7 +20,7 @@ if ($LASTEXITCODE) { throw '前端依赖安装失败' }
 
 ## 宿主开发启动顺序
 
-在独立开发目录使用三个终端。先用 `docker compose -p trip-dev -f deploy/compose/validation/public-validation.yml build mailpit s3mock` 构建邮件和对象存储测试服务，再用 `docker compose -p trip-dev -f deploy/compose/validation/public-validation.yml up -d --wait` 启动开发依赖。其中 PostgreSQL 地址为 `localhost:15439`，库名和用户均为 `trip`。不要复用日常数据库、上传或向量目录。测试环境使用的 `TEST_*` 变量不会配置应用进程。
+在独立开发目录使用三个终端。先用 `docker compose -p trip-dev -f deploy/compose/validation/public-validation.yml build postgres mailpit s3mock` 构建数据库、邮件和对象存储测试服务，再用 `docker compose -p trip-dev -f deploy/compose/validation/public-validation.yml up -d --wait` 启动开发依赖。其中 PostgreSQL 地址为 `localhost:15439`，库名和用户均为 `trip`。不要复用日常数据库、上传或向量目录。测试环境使用的 `TEST_*` 变量不会配置应用进程。
 
 1. **Java**　在开发终端设置 `JDBC_DATABASE_URL=jdbc:postgresql://localhost:15439/trip`、`POSTGRES_USER=trip`、`POSTGRES_PASSWORD=isolated-test-only`、`AGENT_URL=http://127.0.0.1:9001`。为 `JWT_SECRET_KEY` 和 `INTERNAL_SERVICE_KEY` 分别生成至少 32 字节的随机值，`UPLOAD_DIR` 指向独立空目录。进入 `business-backend` 执行 `.\mvnw.cmd spring-boot:run`，等待 `http://127.0.0.1:9000/readyz` 就绪。
 2. **Agent**　在另一终端只共享上述 `INTERNAL_SERVICE_KEY`，设置 `BUSINESS_URL=http://127.0.0.1:9000`、独立的 `DATA_DIR` 和旧目录身份保护所需的 `CHROMA_DIR`。仅使用离线不含检索的流程时显式设置 `RAG_ENABLED=false`；真实 PostgreSQL/pgvector 检索须先按 [Agent 存储手册](docs/operations/agent-postgresql-storage.md) 建立独立数据集、运行 DSN 与活动索引，不传入管理/迁移凭据或日常业务凭据。需要真实调用时在开发用 `backend/.env` 配置模型和 Agent 直接读取的 `AMAP_API_KEY`，Java 的 REST Key 在 Java 进程配置。进入 `backend` 执行 `python -m uvicorn app.agent_api.main:app --host 127.0.0.1 --port 9001 --workers 1`，检查 `http://127.0.0.1:9001/readyz`。
@@ -74,7 +74,7 @@ try {
 }
 ```
 
-Linux 使用 `sh mvnw -B -ntp test`。测试数据库仅存放合成数据，与日常部署分离。按改动可用 `-Dtest=类名` 缩小范围；检查完成后停止自己创建的资源，保留需要排查的日志。
+Linux 使用 `sh mvnw -B -ntp test`。测试数据库仅存放合成数据，与日常部署分离。按改动可用 `-Dtest=类名` 缩小范围。上述命令停止服务后保留现场。保存必要的日志和用量记录，再用 `docker compose @deps ps -a` 核对本次随机项目。确认不再需要恢复后，在同一终端执行 `docker compose @deps down --volumes --rmi local`。该操作会永久移除这组测试容器、网络、卷和项目构建的镜像，不能用在日常项目上。
 
 ### 前端类型检查和构建
 

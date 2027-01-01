@@ -34,7 +34,7 @@ class ComposeLayout(unittest.TestCase):
         for name, relative in contexts.items():
             if name in services:
                 build = services[name]['build']
-                if name in ('backend', 'frontend'):
+                if name in ('backend', 'frontend', 's3mock'):
                     extra = build['additional_contexts']
                     self.assertEqual(set(extra), {'trip-alpine'})
                     self.assertEqual(Path(extra['trip-alpine']).resolve(), ROOT / 'deploy/docker')
@@ -133,6 +133,11 @@ class ComposeLayout(unittest.TestCase):
         fixtures = resolve('validation/public-validation.yml')
         self.assertEqual(set(fixtures), {'postgres', 'mailpit', 's3mock'})
         self.check_builds(fixtures)
+        # A fixture build must never retag a daily image.
+        for service in fixtures.values():
+            self.assertNotIn('image', service)
+        self.assertEqual([(p['host_ip'], p['published'], p['target'])
+                          for p in fixtures['postgres']['ports']], [('127.0.0.1', '15439', 5432)])
         e2e = resolve('validation/public-e2e.yml')
         self.assertEqual(set(e2e), {'postgres', 'agent', 'backend', 'frontend', 'amap-fixture', 'mailpit'})
         self.check_builds(e2e)
@@ -141,6 +146,10 @@ class ComposeLayout(unittest.TestCase):
         self.check_builds(edge)
         for stack, published in ((fixtures, {'11025', '18025'}), (e2e, {'18026'}), (edge, {'18028'})):
             mail = stack['mailpit']
+            self.assertEqual(mail['user'], '1000:1000')
+            self.assertTrue(any(mount.split(':', 1)[0] == '/tmp' for mount in mail['tmpfs']))
+            if 'backend' in stack:
+                self.assertEqual(stack['backend']['depends_on']['mailpit']['condition'], 'service_healthy')
             self.assertEqual({(p['host_ip'], p['published']) for p in mail['ports']},
                              {('127.0.0.1', port) for port in published})
             self.assertEqual(mail['healthcheck']['test'], ['CMD', '/mailpit', 'readyz'])

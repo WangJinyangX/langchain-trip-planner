@@ -2,7 +2,6 @@
 name: trip-public-validation
 services:
   postgres:
-    image: trip-planner-postgres:17.12-pgvector1.0.0
     build:
       context: ../../docker
       dockerfile: postgres.Dockerfile
@@ -17,6 +16,8 @@ services:
       retries: 20
   mailpit:
     build: ../../docker/validation/mailpit
+    user: "1000:1000"
+    tmpfs: ["/tmp:rw,noexec,nosuid,size=32m,mode=1777"]
     healthcheck:
       test: [CMD, /mailpit, readyz]
       interval: 3s
@@ -24,7 +25,10 @@ services:
       retries: 20
     ports: ['127.0.0.1:11025:1025', '127.0.0.1:18025:8025']
   s3mock:
-    build: ../../docker/validation/s3mock
+    build:
+      context: ../../docker/validation/s3mock
+      additional_contexts:
+        trip-alpine: ../../docker
     environment:
       COM_ADOBE_TESTING_S3MOCK_STORE_INITIAL_BUCKETS: trip-validation
       COM_ADOBE_TESTING_S3MOCK_STORE_ROOT: /tmp/trip-validation
