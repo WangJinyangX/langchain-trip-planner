@@ -310,7 +310,8 @@
     "backend/app/services/scheduling/meal_comparison.py": "be8053803d804dad98929f1a1f9375508e591d0dbe97d3017218532ae98e9126",
     "docs/evidence/security-v0.5.0/agent-openssl-3.5.10.json": "bd0d80379a7e1c0322d62bbd465efe069ea760948ec018a8c758510bd83c5b3a",
     "backend/security/sqlite-backport/fts5-sync.patch": "d249401d1f1b20b32c8b0f8d69b53ceff3ff2f9c108b456c6ffc323ef0cdb823",
-    "docs/evidence/security-v0.5.0/agent-native-inventory.json": "bd38447a9057bca912ccca7b31aa06b0638a7daa1f872f513acab9cce057eb1b"
+    "docs/evidence/security-v0.5.0/agent-native-inventory.json": "bd38447a9057bca912ccca7b31aa06b0638a7daa1f872f513acab9cce057eb1b",
+    "docs/evidence/security-v0.5.0/agent-perl-modules.md": "3bb5f0540fd1bf31370d3853a6fc33ff39334539ab7d7f4fbc9e1593d37cf89e"
   },
   "assessments": [
     {
@@ -6561,6 +6562,106 @@
         "/usr/lib/x86_64-linux-gnu/libsqlite3.so.3.55.0": "bb3d8e2ad4333323004ad0bd86b27bf4f94ab798385c5e7e664094bd86d0f454"
       },
       "artifact_delta_review": "backend/security/sqlite-backport/README.md"
+    },
+    {
+      "distribution": "debian",
+      "release": "13",
+      "artifact_type": "deb",
+      "artifact_versions": {
+        "perl-base": "5.40.1-6+deb13u1"
+      },
+      "requires_dpkg": {
+        "perl-base": "5.40.1-6+deb13u1"
+      },
+      "requires_packages_absent": [
+        "perl",
+        "perl-modules-5.40",
+        "libjson-pp-perl",
+        "libnet-perl",
+        "libtime-local-perl"
+      ],
+      "ids": [
+        "CVE-2026-118860",
+        "CVE-2026-118861",
+        "CVE-2026-118862",
+        "CVE-2026-118863",
+        "CVE-2026-118864",
+        "CVE-2026-140091",
+        "CVE-2026-160808",
+        "CVE-2026-160809",
+        "CVE-2026-160810",
+        "CVE-2026-160812",
+        "CVE-2026-160813",
+        "CVE-2026-161207",
+        "CVE-2026-162488",
+        "CVE-2026-93469"
+      ],
+      "classification": "not_affected_component_absent",
+      "reason": "Debian ships the affected JSON::PP, libnet and Time::Local modules outside perl-base. Require the exact package list, restricted tools manifest and absence of both interpreters, all seven modules and their providers on the actual image.",
+      "references": [
+        "https://security-tracker.debian.org/tracker/CVE-2026-118860",
+        "https://security-tracker.debian.org/tracker/CVE-2026-118861",
+        "https://security-tracker.debian.org/tracker/CVE-2026-118862",
+        "https://security-tracker.debian.org/tracker/CVE-2026-118863",
+        "https://security-tracker.debian.org/tracker/CVE-2026-118864",
+        "https://security-tracker.debian.org/tracker/CVE-2026-140091",
+        "https://security-tracker.debian.org/tracker/CVE-2026-160808",
+        "https://security-tracker.debian.org/tracker/CVE-2026-160809",
+        "https://security-tracker.debian.org/tracker/CVE-2026-160810",
+        "https://security-tracker.debian.org/tracker/CVE-2026-160812",
+        "https://security-tracker.debian.org/tracker/CVE-2026-160813",
+        "https://security-tracker.debian.org/tracker/CVE-2026-161207",
+        "https://security-tracker.debian.org/tracker/CVE-2026-162488",
+        "https://security-tracker.debian.org/tracker/CVE-2026-93469",
+        "https://packages.debian.org/trixie/amd64/perl-base/filelist",
+        "https://packages.debian.org/trixie/all/perl-modules-5.40/filelist"
+      ],
+      "review_record": "docs/evidence/security-v0.5.0/agent-perl-modules.md",
+      "file_sha256": {
+        "/usr/local/share/tripplanner/restricted-runtime-tools.json": "68376357e6c873e732ec22261371dd9622c8b391b3390db6d78324a22d3434d1",
+        "/var/lib/dpkg/info/perl-base.list": "4bd6abff4e3c6268ab8541d8f335e7899506dd6522f41db5d549caa6eb7d44de"
+      },
+      "absent_paths": [
+        "/usr/bin/perl",
+        "/usr/bin/perl5.40.1",
+        "/usr/lib/x86_64-linux-gnu/perl-base/JSON/PP.pm",
+        "/usr/share/perl/5.40.1/JSON/PP.pm",
+        "/usr/share/perl/5.40/JSON/PP.pm",
+        "/usr/share/perl5/JSON/PP.pm",
+        "/usr/lib/x86_64-linux-gnu/perl/5.40.1/JSON/PP.pm",
+        "/usr/lib/x86_64-linux-gnu/perl-base/Net/Cmd.pm",
+        "/usr/share/perl/5.40.1/Net/Cmd.pm",
+        "/usr/share/perl/5.40/Net/Cmd.pm",
+        "/usr/share/perl5/Net/Cmd.pm",
+        "/usr/lib/x86_64-linux-gnu/perl/5.40.1/Net/Cmd.pm",
+        "/usr/lib/x86_64-linux-gnu/perl-base/Net/Config.pm",
+        "/usr/share/perl/5.40.1/Net/Config.pm",
+        "/usr/share/perl/5.40/Net/Config.pm",
+        "/usr/share/perl5/Net/Config.pm",
+        "/usr/lib/x86_64-linux-gnu/perl/5.40.1/Net/Config.pm",
+        "/usr/lib/x86_64-linux-gnu/perl-base/Net/FTP.pm",
+        "/usr/share/perl/5.40.1/Net/FTP.pm",
+        "/usr/share/perl/5.40/Net/FTP.pm",
+        "/usr/share/perl5/Net/FTP.pm",
+        "/usr/lib/x86_64-linux-gnu/perl/5.40.1/Net/FTP.pm",
+        "/usr/lib/x86_64-linux-gnu/perl-base/Net/NNTP.pm",
+        "/usr/share/perl/5.40.1/Net/NNTP.pm",
+        "/usr/share/perl/5.40/Net/NNTP.pm",
+        "/usr/share/perl5/Net/NNTP.pm",
+        "/usr/lib/x86_64-linux-gnu/perl/5.40.1/Net/NNTP.pm",
+        "/usr/lib/x86_64-linux-gnu/perl-base/Net/SMTP.pm",
+        "/usr/share/perl/5.40.1/Net/SMTP.pm",
+        "/usr/share/perl/5.40/Net/SMTP.pm",
+        "/usr/share/perl5/Net/SMTP.pm",
+        "/usr/lib/x86_64-linux-gnu/perl/5.40.1/Net/SMTP.pm",
+        "/usr/lib/x86_64-linux-gnu/perl-base/Time/Local.pm",
+        "/usr/share/perl/5.40.1/Time/Local.pm",
+        "/usr/share/perl/5.40/Time/Local.pm",
+        "/usr/share/perl5/Time/Local.pm",
+        "/usr/lib/x86_64-linux-gnu/perl/5.40.1/Time/Local.pm"
+      ],
+      "requires_architecture": "amd64",
+      "manifest_delta_review": "docs/evidence/security-v0.5.0/agent-native-inventory.json"
     }
   ],
   "documentation_binding_delta": {

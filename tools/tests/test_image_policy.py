@@ -209,6 +209,38 @@ class DistributionPolicyTests(unittest.TestCase):
                 del changed[field]
                 self.assertIsNone(image_policy.assess(policy, match, changed), field)
 
+    def test_agent_perl_advisories_require_all_seven_modules_and_providers_absent(self):
+        root = Path(__file__).resolve().parents[2]
+        policy = image_policy.load_policy(root / '.github/security-vendor-remediated.json', root)
+        version = '5.40.1-6+deb13u1'
+        paths = ['/usr/bin/perl', '/usr/bin/perl5.40.1']
+        for directory in ('/usr/lib/x86_64-linux-gnu/perl-base', '/usr/share/perl/5.40.1',
+                          '/usr/share/perl/5.40', '/usr/share/perl5', '/usr/lib/x86_64-linux-gnu/perl/5.40.1'):
+            paths.extend(f'{directory}/{module}.pm' for module in (
+                'JSON/PP', 'Net/Cmd', 'Net/Config', 'Net/FTP', 'Net/NNTP', 'Net/SMTP', 'Time/Local'))
+        for number in (118860, 118861, 118862, 118863, 118864, 140091, 160808,
+                       160809, 160810, 160812, 160813, 161207, 162488, 93469):
+            cve = f'CVE-2026-{number}'
+            entry, = [item for item in policy['assessments'] if cve in item['ids']]
+            match = {'artifact': {'type': 'deb', 'name': 'perl-base', 'version': version},
+                     'vulnerability': {'id': cve}}
+            evidence = {'distribution': 'debian', 'release': '13', 'architecture': 'amd64',
+                        'packages': {'perl-base': version}, 'absent_paths': paths, 'file_sha256': entry['file_sha256']}
+            self.assertEqual('not_affected_component_absent', image_policy.assess(policy, match, evidence))
+            for path in paths:
+                incomplete = dict(evidence, absent_paths=[p for p in paths if p != path])
+                self.assertIsNone(image_policy.assess(policy, match, incomplete), (cve, path))
+            for package in ('perl', 'perl-modules-5.40', 'libjson-pp-perl', 'libnet-perl', 'libtime-local-perl'):
+                installed = dict(evidence, packages={'perl-base': version, package: 'installed'})
+                self.assertIsNone(image_policy.assess(policy, match, installed), (cve, package))
+            for field in ('architecture', 'packages', 'file_sha256'):
+                partial = evidence.copy()
+                del partial[field]
+                self.assertIsNone(image_policy.assess(policy, match, partial), (cve, field))
+            for path in ('/var/lib/dpkg/info/perl-base.list', '/usr/local/share/tripplanner/restricted-runtime-tools.json'):
+                changed = dict(evidence, file_sha256={**entry['file_sha256'], path: '0' * 64})
+                self.assertIsNone(image_policy.assess(policy, match, changed), (cve, path))
+
     def test_agent_resolver_review_requires_positive_image_evidence_for_both_packages(self):
         root = Path(__file__).resolve().parents[2]
         policy = image_policy.load_policy(root / '.github/security-vendor-remediated.json', root)
