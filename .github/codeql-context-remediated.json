@@ -4,15 +4,15 @@
   "expected_entry_count": 11,
   "classification": "not_affected_context",
   "scope": "11 existing Java findings with matching source locations and 44 matching semantic flows.",
-  "reviewed_business_revision": "03bbd235329dcd19d09bf18d31188e29f69a4dc9",
-  "original_sarif_revision": "03bbd235329dcd19d09bf18d31188e29f69a4dc9",
-  "original_workflow_run": 53235951085,
+  "reviewed_business_revision": "fce3a7b6bc6a2003b6d31ed2f4549928061b4feb",
+  "original_sarif_revision": "fce3a7b6bc6a2003b6d31ed2f4549928061b4feb",
+  "original_workflow_run": 53249319289,
   "analysis_origin": "GitHub CodeQL security-extended",
   "flow_hash_algorithm": "sarif-semantic-flow-v1",
-  "review_record": "docs/evidence/security-v0.5.0/codeql-validation-review.json",
-  "review_record_sha256": "08b16ada0d81d7357a7329b672462e2ef44cf17fdc8981488e895184a53f45a1",
+  "review_record": "docs/evidence/security-v0.5.0/codeql-isolation-review.json",
+  "review_record_sha256": "ab4a5ea2a4d35696328433191b1f60b6781bfdd286c916e1e39b3b8b40e2dd43",
   "business_tree_bindings": {
-    "backend": "8a326632d31801553a7686b0377e66d41e0ae126",
+    "backend": "987972e1b22562d195c20b7989f0a644d5ea80a0",
     "business-backend": "8bc5309fb463c7fdf867ad0ac325fcee3b9a9095",
     "contracts": "035ee64b8de3a5d757d15faedc320864ae7fee84",
     "deploy": "df5a7a584759136bf6150c756f4270779864aa13",
@@ -321,7 +321,8 @@
     "deploy/docker/validation/s3mock/.dockerignore": "ce30dafa2b08dccebcca1250e29702c05417bdb1852d2a66983e62cce30cd71c",
     "deploy/docker/validation/s3mock/Dockerfile": "b271b0d87ae769afe29db9c463f56e14d6efc15ba81573e184e093c16a46ab94",
     "deploy/docker/validation/s3mock/dependencies.sha256": "5e46088d4f50ace91ce881e06453b088414f404507741524f572398e2e6ceca8",
-    "deploy/docker/validation/s3mock/pom.xml": "b7633edb8d7056dc930997871de9ef3ff6b0f733db72ec06b14a2ffefd3da78e"
+    "deploy/docker/validation/s3mock/pom.xml": "b7633edb8d7056dc930997871de9ef3ff6b0f733db72ec06b14a2ffefd3da78e",
+    "backend/tests/operations/test_deployment_config.py": "4ac3648c6670bc22c6d213e7239c1dafcd61a73eab2833122941f7b1785d45c7"
   },
   "entries": [
     {

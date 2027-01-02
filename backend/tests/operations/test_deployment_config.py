@@ -13,16 +13,23 @@ spec.loader.exec_module(module)
 
 
 def test_new_config_is_normal_mode_and_private(tmp_path, monkeypatch):
+    monkeypatch.setattr(module, "ROOT", tmp_path)
+    config = tmp_path / "backend" / ".env"
+    config.parent.mkdir()
+    config.write_text("JWT_SECRET_KEY=\nLLM_API_KEY=fixture-model-key\n", encoding="utf-8")
     sources = []
+
     def source(path):
-        sources.append(path.name)
-        return {"JWT_SECRET_KEY": "", "LLM_API_KEY": "fixture-model-key"}
+        sources.append(path)
+        return dotenv_values(path)
+
     monkeypatch.setattr(module, "dotenv_values", source)
     output = tmp_path / "runtime"
     module.prepare(output)
     business = dotenv_values(output / "business.env")
     agent = dotenv_values(output / "agent.env")
-    assert sources == [".env"]
+    assert sources == [config]
+    assert agent["LLM_API_KEY"] == "fixture-model-key"
     monkeypatch.setattr(module, "dotenv_values", dotenv_values)
     assert len(business["JWT_SECRET_KEY"]) >= 32
     assert business["WORKERS_ENABLED"] == "true"
