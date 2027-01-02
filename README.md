@@ -7,7 +7,7 @@
   <img alt="上海手工行程的高德步行路线，依次经过外滩源33、外滩观景大道和南京路步行街" src="docs/screenshots/v0.4.1/shanghai-walk-desktop.png">
 </picture>
 
-当前正式版本：[v0.4.2](https://github.com/WangJinyangX/langchain-trip-planner/releases/tag/v0.4.2) 的交付目标为四个 Linux/amd64 镜像、对应源码及校验附件。请以 [Latest](https://github.com/WangJinyangX/langchain-trip-planner/releases/latest) 核对已发布版本，发布前请沿用上个正式版的安装说明。见 [ImageMath 修复与升级](docs/operations/container-distribution.md#v042-升级与回退) 和 [v0.4.1 真实验收](docs/evidence/README.md#v041-正式交付与运行验收)。
+当前正式版本：以 [Latest](https://github.com/WangJinyangX/langchain-trip-planner/releases/latest) 为准。本页的交付目标是 [v0.5.0](https://github.com/WangJinyangX/langchain-trip-planner/releases/tag/v0.5.0)，包括四个 Linux/amd64 核心镜像、对应源码和校验附件。v0.5.0 上线前请使用 [v0.4.2 的启动说明](https://github.com/WangJinyangX/langchain-trip-planner/blob/v0.4.2/README.md)。已有数据请看[升级与回退](docs/operations/container-distribution.md#v050-升级与回退)。[改排效果与真实调用记录](docs/evidence/planning-v0.5.0.md)列出了测试条件和已知限制。
 
 [安装与启动](#选择启动方式) · [首次规划](#4-首次使用) · [系统架构](#架构与目录) · [真实调用与验收](docs/evidence/README.md) · [开发指南](CONTRIBUTING.md)
 
@@ -43,11 +43,19 @@
 
 </details>
 
-v0.4.1 的[本次真实验收](docs/evidence/README.md#v041-正式交付与运行验收)另外验证了餐饮候选与公开引用身份修正。保留可信营业窗可安排的不同餐厅候选不等于全部餐次必能排入路线；天气超出近期预报范围、营业时间及预约仍按实际信息明确待核。公开知识引用可核对已存索引标识与来源类别，不替代原文支持或时效核验。
+v0.4.1 的[历史验收](docs/evidence/README.md#v041-正式交付与运行验收)另外验证了餐饮候选与公开引用身份修正。保留可信营业窗可安排的不同餐厅候选不等于全部餐次必能排入路线；天气超出近期预报范围、营业时间及预约仍按实际信息明确待核。公开知识引用可核对已存索引标识与来源类别，不替代原文支持或时效核验。
 
 ### 怎样让助手改行程
 
 如果早、午、晚餐有缺口，先看[未安排的餐次](docs/operations/final-planning.md#未安排的餐次)。有时保留早餐会挤掉午餐，或需要更长的接驳。结果页会列出当前快照下能排出的取舍和估算费用。可以从这里改排当天，先看新方案，再决定是否确认。
+
+下图使用合成行程演示两步操作。先看保留早餐要付出的代价。这个例子会增加 30 分钟接驳，午餐无法保留，预算预留减少 40 元。
+
+![早餐可行替代方案与午餐变化](docs/screenshots/v0.5.0/meal.png)
+
+提交改排请求后，核对新版提案中的活动、费用和日期范围。原行程在确认前保持不变。若事实已过期，需要重新预览。 餐厅最晚入场限制用餐开始时刻，用餐仍须在营业、餐次和当天时间窗内结束。若末尾独立说“算了”或“取消”，本轮改排和待补充澄清会撤回，不影响已运行的任务。两张截图来自同一前端树的离线合成浏览器回归，不是实地可订性或本次正式镜像验收证明。
+
+![待确认的单日改排提案、行程版本和允许修改的日期](docs/screenshots/v0.5.0/proposal.png)
 
 - **调整路线**　规划时选择公共交通、自驾、步行或混合，可填写景点间步行上限。在结果页核对每一段的时间和距离。遇到路线缺失，先核对起终点，再调整当天安排。景区内部步行不计入上限。
 
@@ -59,11 +67,11 @@ v0.4.1 的[本次真实验收](docs/evidence/README.md#v041-正式交付与运�
 
 ## 选择启动方式
 
-以下命令在项目根目录使用 **PowerShell** 执行，面向**全新四服务安装**。已有七服务环境请查看[日常启动方式](docs/operations/single-host.md#现有七服务部署操作)和 [升级步骤](docs/operations/container-distribution.md#v042-升级与回退)。
+以下命令在项目根目录使用 **PowerShell** 执行，面向**全新四服务安装**。已有七服务环境请查看[日常启动方式](docs/operations/single-host.md#现有七服务部署操作)和 [升级步骤](docs/operations/container-distribution.md#v050-升级与回退)。
 
-选 **2A** 从 [GHCR](https://github.com/WangJinyangX?tab=packages&repo_name=langchain-trip-planner) 拉取四个核心镜像，或选 **2B** 从源码构建。下方命令适用于 v0.4.2 发布后的四镜像与源码。使用其他版本请按[对应版本](https://github.com/WangJinyangX/langchain-trip-planner/releases)的说明操作。另见[校验与离线导入](docs/operations/container-distribution.md)和[宿主开发](CONTRIBUTING.md)。
+选 **2A** 从 [GHCR](https://github.com/WangJinyangX?tab=packages&repo_name=langchain-trip-planner) 拉取四个核心镜像，或选 **2B** 从源码构建。下方命令适用于 v0.5.0 发布后的四镜像与源码。使用其他版本请按[对应版本](https://github.com/WangJinyangX/langchain-trip-planner/releases)的说明操作。另见[校验与离线导入](docs/operations/container-distribution.md)和[宿主开发](CONTRIBUTING.md)。
 
-> **从旧版升级**　v0.4.1 和 v0.4.0 用户按[补丁升级步骤](docs/operations/container-distribution.md#v042-升级与回退)切换，保留现有双库。从更早版本升级时请注意，v0.4.0 将 Agent 索引与计量账本迁入独立的 PostgreSQL 数据库。请先按[迁移手册](docs/operations/agent-postgresql-storage.md)验证备份、隔离恢复和原向量转换。保留旧版完整回退副本，已有数据集禁止执行首次初始化。
+> **从旧版升级**　v0.4.2 用户按[v0.5.0 升级与回退](docs/operations/container-distribution.md#v050-升级与回退)切换。v0.4.1 和 v0.4.0 用户先核对[v0.4.2 升级步骤](docs/operations/container-distribution.md#v042-升级与回退)。以上版本均保留现有双库。从更早版本升级时请注意，v0.4.0 将 Agent 索引与计量账本迁入独立的 PostgreSQL 数据库。请先按[迁移手册](docs/operations/agent-postgresql-storage.md)验证备份、隔离恢复和原向量转换。保留旧版完整回退副本，已有数据集禁止执行首次初始化。
 
 发布目标为 **Linux/amd64**。Windows 可使用 Docker Desktop 的 Linux 容器模式。两条 Docker 路线都需要 Docker Compose、Git、用于配置生成的 Python 3.11+ 与 pip；无需在宿主安装 JDK 或 Node。源码冷构建还会下载编译工具和依赖，时间及资源需求明显高于拉取应用镜像。
 
@@ -72,7 +80,7 @@ v0.4.1 的[本次真实验收](docs/evidence/README.md#v041-正式交付与运�
 预构建镜像和源码构建都使用以下发布标签。已有检出请先核对版本和本地修改。
 
 ```powershell
-git clone --branch v0.4.2 https://github.com/WangJinyangX/langchain-trip-planner.git
+git clone --branch v0.5.0 https://github.com/WangJinyangX/langchain-trip-planner.git
 cd langchain-trip-planner
 Copy-Item backend/.env.example backend/.env
 python -m pip install -c backend/requirements-lock.txt python-dotenv
@@ -118,7 +126,7 @@ fi
 在项目根新建 `.env`；已有文件只补充所需项，不覆盖其他配置：
 
 ```dotenv
-TRIP_VERSION=v0.4.2
+TRIP_VERSION=v0.5.0
 APP_PORT=8380
 AMAP_WEB_JS_KEY=
 ```
@@ -139,7 +147,7 @@ docker compose @imageCompose up -d --no-build --wait
 docker compose @imageCompose ps
 ```
 
-四个 GHCR 核心镜像均不包含用户数据库、私有配置、真实上传或向量索引。首次安装须显式执行一次存储初始化。已有部署请走旧数据迁移流程。`--no-build` 防止启动时重新构建应用。固定版本和验证来源见[核对镜像与附件](docs/operations/container-distribution.md#核对镜像与附件)。
+四个 GHCR 核心镜像均不包含用户数据库、私有配置、真实上传或向量索引。首次安装须显式执行一次存储初始化。已有双库的部署请按[升级与回退](docs/operations/container-distribution.md#v050-升级与回退)切换，跳过初始化。v0.4.0 以前的部署须先按[迁移手册](docs/operations/agent-postgresql-storage.md)核对数据。`--no-build` 防止启动时重新构建应用。固定版本和验证来源见[核对镜像与附件](docs/operations/container-distribution.md#核对镜像与附件)。
 
 ### 2B. 从源码构建
 
