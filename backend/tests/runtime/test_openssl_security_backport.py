@@ -12,7 +12,7 @@ pytestmark = pytest.mark.skipif(
 )
 
 PROVENANCE = Path('/usr/local/share/tripplanner/openssl-backport')
-EXPECTED_VERSION = '3.5.10-1~deb13u1+trip1'
+EXPECTED_VERSION = '3.5.10-1~deb13u1+trip2'
 
 
 def test_openssl_source_backport_runtime_and_abi_proof():
@@ -38,8 +38,8 @@ def test_openssl_source_backport_runtime_and_abi_proof():
                  '/usr/lib/ssl/misc/tsget.pl', '/usr/lib/ssl/misc/tsget'):
         assert not Path(path).exists() and not Path(path).is_symlink(), path
     expected = {
-        'libcrypto.so.3': '235f34b743ca082c77bce8a15fd82daf88ce9a6792813ca33931e2c4595371a2',
-        'libssl.so.3': '4cf31e2ce7678c2efb9b8ba1e70e487237ba4a8660f19626ee424995c228d31c',
+        'libcrypto.so.3': '4828e6b8516f3779106908267483881c53e61be1f2277caaa0f2b7b252f8c970',
+        'libssl.so.3': 'fa1a34af5bd46e0cee702c61b45aab9fe990905a62fc050ca931363eaea896c5',
         'ossl-modules/legacy.so': '85fb605ab4d2a72683d7d80b65dc0073fde913f087218dac30bac9612b0e85a7',
     }
     for name, digest in expected.items():

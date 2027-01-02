@@ -17,7 +17,12 @@ Patch 0020 applies the [OpenSSL 3.5 fix for CVE-2026-120664](https://github.com/
 The recipe embeds the same patch bytes as the Debian build and verifies
 their SHA-512 before applying the patch.
 
-The builder signs `3.5.10_p20261230-r0` with a per-build key. The installer
+Patch 0021 carries the [29 December fixes](https://openssl-library.org/news/secadv/20261229.txt)
+and the test expectation for the patched 3.5.10 provider. See the
+[commit list](../../../backend/security/openssl-backport/README.md) for the
+shared patch contents. The APKBUILD checks this patch separately by SHA-512.
+
+The builder signs `3.5.10_p20261231-r0` with a per-build key. The installer
 requires Alpine's exact base revision, then verifies the signature, installed
 package versions and library hashes. Images with the OpenSSL CLI install the
 matching CLI package. The final image records its recipe, source lock and ELF

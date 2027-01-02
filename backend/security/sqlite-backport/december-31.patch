@@ -1,0 +1,369 @@
+--- a/ext/fts5/fts5Int.h
++++ b/ext/fts5/fts5Int.h
+@@ -666,7 +666,11 @@ struct Fts5Table {
+ 
+ int sqlite3Fts5LoadTokenizer(Fts5Config *pConfig);
+ 
+-Fts5Table *sqlite3Fts5TableFromCsrid(Fts5Global*, i64);
++/*
++** Pointer type used with sqlite3_result_pointer() and sqlite3_value_pointer()
++** to pass an (Fts5Table*) to the fts5vocab module.
++*/
++#define FTS5_TABLE_PTR "fts5table"
+ 
+ int sqlite3Fts5FlushToDisk(Fts5Table*);
+ 
+--- a/ext/fts5/fts5_main.c
++++ b/ext/fts5/fts5_main.c
+@@ -78,7 +78,6 @@ struct Fts5TransactionState {
+ struct Fts5Global {
+   fts5_api api;                   /* User visible part of object (see fts5.h) */
+   sqlite3 *db;                    /* Associated database connection */ 
+-  i64 iNextId;                    /* Used to allocate unique cursor ids */
+   Fts5Auxiliary *pAux;            /* First in list of all aux. functions */
+   Fts5TokenizerModule *pTok;      /* First in list of all tokenizer modules */
+   Fts5TokenizerModule *pDfltTok;  /* Default tokenizer module */
+@@ -193,7 +192,9 @@ struct Fts5Sorter {
+ **
+ ** iSpecial:
+ **   If this is a 'special' query (refer to function fts5SpecialMatch()), 
+-**   then this variable contains the result of the query. 
++**   then this variable contains the result of the query. Except, if the
++**   query is '*id', then this is set to -1 and the result is a pointer to 
++**   the Fts5Table object, passed using sqlite3_result_pointer().
+ **
+ ** iFirstRowid, iLastRowid:
+ **   These variables are only used for FTS5_PLAN_MATCH cursors. Assuming the
+@@ -211,7 +212,6 @@ struct Fts5Cursor {
+   sqlite3_vtab_cursor base;       /* Base class used by SQLite core */
+   Fts5Cursor *pNext;              /* Next cursor in Fts5Cursor.pCsr list */
+   int *aColumnSize;               /* Values for xColumnSize() */
+-  i64 iCsrId;                     /* Cursor id */
+ 
+   /* Zero from this point onwards on cursor reset */
+   int ePlan;                      /* FTS5_PLAN_XXX value */
+@@ -836,7 +836,6 @@ static int fts5OpenMethod(sqlite3_vtab *pVTab, sqlite3_vtab_cursor **ppCsr){
+       pCsr->aColumnSize = (int*)&pCsr[1];
+       pCsr->pNext = pGlobal->pCsr;
+       pGlobal->pCsr = pCsr;
+-      pCsr->iCsrId = ++pGlobal->iNextId;
+     }else{
+       rc = SQLITE_NOMEM;
+     }
+@@ -1209,7 +1208,7 @@ static int fts5SpecialMatch(
+     pCsr->iSpecial = sqlite3Fts5IndexReads(pTab->p.pIndex);
+   }
+   else if( n==2 && 0==sqlite3_strnicmp("id", z, n) ){
+-    pCsr->iSpecial = pCsr->iCsrId;
++    pCsr->iSpecial = -1;
+   }
+   else{
+     /* An unrecognized directive. Return an error message. */
+@@ -2998,14 +2997,6 @@ static void fts5ApiInvoke(
+   pCsr->pAux = 0;
+ }
+ 
+-static Fts5Cursor *fts5CursorFromCsrid(Fts5Global *pGlobal, i64 iCsrId){
+-  Fts5Cursor *pCsr;
+-  for(pCsr=pGlobal->pCsr; pCsr; pCsr=pCsr->pNext){
+-    if( pCsr->iCsrId==iCsrId ) break;
+-  }
+-  return pCsr;
+-}
+-
+ /*
+ ** Parameter zFmt is a printf() style formatting string. This function
+ ** formats it using the trailing arguments and returns the result as
+@@ -3063,22 +3054,6 @@ static void fts5ApiCallback(
+ }
+ 
+ 
+-/*
+-** Given cursor id iId, return a pointer to the corresponding Fts5Table 
+-** object. Or NULL If the cursor id does not exist.
+-*/
+-Fts5Table *sqlite3Fts5TableFromCsrid(
+-  Fts5Global *pGlobal,            /* FTS5 global context for db handle */
+-  i64 iCsrId                      /* Id of cursor to find */
+-){
+-  Fts5Cursor *pCsr;
+-  pCsr = fts5CursorFromCsrid(pGlobal, iCsrId);
+-  if( pCsr ){
+-    return (Fts5Table*)pCsr->base.pVtab;
+-  }
+-  return 0;
+-}
+-
+ /*
+ ** Return a "position-list blob" corresponding to the current position of
+ ** cursor pCsr via sqlite3_result_blob(). A position-list blob contains
+@@ -3170,7 +3145,13 @@ static int fts5ColumnMethod(
+ 
+   if( pCsr->ePlan==FTS5_PLAN_SPECIAL ){
+     if( iCol==pConfig->nCol ){
+-      sqlite3_result_int64(pCtx, pCsr->iSpecial);
++      if( pCsr->iSpecial==-1 ){
++        /* Used by fts5vocab to find the Fts5Table object. A pointer is used
++        ** so that the value cannot be forged by some other type of table.  */
++        sqlite3_result_pointer(pCtx, (void*)&pTab->p, FTS5_TABLE_PTR, 0);
++      }else{
++        sqlite3_result_int64(pCtx, pCsr->iSpecial);
++      }
+     }
+   }else
+ 
+--- a/ext/fts5/fts5_vocab.c
++++ b/ext/fts5/fts5_vocab.c
+@@ -48,7 +48,6 @@ struct Fts5VocabTable {
+   char *zFts5Tbl;                 /* Name of fts5 table */
+   char *zFts5Db;                  /* Db containing fts5 table */
+   sqlite3 *db;                    /* Database handle */
+-  Fts5Global *pGlobal;            /* FTS5 global object for this database */
+   int eType;                      /* FTS5_VOCAB_COL, ROW or INSTANCE */
+   unsigned bBusy;                 /* True if busy */
+   int bUtf8;                      /* True if the database encoding is UTF-8 */
+@@ -194,7 +193,7 @@ static int fts5VocabDestroyMethod(sqlite3_vtab *pVtab){
+ */
+ static int fts5VocabInitVtab(
+   sqlite3 *db,                    /* The SQLite database connection */
+-  void *pAux,                     /* Pointer to Fts5Global object */
++  void *pAux,                     /* Pointer to Fts5Global object (unused) */
+   int argc,                       /* Number of elements in argv array */
+   const char * const *argv,       /* xCreate/xConnect argument array */
+   sqlite3_vtab **ppVTab,          /* Write the resulting vtab structure here */
+@@ -210,6 +209,7 @@ static int fts5VocabInitVtab(
+   int rc = SQLITE_OK;             /* Return code */
+   int bDb;
+ 
++  UNUSED_PARAM(pAux);
+   bDb = (argc==6 && strlen(argv[1])==4 && memcmp("temp", argv[1], 4)==0);
+ 
+   if( argc!=5 && bDb==0 ){
+@@ -233,7 +233,6 @@ static int fts5VocabInitVtab(
+     nByte = sizeof(Fts5VocabTable) + nDb + nTab;
+     pRet = sqlite3Fts5MallocZero(&rc, nByte);
+     if( pRet ){
+-      pRet->pGlobal = (Fts5Global*)pAux;
+       pRet->eType = eType;
+       pRet->db = db;
+       pRet->bUtf8 = fts5VocabIsUtf8(db);
+@@ -408,8 +407,12 @@ static int fts5VocabOpenMethod(
+ 
+   pTab->bBusy = 1;
+   if( pStmt && sqlite3_step(pStmt)==SQLITE_ROW ){
+-    i64 iId = sqlite3_column_int64(pStmt, 0);
+-    pFts5 = sqlite3Fts5TableFromCsrid(pTab->pGlobal, iId);
++    /* If zFts5Tbl is not really an fts5 table, then the value returned by the
++    ** query is not an FTS5_TABLE_PTR pointer and pFts5 is set to NULL. If it 
++    ** is, then pStmt holds a reference to the fts5 table.  */
++    pFts5 = (Fts5Table*)sqlite3_value_pointer(
++        sqlite3_column_value(pStmt, 0), FTS5_TABLE_PTR
++    );
+   }
+   pTab->bBusy = 0;
+ 
+--- a/ext/rtree/rtree.c
++++ b/ext/rtree/rtree.c
+@@ -3330,8 +3330,13 @@ static int rtreeUpdate(
+     if( rc==SQLITE_OK && pRtree->nAux ){
+       sqlite3_stmt *pUp = pRtree->pWriteAux;
+       int jj;
++      int nn = nData - (pRtree->nDim2+3);
++      /* As with the coordinates above, there can be fewer values than
++      ** expected if the rtree is mis-declared.  Any missing auxiliary
++      ** columns are left as NULL. */
++      if( nn>pRtree->nAux ) nn = pRtree->nAux;
+       sqlite3_bind_int64(pUp, 1, *pRowid);
+-      for(jj=0; jj<pRtree->nAux; jj++){
++      for(jj=0; jj<nn; jj++){
+         sqlite3_bind_value(pUp, jj+2, aData[pRtree->nDim2+3+jj]);
+       }
+       sqlite3_step(pUp);
+--- a/ext/fts3/fts3_write.c
++++ b/ext/fts3/fts3_write.c
+@@ -4732,11 +4732,15 @@ static int fts3TruncateSegment(
+   int rc = SQLITE_OK;             /* Return code */
+   Blob root = {0,0,0};            /* New root page image */
+   Blob block = {0,0,0};           /* Buffer used for any other block */
++  int iHeight = 0;
+   sqlite3_int64 iBlock = 0;       /* Block id */
+   sqlite3_int64 iNewStart = 0;    /* New value for iStartBlock */
+   sqlite3_int64 iOldStart = 0;    /* Old value for iStartBlock */
+   sqlite3_stmt *pFetch = 0;       /* Statement used to fetch segdir */
+ 
++  /* Locate the %_segdir entry for the segment being modified. This block
++  ** also trims terms from the start of the segment root node (found
++  ** in %_segdir.root) if required.  */
+   rc = fts3SqlStmt(p, SQL_SELECT_SEGDIR, &pFetch, 0);
+   if( rc==SQLITE_OK ){
+     int rc2;                      /* sqlite3_reset() return code */
+@@ -4747,11 +4751,13 @@ static int fts3TruncateSegment(
+       int nRoot = sqlite3_column_bytes(pFetch, 4);
+       iOldStart = sqlite3_column_int64(pFetch, 1);
+       rc = fts3TruncateNode(aRoot, nRoot, &root, zTerm, nTerm, &iBlock);
++      if( rc==SQLITE_OK ) fts3GetVarint32(aRoot, &iHeight);
+     }
+     rc2 = sqlite3_reset(pFetch);
+     if( rc==SQLITE_OK ) rc = rc2;
+   }
+ 
++  /* Each iteration of this loop descends one level in the segment b-tree. */
+   while( rc==SQLITE_OK && iBlock ){
+     char *aBlock = 0;
+     int nBlock = 0;
+@@ -4762,7 +4768,14 @@ static int fts3TruncateSegment(
+       rc = fts3TruncateNode(aBlock, nBlock, &block, zTerm, nTerm, &iBlock);
+     }
+     if( rc==SQLITE_OK ){
+-      rc = fts3WriteSegment(p, iNewStart, block.a, block.n);
++      int iNew = 0;
++      fts3GetVarint32(aBlock, &iNew);
++      if( iNew!=iHeight-1 ){
++        rc = FTS_CORRUPT_VTAB;
++      }else{
++        rc = fts3WriteSegment(p, iNewStart, block.a, block.n);
++        iHeight = iNew;
++      }
+     }
+     sqlite3_free(aBlock);
+   }
+--- a/ext/fts3/fts3_write.c
++++ b/ext/fts3/fts3_write.c
+@@ -3866,6 +3866,10 @@ static void nodeReaderRelease(NodeReader *p){
+ ** If successful, SQLITE_OK is returned and the NodeReader object set to 
+ ** point to the first entry on the node (if any). Otherwise, an SQLite
+ ** error code is returned.
++**
++** Buffer aNode[] must be followed by at least FTS3_NODE_PADDING bytes of
++** zeroed padding, so that a varint that is truncated by the end of a corrupt
++** node may be safely decoded.
+ */
+ static int nodeReaderInit(NodeReader *p, const char *aNode, int nNode){
+   memset(p, 0, sizeof(NodeReader));
+@@ -3876,6 +3880,7 @@ static int nodeReaderInit(NodeReader *p, const char *aNode, int nNode){
+   if( aNode && aNode[0] ){
+     /* An internal node. */
+     p->iOff = 1 + sqlite3Fts3GetVarint(&p->aNode[1], &p->iChild);
++    if( p->iOff>nNode ) return FTS_CORRUPT_VTAB;
+   }else{
+     p->iOff = 1;
+   }
+@@ -4667,7 +4672,7 @@ static void fts3StartNode(Blob *pNode, int iHeight, sqlite3_int64 iChild){
+ ** or greater than zTerm/nTerm (for internal nodes) from aNode/nNode.
+ */
+ static int fts3TruncateNode(
+-  const char *aNode,              /* Current node image */
++  const char *aNode,              /* Current node image (with padding) */
+   int nNode,                      /* Size of aNode in bytes */
+   Blob *pNew,                     /* OUT: Write new node image here */
+   const char *zTerm,              /* Omit all terms smaller than this */
+@@ -4751,9 +4756,19 @@ static int fts3TruncateSegment(
+     if( SQLITE_ROW==sqlite3_step(pFetch) ){
+       const char *aRoot = sqlite3_column_blob(pFetch, 4);
+       int nRoot = sqlite3_column_bytes(pFetch, 4);
++      char *aCopy;                /* Copy of aRoot[] with padding added */
++
+       iOldStart = sqlite3_column_int64(pFetch, 1);
+-      rc = fts3TruncateNode(aRoot, nRoot, &root, zTerm, nTerm, &iBlock);
+-      if( rc==SQLITE_OK ) fts3GetVarint32(aRoot, &iHeight);
++      aCopy = (char*)sqlite3_malloc64((i64)nRoot + FTS3_NODE_PADDING);
++      if( aCopy==0 ){
++        rc = SQLITE_NOMEM;
++      }else{
++        if( nRoot>0 ) memcpy(aCopy, aRoot, nRoot);
++        memset(&aCopy[nRoot], 0, FTS3_NODE_PADDING);
++        rc = fts3TruncateNode(aCopy, nRoot, &root, zTerm, nTerm, &iBlock);
++        if( rc==SQLITE_OK ) fts3GetVarint32(aCopy, &iHeight);
++        sqlite3_free(aCopy);
++      }
+     }
+     rc2 = sqlite3_reset(pFetch);
+     if( rc==SQLITE_OK ) rc = rc2;
+--- a/src/expr.c
++++ b/src/expr.c
+@@ -4791,24 +4791,29 @@
+   int iAddr;
+   Vdbe *v = pParse->pVdbe;
+   int nErr = pParse->nErr;
++  Expr *pExpr = sqlite3ColumnExpr(pTab,pCol);
++#if SQLITE_MAX_EXPR_DEPTH>0
++  int nDepth = 1 + (ALWAYS(pExpr!=0) ? pExpr->nHeight : 0);
++#endif
+   assert( v!=0 );
+   assert( pParse->iSelfTab!=0 );
+ #if SQLITE_MAX_EXPR_DEPTH>0
+   /* Limit the depth of generated columns that depend on other generated
+-  ** columns, to avoid a stack overflow. */
+-  if( pParse->nNestSel >= pParse->db->aLimit[SQLITE_LIMIT_EXPR_DEPTH] ){
++  ** columns, to avoid a stack overflow.  Each column counts for the
++  ** height of its expression, since coding it recurses that deep. */
++  if( pParse->nNestSel+nDepth > pParse->db->aLimit[SQLITE_LIMIT_EXPR_DEPTH] ){
+     sqlite3ErrorMsg(pParse, "generated columns nested too deep");
+     pParse->db->errByteOffset = -1;
+     return;
+   }
+-  pParse->nNestSel++;
++  pParse->nNestSel += nDepth;
+ #endif
+   if( pParse->iSelfTab>0 ){
+     iAddr = sqlite3VdbeAddOp3(v, OP_IfNullRow, pParse->iSelfTab-1, 0, regOut);
+   }else{
+     iAddr = 0;
+   }
+-  sqlite3ExprCodeCopy(pParse, sqlite3ColumnExpr(pTab,pCol), regOut);
++  sqlite3ExprCodeCopy(pParse, pExpr, regOut);
+   if( (pCol->colFlags & COLFLAG_VIRTUAL)!=0
+    && (pTab->tabFlags & TF_Strict)!=0
+   ){
+@@ -4821,7 +4826,7 @@
+   if( iAddr ) sqlite3VdbeJumpHere(v, iAddr);
+   if( pParse->nErr>nErr ) pParse->db->errByteOffset = -1;
+ #if SQLITE_MAX_EXPR_DEPTH>0
+-  pParse->nNestSel--;
++  pParse->nNestSel -= nDepth;
+   assert( pParse->nNestSel>=0 );
+ #endif
+ }
+--- a/src/json.c
++++ b/src/json.c
+@@ -5581,6 +5581,7 @@ static int jsonEachOpen(sqlite3_vtab *p, sqlite3_vtab_cursor **ppCursor){
+ static void jsonEachCursorReset(JsonEachCursor *p){
+   jsonParseReset(&p->sParse);
+   jsonStringReset(&p->path);
++  p->path.eErr = 0;
+   sqlite3DbFree(p->db, p->aParent);
+   p->iRowid = 0;
+   p->i = 0;
+@@ -6022,6 +6023,7 @@ static int jsonEachFilter(
+     p->nRoot = 1;
+     jsonAppendRaw(&p->path, "$", 1);
+   }
++  if( p->path.eErr ) return SQLITE_NOMEM;
+   p->nParent = 0;
+   n = jsonbPayloadSize(&p->sParse, i, &sz);
+   p->iEnd = i+n+sz;
+--- a/src/delete.c
++++ b/src/delete.c
+@@ -71,8 +71,8 @@ void sqlite3CodeChangeCount(Vdbe *v, int regCounter, const char *zColName){
+ **      been specified
+ **
+ **   4) The table is a shadow table, the database connection is in
+-**      defensive mode, and the current sqlite3_prepare()
+-**      is for a top-level SQL statement.
++**      defensive mode, and either a trigger is being coded or the
++**      current sqlite3_prepare() is for a top-level SQL statement.
+ */
+ static int vtabIsReadOnly(Parse *pParse, Table *pTab){
+   assert( IsVirtual(pTab) );
+@@ -106,6 +106,11 @@ static int tabIsReadOnly(Parse *pParse, Table *pTab){
+     return sqlite3WritableSchema(db)==0 && pParse->nested==0;
+   }
+   assert( pTab->tabFlags & TF_Shadow );
++  if( pParse->pToplevel!=0 && (db->flags & SQLITE_Defensive)!=0 ){
++    /* A trigger may not write to a shadow table in defensive mode, even
++    ** when it fires from within SQL run by the virtual table itself. */
++    return 1;
++  }
+   return sqlite3ReadOnlyShadowTables(db);
+ }
+ 
