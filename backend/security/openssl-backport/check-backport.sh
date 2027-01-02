@@ -17,7 +17,7 @@ nm -D --defined-only "$old_ssl" | awk 'NF >= 3 { print $3 }' | sort -u > /out/pr
 cat /out/provenance/dgram-peer-baseline.log
 printf 'Debian 3.5.10 IPv4/IPv6 BIO datagram peer regression passed\n' > /out/provenance/dgram-peer-baseline-result.txt
 DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends --no-remove /out/packages/*.deb
-expected_version='3.5.10-1~deb13u1+trip1'
+expected_version='3.5.10-1~deb13u1+trip2'
 for package in libssl3t64 openssl openssl-provider-legacy; do
     test "$(dpkg-query -W -f='${Version}' "$package")" = "$expected_version"
 done
