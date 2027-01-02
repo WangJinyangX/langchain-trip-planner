@@ -37,7 +37,7 @@
     "backend/app/agent_api/contracts.py": "61a3e87e2529c9da585d477204ed370604cdd1caebfeda01fd0562cf1812e7a3",
     "backend/app/agent_api/extraction.py": "f62ff5d35ffa546b5a0ad4eac120756041c75274521d1dffe11b69414480c61d",
     "backend/app/agent_api/indexing.py": "35f5beb3c8384597ca9c92b393cc02713ed5f2d2aecc8591ac7e6eada2bee1e3",
-    "backend/app/agent_api/main.py": "4561ff24676471ef31c0bdd405d3abf60e24bb29a429e8cd0c74a4bfa18588fc",
+    "backend/app/agent_api/main.py": "5c7fecfe457ef09ed640f76d9168b3136576858eb51516993fcfbf4305a75fdc",
     "backend/app/agent_api/rebuild.py": "7ac40598038e0464310b160990d37941e7912f4ffbb49c7ba3013692b6670a12",
     "backend/app/agent_api/research.py": "c2e08da65f36a58e7fd693a7e454e89e7792472700733cce2884a3fc93f6c9cd",
     "backend/app/agent_api/__init__.py": "20a67725888e796306f2f6558e2f65e83c4f8ed63e5c2f29358c7049f4861064",
@@ -655,5 +655,6 @@
   "maven_wrapper_review": "2026-12-30: Use the checksum-pinned project Maven wrapper to compile Java for CodeQL and produce the dependency SBOM. Keep the same compiler goals, dependency scope, scanner options, image matrix and failure behavior.",
   "build_base_review": "2026-12-30: Refresh the Debian SQLite builder. Keep all source, patch, compiler and output checks. No runtime package approval follows from this recipe change. Python 3.11 and 3.13 base digests now select the December trixie rebuilds. The native builder requires libc6 deb13u6 and removes its unused Python packaging tools before Debian compilation. Debian OpenSSL 3.5.10 includes the fixes corresponding to 17 retired patch files. Retain the 0014, 0017 and 0020 backports. The Python dependency and execution boundaries are unchanged. Use an earlier package timestamp, retain the Debian build log and remove the unused OpenSSL Perl command scripts. The three libraries and the package digests must be reviewed against the rebuilt artifacts.",
   "native_download_review": "2026-12-30: Use APT with the existing SHA-256 source locks for native packages, CPython and libpq. Drop the extra curl installation from both Debian build roots. Recheck each builder and all output identities. No change to advisory or runtime acceptance criteria.",
-  "native_stage_review": "2026-12-30: Use the Debian system interpreter for native builds and isolate util-linux development dependencies. Bind both FTS5 backports. Recheck the Agent inventory separately from Alpine recipes, image policy, monitoring tags and release collection. Retain all raw findings."
+  "native_stage_review": "2026-12-30: Use the Debian system interpreter for native builds and isolate util-linux development dependencies. Bind both FTS5 backports. Recheck the Agent inventory separately from Alpine recipes, image policy, monitoring tags and release collection. Retain all raw findings.",
+  "stream_delivery_review": "2027-01-01. The Agent rechecks its in-process FIFO after the worker exits and stops delivery on cancellation. The request, draft validation, resolver settings, document decoding, OS pattern matching, SQLite and journal access are unchanged. Verify each built image independently."
 }

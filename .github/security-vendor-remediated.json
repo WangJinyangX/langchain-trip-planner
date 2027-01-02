@@ -39,7 +39,7 @@
     "backend/app/agent_api/contracts.py": "61a3e87e2529c9da585d477204ed370604cdd1caebfeda01fd0562cf1812e7a3",
     "backend/app/agent_api/extraction.py": "f62ff5d35ffa546b5a0ad4eac120756041c75274521d1dffe11b69414480c61d",
     "backend/app/agent_api/indexing.py": "35f5beb3c8384597ca9c92b393cc02713ed5f2d2aecc8591ac7e6eada2bee1e3",
-    "backend/app/agent_api/main.py": "4561ff24676471ef31c0bdd405d3abf60e24bb29a429e8cd0c74a4bfa18588fc",
+    "backend/app/agent_api/main.py": "5c7fecfe457ef09ed640f76d9168b3136576858eb51516993fcfbf4305a75fdc",
     "backend/app/agent_api/rebuild.py": "7ac40598038e0464310b160990d37941e7912f4ffbb49c7ba3013692b6670a12",
     "backend/app/agent_api/research.py": "c2e08da65f36a58e7fd693a7e454e89e7792472700733cce2884a3fc93f6c9cd",
     "backend/app/agent_api/__init__.py": "20a67725888e796306f2f6558e2f65e83c4f8ed63e5c2f29358c7049f4861064",
@@ -5789,7 +5789,7 @@
         "/usr/lib/x86_64-linux-gnu/libresolv.so.2": "4e4dacbfc4a346b8ec1ac2a5ebed3899a00352824a3b6a703ff695053c7c1078"
       },
       "requires_source_lf_sha256": {
-        "/app/app/agent_api/main.py": "4561ff24676471ef31c0bdd405d3abf60e24bb29a429e8cd0c74a4bfa18588fc"
+        "/app/app/agent_api/main.py": "5c7fecfe457ef09ed640f76d9168b3136576858eb51516993fcfbf4305a75fdc"
       },
       "requires_environment_absent": [
         "LD_PRELOAD",
@@ -6132,7 +6132,7 @@
         "/app/app/agent_api/contracts.py": "61a3e87e2529c9da585d477204ed370604cdd1caebfeda01fd0562cf1812e7a3",
         "/app/app/agent_api/extraction.py": "f62ff5d35ffa546b5a0ad4eac120756041c75274521d1dffe11b69414480c61d",
         "/app/app/agent_api/indexing.py": "35f5beb3c8384597ca9c92b393cc02713ed5f2d2aecc8591ac7e6eada2bee1e3",
-        "/app/app/agent_api/main.py": "4561ff24676471ef31c0bdd405d3abf60e24bb29a429e8cd0c74a4bfa18588fc",
+        "/app/app/agent_api/main.py": "5c7fecfe457ef09ed640f76d9168b3136576858eb51516993fcfbf4305a75fdc",
         "/app/app/agent_api/rebuild.py": "7ac40598038e0464310b160990d37941e7912f4ffbb49c7ba3013692b6670a12",
         "/app/app/agent_api/research.py": "c2e08da65f36a58e7fd693a7e454e89e7792472700733cce2884a3fc93f6c9cd",
         "/app/app/agents/__init__.py": "0c3cfb54a6768e258ab91d62e82c896fbf67590577810e40b041eb084a97b086",
@@ -6279,7 +6279,7 @@
         "/app/app/agent_api/contracts.py": "61a3e87e2529c9da585d477204ed370604cdd1caebfeda01fd0562cf1812e7a3",
         "/app/app/agent_api/extraction.py": "f62ff5d35ffa546b5a0ad4eac120756041c75274521d1dffe11b69414480c61d",
         "/app/app/agent_api/indexing.py": "35f5beb3c8384597ca9c92b393cc02713ed5f2d2aecc8591ac7e6eada2bee1e3",
-        "/app/app/agent_api/main.py": "4561ff24676471ef31c0bdd405d3abf60e24bb29a429e8cd0c74a4bfa18588fc",
+        "/app/app/agent_api/main.py": "5c7fecfe457ef09ed640f76d9168b3136576858eb51516993fcfbf4305a75fdc",
         "/app/app/agent_api/rebuild.py": "7ac40598038e0464310b160990d37941e7912f4ffbb49c7ba3013692b6670a12",
         "/app/app/agent_api/research.py": "c2e08da65f36a58e7fd693a7e454e89e7792472700733cce2884a3fc93f6c9cd",
         "/app/app/agents/__init__.py": "0c3cfb54a6768e258ab91d62e82c896fbf67590577810e40b041eb084a97b086",
@@ -6431,7 +6431,7 @@
         "/app/app/agent_api/contracts.py": "61a3e87e2529c9da585d477204ed370604cdd1caebfeda01fd0562cf1812e7a3",
         "/app/app/agent_api/extraction.py": "f62ff5d35ffa546b5a0ad4eac120756041c75274521d1dffe11b69414480c61d",
         "/app/app/agent_api/indexing.py": "35f5beb3c8384597ca9c92b393cc02713ed5f2d2aecc8591ac7e6eada2bee1e3",
-        "/app/app/agent_api/main.py": "4561ff24676471ef31c0bdd405d3abf60e24bb29a429e8cd0c74a4bfa18588fc",
+        "/app/app/agent_api/main.py": "5c7fecfe457ef09ed640f76d9168b3136576858eb51516993fcfbf4305a75fdc",
         "/app/app/agent_api/rebuild.py": "7ac40598038e0464310b160990d37941e7912f4ffbb49c7ba3013692b6670a12",
         "/app/app/agent_api/research.py": "c2e08da65f36a58e7fd693a7e454e89e7792472700733cce2884a3fc93f6c9cd",
         "/app/app/agents/__init__.py": "0c3cfb54a6768e258ab91d62e82c896fbf67590577810e40b041eb084a97b086",
@@ -7207,5 +7207,6 @@
   "native_download_review": "2026-12-30: Use APT with the existing SHA-256 source locks for native packages, CPython and libpq. Drop the extra curl installation from both Debian build roots. Recheck each builder and all output identities. No change to advisory or runtime acceptance criteria.",
   "builder_input_review": "2026-12-30: Rebuild inventory also requires the npm CLI preparation script for new pgvector profile bundles. Previously published inventories, runtime patches and evidence requirements are unchanged. Include the esbuild Go module and dependency checksums in the same rebuild inventory.",
   "pgvector_build_review": "2026-12-30: A read-only signed Alpine repository can supply the pgvector compiler transaction. The runtime stage, downstream package checks, source requirements and curl rejection rules are unchanged.",
-  "native_stage_review": "2026-12-30: Use the Debian system interpreter for native builds and isolate util-linux development dependencies. Bind both FTS5 backports. Recheck the Agent inventory separately from Alpine recipes, image policy, monitoring tags and release collection. Retain all raw findings."
+  "native_stage_review": "2026-12-30: Use the Debian system interpreter for native builds and isolate util-linux development dependencies. Bind both FTS5 backports. Recheck the Agent inventory separately from Alpine recipes, image policy, monitoring tags and release collection. Retain all raw findings.",
+  "stream_delivery_review": "2027-01-01. The Agent rechecks its in-process FIFO after the worker exits and stops delivery on cancellation. The request, draft validation, resolver settings, document decoding, OS pattern matching, SQLite and journal access are unchanged. Verify each built image independently."
 }
