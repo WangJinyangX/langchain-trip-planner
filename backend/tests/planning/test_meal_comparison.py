@@ -53,6 +53,30 @@ def test_locked_meal_uses_existing_directed_matrix_and_preserves_main_solution()
     assert changes[day.attractions[0].activity_id]["after"][11:16] == "10:00"
 
 
+@pytest.mark.parametrize("last_entry, fits", [("09:15", False), ("09:20", True)])
+def test_breakfast_last_entry_applies_to_comparison_and_locked_schedule(last_entry, fits):
+    request, plan = competing()
+    day = plan.days[0]
+    opening = next(f for f in request.planning_input.opening_windows if f["poi_id"] == "e")
+    opening["last_entry"] = last_entry
+    _, report, _ = solve_day(day, request, Directed())
+    gap, = report["unmet_meals"]
+    if fits:
+        assert gap["reason"] == "feasible_tradeoff" and gap["facts_complete"]
+        breakfast = next(row for row in gap["alternative"]["changes"] if row["activity_id"] == "early")
+        assert breakfast["after"][11:16] == "09:20"
+    else:
+        assert gap["solver_status"] == "INFEASIBLE"
+        assert gap["reason"] == "candidate_conflict" and "alternative" not in gap
+
+    request.planning_input.locks = [{"activity_id": "early", "mode": "content"}]
+    timeline, report, order = solve_day(day, request, Directed())
+    if fits:
+        assert next(row for row in timeline if row["activity_id"] == "early")["start_at"][11:16] == "09:20"
+    else:
+        assert report["solver_status"] == "INFEASIBLE" and not timeline and order is None
+
+
 @pytest.mark.parametrize("missing", [False, True])
 def test_only_complete_infeasible_trial_can_claim_conflict(missing):
     request, plan = competing()
@@ -95,9 +119,10 @@ def test_comparison_deadline_and_absent_candidate_are_distinct(monkeypatch):
     assert gap["reason"] == "no_candidate" and gap["type"] == "breakfast"
 
 
-def test_previous_rules_reuse_paid_facts_but_not_old_explanation():
+@pytest.mark.parametrize("rules", ["time-windows-v12-fact-recovery", "time-windows-v13-meal-comparison"])
+def test_previous_rules_reuse_paid_facts_but_not_old_explanation(rules):
     current = durable_execution.compatibility()
-    previous = {**current, "rules": "time-windows-v12-fact-recovery"}
+    previous = {**current, "rules": rules}
     for stage in ("routes", "draft", "restaurants:abc"):
         assert durable_execution.checkpoint_compatible(stage, previous, current)
     assert not durable_execution.checkpoint_compatible("schedule_day:0:abc", previous, current)
