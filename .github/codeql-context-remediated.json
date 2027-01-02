@@ -4,16 +4,16 @@
   "expected_entry_count": 11,
   "classification": "not_affected_context",
   "scope": "11 existing Java findings with matching source locations and 44 matching semantic flows.",
-  "reviewed_business_revision": "fce3a7b6bc6a2003b6d31ed2f4549928061b4feb",
-  "original_sarif_revision": "fce3a7b6bc6a2003b6d31ed2f4549928061b4feb",
-  "original_workflow_run": 53249319289,
+  "reviewed_business_revision": "98f3d2ff4be269bdad79b22d43399122c125b1e5",
+  "original_sarif_revision": "98f3d2ff4be269bdad79b22d43399122c125b1e5",
+  "original_workflow_run": 53256949075,
   "analysis_origin": "GitHub CodeQL security-extended",
   "flow_hash_algorithm": "sarif-semantic-flow-v1",
-  "review_record": "docs/evidence/security-v0.5.0/codeql-isolation-review.json",
-  "review_record_sha256": "ab4a5ea2a4d35696328433191b1f60b6781bfdd286c916e1e39b3b8b40e2dd43",
+  "review_record": "docs/evidence/security-v0.5.0/codeql-wrapper-review.json",
+  "review_record_sha256": "701b24ba4bd107c3eedb24cc21291f7208ca7d3df2cca0f9796da3c50cce144e",
   "business_tree_bindings": {
     "backend": "987972e1b22562d195c20b7989f0a644d5ea80a0",
-    "business-backend": "8bc5309fb463c7fdf867ad0ac325fcee3b9a9095",
+    "business-backend": "9ba390babeac06ac07e418a42b38eaf3207defd7",
     "contracts": "035ee64b8de3a5d757d15faedc320864ae7fee84",
     "deploy": "df5a7a584759136bf6150c756f4270779864aa13",
     "frontend": "0c1c40d77ebae084d25fe4c0aa42bc724c54d0a9"
@@ -290,7 +290,7 @@
     "backend/tests/agents/test_assistant_intent.py": "d764f0a7197e4e13664dd0bc221322b4cda50dad56177c79321474239e385cd2",
     "business-backend/src/main/java/com/tripplanner/domain/AssistantClarificationService.java": "0dbdf920e1bfcac97ea2d872e992088d4fe93c33c11c0e409be847c3956a50b7",
     "business-backend/src/test/java/com/tripplanner/domain/AssistantClarificationServiceTest.java": "d812db84d9b193ef8e6824f9430b55aea49eabfdd47978b90ea0a821e31a732a",
-    "business-backend/.mvn/wrapper/maven-wrapper.properties": "7f0261dfecc34314025a2b31aee7c3312da70936bba432f34bc4bd7ac0b10654",
+    "business-backend/.mvn/wrapper/maven-wrapper.properties": "56ea99a1a70d73ecc0f81f68a4d0915cebdcab4106af348be0e8f0aeaa3873c4",
     "backend/security/dash-backport/build.sh": "3180d9d8083c8a5dfba595abb5e5b7df0669b3c6a73879f076393ea38e850399",
     "backend/security/native-backports/README.md": "c5935bd1c4ba46d653ec413bde0d5a7fba08d99e30e7d7122b439d2696bb7aa9",
     "backend/security/native-backports/build-glibc.sh": "1a1c27d1fdd0c93a86a86279ad3398148ed3693967a653328618b0d822aa7c0d",
@@ -322,7 +322,9 @@
     "deploy/docker/validation/s3mock/Dockerfile": "b271b0d87ae769afe29db9c463f56e14d6efc15ba81573e184e093c16a46ab94",
     "deploy/docker/validation/s3mock/dependencies.sha256": "5e46088d4f50ace91ce881e06453b088414f404507741524f572398e2e6ceca8",
     "deploy/docker/validation/s3mock/pom.xml": "b7633edb8d7056dc930997871de9ef3ff6b0f733db72ec06b14a2ffefd3da78e",
-    "backend/tests/operations/test_deployment_config.py": "4ac3648c6670bc22c6d213e7239c1dafcd61a73eab2833122941f7b1785d45c7"
+    "backend/tests/operations/test_deployment_config.py": "4ac3648c6670bc22c6d213e7239c1dafcd61a73eab2833122941f7b1785d45c7",
+    "business-backend/mvnw": "7e796a867ef60ce00ae459b7ff314e4b058a238d3524252c57e777aee0e7ffa0",
+    "business-backend/mvnw.cmd": "ee6e82cb1fbdf3af6c01294160f92e899f71dadde6b7dc82b479fdbf045766a2"
   },
   "entries": [
     {
