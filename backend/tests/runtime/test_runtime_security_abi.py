@@ -21,7 +21,7 @@ def test_exact_native_library_revisions_keep_zlib_and_acl_abi_compatible():
     revisions = subprocess.check_output(
         ['dpkg-query', '-W', '-f=${Package}\t${Version}\n', 'libacl1', 'zlib1g', 'libsqlite3-0'], text=True)
     assert dict(line.split('\t') for line in revisions.splitlines()) == {
-        'libsqlite3-0': '3.55.0-1+trip2', 'libacl1': '2.4.0-1', 'zlib1g': '1:1.3.dfsg+really1.3.2-4'}
+        'libsqlite3-0': '3.55.0-1+trip3', 'libacl1': '2.4.0-1', 'zlib1g': '1:1.3.dfsg+really1.3.2-4'}
     library = ctypes.CDLL('libz.so.1')
     library.zlibVersion.restype = ctypes.c_char_p
     assert library.zlibVersion().decode() == zlib.ZLIB_RUNTIME_VERSION == '1.3.2'
@@ -79,6 +79,31 @@ def test_python_sqlite_loads_fixed_library_and_queries_fts5_prefix():
             "SELECT body FROM guides WHERE guides MATCH 'museum' ORDER BY rank"
         ).fetchall() == [('visit city museum',)]
         db.execute("INSERT INTO guides(guides) VALUES ('integrity-check')")
+    finally:
+        db.close()
+
+
+def test_sqlite_search_and_generated_columns_in_runtime():
+    db = sqlite3.connect(':memory:')
+    try:
+        db.execute("CREATE VIRTUAL TABLE titles USING fts3(title)")
+        db.execute("INSERT INTO titles VALUES ('city guide')")
+        assert db.execute("SELECT title FROM titles WHERE titles MATCH 'guide'").fetchall() == [('city guide',)]
+        db.execute("CREATE VIRTUAL TABLE notes USING fts5(body)")
+        db.execute("INSERT INTO notes VALUES ('museum guide museum')")
+        db.execute("CREATE VIRTUAL TABLE terms USING fts5vocab(notes, 'row')")
+        assert db.execute("SELECT doc, cnt FROM terms WHERE term='museum'").fetchone() == (1, 2)
+        db.execute("CREATE VIRTUAL TABLE stops USING rtree(id, min_x, max_x, min_y, max_y)")
+        db.executemany("INSERT INTO stops VALUES (?, ?, ?, ?, ?)", [(1, 2, 3, 4, 5), (2, 7, 8, 9, 10)])
+        assert db.execute("SELECT id FROM stops WHERE min_x<=3 AND max_y>=4").fetchall() == [(1,)]
+        db.execute("CREATE TABLE trips(data TEXT, days AS (json_array_length(data)))")
+        db.execute("""INSERT INTO trips(data) VALUES ('["park","museum"]')""")
+        assert db.execute(
+            "SELECT days, value FROM trips, json_each(data) ORDER BY key"
+        ).fetchall() == [(2, 'park'), (2, 'museum')]
+        db.execute("DELETE FROM trips WHERE days=2")
+        assert db.execute("SELECT count(*) FROM trips").fetchone() == (0,)
+        assert db.execute("PRAGMA integrity_check").fetchone() == ('ok',)
     finally:
         db.close()
 

@@ -20,7 +20,7 @@ if ($LASTEXITCODE) { throw '前端依赖安装失败' }
 
 ## 宿主开发启动顺序
 
-在独立开发目录使用三个终端。先用 `docker compose -p trip-dev -f deploy/compose/validation/public-validation.yml up -d --wait` 启动开发依赖，其中 PostgreSQL 地址为 `localhost:15439`，库名和用户均为 `trip`。不要复用日常数据库、上传或向量目录。测试环境使用的 `TEST_*` 变量不会配置应用进程。
+在独立开发目录使用三个终端。先用 `docker compose -p trip-dev -f deploy/compose/validation/public-validation.yml build postgres mailpit s3mock` 构建数据库、邮件和对象存储测试服务，再用 `docker compose -p trip-dev -f deploy/compose/validation/public-validation.yml up -d --wait` 启动开发依赖。其中 PostgreSQL 地址为 `localhost:15439`，库名和用户均为 `trip`。不要复用日常数据库、上传或向量目录。测试环境使用的 `TEST_*` 变量不会配置应用进程。
 
 1. **Java**　在开发终端设置 `JDBC_DATABASE_URL=jdbc:postgresql://localhost:15439/trip`、`POSTGRES_USER=trip`、`POSTGRES_PASSWORD=isolated-test-only`、`AGENT_URL=http://127.0.0.1:9001`。为 `JWT_SECRET_KEY` 和 `INTERNAL_SERVICE_KEY` 分别生成至少 32 字节的随机值，`UPLOAD_DIR` 指向独立空目录。进入 `business-backend` 执行 `.\mvnw.cmd spring-boot:run`，等待 `http://127.0.0.1:9000/readyz` 就绪。
 2. **Agent**　在另一终端只共享上述 `INTERNAL_SERVICE_KEY`，设置 `BUSINESS_URL=http://127.0.0.1:9000`、独立的 `DATA_DIR` 和旧目录身份保护所需的 `CHROMA_DIR`。仅使用离线不含检索的流程时显式设置 `RAG_ENABLED=false`；真实 PostgreSQL/pgvector 检索须先按 [Agent 存储手册](docs/operations/agent-postgresql-storage.md) 建立独立数据集、运行 DSN 与活动索引，不传入管理/迁移凭据或日常业务凭据。需要真实调用时在开发用 `backend/.env` 配置模型和 Agent 直接读取的 `AMAP_API_KEY`，Java 的 REST Key 在 Java 进程配置。进入 `backend` 执行 `python -m uvicorn app.agent_api.main:app --host 127.0.0.1 --port 9001 --workers 1`，检查 `http://127.0.0.1:9001/readyz`。
@@ -46,7 +46,7 @@ pytest 配置会替换模型和地图凭据、隔离运行目录，默认不调�
 
 ### Java 和 PostgreSQL
 
-单元测试、依赖扫描和 CodeQL 编译都使用 Maven Wrapper。Wrapper 下载 Maven 3.10.3 ZIP 后校验 `distributionSha256Sum`。升级时用 `maven-wrapper-plugin:3.3.4:wrapper` 重新生成配置，核对 Apache 发布的校验值和两个启动脚本。分别核查发行包自带的库、实际加载的插件依赖和容器构建器。
+单元测试、依赖扫描和 CodeQL 编译都使用 Maven Wrapper。本仓使用 `only-script`，首次安装 Maven 需要 JDK（含 `javac`）。脚本下载 Maven 3.10.3 ZIP 并校验 `distributionSha256Sum`。升级时使用 `org.apache.maven.plugins:maven-wrapper-plugin:3.4.0:wrapper`，显式指定 `-Dtype=only-script`、`-Dmaven`、`-DdistributionUrl` 和 `-DdistributionSha256Sum` 的值。对照 Apache 发布的校验值，验证两个脚本在空缓存下能安装正确的发行包并拒绝校验不符的下载。分别核查发行包自带的库、实际加载的插件依赖和容器构建器。
 
 检查构建依赖时，在 `business-backend` 用 Wrapper 分别执行 `dependency:tree -Dverbose` 和 `dependency:resolve-plugins`。前者包含应用和测试依赖，后者在 3.11.0 还会解析父 POM 的 `pluginManagement`，包括本次未执行的插件。结合实际构建核对插件及 Surefire Provider 加载的组件，另验生成 SBOM 的 CycloneDX 和采集依赖树的插件自身。插件的依赖版本在 `pom.xml` 的插件配置中管理，变更后比较应用依赖树和 SBOM 的组件、许可及依赖关系。
 
@@ -56,7 +56,7 @@ Java 改动使用仓库的 Maven Wrapper。只运行单元测试时，可不设�
 $testProject = 'trip-contrib-' + [guid]::NewGuid().ToString('N')
 $deps = @('-p', $testProject, '-f', 'deploy/compose/validation/public-validation.yml')
 try {
-  docker compose @deps up -d --wait
+  docker compose @deps up -d --build --wait
   if ($LASTEXITCODE) { throw '测试依赖未就绪' }
   docker compose @deps exec -T mailpit /mailpit readyz
   if ($LASTEXITCODE) { throw 'Mailpit 未就绪' }
@@ -74,7 +74,7 @@ try {
 }
 ```
 
-Linux 使用 `sh mvnw -B -ntp test`。测试数据库仅存放合成数据，与日常部署分离。按改动可用 `-Dtest=类名` 缩小范围；检查完成后停止自己创建的资源，保留需要排查的日志。
+Linux 使用 `sh mvnw -B -ntp test`。测试数据库仅存放合成数据，与日常部署分离。按改动可用 `-Dtest=类名` 缩小范围。上述命令停止服务后保留现场。保存必要的日志和用量记录，再用 `docker compose @deps ps -a` 核对本次随机项目。确认不再需要恢复后，在同一终端执行 `docker compose @deps down --volumes --rmi local`。该操作会永久移除这组测试容器、网络、卷和项目构建的镜像，不能用在日常项目上。
 
 ### 前端类型检查和构建
 
@@ -124,6 +124,7 @@ for project, name in projects.items():
     if public:
         for service in ("agent", "backend", "frontend"):
             env[f"PUBLIC_VALIDATION_{service.upper()}_IMAGE"] = f"trip-validation-{service}:latest"
+        run(*compose, "build", "mailpit", env=env)
         services = ["--no-build"]
         browser.update(PUBLIC_E2E_BASE_URL=url, TEST_MAILPIT_URL="http://127.0.0.1:18026")
         selection = ["public-operations.spec.ts"]

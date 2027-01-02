@@ -164,12 +164,16 @@ def test_duplicate_execution_never_calls_planner_twice(client, monkeypatch):
     assert validation_routes == [route_planner]
 
 
-@pytest.mark.parametrize("code", ["OUTBOUND_BUDGET_EXHAUSTED", "CAMPAIGN_BUDGET_EXHAUSTED", "USER_OUTBOUND_QUOTA"])
-def test_execution_forwards_existing_budget_code_without_result(client, monkeypatch, code):
+@pytest.mark.parametrize("code", ["OUTBOUND_BUDGET_EXHAUSTED", "CAMPAIGN_BUDGET_EXHAUSTED",
+                                  "CAMPAIGN_WORKFLOW_EXHAUSTED", "USER_OUTBOUND_QUOTA",
+                                  "CAMPAIGN_SAMPLE_NOT_REGISTERED"])
+def test_execution_forwards_reservation_rejection_without_result(client, monkeypatch, code):
     from types import SimpleNamespace
     from app.agents import trip_planner_agent
-    from app.services.call_budget import CallBudgetExceeded
+    from app.services.call_budget import CallBudgetExceeded, OutboundRejected
     def stopped(*args, **kwargs):
+        if code == "CAMPAIGN_SAMPLE_NOT_REGISTERED":
+            raise OutboundRejected("Unregistered sample", status_code=409, code=code)
         raise CallBudgetExceeded("External call budget exhausted", code=code)
     monkeypatch.setattr(trip_planner_agent, "get_trip_planner_agent", lambda: SimpleNamespace(plan_trip=stopped))
     response = client.post("/internal/v1/executions", headers={"X-Service-Key":"internal-test-key-01234567890123456789"}, json={
@@ -181,3 +185,91 @@ def test_execution_forwards_existing_budget_code_without_result(client, monkeypa
     assert response.status_code == 200
     assert "event: error" in response.text and f'"code": "{code}"' in response.text
     assert "event: result" not in response.text
+
+
+@pytest.mark.parametrize("scenario", ["result", "error", "heartbeat", "cancel", "empty"])
+def test_stream_drains_events_queued_after_read_timeout(client, monkeypatch, scenario):
+    import json
+    from queue import Empty, Queue
+    from types import SimpleNamespace
+
+    from app.agents import trip_planner_agent
+    from app.services import planning_constraints
+
+    timed_out = threading.Event()
+    next_read = threading.Event()
+    started = threading.Event()
+    producer = None
+    execution_id = str(uuid.uuid4())
+    headers = {"X-Service-Key": "internal-test-key-01234567890123456789"}
+    cancellations = []
+
+    class DelayedQueue(Queue):
+        def get(self, block=True, timeout=None):
+            if timed_out.is_set():
+                next_read.set()
+                return super().get(block, timeout)
+            # Model an empty read, then let the producer finish before the reader resumes.
+            assert started.wait(5)
+            assert self.empty()
+            timed_out.set()
+            if scenario != "heartbeat":
+                producer.join(5)
+                assert not producer.is_alive()
+            raise Empty
+
+    def plan(*args, progress_callback, **kwargs):
+        nonlocal producer
+        producer = threading.current_thread()
+        started.set()
+        assert timed_out.wait(5)
+        if scenario == "heartbeat":
+            assert next_read.wait(5)
+        if scenario != "empty":
+            progress_callback("planning", 50, "halfway")
+        if scenario == "cancel":
+            result = client.post(f"/internal/v1/executions/{execution_id}/cancel", headers=headers)
+            cancellations.append((result.status_code, cancellation_var.get().is_set()))
+            raise TimeoutError()
+        if scenario == "empty":
+            cancellation_var.get().set()
+            raise TimeoutError()
+        if scenario == "error":
+            raise TimeoutError()
+        return SimpleNamespace(enrichment_notices=[], model_dump=lambda: {"days": []})
+
+    monkeypatch.setattr(main, "Queue", DelayedQueue)
+    monkeypatch.setattr(trip_planner_agent, "get_trip_planner_agent",
+                        lambda: SimpleNamespace(plan_trip=plan, amap_service=object()))
+    monkeypatch.setattr(planning_constraints, "finalize_plan", lambda *a, **kw: {
+        "outcome": "complete", "issues": [], "repairs": [],
+    })
+    response = client.post("/internal/v1/executions", headers=headers, json={
+        "protocol_version": 1, "task_id": str(uuid.uuid4()), "execution_id": execution_id,
+        "request_id": "deferred-read", "user_id": 1,
+        "deadline_at": (datetime.now(timezone.utc) + timedelta(seconds=30)).isoformat(),
+        "request": {"city": "北京", "start_date": "2026-10-01", "end_date": "2026-10-01",
+                    "travel_days": 1, "transportation": "步行", "accommodation": "经济"},
+    })
+    assert response.status_code == 200
+    assert timed_out.is_set()
+    if scenario == "cancel":
+        assert cancellations == [(200, True)]
+    if scenario in {"cancel", "empty"}:
+        assert response.text == ""
+        return
+    frames = response.text.strip().split("\n\n")
+    if scenario == "heartbeat":
+        assert frames.pop(0) == ": heartbeat"
+    terminal = "error" if scenario == "error" else "result"
+    events = []
+    for frame in frames:
+        event, data = frame.splitlines()
+        events.append((event.removeprefix("event: "), json.loads(data.removeprefix("data: "))))
+    stages = ["planning", "agent_precheck"] if terminal == "result" else ["planning"]
+    assert [kind for kind, _ in events] == ["progress"] * len(stages) + [terminal]
+    assert [payload["stage"] for _, payload in events[:-1]] == stages
+    if terminal == "result":
+        assert events[-1][1]["quality"]["outcome"] == "complete"
+    else:
+        assert events[-1][1]["code"] == "TASK_TIMEOUT"

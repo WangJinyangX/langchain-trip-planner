@@ -6,6 +6,7 @@
 
 | 路径或材料 | 来源与适用许可 |
 |---|---|
+| `business-backend/mvnw`、`business-backend/mvnw.cmd` | [Apache Maven Wrapper 3.4.0](https://github.com/apache/maven-wrapper/tree/maven-wrapper-3.4.0) 的 `only-script` 启动脚本，保留上游文件头，随源码提供 [Apache-2.0 全文](docs/licenses/Apache-2.0.txt) 和 [上游通知](docs/licenses/Maven-Wrapper-NOTICE.txt)。生成插件和 Maven 发行包不随这两个脚本分发。 |
 | `contracts/openapi-3.1.schema.json` | OpenAPI Initiative 的 [2022-10-07 schema](https://spec.openapis.org/oas/3.1/schema/2022-10-07)，Copyright The Linux Foundation；原样保留，[Apache-2.0 全文](contracts/openapi-3.1.LICENSE)及校验说明见 [contracts/README.md](contracts/README.md) |
 | `backend/security/native-backports/patches/glibc-19499-sourceware.patch`、`glibc-84243-trixie.patch` | GNU C Library，上游作者与 Free Software Foundation 版权声明保留；涉及的库代码和回归测试使用 LGPL-2.1-or-later。后者为本项目对上游补丁的适配，差异和日期见补丁头 |
 | `backend/security/native-backports/patches/glibc-5435-trixie.patch` | GNU C Library 的 `resolv/ns_print.c`；该文件使用 ISC 许可，版权归 Internet Systems Consortium / Internet Software Consortium，不能概括为 LGPL |
@@ -20,7 +21,7 @@
 | `backend/security/glibc-hardening/stack-randomization.h`、`stack-randomization-regression.c` | 新增代码明确采用 LGPL-2.1-or-later，保留 `Copyright (C) 2026 W205614`；头文件以相同字节嵌入 stack 补丁，不受仓库默认 MIT 覆盖 |
 | `backend/security/glibc-hardening/tls-guard-regression.c`、`arena-regression.c` | TLS 回归保留其上游衍生代码的 Free Software Foundation 版权及 LGPL-2.1-or-later；arena 回归文件明确使用 LGPL-2.1-or-later。各文件声明分别保留 |
 | `backend/security/cpython-backports/` | CPython 3.13.18 及所列 Python 官方提交；源码归档随附 [CPython 3.13.18 完整上游 LICENSE](docs/licenses/CPython-3.13.18-LICENSE.txt)（[官方 v3.13.18 原文](https://github.com/python/cpython/blob/v3.13.18/LICENSE)），保留完整许可链、PSF 及历史贡献者声明。对应源码材料包含固定的原始发行源码、[安全回补清单](backend/security/cpython-backports/README.md)中列出的补丁和保留的 POP3 上游原补丁及构建说明 |
-| `backend/security/openssl-backport/`、`deploy/docker/openssl-backport/` | Debian 使用 OpenSSL 3.5.10，Alpine 使用 3.5.10_p20261230-r0，均采用 Apache-2.0，源码归档随附 [OpenSSL 3.5.10 同文许可](docs/licenses/OpenSSL-3.5.9-LICENSE.txt)（[官方 openssl-3.5.10 原文](https://github.com/openssl/openssl/blob/openssl-3.5.10/LICENSE.txt)）。Debian 与 Alpine 构建保留各自配方、版权和固定的上游源码。新增补丁保留来源和提案提交，对应源码材料同时提供补丁、配方及许可。见 [Debian 回补](backend/security/openssl-backport/README.md) 和 [Alpine 回补](deploy/docker/openssl-backport/README.md) |
+| `backend/security/openssl-backport/`、`deploy/docker/openssl-backport/` | Debian 使用 OpenSSL 3.5.10，Alpine 使用 3.5.10_p20261231-r0，均采用 Apache-2.0，源码归档随附 [OpenSSL 3.5.10 同文许可](docs/licenses/OpenSSL-3.5.9-LICENSE.txt)（[官方 openssl-3.5.10 原文](https://github.com/openssl/openssl/blob/openssl-3.5.10/LICENSE.txt)）。Debian 与 Alpine 构建保留各自配方、版权和固定的上游源码。新增补丁保留来源和提案提交，对应源码材料同时提供补丁、配方及许可。见 [Debian 回补](backend/security/openssl-backport/README.md) 和 [Alpine 回补](deploy/docker/openssl-backport/README.md) |
 | `backend/security/pam-backport/` | Linux-PAM 完整上游安全提交及 Debian 原配方。`pam_userdb.c` 保留 Cristian Gafton 的原 BSD 风格条款及 GPL 替代许可；其他文件按各自原声明处理，实际 Debian copyright 随包保留，不把整个 PAM 概括为单一许可 |
 | `backend/security/dash-backport/` | 保留 dash 原始源码、Debian 全部补丁及逐文件版权/许可；本项目只修改已有 `fnmatch` 构建选项并记录下游版本，原 Debian copyright 随实际包保留 |
 | `deploy/docker/busybox-backport/` | BusyBox 1.37.0、原 Alpine 配方及其补丁、Radoslav Kolev 的上游 wget 修复。BusyBox 和配方中的 `bbsuid.c` 使用 GPL-2.0-only，其他材料保留各自原声明、作者和条款。仓库携带的 `aports-busybox.tar.gz` 是固定摘要的完整原配方归档。对应源码保留原件、关闭 wget 自动 URL 认证和 FTP 的下游配置、补丁和构建安装脚本。下游包不代表新的 BusyBox 上游发行版 |

@@ -150,7 +150,7 @@ python backend/scripts/restic_archive.py restore --env-file E:\trip-private\rest
 
 ## 本地隔离验证
 
-`deploy/compose/validation/public-validation.yml` 仅提供 PostgreSQL、Mailpit 和 S3Mock 测试依赖；Java 测试使用 `TEST_DATABASE_URL`、`TEST_MAILPIT_URL`、`TEST_SMTP_PORT` 和 `TEST_S3_ENDPOINT`。这些替身不对外投递邮件，不加载日常密钥或业务卷。
+`deploy/compose/validation/public-validation.yml` 仅提供 PostgreSQL、Mailpit 和 S3Mock 测试依赖。Java 测试使用 `TEST_DATABASE_URL`、`TEST_MAILPIT_URL`、`TEST_SMTP_PORT` 和 `TEST_S3_ENDPOINT`。隔离栈从 [验证镜像配方](../../deploy/docker/validation/) 构建 Mailpit 和 S3Mock。三套验证栈中的 Mailpit 均从固定摘要的上游镜像提取可执行文件和 CA 证书，使用空白基底、UID 1000 和临时目录。S3Mock 构建时复用 PostgreSQL 的 Alpine 回补配方，逐一核对 JAR 摘要。测试服务不对外投递邮件，不加载日常密钥或业务卷，也不随正式应用镜像发布。
 
 完整浏览器栈为 `deploy/compose/validation/public-e2e.yml`，默认使用三个 `trip-public-validation-*` 测试镜像（也可用 `PUBLIC_VALIDATION_*_IMAGE` 指定当前已构建候选）。启动后入口 `http://127.0.0.1:18881`，测试收件箱 `http://127.0.0.1:18026`；设置相应 `PUBLIC_E2E_BASE_URL`、`TEST_MAILPIT_URL` 执行 `public-operations.spec.ts`。该栈的模型和地图为离线夹具，真实模型必须单独验收。
 
@@ -158,9 +158,11 @@ python backend/scripts/restic_archive.py restore --env-file E:\trip-private\rest
 
 HTTPS／代理与外部告警使用另一独立项目 `trip-public-edge`，不复用上述项目或日常环境的卷。先准备三份当前候选测试镜像；监控镜像复用 `deploy/docker` 的固定版本安全构建。Python 使用 `backend/requirements-lock.txt` 中的依赖（包括 `cryptography`、PyYAML、python-dotenv）。检查 `10.253.245.0/28` 无现有网段冲突后执行；如有冲突，通过 `PUBLIC_EDGE_TEST_CIDR` 同时调整 Nginx 信任范围和 edge 子网。
 
+隔离栈的 `up --wait` 会等待两个 HTTPS 站点就绪。健康检查用 Caddy 的本地 CA 校验 `localhost` 和 `edge` 的证书，并分别读取首页和隔离接收器的事件列表。首次签发遇到并发清理时，Caddy 可能在 60 秒后重试。若服务仍未就绪，检查 edge 日志和健康状态，保留证书校验。
+
 ```powershell
 python backend/scripts/public_edge_acceptance.py prepare
-docker compose -p trip-public-edge -f deploy/compose/validation/public-edge-validation.yml build postgres edge alertmanager prometheus
+docker compose -p trip-public-edge -f deploy/compose/validation/public-edge-validation.yml build postgres edge alertmanager prometheus mailpit
 docker compose -p trip-public-edge -f deploy/compose/validation/public-edge-validation.yml up -d --no-build --wait postgres backend agent amap-fixture frontend webhook edge mailpit
 python backend/scripts/public_edge_acceptance.py trust
 docker compose -p trip-public-edge -f deploy/compose/validation/public-edge-validation.yml up -d --no-build --wait --wait-timeout 120 alertmanager prometheus
@@ -171,7 +173,7 @@ docker compose -p trip-public-edge -f deploy/compose/validation/public-edge-vali
 
 可用 `PUBLIC_EDGE_CADDY_IMAGE`、`PUBLIC_EDGE_ALERTMANAGER_IMAGE`、`PUBLIC_EDGE_PROMETHEUS_IMAGE` 指向已经构建的相同版本镜像，省略对应构建并使用 `--no-build`。测试入口限定 `https://localhost:18443`、HTTP 跳转端口 `18082`、Mailpit `18028`。只复制 Caddy 内部 CA 到被 Git 忽略的 `.cache/public-edge-validation/tls`，不安装主机根证书。临时 SMTP 证书有效期两天；过期后先停止该测试栈，将旧私有目录归档到仓库外，再重新准备。测试专属 Caddyfile 引用生产入口配置，额外的 `edge` 站点只服务内部 Webhook。
 
-上面的命令示例适用于本地 Windows Docker Desktop；Linux 在 `prepare` 之后还须执行 `sudo chown 65534:65534 .cache/public-edge-validation/alertmanager.yml`。CI 已包含该步骤，私有文件保持 `0600`。
+上面的命令示例适用于本地 Windows Docker Desktop；Linux 在 `prepare` 之后还须执行 `sudo chown 65534:65534 .cache/public-edge-validation/alertmanager.yml` 和 `sudo chown 1000:1000 .cache/public-edge-validation/tls/mailpit.key`。CI 已包含这两步，私有文件保持 `0600`。
 
 `https` 创建隔离账号，核验跳转、HSTS、Secure／HttpOnly／SameSite、CSRF、内部路由隔离、可信代理和不同实际客户端的限流。`alerts` 使用真实 Prometheus 探针和原生 Alertmanager，通过 STARTTLS SMTP 及带 Bearer 的 HTTPS Webhook 验证触发、恢复、投递失败计数增加及恢复后的自动重试，同时检查本地收件箱去重；会短暂停止并恢复**本项目** Mailpit。测试配置将分组等待缩短为 1 秒、分组间隔缩短为 2 秒，生产模板仍为 10 秒／2 分钟。
 

@@ -195,13 +195,18 @@ class AmapGatewayTest {
   }
 
   @org.junit.jupiter.params.ParameterizedTest
-  @org.junit.jupiter.params.provider.CsvSource({"USER_OUTBOUND_QUOTA,429,USER_OUTBOUND_QUOTA", "MAP_RATE_LIMITED,503,ROUTE_UNVERIFIED"})
-  void shortWalkPreservesQuotaAndDoesNotHideTheOriginalTransitFailure(String code, int status, String expected) {
+  @org.junit.jupiter.params.provider.CsvSource({
+      "USER_OUTBOUND_QUOTA,429,429,USER_OUTBOUND_QUOTA",
+      "CAMPAIGN_ID_MISMATCH,409,409,CAMPAIGN_ID_MISMATCH",
+      "CAMPAIGN_ID_MISMATCH,429,503,ROUTE_UNVERIFIED",
+      "MAP_RATE_LIMITED,429,503,ROUTE_UNVERIFIED"})
+  void shortWalkPreservesReservationRejectionAndOriginalTransitFailure(
+      String code, int rejection, int status, String expected) {
     var json = JsonMapper.builder().build();
     var gateway = new AmapGateway("http://127.0.0.1:" + server.getAddress().getPort(), "fixture",
         0, 0, 0, 10, "test", "no", json);
     var budget = org.mockito.Mockito.mock(ExecutionGovernanceService.class);
-    org.mockito.Mockito.doNothing().doThrow(new com.tripplanner.api.ApiException(429, "limited", code))
+    org.mockito.Mockito.doNothing().doThrow(new com.tripplanner.api.ApiException(rejection, "limited", code))
         .when(budget).reserveAmap();
     org.springframework.test.util.ReflectionTestUtils.setField(gateway, "governance", budget);
     var left = json.createObjectNode().put("longitude", 116.4).put("latitude", 39.9);
