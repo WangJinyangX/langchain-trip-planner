@@ -2,7 +2,8 @@
 
 import logging
 import httpx
-from .call_budget import hooks, async_hooks
+from openai import APIError
+from .call_budget import OutboundRejected, hooks, async_hooks
 
 from langchain_openai import ChatOpenAI
 from ..config import get_settings
@@ -15,6 +16,15 @@ _llm_instance = None
 # LLM调用自动重试次数。
 # Each provider attempt must reserve its own budget; SDK retries are disabled.
 _LLM_MAX_RETRIES = 0
+
+
+def raise_for_outbound_rejection(error: Exception) -> None:
+    # LangChain and the provider SDK wrap request-hook errors as connection failures.
+    cause = error
+    while isinstance(cause, APIError):
+        cause = cause.__cause__
+    if isinstance(cause, OutboundRejected):
+        raise cause from None
 
 
 def build_chat_model(*, model, api_key, base_url, timeout, max_tokens, kind,

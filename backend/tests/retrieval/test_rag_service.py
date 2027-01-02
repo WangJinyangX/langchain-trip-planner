@@ -12,6 +12,19 @@ def seed_public(rag,docs):
     rag.repository.seed(IndexFamily.KNOWLEDGE,docs)
 
 
+def test_research_does_not_replace_campaign_rejection_with_keyword_results(rag, monkeypatch):
+    from app.services.call_budget import CallBudgetExceeded
+
+    seed_public(rag, [Document(page_content="北京攻略", metadata={"city": "北京"})])
+    monkeypatch.setattr(rag, "ensure_city_index", lambda city: True)
+    refusal = CallBudgetExceeded("Quota refused", code="CAMPAIGN_BUDGET_EXHAUSTED")
+    with patch.object(rag._embedding, "embed_query", side_effect=refusal) as embed:
+        with pytest.raises(CallBudgetExceeded) as error:
+            rag.retrieve_research_evidence("攻略", "北京")
+    assert error.value is refusal
+    embed.assert_called_once()
+
+
 def read_public(rag,city="北京",**criteria):
     ref=rag._active_ref(IndexFamily.KNOWLEDGE)
     rows=rag.repository.list_scope(ref,IndexFilter(city=city,**criteria))

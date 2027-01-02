@@ -12,6 +12,7 @@ from ..config import get_settings
 from ..core.rag_metrics import observe_rag_operation
 from ..models.schemas import TripRequest
 from .rag_runtime import EVENTS
+from .call_budget import OutboundRejected
 from .knowledge_chunks import load_knowledge_documents, complete_excerpt, entity_excerpt
 from .embedding_identity import embedding_identity
 from ..storage.contracts import IndexFamily, IndexFilter
@@ -157,6 +158,8 @@ class RagService(IndexWriter, HybridSearch):
                 try:
                     with observe_rag_operation("research_query_embedding"):
                         embedding = self._embedding.embed_query(f"{city} {query}")
+                except OutboundRejected:
+                    raise
                 except Exception as exc:
                     logger.warning("研究查询向量生成失败，降级到关键词检索: %s", type(exc).__name__)
             docs = self._hybrid_public_search(
@@ -174,6 +177,8 @@ class RagService(IndexWriter, HybridSearch):
                 }
                 for document in self._visible_documents(docs)
             ]
+        except OutboundRejected:
+            raise
         except Exception as exc:
             logger.warning("旅行资料研究检索失败: %s", type(exc).__name__)
             from ..core.exceptions import BizException
