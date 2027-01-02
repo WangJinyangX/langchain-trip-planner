@@ -4,6 +4,7 @@ import time
 from datetime import datetime, timedelta
 from typing import Callable, List
 from ..services.llm_service import get_llm
+from ..services.call_budget import OutboundRejected
 from ..services.amap_service import get_amap_service
 from ..core.exceptions import BizException
 from ..models.schemas import TripRequest, TripPlan, DayPlan, WeatherInfo, POIInfo
@@ -256,6 +257,9 @@ class MultiAgentTripPlanner(TravelDataNodes, DayGeneration, DayRevision):
                 candidate_pois=state.get("attraction_pois", []),
             )
             return {"rag_context": context}
+        except OutboundRejected:
+            outcome = "rejected"
+            raise
         except Exception:
             outcome = "degraded"
             from ..services.execution import note_rag_degradation
