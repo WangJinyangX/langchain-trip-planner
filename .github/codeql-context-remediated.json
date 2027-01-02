@@ -4,19 +4,19 @@
   "expected_entry_count": 11,
   "classification": "not_affected_context",
   "scope": "11 existing Java findings with matching source locations and 44 matching semantic flows.",
-  "reviewed_business_revision": "98f3d2ff4be269bdad79b22d43399122c125b1e5",
-  "original_sarif_revision": "98f3d2ff4be269bdad79b22d43399122c125b1e5",
-  "original_workflow_run": 53256949075,
+  "reviewed_business_revision": "332370f3c35459a1a29bf4667b63f35b857c14bd",
+  "original_sarif_revision": "332370f3c35459a1a29bf4667b63f35b857c14bd",
+  "original_workflow_run": 53265867824,
   "analysis_origin": "GitHub CodeQL security-extended",
   "flow_hash_algorithm": "sarif-semantic-flow-v1",
-  "review_record": "docs/evidence/security-v0.5.0/codeql-wrapper-review.json",
-  "review_record_sha256": "701b24ba4bd107c3eedb24cc21291f7208ca7d3df2cca0f9796da3c50cce144e",
+  "review_record": "docs/evidence/security-v0.5.0/codeql-usage-review.json",
+  "review_record_sha256": "8fe4c48b408ced443c58b6548e205a2c9d499cd8ff92956140b0e77ed2aabdb6",
   "business_tree_bindings": {
     "backend": "987972e1b22562d195c20b7989f0a644d5ea80a0",
     "business-backend": "9ba390babeac06ac07e418a42b38eaf3207defd7",
     "contracts": "035ee64b8de3a5d757d15faedc320864ae7fee84",
     "deploy": "df5a7a584759136bf6150c756f4270779864aa13",
-    "frontend": "0c1c40d77ebae084d25fe4c0aa42bc724c54d0a9"
+    "frontend": "4579360042eb3faef5963d8edf4c4a0ba08b8818"
   },
   "source_bindings": {
     "backend/.dockerignore": "d2d36ba8c1191574abcd6cc8e1fad74aeae1518bb5cf7f1c86d5b642959ab89e",
@@ -324,7 +324,9 @@
     "deploy/docker/validation/s3mock/pom.xml": "b7633edb8d7056dc930997871de9ef3ff6b0f733db72ec06b14a2ffefd3da78e",
     "backend/tests/operations/test_deployment_config.py": "4ac3648c6670bc22c6d213e7239c1dafcd61a73eab2833122941f7b1785d45c7",
     "business-backend/mvnw": "7e796a867ef60ce00ae459b7ff314e4b058a238d3524252c57e777aee0e7ffa0",
-    "business-backend/mvnw.cmd": "ee6e82cb1fbdf3af6c01294160f92e899f71dadde6b7dc82b479fdbf045766a2"
+    "business-backend/mvnw.cmd": "ee6e82cb1fbdf3af6c01294160f92e899f71dadde6b7dc82b479fdbf045766a2",
+    "frontend/e2e/collaborator-plan.spec.ts": "d30009b8c59bbe4c8f6ea04ea0d7676c5eff819d669b8a536aecd2e0a7934be6",
+    "frontend/src/views/TripInbox.vue": "1eae73d4f3f9a0477da08dfed66fc62e95603c31597fb4c889814795543be2da"
   },
   "entries": [
     {

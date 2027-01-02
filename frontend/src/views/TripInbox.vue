@@ -27,10 +27,10 @@
       </a-list>
     </a-card>
     <a-card title="本月 AI 行程任务用量" class="section">
-      <a-alert type="info" show-icon message="阈值只用于站内提醒，不会中断任务。费用只有在运维明确配置模型单价且上游返回用量时才显示估算。" />
+      <a-alert type="info" show-icon message="尝试次数包含预扣被拒、未发给模型的请求。费用按已报告的 Token 和配置的单价估算。提醒阈值不会中断任务。" />
       <a-descriptions v-if="usage" bordered :column="{ xs: 1, sm: 2 }" class="section">
         <a-descriptions-item label="任务数">{{ usage.tasks }}</a-descriptions-item>
-        <a-descriptions-item label="模型调用数">{{ usage.calls }}</a-descriptions-item>
+        <a-descriptions-item label="模型调用尝试次数">{{ usage.calls }}</a-descriptions-item>
         <a-descriptions-item label="输入 Token">{{ usage.input_tokens }}</a-descriptions-item>
         <a-descriptions-item label="输出 Token">{{ usage.output_tokens }}</a-descriptions-item>
         <a-descriptions-item label="缺失用量的任务">{{ usage.missing_usage }}</a-descriptions-item>
