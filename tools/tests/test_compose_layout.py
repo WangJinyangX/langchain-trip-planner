@@ -29,11 +29,12 @@ class ComposeLayout(unittest.TestCase):
             'postgres': 'deploy/docker', 'agent': 'backend', 'backend': 'business-backend',
             'frontend': 'frontend', 'edge': 'deploy/docker', 'amap-fixture': 'backend',
             'prometheus': 'deploy/docker', 'alertmanager': 'deploy/docker',
+            'mailpit': 'deploy/docker/validation/mailpit', 's3mock': 'deploy/docker/validation/s3mock',
         }
         for name, relative in contexts.items():
             if name in services:
                 build = services[name]['build']
-                if name in ('backend', 'frontend'):
+                if name in ('backend', 'frontend', 's3mock'):
                     extra = build['additional_contexts']
                     self.assertEqual(set(extra), {'trip-alpine'})
                     self.assertEqual(Path(extra['trip-alpine']).resolve(), ROOT / 'deploy/docker')
@@ -128,16 +129,47 @@ class ComposeLayout(unittest.TestCase):
             '/etc/alertmanager/alertmanager.yml': 'deploy/monitoring/alertmanager.validation.yml',
         })
 
+    def test_edge_waits_for_both_locally_trusted_hosts(self):
+        edge = resolve('validation/public-edge-validation.yml')['edge']
+        health = edge['healthcheck']
+        command = health['test']
+        self.assertEqual(command[:2], ['CMD', 'curl'])
+        self.assertIn('--fail-early', command)
+        self.assertIn('--fail', command)
+        self.assertFalse({'--insecure', '-k'}.intersection(command))
+        self.assertEqual(command[command.index('--noproxy') + 1], '*')
+        self.assertEqual(command[command.index('--cacert') + 1],
+                         '/data/caddy/pki/authorities/local/root.crt')
+        self.assertEqual(command[command.index('--resolve') + 1], 'edge:443:127.0.0.1')
+        self.assertEqual([arg for arg in command if arg.startswith('https://')],
+                         ['https://localhost/', 'https://edge/events'])
+        # A failed first issuance can leave one host without a certificate for 60 s.
+        self.assertGreater(int(health['interval'].removesuffix('s')) * health['retries'], 60)
+
     def test_public_fixtures_and_edge_import(self):
         fixtures = resolve('validation/public-validation.yml')
         self.assertEqual(set(fixtures), {'postgres', 'mailpit', 's3mock'})
         self.check_builds(fixtures)
+        # A fixture build must never retag a daily image.
+        for service in fixtures.values():
+            self.assertNotIn('image', service)
+        self.assertEqual([(p['host_ip'], p['published'], p['target'])
+                          for p in fixtures['postgres']['ports']], [('127.0.0.1', '15439', 5432)])
         e2e = resolve('validation/public-e2e.yml')
         self.assertEqual(set(e2e), {'postgres', 'agent', 'backend', 'frontend', 'amap-fixture', 'mailpit'})
         self.check_builds(e2e)
         edge = resolve('validation/public-edge-validation.yml')
         self.assertEqual(set(edge), set(e2e) | {'edge', 'alert-receiver', 'webhook', 'prometheus', 'alertmanager'})
         self.check_builds(edge)
+        for stack, published in ((fixtures, {'11025', '18025'}), (e2e, {'18026'}), (edge, {'18028'})):
+            mail = stack['mailpit']
+            self.assertEqual(mail['user'], '1000:1000')
+            self.assertTrue(any(mount.split(':', 1)[0] == '/tmp' for mount in mail['tmpfs']))
+            if 'backend' in stack:
+                self.assertEqual(stack['backend']['depends_on']['mailpit']['condition'], 'service_healthy')
+            self.assertEqual({(p['host_ip'], p['published']) for p in mail['ports']},
+                             {('127.0.0.1', port) for port in published})
+            self.assertEqual(mail['healthcheck']['test'], ['CMD', '/mailpit', 'readyz'])
         self.check_mounts(edge, 'edge', {
             '/repo/deploy/Caddyfile': 'deploy/edge/Caddyfile',
             '/etc/caddy/Caddyfile': 'deploy/edge/validation/Caddyfile.edge',

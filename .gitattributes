@@ -15,6 +15,7 @@ frontend/build/esbuild.go.sum text eol=lf
 deploy/docker/gosu.go.mod text eol=lf
 deploy/docker/gosu.go.sum text eol=lf
 backend/security/native-backports/*.sha256 text eol=lf
+deploy/docker/validation/s3mock/dependencies.sha256 text eol=lf
 backend/security/native-backports/*.txt text eol=lf
 backend/security/native-backports/patches/*.patch -text -whitespace
 backend/security/native-backports/*.c text eol=lf
