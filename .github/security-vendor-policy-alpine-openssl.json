@@ -4,7 +4,7 @@
   "scope": "Alpine 3.24.4 amd64 installed OpenSSL fixes and BusyBox build configuration. Keep all raw Grype findings.",
   "pillow_workflow_review": "2026-12-29: The security workflow adds the ImageMath test only to the Debian Agent ABI job. Alpine builds, package versions, checks and applicability criteria are unchanged.",
   "source_bindings": {
-    ".github/workflows/security.yml": "6f773aae23b23bf330eb62640e90a935ae28851a2be8687b5c7503d139c6036f",
+    ".github/workflows/security.yml": "40a1df7dbad902e6214b2dcefedf50ee1a0da6a661411585394c848fc0bf5884",
     "business-backend/Dockerfile": "2172f36961bba899db3d50c3efe21ca7bb36c4c50d6a72472f789da99a99e0db",
     "deploy/docker/openssl-backport/build.sh": "7aac4b2530d8bf8da6f09a3bd714c221785ee01d1fc835981eafd26b0518e6fc",
     "deploy/docker/openssl-backport/cli.sha256": "9ca8a7a22af6ffa2a350004ff95c906155c157b2a055000c4286324be1001640",
