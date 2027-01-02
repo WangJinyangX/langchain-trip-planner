@@ -37,18 +37,30 @@ RUN tar -xf /inputs/source.tar.xz --strip-components=1 \
          '01fd67cf056368faa65b824c3ccafbde817709059758ac886f90e47f622b0aa2  ext/fts5/fts5_index.c' \
          '493867a247b4a4d9b11b692deb5983ff6937f939803b33e18abe437b8a481a63  ext/fts5/fts5_storage.c' \
          '66c7a28f3bb60fa9cdf45f909b2be690d375b92ef2173beba58d337fa1a3e615  ext/fts5/fts5_main.c' \
+       | sha256sum -c - \
+    && echo '86c3841878126cfa504d2c620b8690148c18be28c568c6535e6dbad5e8e93779  /inputs/december-31.patch' | sha256sum -c - \
+    && patch --fuzz=0 --batch -p1 < /inputs/december-31.patch \
+    && printf '%s\n' \
+         'e30dd7152e7315250d39796212b076ee80fa41f37cc37ab091243874aa642495  ext/fts3/fts3_write.c' \
+         '53522694d3bf07d42ad1f744833bf5c2ddce73dc8d2b87be08b7ca4ef5efa899  ext/fts5/fts5Int.h' \
+         '7a0df83fa717c7ac952b796eb13a2886130491548df677780407a4e3b7776c2d  ext/fts5/fts5_main.c' \
+         '982545d56c222963e5de15513868d7ba7c12d746c90d2a8663470c663ba43b27  ext/fts5/fts5_vocab.c' \
+         '66e11a8cd8de8a4a5244a77b212c4436eabcd64307dfe78dd835751a2f455cfd  ext/rtree/rtree.c' \
+         'f6923b8a8d3ca5b4af0bf3383e41abd15fbd2663777edc7ef69456e13e95ff49  src/delete.c' \
+         'fbf9ab47fdce404f2a5240b4d2b83fef93d18084578cb0f796027095b2e9c1f1  src/expr.c' \
+         'b40c7b1757466bff9b3c188c2f70ff3c779b1fbe7df157be9031f0f3bb6fc418  src/json.c' \
        | sha256sum -c -
 RUN sed '/^\s*dh_testdir$/d' debian/rules > /tmp/library.mk \
     && printf '\nshared: configure\n\t$(MAKE) -C debian/8.6 -j2 libsqlite3.so\n' >> /tmp/library.mk \
     && make -f /tmp/library.mk TCLV_SECONDARY= shared \
     && install -D -m 0644 debian/8.6/libsqlite3.so /out/usr/lib/x86_64-linux-gnu/libsqlite3.so.3.55.0 \
     && strip --strip-unneeded /out/usr/lib/x86_64-linux-gnu/libsqlite3.so.3.55.0 \
-    && echo 'bb3d8e2ad4333323004ad0bd86b27bf4f94ab798385c5e7e664094bd86d0f454  /out/usr/lib/x86_64-linux-gnu/libsqlite3.so.3.55.0' | sha256sum -c -
+    && echo '364c289b52e48ec25d52d49561585e38f65cfbf6671e0d57b6d1551722b2ef5b  /out/usr/lib/x86_64-linux-gnu/libsqlite3.so.3.55.0' | sha256sum -c -
 ADD --checksum=sha256:ffc824ffcf0031d997987da0fcca9991bf0e58b650e96f7f1625bef18d1ebfb0 https://snapshot.debian.org/file/3497aa47974951a3d9385beb9bd7f4559a13a4f5 /inputs/libsqlite3.deb
 # Keep the signed-index package layout, SONAME and dependencies, and record the local revision.
 RUN set -eu; \
     library=usr/lib/x86_64-linux-gnu/libsqlite3.so.3.55.0; \
-    echo "bb3d8e2ad4333323004ad0bd86b27bf4f94ab798385c5e7e664094bd86d0f454  /out/$library" | sha256sum -c -; \
+    echo "364c289b52e48ec25d52d49561585e38f65cfbf6671e0d57b6d1551722b2ef5b  /out/$library" | sha256sum -c -; \
     dpkg-deb -R /inputs/libsqlite3.deb /package; \
     cd /package; \
     md5sum -c DEBIAN/md5sums; \
@@ -56,12 +68,12 @@ RUN set -eu; \
     install -m 0644 "/out/$library" "$library"; \
     sed -i "s|^.*  $library$|$(md5sum "$library")|" DEBIAN/md5sums; \
     md5sum -c DEBIAN/md5sums; \
-    sed -i -e 's/^Version: 3\.55\.0-1$/Version: 3.55.0-1+trip2/' \
+    sed -i -e 's/^Version: 3\.55\.0-1$/Version: 3.55.0-1+trip3/' \
         -e 's/^Maintainer: .*/Maintainer: Trip Planner downstream build <build@tripplanner.invalid>/' \
         -e "s/^Installed-Size: .*/Installed-Size: $(du -sk --apparent-size usr | cut -f1)/" DEBIAN/control; \
     mkdir -p /packages; \
     dpkg-deb --root-owner-group --build . /packages/libsqlite3-0.deb; \
-    test "$(dpkg-deb -f /packages/libsqlite3-0.deb Version)" = '3.55.0-1+trip2'
+    test "$(dpkg-deb -f /packages/libsqlite3-0.deb Version)" = '3.55.0-1+trip3'
 
 FROM ${NATIVE_BUILD_BASE} AS native-base
 ARG DEBIAN_MIRROR

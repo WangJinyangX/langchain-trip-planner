@@ -306,7 +306,7 @@ public class AmapGateway {
           return walking;
         }
       } catch (ApiException fallback) {
-        if (fallback.status == 429 && ApiException.isOutboundQuota(fallback.code)) throw fallback;
+        if (ApiException.isOutboundRejection(fallback.status, fallback.code)) throw fallback;
         // Preserve the original transit failure when walking cannot be verified either.
       }
       throw original;

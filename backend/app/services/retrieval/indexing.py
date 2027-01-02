@@ -5,6 +5,7 @@ from langchain_core.documents import Document
 from ...core.rag_metrics import observe_rag_operation
 from ...models.schemas import TripPlan, TripRequest
 from ..rag_runtime import operation
+from ..call_budget import OutboundRejected
 from ...storage.contracts import IndexFamily, IndexFilter, IndexDocument, IndexCommand, CommandResult
 from ..knowledge_chunks import sections
 
@@ -214,6 +215,8 @@ class IndexWriter:
                     self._write_documents(IndexFamily.KNOWLEDGE, chunks, ids=identities)
                 logger.info(f"📍 任意城市增强: 已为「{city}」自动写入 {len(chunks)} 个景点知识块")
             return True
+        except OutboundRejected:
+            raise
         except Exception as e:
             logger.warning(f"⚠️  任意城市增强失败(不影响主流程): {e}")
             from ..execution import note_rag_degradation

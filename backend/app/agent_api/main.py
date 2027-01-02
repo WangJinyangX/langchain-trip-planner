@@ -421,10 +421,16 @@ def _execute(body: Execution | ExecutionV2, request: Request):
                 try:
                     event, payload = await asyncio.to_thread(events.get, True, 1)
                 except Empty:
-                    if not worker.is_alive():
+                    if worker.is_alive():
+                        yield ": heartbeat\n\n"
+                        continue
+                    # A terminal event can arrive between the timeout and the worker exiting.
+                    try:
+                        event, payload = events.get_nowait()
+                    except Empty:
                         return
-                    yield ": heartbeat\n\n"
-                    continue
+                if cancelled.is_set():
+                    return
                 yield f"event: {event}\ndata: {json.dumps(payload, ensure_ascii=False)}\n\n"
                 if event in {"result", "error"}:
                     return

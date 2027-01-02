@@ -2,6 +2,7 @@
 from datetime import datetime, timedelta, timezone
 from threading import Event
 
+import httpx
 import pytest
 from langchain_core.messages import AIMessage
 from langchain_core.runnables import RunnableLambda
@@ -34,6 +35,57 @@ def daily(monkeypatch):
     monkeypatch.setattr("app.agents.day_generation.get_llm",
         lambda **kwargs: RunnableLambda(provider))
     return planner, request, {"request": request, "attraction_pois": [poi]}, replies, calls
+
+
+@pytest.mark.parametrize("stage", ["model", "city_index", "query"])
+def test_planning_stops_on_campaign_refusal_before_sdk_send(daily, rag, monkeypatch, stage):
+    from app.services import durable_execution, llm_service
+    from app.services.call_budget import OutboundRejected
+    from app.services.retrieval.embeddings import _OpenAICompatEmbeddings
+    from app.storage.contracts import IndexFamily
+    from langchain_core.documents import Document
+
+    planner, request, state, _, _ = daily
+    attempts, sends = [], []
+    monkeypatch.setenv("OUTBOUND_LEDGER_REQUIRED", "true")
+
+    def reject(method, path, payload):
+        attempts.append(payload["kind"])
+        httpx.Response(409, json={"code": "CAMPAIGN_SAMPLE_NOT_REGISTERED"},
+                       request=httpx.Request(method, "http://business-test" + path)).raise_for_status()
+
+    async def transport(self, request):
+        sends.append(request.url.path)
+        raise AssertionError("Provider request after rejection")
+
+    monkeypatch.setattr(durable_execution, "_call", reject)
+    monkeypatch.setattr(httpx.AsyncHTTPTransport, "handle_async_request", transport)
+    if stage == "model":
+        model = llm_service.build_chat_model(model="test-model", api_key="offline",
+            base_url="http://fixture.invalid", timeout=5, max_tokens=200,
+            kind="text", reasoning_effort=None, temperature=0)
+        monkeypatch.setattr("app.agents.day_generation.get_llm", lambda **kwargs: model)
+    else:
+        rag._embedding = _OpenAICompatEmbeddings("offline", "http://fixture.invalid")
+        monkeypatch.setattr("app.services.rag_service.get_rag_service", lambda: rag)
+        if stage == "query":
+            rag.repository.seed(IndexFamily.KNOWLEDGE,
+                [Document(page_content="攻略", metadata={"city": request.city})])
+            state["attraction_pois"] = []
+
+    usage_events = []
+    with execution_deadline(None, usage_sink=lambda stats, before: usage_events.append((stats, before))) as usage, \
+            pytest.raises(OutboundRejected) as error:
+        if stage == "model":
+            planner._generate_one_day_uncached("测试", 0, request.start_date, request, state)
+        else:
+            planner._build_rag_context(state)
+    assert error.value.code == "CAMPAIGN_SAMPLE_NOT_REGISTERED"
+    assert attempts == ["text" if stage == "model" else "embedding"]
+    assert sends == []
+    expected = {"calls": int(stage == "model"), "input_tokens": 0, "output_tokens": 0}
+    assert usage == expected
+    assert usage_events == ([(expected, True)] if stage == "model" else [])
 
 
 @pytest.mark.parametrize("error", [AttributeError("construction bug"), ValueError("construction bug")])
