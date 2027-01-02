@@ -4,18 +4,18 @@
   "expected_entry_count": 11,
   "classification": "not_affected_context",
   "scope": "11 existing Java findings with matching source locations and 44 matching semantic flows.",
-  "reviewed_business_revision": "e2430988376525375acdab743fb32bcbbd926749",
-  "original_sarif_revision": "e2430988376525375acdab743fb32bcbbd926749",
-  "original_workflow_run": 53230747745,
+  "reviewed_business_revision": "03bbd235329dcd19d09bf18d31188e29f69a4dc9",
+  "original_sarif_revision": "03bbd235329dcd19d09bf18d31188e29f69a4dc9",
+  "original_workflow_run": 53235951085,
   "analysis_origin": "GitHub CodeQL security-extended",
   "flow_hash_algorithm": "sarif-semantic-flow-v1",
-  "review_record": "docs/evidence/security-v0.5.0/codeql-campaign-review.json",
-  "review_record_sha256": "c8d7f1927ee323eb0b090ebac35ce727f188e9fb3c75c5ed437e104c4608ed9e",
+  "review_record": "docs/evidence/security-v0.5.0/codeql-validation-review.json",
+  "review_record_sha256": "08b16ada0d81d7357a7329b672462e2ef44cf17fdc8981488e895184a53f45a1",
   "business_tree_bindings": {
     "backend": "8a326632d31801553a7686b0377e66d41e0ae126",
     "business-backend": "8bc5309fb463c7fdf867ad0ac325fcee3b9a9095",
     "contracts": "035ee64b8de3a5d757d15faedc320864ae7fee84",
-    "deploy": "fde44bf014469ba256c7fb170c5f3b036bf37e86",
+    "deploy": "df5a7a584759136bf6150c756f4270779864aa13",
     "frontend": "0c1c40d77ebae084d25fe4c0aa42bc724c54d0a9"
   },
   "source_bindings": {
@@ -215,9 +215,9 @@
     "deploy/compose/production.yml": "64f439f04f8b0de441fa2909e65a07b66f1750805adf3051cdd6d436402329ba",
     "deploy/compose/public.yml": "3d0db1dadd204a840526c9448046438f96258647d7e114e69f50923325fa579e",
     "deploy/compose/validation/migration.yml": "5921f58abf9bbc395f41336e00ced8b87b4de5e22221e50f249d277acbf5f709",
-    "deploy/compose/validation/public-e2e.yml": "365be9f256986fec78de37fcefd1e518050d035aa7a90c816daae65e12ff9151",
-    "deploy/compose/validation/public-edge-validation.yml": "89e40e21a91668fce870eb6f70e5aed66effef38449fee3b7311ac69c850f165",
-    "deploy/compose/validation/public-validation.yml": "5efd74bd50659389c62aa40bb8b73609974b1e5bd2348cff5b1340b388a558b3",
+    "deploy/compose/validation/public-e2e.yml": "7ea6d1ebfb9adf7db3851a08072692d27d8b4fd1fd967eee90154bd05a393b60",
+    "deploy/compose/validation/public-edge-validation.yml": "e9fe2fd527028859a97e081d950dfee0ff7c99695b322fb339df845fc5a9521d",
+    "deploy/compose/validation/public-validation.yml": "35aa2d570f1e46935cfed7561e677680e92cb0cd91f8edca27cf64853d3ffa7d",
     "deploy/compose/validation/validation.yml": "bb9dd740d63f5eb5fd994f1d028c1c77a75d6262313609a8f1d08abf59caf77e",
     "deploy/edge/Caddyfile": "fa519be650f010d4cf2358a60386d853577487861ce24b6a71aad5758c722c17",
     "deploy/monitoring/alertmanager.validation.yml": "5451f89e237d1581b60ad6ddd7957d841c827414bc1453b3a7f5d38a333ef13e",
@@ -315,7 +315,13 @@
     "backend/security/sqlite-backport/december-31.patch": "86c3841878126cfa504d2c620b8690148c18be28c568c6535e6dbad5e8e93779",
     "backend/app/services/llm_service.py": "a6245a038dc6c686e2d246fe373981d02e1c0533f2ca59f2f1ecea7192a485b3",
     "backend/tests/planning/test_registration.py": "0154dc2959644a6fa0d64c22217b646d74ee41e8505fe633092cbc5bea0ee0ea",
-    "backend/tests/retrieval/test_rag_service.py": "48ab9087cdc80f3bc4ef1f60be18c3e9357092f28853f7c3d6df3e74b08ef26c"
+    "backend/tests/retrieval/test_rag_service.py": "48ab9087cdc80f3bc4ef1f60be18c3e9357092f28853f7c3d6df3e74b08ef26c",
+    "deploy/docker/validation/mailpit/.dockerignore": "08bb7a70af4ae5a9c15226f499f2e76055ebd521550f87eb102a1316cdb9df38",
+    "deploy/docker/validation/mailpit/Dockerfile": "f9f976518e8ed834e8183d4d4b712bc5c3976dc6092de0030de9f2edbe128c67",
+    "deploy/docker/validation/s3mock/.dockerignore": "ce30dafa2b08dccebcca1250e29702c05417bdb1852d2a66983e62cce30cd71c",
+    "deploy/docker/validation/s3mock/Dockerfile": "b271b0d87ae769afe29db9c463f56e14d6efc15ba81573e184e093c16a46ab94",
+    "deploy/docker/validation/s3mock/dependencies.sha256": "5e46088d4f50ace91ce881e06453b088414f404507741524f572398e2e6ceca8",
+    "deploy/docker/validation/s3mock/pom.xml": "b7633edb8d7056dc930997871de9ef3ff6b0f733db72ec06b14a2ffefd3da78e"
   },
   "entries": [
     {
