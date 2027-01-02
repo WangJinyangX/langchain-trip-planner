@@ -51,6 +51,30 @@ services:
       - edge_caddy_config:/config
     networks: [edge, notifications]
     depends_on: [frontend, webhook]
+    # The internal CA may exist before Caddy finishes issuing both certificates.
+    healthcheck:
+      test:
+        - CMD
+        - curl
+        - --fail-early
+        - --fail
+        - --silent
+        - --show-error
+        - --noproxy
+        - '*'
+        - --cacert
+        - /data/caddy/pki/authorities/local/root.crt
+        - --resolve
+        - edge:443:127.0.0.1
+        - --output
+        - /dev/null
+        - https://localhost/
+        - --output
+        - /dev/null
+        - https://edge/events
+      interval: 3s
+      timeout: 4s
+      retries: 32
   mailpit:
     extends: {file: ./public-validation.yml, service: mailpit}
     ports: !override ['127.0.0.1:18028:8025']

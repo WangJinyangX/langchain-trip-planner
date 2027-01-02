@@ -158,6 +158,8 @@ python backend/scripts/restic_archive.py restore --env-file E:\trip-private\rest
 
 HTTPS／代理与外部告警使用另一独立项目 `trip-public-edge`，不复用上述项目或日常环境的卷。先准备三份当前候选测试镜像；监控镜像复用 `deploy/docker` 的固定版本安全构建。Python 使用 `backend/requirements-lock.txt` 中的依赖（包括 `cryptography`、PyYAML、python-dotenv）。检查 `10.253.245.0/28` 无现有网段冲突后执行；如有冲突，通过 `PUBLIC_EDGE_TEST_CIDR` 同时调整 Nginx 信任范围和 edge 子网。
 
+隔离栈的 `up --wait` 会等待两个 HTTPS 站点就绪。健康检查用 Caddy 的本地 CA 校验 `localhost` 和 `edge` 的证书，并分别读取首页和隔离接收器的事件列表。首次签发遇到并发清理时，Caddy 可能在 60 秒后重试。若服务仍未就绪，检查 edge 日志和健康状态，保留证书校验。
+
 ```powershell
 python backend/scripts/public_edge_acceptance.py prepare
 docker compose -p trip-public-edge -f deploy/compose/validation/public-edge-validation.yml build postgres edge alertmanager prometheus mailpit

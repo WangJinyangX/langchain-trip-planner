@@ -129,6 +129,23 @@ class ComposeLayout(unittest.TestCase):
             '/etc/alertmanager/alertmanager.yml': 'deploy/monitoring/alertmanager.validation.yml',
         })
 
+    def test_edge_waits_for_both_locally_trusted_hosts(self):
+        edge = resolve('validation/public-edge-validation.yml')['edge']
+        health = edge['healthcheck']
+        command = health['test']
+        self.assertEqual(command[:2], ['CMD', 'curl'])
+        self.assertIn('--fail-early', command)
+        self.assertIn('--fail', command)
+        self.assertFalse({'--insecure', '-k'}.intersection(command))
+        self.assertEqual(command[command.index('--noproxy') + 1], '*')
+        self.assertEqual(command[command.index('--cacert') + 1],
+                         '/data/caddy/pki/authorities/local/root.crt')
+        self.assertEqual(command[command.index('--resolve') + 1], 'edge:443:127.0.0.1')
+        self.assertEqual([arg for arg in command if arg.startswith('https://')],
+                         ['https://localhost/', 'https://edge/events'])
+        # A failed first issuance can leave one host without a certificate for 60 s.
+        self.assertGreater(int(health['interval'].removesuffix('s')) * health['retries'], 60)
+
     def test_public_fixtures_and_edge_import(self):
         fixtures = resolve('validation/public-validation.yml')
         self.assertEqual(set(fixtures), {'postgres', 'mailpit', 's3mock'})
