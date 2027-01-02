@@ -55,6 +55,21 @@ test('rejected collaborator cannot see a cached itinerary', async ({ page }) => 
   await expect(page.getByText('第一天参观故宫')).toHaveCount(0)
 })
 
+test('inbox distinguishes model attempts from billed usage', async ({ page }) => {
+  await page.addInitScript(() => sessionStorage.setItem('access_token', 'viewer-fixture'))
+  for (const path of ['trips/invitations', 'notifications']) {
+    await page.route(`**/api/${path}`, route => route.fulfill({ json: { success: true, data: [] } }))
+  }
+  await page.route('**/api/usage/summary', route => route.fulfill({ json: { success: true, data: {
+    tasks: 2, calls: 1, input_tokens: 0, output_tokens: 0, missing_usage: 0, estimated_cost_usd: 0
+  } } }))
+  await page.goto('/inbox')
+  const attempts = page.getByRole('row').filter({ hasText: '模型调用尝试次数' })
+  await expect(attempts.getByRole('cell', { name: '1', exact: true })).toBeVisible()
+  await expect(page.getByText(/预扣被拒/)).toBeVisible()
+  await expect(page.getByText('$0', { exact: true })).toBeVisible()
+})
+
 test('accepted invitation opens the full itinerary directly', async ({ page }) => {
   await page.addInitScript(() => sessionStorage.setItem('access_token', 'viewer-fixture'))
   await page.route('**/api/trips/invitations', route => route.fulfill({ json: { success: true, data: [

@@ -380,6 +380,8 @@ paths = [
   '''^(\.[\\/]|.*[\\/]\.cache[\\/]security-source-exports[\\/]tracked-[a-z0-9_]+[\\/])?docs[\\/]evidence[\\/]security-v0\.5\.0[\\/]codeql-campaign-review\.json$''',
   '''^(\.[\\/]|.*[\\/]\.cache[\\/]security-source-exports[\\/]tracked-[a-z0-9_]+[\\/])?docs[\\/]evidence[\\/]security-v0\.5\.0[\\/]codeql-validation-review\.json$''',
   '''^(\.[\\/]|.*[\\/]\.cache[\\/]security-source-exports[\\/]tracked-[a-z0-9_]+[\\/])?docs[\\/]evidence[\\/]security-v0\.5\.0[\\/]codeql-isolation-review\.json$''',
+  '''^(\.[\\/]|.*[\\/]\.cache[\\/]security-source-exports[\\/]tracked-[a-z0-9_]+[\\/])?docs[\\/]evidence[\\/]security-v0\.5\.0[\\/]codeql-wrapper-review\.json$''',
+  '''^(\.[\\/]|.*[\\/]\.cache[\\/]security-source-exports[\\/]tracked-[a-z0-9_]+[\\/])?docs[\\/]evidence[\\/]security-v0\.5\.0[\\/]codeql-usage-review\.json$''',
 ]
 regexTarget = "line"
 regexes = ['''^(\r?\n)?    "frontend/src/services/api\.ts": "1d8c1ceb5560f415e7eed72b84f16e9f181c2b6e71209f38d06a4019cb2c2d43",\r?$''']
@@ -404,6 +406,8 @@ paths = [
   '''^(\.[\\/]|.*[\\/]\.cache[\\/]security-source-exports[\\/]tracked-[a-z0-9_]+[\\/])?docs[\\/]evidence[\\/]security-v0\.5\.0[\\/]codeql-campaign-review\.json$''',
   '''^(\.[\\/]|.*[\\/]\.cache[\\/]security-source-exports[\\/]tracked-[a-z0-9_]+[\\/])?docs[\\/]evidence[\\/]security-v0\.5\.0[\\/]codeql-validation-review\.json$''',
   '''^(\.[\\/]|.*[\\/]\.cache[\\/]security-source-exports[\\/]tracked-[a-z0-9_]+[\\/])?docs[\\/]evidence[\\/]security-v0\.5\.0[\\/]codeql-isolation-review\.json$''',
+  '''^(\.[\\/]|.*[\\/]\.cache[\\/]security-source-exports[\\/]tracked-[a-z0-9_]+[\\/])?docs[\\/]evidence[\\/]security-v0\.5\.0[\\/]codeql-wrapper-review\.json$''',
+  '''^(\.[\\/]|.*[\\/]\.cache[\\/]security-source-exports[\\/]tracked-[a-z0-9_]+[\\/])?docs[\\/]evidence[\\/]security-v0\.5\.0[\\/]codeql-usage-review\.json$''',
 ]
 regexTarget = "line"
 regexes = ['''^(\r?\n)?    "frontend/src/services/auth\.ts": "f0fda988393a3704b49ad25638e48aa6212bb0b053b4a0f7bf9e6add95b1c95a",\r?$''']
@@ -473,6 +477,8 @@ paths = [
   '''^(\.[\\/]|.*[\\/]\.cache[\\/]security-source-exports[\\/]tracked-[a-z0-9_]+[\\/])?docs[\\/]evidence[\\/]security-v0\.5\.0[\\/]codeql-campaign-review\.json$''',
   '''^(\.[\\/]|.*[\\/]\.cache[\\/]security-source-exports[\\/]tracked-[a-z0-9_]+[\\/])?docs[\\/]evidence[\\/]security-v0\.5\.0[\\/]codeql-validation-review\.json$''',
   '''^(\.[\\/]|.*[\\/]\.cache[\\/]security-source-exports[\\/]tracked-[a-z0-9_]+[\\/])?docs[\\/]evidence[\\/]security-v0\.5\.0[\\/]codeql-isolation-review\.json$''',
+  '''^(\.[\\/]|.*[\\/]\.cache[\\/]security-source-exports[\\/]tracked-[a-z0-9_]+[\\/])?docs[\\/]evidence[\\/]security-v0\.5\.0[\\/]codeql-wrapper-review\.json$''',
+  '''^(\.[\\/]|.*[\\/]\.cache[\\/]security-source-exports[\\/]tracked-[a-z0-9_]+[\\/])?docs[\\/]evidence[\\/]security-v0\.5\.0[\\/]codeql-usage-review\.json$''',
 ]
 regexTarget = "line"
 regexes = ['''^(\r?\n)?    "backend/tests/agents/test_campaign_token_budget\.py": "028d93a6390b48386d0048d4a9051988a72f53a79b57944306fd5a93da6997a1",\r?$''']
@@ -486,6 +492,8 @@ paths = [
   '''^(\.[\\/]|.*[\\/]\.cache[\\/]security-source-exports[\\/]tracked-[a-z0-9_]+[\\/])?docs[\\/]evidence[\\/]security-v0\.5\.0[\\/]codeql-campaign-review\.json$''',
   '''^(\.[\\/]|.*[\\/]\.cache[\\/]security-source-exports[\\/]tracked-[a-z0-9_]+[\\/])?docs[\\/]evidence[\\/]security-v0\.5\.0[\\/]codeql-validation-review\.json$''',
   '''^(\.[\\/]|.*[\\/]\.cache[\\/]security-source-exports[\\/]tracked-[a-z0-9_]+[\\/])?docs[\\/]evidence[\\/]security-v0\.5\.0[\\/]codeql-isolation-review\.json$''',
+  '''^(\.[\\/]|.*[\\/]\.cache[\\/]security-source-exports[\\/]tracked-[a-z0-9_]+[\\/])?docs[\\/]evidence[\\/]security-v0\.5\.0[\\/]codeql-wrapper-review\.json$''',
+  '''^(\.[\\/]|.*[\\/]\.cache[\\/]security-source-exports[\\/]tracked-[a-z0-9_]+[\\/])?docs[\\/]evidence[\\/]security-v0\.5\.0[\\/]codeql-usage-review\.json$''',
 ]
 regexTarget = "line"
 regexes = ['''^(\r?\n)?    "business\-backend/src/main/java/com/tripplanner/api/ApiException\.java": "56373ca4bbf117dcb9aee5a121b7b659cc4cff400ef69d29d475782a7be768d4",\r?$''']
