@@ -6,10 +6,24 @@ public class ApiException extends RuntimeException {
 
   public static boolean isOutboundQuota(String code) {
     return "USER_OUTBOUND_QUOTA".equals(code) || "OUTBOUND_BUDGET_EXHAUSTED".equals(code)
-        || "CAMPAIGN_BUDGET_EXHAUSTED".equals(code);
+        || "CAMPAIGN_BUDGET_EXHAUSTED".equals(code) || "CAMPAIGN_WORKFLOW_EXHAUSTED".equals(code);
+  }
+
+  public static boolean isOutboundRejection(int status, String code) {
+    return (status == 429 && isOutboundQuota(code)) || (status == 409 && isCampaignConflict(code));
+  }
+
+  private static boolean isCampaignConflict(String code) {
+    return switch (code) {
+      case "CAMPAIGN_SAMPLE_NOT_REGISTERED", "CAMPAIGN_PHASE_MISMATCH", "CAMPAIGN_SAMPLE_MISMATCH",
+          "CAMPAIGN_SAMPLE_REUSED", "CAMPAIGN_ID_MISMATCH", "CAMPAIGN_SAMPLE_REGISTRY_CHANGED",
+          "CAMPAIGN_SAMPLE_REGISTRY_EXHAUSTED", "CAMPAIGN_REST_REQUIRED" -> true;
+      default -> false;
+    };
   }
 
   public static ApiException planningFailure(String code) {
+    if (isCampaignConflict(code)) return new ApiException(409, "验收批次拒绝本次调用", code);
     return isOutboundQuota(code) ? new ApiException(429, "外部调用额度已用完", code)
         : new ApiException(503, "规划未完成", code);
   }

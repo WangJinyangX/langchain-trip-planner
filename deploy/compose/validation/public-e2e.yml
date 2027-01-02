@@ -18,7 +18,7 @@ services:
       ACCOUNT_SECURITY_ENCRYPTION_KEY: MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY=
       OUTBOUND_REQUIRE_ACTOR_CONTEXT: 'true'
     depends_on:
-      mailpit: {condition: service_started}
+      mailpit: {condition: service_healthy}
   agent:
     image: ${PUBLIC_VALIDATION_AGENT_IMAGE:-trip-public-validation-agent:20261107}
   amap-fixture:
@@ -27,5 +27,5 @@ services:
     image: ${PUBLIC_VALIDATION_FRONTEND_IMAGE:-trip-public-validation-frontend:20261107}
     ports: !override ['127.0.0.1:18881:80']
   mailpit:
-    image: axllent/mailpit:v1.30.7
-    ports: ['127.0.0.1:18026:8025']
+    extends: {file: ./public-validation.yml, service: mailpit}
+    ports: !override ['127.0.0.1:18026:8025']

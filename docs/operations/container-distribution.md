@@ -150,7 +150,7 @@ v0.4.1 修复了行程切换后旧请求仍会覆盖内容或清除当前提案�
 
 从 v0.3.2 升级时，三个应用镜像应一起更新。数据库迁移、卷布局、向量分块算法和嵌入身份约定未变。此次修正了[静态检索评测](agent-evaluation.md#静态知识检索)的标注和索引检查，无需为此重建已有知识或历史。仅评测环境需要与当前 Markdown 一致的静态索引。宿主开发时请用新的虚拟环境按[贡献指南](../../CONTRIBUTING.md)安装锁定依赖。
 
-Agent 镜像中的 [SQLite 运行库](../../backend/security/sqlite-backport/README.md) 更新为 `3.55.0-1+trip2`，在原有修复上回补 FTS5 同步和排序游标修复。此变更不要求升级 PostgreSQL。在隔离恢复副本中用新镜像检索旧 Chroma 资料，写入一条测试记录后重启复查。演练回退时先停写，用原镜像及其配套数据验证检索，避免两个版本同时打开同一索引。
+Agent 镜像中的 [SQLite 运行库](../../backend/security/sqlite-backport/README.md) 更新为 `3.55.0-1+trip1`，保留四项 FTS5 修复。此变更不要求升级 PostgreSQL。在隔离恢复副本中用新镜像检索旧 Chroma 资料，写入一条测试记录后重启复查。演练回退时先停写，用原镜像及其配套数据验证检索，避免两个版本同时打开同一索引。
 
 本地监控和边缘代理的派生版本为 `security3`。使用同一提交的 Compose 配置重建 Alertmanager、Prometheus 和 Caddy。三者的 OTLP trace 导出模块使用 1.48.0，Caddy 的 metric 和 log 导出模块分别使用 1.48.0 和 0.24.0。核对 [OpenTelemetry 公告](https://github.com/advisories/GHSA-fjhj-hvgg-j937)时需区分旧版父模块和后续独立发布的 HTTP、gRPC 导出模块。保留扫描器原始记录，并以各个可执行文件实际链接的模块为准。
 

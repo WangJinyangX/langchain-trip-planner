@@ -18,7 +18,7 @@ from ..services.assistant_intent import named_attraction_preference
 from ..services.amap_mcp_client import AmapMCPError
 from ..services.attraction_names import valid_attraction
 from ..services.durable_execution import checkpoint_node
-from ..services.call_budget import CallBudgetExceeded
+from ..services.call_budget import OutboundRejected
 from ..services.execution import remaining
 from .candidates import day_candidate_limit, independent_candidate_count, preferred_attraction
 
@@ -73,7 +73,7 @@ class TravelDataNodes:
                         try:
                             pois.extend(attraction_candidates(future.result()))
                             pois = list({p.id: p for p in pois}.values())
-                        except CallBudgetExceeded:
+                        except OutboundRejected:
                             raise
                         except Exception:
                             remaining()
@@ -88,7 +88,7 @@ class TravelDataNodes:
                     request.city, ensure_city=False
                 )
                 knowledge_names = [name for name in knowledge_names if name_key(name) not in avoided]
-            except CallBudgetExceeded:
+            except OutboundRejected:
                 raise
             except Exception as e:
                 remaining()
@@ -113,7 +113,7 @@ class TravelDataNodes:
                     for future in as_completed(futures):
                         try:
                             lookups[futures[future]] = future.result()
-                        except CallBudgetExceeded:
+                        except OutboundRejected:
                             raise
                         except Exception:
                             remaining()
@@ -148,7 +148,7 @@ class TravelDataNodes:
                     logger.warning("必去景点查询失败，保留其它已取得的候选")
             unique = {p.id: p for p in pois if valid_attraction(p, request.city) and name_key(p.name) not in avoided}
             return {"attraction_pois": list(unique.values())}
-        except CallBudgetExceeded:
+        except OutboundRejected:
             raise
         except Exception as e:
             remaining()
@@ -169,7 +169,7 @@ class TravelDataNodes:
             relevant_weather, weather_notice = self._filter_weather_for_trip(weather, request)
             logger.info(f"   获取 {len(weather)} 天预报，其中 {len(relevant_weather)} 天与行程日期匹配")
             return {"weather_info": relevant_weather, "weather_notice": weather_notice}
-        except CallBudgetExceeded:
+        except OutboundRejected:
             raise
         except Exception as e:
             remaining()
@@ -210,7 +210,7 @@ class TravelDataNodes:
             hotels = self.amap_service.search_poi(request.accommodation, request.city)
             logger.info(f"   找到 {len(hotels)} 个酒店")
             return {"hotel_pois": hotels}
-        except CallBudgetExceeded:
+        except OutboundRejected:
             raise
         except Exception as e:
             remaining()
@@ -237,7 +237,7 @@ class TravelDataNodes:
             restaurant_types = ("餐饮", "餐厅", "小吃", "火锅", "咖啡", "快餐", "甜品")
             restaurants = [p for p in restaurants if any(t in (p.type or "") for t in restaurant_types)]
             return {"restaurant_pois": list({p.id: p for p in restaurants if p.id}.values())[:12]}
-        except CallBudgetExceeded:
+        except OutboundRejected:
             raise
         except Exception as exc:
             remaining()

@@ -1,8 +1,39 @@
 from types import SimpleNamespace
 
 import pytest
+import httpx
 
 from app.services import research_answer
+
+
+def test_campaign_refusal_is_not_counted_as_a_failed_model_send(monkeypatch):
+    from app.services import durable_execution, llm_service
+    from app.services.call_budget import CallBudgetExceeded
+
+    monkeypatch.setenv("OUTBOUND_LEDGER_REQUIRED", "true")
+    attempts, sends, metrics = [], [], []
+
+    def reject(method, path, payload):
+        attempts.append(payload["kind"])
+        httpx.Response(429, json={"code": "CAMPAIGN_BUDGET_EXHAUSTED"},
+                       request=httpx.Request(method, "http://business-test" + path)).raise_for_status()
+
+    def transport(self, request):
+        sends.append(request.url.path)
+        raise AssertionError("Provider request after rejection")
+
+    model = llm_service.build_chat_model(model="test-model", api_key="offline",
+        base_url="http://fixture.invalid", timeout=5, max_tokens=200,
+        kind="text", reasoning_effort=None, temperature=0)
+    monkeypatch.setattr(durable_execution, "_call", reject)
+    monkeypatch.setattr(httpx.HTTPTransport, "handle_request", transport)
+    monkeypatch.setattr(research_answer, "get_llm", lambda timeout: model)
+    monkeypatch.setattr(research_answer, "observe_model_call", lambda *a, **kw: metrics.append(a))
+    with pytest.raises(CallBudgetExceeded) as error:
+        research_answer.build_research_answer("故宫如何预约？", "北京", [
+            {"content": "故宫实行预约参观。", "source": "北京旅行资料", "source_tier": "curated_static"}])
+    assert error.value.code == "CAMPAIGN_BUDGET_EXHAUSTED"
+    assert attempts == ["text"] and not sends and not metrics
 
 
 def test_research_answer_returns_direct_grounded_text_and_sources(monkeypatch):

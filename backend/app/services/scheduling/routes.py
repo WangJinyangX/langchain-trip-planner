@@ -35,7 +35,7 @@ def _route_notes(minutes, known, unknown):
 def _route(left, right, planner, city, route_type, cache, unknown):
     from ..execution import remaining
     from ..amap_mcp_client import AmapMCPError
-    from ..call_budget import CallBudgetExceeded
+    from ..call_budget import OutboundRejected
     import httpx
 
     remaining()
@@ -72,7 +72,7 @@ def _route(left, right, planner, city, route_type, cache, unknown):
             token = route_dispatch.set(dispatch)
             try:
                 result = planner.plan_route_by_locations(left, right, route_type=route_type, city=city)
-            except CallBudgetExceeded:
+            except OutboundRejected:
                 if recovery is not None:
                     recovery["budget_unsent"] += 1
                     persist(pending=key if dispatched else None)
