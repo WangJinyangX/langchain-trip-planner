@@ -163,6 +163,9 @@ def checkpoint_compatible(stage, saved, current):
         return True
     if not isinstance(saved,dict) or not isinstance(current,dict):
         return False
+    if current.get("rules") == "time-windows-v14-meal-entry":
+        return not stage.startswith("schedule") and checkpoint_compatible(
+            stage, saved, {**current, "rules": "time-windows-v13-meal-comparison"})
     if current.get("rules") == "time-windows-v13-meal-comparison":
         return not stage.startswith("schedule") and checkpoint_compatible(
             stage, saved, {**current, "rules": "time-windows-v12-fact-recovery"})

@@ -89,6 +89,22 @@ class AssistantClarificationIntegrationTest {
     assertEquals(409,message(token,id,"continuation","第3天").statusCode());
   }
 
+  @Test void withdrawingTheCurrentInstructionAlsoCancelsThePendingClarification()throws Exception{
+    String name="clarify_"+UUID.randomUUID().toString().substring(0,10),token=user(name);
+    long uid=db.queryForObject("SELECT id FROM users WHERE username=?",Long.class,name),trip=trip(uid);
+    String id=conversation(token,trip);
+    assertEquals(202,message(token,id,"first","轻松一点").statusCode());
+    assertEquals("pending",conversations.clarification(uid,id).get("status"));
+    clearInvocations(agent);
+    var withdrawn=message(token,id,"withdraw","第2天想吃素食，算了");
+    assertEquals(202,withdrawn.statusCode(),withdrawn.body());
+    assertEquals("cancelled",json.readTree(withdrawn.body()).path("status").asText());
+    assertEquals("cancelled",conversations.clarification(uid,id).get("status"));
+    verifyNoInteractions(agent);
+    assertEquals(0L,db.queryForObject("SELECT count(*) FROM trip_tasks WHERE user_id=?",Long.class,uid));
+    assertEquals(1,db.queryForObject("SELECT version FROM trip_records WHERE id=?",Integer.class,trip));
+  }
+
   @Test void rejectsCrossUserAndExpiresOrCancelsWithoutCreatingTask()throws Exception{
     String name="clarify_"+UUID.randomUUID().toString().substring(0,10),token=user(name),other=user("other_"+UUID.randomUUID().toString().substring(0,10));
     long uid=db.queryForObject("SELECT id FROM users WHERE username=?",Long.class,name);String id=conversation(token,trip(uid));
