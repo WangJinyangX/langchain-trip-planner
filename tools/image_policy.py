@@ -33,10 +33,11 @@ APK_RECEIVER_PATCH_FILES = {APK_RECEIVER_SOCKET, '/usr/local/lib/python3.13/http
                             '/usr/local/lib/python3.13/poplib.py'}
 APK_DATABASE = '/lib/apk/db/installed'
 APK_OPENSSL_LIBRARIES = {'/usr/lib/libcrypto.so.3', '/usr/lib/libssl.so.3', '/usr/lib/ossl-modules/legacy.so'}
-APK_OPENSSL_PACKAGE_VERSION = '3.5.10_p20261230-r0'
+APK_OPENSSL_PACKAGE_VERSION = '3.5.10_p20261231-r0'
 APK_OPENSSL_PROVENANCE = '/usr/local/share/tripplanner/openssl-backport/'
 APK_OPENSSL_FIXED_IDS = {'CVE-2026-124709', 'CVE-2026-121482', 'CVE-2026-107493', 'CVE-2026-35190',
-                         'CVE-2026-107494', 'CVE-2026-84786', 'CVE-2026-95690', 'CVE-2026-120664'}
+                         'CVE-2026-107494', 'CVE-2026-84786', 'CVE-2026-95690', 'CVE-2026-120664',
+                         'CVE-2026-133887', 'CVE-2026-72896', 'CVE-2026-107495', 'CVE-2026-136763'}
 APK_BUSYBOX_ARCHITECTURES = {'busybox': 'x86_64', 'busybox-binsh': 'noarch', 'ssl_client': 'x86_64'}
 APK_BUSYBOX_PROVENANCE = '/usr/local/share/tripplanner/busybox-backport/'
 
