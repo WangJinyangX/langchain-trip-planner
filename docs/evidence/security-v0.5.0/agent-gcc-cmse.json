@@ -1,0 +1,48 @@
+{
+  "advisory": "CVE-2026-159686",
+  "reviewed_on": "2027-01-02",
+  "references": [
+    "https://www.cve.org/CVERecord?id=CVE-2026-159686",
+    "https://security-tracker.debian.org/tracker/CVE-2026-159686"
+  ],
+  "vendor": "Debian trixie gcc-14 14.2.0-19 remains vulnerable upstream, minor issue with no DSA. No claim of a distribution fix.",
+  "scope": "Agent runtime only. The GCC issue requires Armv8-M CMSE code generation with -mcmse. These x86-64 runtime objects and package metadata do not provide the compiler or execute generated Arm TrustZone-M firmware. Reassess build stages, compilers, other targets and changed packages separately.",
+  "observation": "Grype 0.121.0 on the retained Linux/amd64 OCI runtime with the 2027-01-02 database reported three dpkg packages and a gcc-14 source alias at /usr/lib/x86_64-linux-gnu/libgcc_s.so.1. The two ELF files have e_machine EM_X86_64. No GCC or Arm cross-compiler driver or cc1 was found in 37 runtime layers. This reference inventory does not approve a new image.",
+  "reference_config": "sha256:54ffa63a14c03e906c5c80e63cdfe3db7ed7f50ff6820678782e6a3bd4a87e34",
+  "runtime": {
+    "packages": {
+      "gcc-14-base": "14.2.0-19",
+      "libgcc-s1": "14.2.0-19",
+      "libstdc++6": "14.2.0-19+trip3"
+    },
+    "file_sha256": {
+      "/usr/lib/x86_64-linux-gnu/libgcc_s.so.1": "30c61ab012a4241bed033725a09b61f5fdd3bb7df95ee852d0b096520524c7af",
+      "/usr/lib/x86_64-linux-gnu/libstdc++.so.6.0.33": "9a97eeae362372ef6cb7a0d3a829dd29859e14efa5117cd4ef0c9d8e86ef80cc",
+      "/var/lib/dpkg/info/gcc-14-base:amd64.md5sums": "c5e0ca9bd308598e3cd36a9f8993c2e81f1771a00af7a9e914fdde7d306d53ba",
+      "/var/lib/dpkg/info/libgcc-s1:amd64.md5sums": "fb30b61e483f6708ac4dcde252199d6def7a5a51424fa7696ec58bc3bc0e6f50"
+    },
+    "absent_paths": [
+      "/usr/bin/gcc",
+      "/usr/bin/gcc-14",
+      "/usr/bin/x86_64-linux-gnu-gcc-14",
+      "/usr/bin/arm-none-eabi-gcc",
+      "/usr/bin/arm-linux-gnueabi-gcc",
+      "/usr/bin/arm-linux-gnueabihf-gcc",
+      "/usr/lib/gcc/x86_64-linux-gnu/14/cc1",
+      "/usr/lib/gcc/arm-none-eabi/14.2.1/cc1",
+      "/usr/lib/gcc-cross/arm-linux-gnueabi/14/cc1",
+      "/usr/lib/gcc-cross/arm-linux-gnueabihf/14/cc1"
+    ]
+  },
+  "checks": "Require amd64, exact Debian package versions and file hashes, and absence of the listed compiler packages and paths on the scanned image. Reject version or target drift. Keep raw findings.",
+  "excluded_packages": [
+    "gcc",
+    "gcc-14",
+    "gcc-14-x86-64-linux-gnu",
+    "gcc-arm-none-eabi",
+    "gcc-14-arm-linux-gnueabi",
+    "gcc-14-arm-linux-gnueabihf",
+    "gcc-arm-linux-gnueabi",
+    "gcc-arm-linux-gnueabihf"
+  ]
+}
