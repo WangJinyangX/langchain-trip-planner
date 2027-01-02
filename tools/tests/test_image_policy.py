@@ -159,6 +159,38 @@ class DistributionPolicyTests(unittest.TestCase):
             with self.assertRaisesRegex(RuntimeError, 'source binding changed'):
                 image_policy.load_policy(path, root)
 
+    def test_agent_cmse_review_is_limited_to_the_amd64_runtime(self):
+        root = Path(__file__).resolve().parents[2]
+        policy = image_policy.load_policy(root / '.github/security-vendor-remediated.json', root)
+        review = json.loads((root / 'docs/evidence/security-v0.5.0/agent-gcc-cmse.json').read_bytes())
+        evidence = dict(review['runtime'], distribution='debian', release='13', architecture='amd64')
+        versions = {'gcc-14': '14.2.0-19', 'gcc-14-base': '14.2.0-19',
+                    'libgcc-s1': '14.2.0-19', 'libstdc++6': '14.2.0-19+trip3'}
+        for name, version in versions.items():
+            with self.subTest(artifact=name):
+                match = {'artifact': {'type': 'deb', 'name': name, 'version': version},
+                         'vulnerability': {'id': 'CVE-2026-159686'}}
+                self.assertEqual('not_affected_build_configuration', image_policy.assess(policy, match, evidence))
+                for change in ({'architecture': 'arm64'}, {'release': '12'}):
+                    self.assertIsNone(image_policy.assess(policy, match, {**evidence, **change}))
+                for compiler in review['excluded_packages']:
+                    packages = {**evidence['packages'], compiler: '14.2.0-19'}
+                    self.assertIsNone(image_policy.assess(policy, match, {**evidence, 'packages': packages}))
+                for package in evidence['packages']:
+                    packages = {**evidence['packages'], package: '14.2.0-20'}
+                    self.assertIsNone(image_policy.assess(policy, match, {**evidence, 'packages': packages}))
+                for path in evidence['absent_paths']:
+                    remaining = [item for item in evidence['absent_paths'] if item != path]
+                    self.assertIsNone(image_policy.assess(policy, match, {**evidence, 'absent_paths': remaining}))
+                for path in evidence['file_sha256']:
+                    hashes = {**evidence['file_sha256'], path: '0' * 64}
+                    self.assertIsNone(image_policy.assess(policy, match, {**evidence, 'file_sha256': hashes}))
+                for change in ({'version': version + '.1'}, {'name': 'gcc-14-cross'}, {'type': 'binary'}):
+                    other = {**match, 'artifact': {**match['artifact'], **change}}
+                    self.assertIsNone(image_policy.assess(policy, other, evidence))
+                other = {**match, 'vulnerability': {'id': 'CVE-2026-00000'}}
+                self.assertIsNone(image_policy.assess(policy, other, evidence))
+
     def test_agent_openssl_review_requires_complete_runtime_and_exact_advisories(self):
         root = Path(__file__).resolve().parents[2]
         policy = image_policy.load_policy(root / '.github/security-vendor-remediated.json', root)
