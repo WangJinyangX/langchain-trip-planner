@@ -18,16 +18,16 @@ PostgreSQL 原始镜像层中的 gosu 1.20 使用 `golang.org/x/sys v0.1.0`。�
 
 应用依赖仍由 `npm ci` 按锁文件安装。Vite 使用的 esbuild 0.25.10 官方 Linux x64 二进制由 Go 1.23.12 编译。容器改用相同版本源码，按 `frontend/build/esbuild.go.mod` 和 `esbuild.go.sum` 使用 Go 1.27.5 重编。在安装前设置 `ESBUILD_BINARY_PATH`，安装后在同一层核对版本、替换平台包中的二进制并执行一次转换。宿主机直接安装 npm 包仍使用上游二进制。运行镜像只从 Node 阶段复制静态构建产物。
 
-下列命令适用于 [v0.4.2](https://github.com/WangJinyangX/langchain-trip-planner/releases/tag/v0.4.2) 的四份附件与四个 GHCR 镜像。发布前继续使用 [v0.4.1 分发说明](https://github.com/WangJinyangX/langchain-trip-planner/blob/v0.4.1/docs/operations/container-distribution.md)。
+下列命令适用于 [v0.5.0](https://github.com/WangJinyangX/langchain-trip-planner/releases/tag/v0.5.0) 的四份附件与四个 GHCR 镜像。发布前继续使用 [v0.4.2 分发说明](https://github.com/WangJinyangX/langchain-trip-planner/blob/v0.4.2/docs/operations/container-distribution.md)。
 
-从 v0.4.1 或 v0.4.0 更新请读 [v0.4.2 升级与回退](#v042-升级与回退)。从 v0.3.3 更新请读 [v0.4.0 升级与回退](#v040-升级与回退)；更早版本先看 [v0.3.3 的兼容性说明](#v033-升级与回退)和 [v0.3.1 升级](#v031-升级)。
+从 v0.4.2 更新请读 [v0.5.0 升级与回退](#v050-升级与回退)。从 v0.4.1 或 v0.4.0 更新请先看 [v0.4.2 的说明](#v042-升级与回退)。从 v0.3.3 更新请读 [v0.4.0 升级与回退](#v040-升级与回退)；更早版本先看 [v0.3.3 的兼容性说明](#v033-升级与回退)和 [v0.3.1 升级](#v031-升级)。
 
 ## 首次使用镜像
 
 全新安装请按 [README 的配置步骤](../../README.md#1-获取发布源码并准备配置)检出对应标签并生成 `deploy/runtime/`。应用镜像不包含配置、账号、数据库、上传或向量索引。在项目根目录 `.env` 显式设置对应的 `TRIP_VERSION`，并按需填写浏览器地图 Key：
 
 ```dotenv
-TRIP_VERSION=v0.4.2
+TRIP_VERSION=v0.5.0
 AMAP_WEB_JS_KEY=
 ```
 
@@ -37,10 +37,10 @@ AMAP_WEB_JS_KEY=
 
 ## 核对镜像与附件
 
-从 [v0.4.2 Release](https://github.com/WangJinyangX/langchain-trip-planner/releases/tag/v0.4.2) 获取 `SHA256SUMS`，用 `Get-FileHash -Algorithm SHA256` 核对下载的 `container-manifest.json`、应用归档和 `container-sources-v0.4.2.zip`。清单的 `source` 应与发布标签指向的提交一致。使用 GHCR 时，逐一核对 `images.<服务名>.tag` 与下列信息。
+从 [v0.5.0 Release](https://github.com/WangJinyangX/langchain-trip-planner/releases/tag/v0.5.0) 获取 `SHA256SUMS`，用 `Get-FileHash -Algorithm SHA256` 核对下载的 `container-manifest.json`、应用归档和 `container-sources-v0.5.0.zip`。清单的 `source` 应与发布标签指向的提交一致。使用 GHCR 时，逐一核对 `images.<服务名>.tag` 与下列信息。
 
 ```powershell
-$image = 'ghcr.io/wangjinyangx/langchain-trip-planner-agent:v0.4.2'
+$image = 'ghcr.io/wangjinyangx/langchain-trip-planner-agent:v0.5.0'
 docker buildx imagetools inspect $image
 docker buildx imagetools inspect --raw $image
 docker image inspect $image
@@ -48,7 +48,7 @@ docker image inspect $image
 
 将示例中的 `agent` 分别换为 `backend` 、`frontend` 和 `postgres`。固定镜像时用仓库名加 `@sha256:…`，摘要取自远端顶层 `Digest`。原始清单中的 `config.digest` 对应发布清单的 `config_digest`，用途不同。拉取或导入后，核对本地镜像的 `RootFS.Layers` 与清单中的有序 `layers`，以及 `org.opencontainers.image.revision` 与 `source`。不一致时停止升级。
 
-核对 v0.4.2 时请以本版发布清单和 GHCR 实际摘要为准，不要混用下列历史引用。
+核对 v0.5.0 时请以本版发布清单和 GHCR 实际摘要为准，不要混用下列历史引用。
 
 历史版本的 [正式推广与匿名消费者验收](https://github.com/WangJinyangX/langchain-trip-planner/actions/runs/52246576520) 和本机匿名拉取核实的 Linux/amd64 不可变镜像引用如下，适用且仅适用于 v0.4.1：
 
@@ -59,20 +59,20 @@ ghcr.io/wangjinyangx/langchain-trip-planner-agent@sha256:bd9c61d9be8e87bcd73716c
 ghcr.io/wangjinyangx/langchain-trip-planner-frontend@sha256:dd8fe6eaf4408cbcb866d81f10ade6abe14f7a3119797bc9a998683f06a7cd68
 ```
 
-若采用逐镜像固定摘要，使用额外的本地 Compose 覆盖文件设置四个服务的完整 `image:` 引用；一次性 `agent-storage-provision` 也须使用同一个 Agent 摘要（仅新库初始化）。不要将摘要写进 `TRIP_VERSION`，该变量仍是版本标签。标签当前身份与上列摘要不一致时，先停止并核对正式发布，而不是混用其他版本。
+若采用逐镜像固定摘要，使用额外的本地 Compose 覆盖文件设置四个服务的完整 `image:` 引用；一次性 `agent-storage-provision` 也须使用同一个 Agent 摘要（仅新库初始化）。不要将摘要写进 `TRIP_VERSION`，该变量仍是版本标签。逐一比对目标版本的发布清单和对应的 GHCR 镜像。若配置摘要、源码提交或有序层不一致，停止切换并核对下载来源。上表只用于核对 v0.4.1。
 
 ### 从发布归档导入镜像
 
 GHCR 拉取失败时，在下载目录将下列输出与 `SHA256SUMS` 同名项比对。
 
 ```powershell
-Get-FileHash ./application-images-v0.4.2.tar.gz -Algorithm SHA256
+Get-FileHash ./application-images-v0.5.0.tar.gz -Algorithm SHA256
 ```
 
 确认完全一致后导入镜像。
 
 ```powershell
-docker image load --input ./application-images-v0.4.2.tar.gz
+docker image load --input ./application-images-v0.5.0.tar.gz
 ```
 
 核对导入的四个核心镜像后回到项目根目录。按 [README 第 2A 节](../../README.md#2a-使用预构建应用镜像)准备 `$imageCompose`，跳过 `pull`，仍须按全新初始化或已验证旧数据迁移流程先建立 Agent 数据库，禁止不核对数据集直接启动旧部署。
@@ -124,6 +124,15 @@ glibc、libstdc++ 和 util-linux 的项目修改见源码包 `project/backend/se
 如果推送后回读失败，空回执无法证明远端没有写入。重新核对全部可见性清单、版本和镜像身份。已有该包时，重新手动发起并留空 `approved_initial_postgres`。其余版本也始终留空。新包须单独确认公开可见，并通过匿名拉取验证。
 
 Packages 列表读取、指定版本读取、推送及公开可见性分别验收。403 或列表为空不能代替这些结果。发布后的事实和限制写入该批次交付记录，历史失败日志保留。
+
+## v0.5.0 升级与回退
+
+从 v0.4.2 升级沿用 Java 业务库和 Agent 索引库的现有 PostgreSQL 结构。v0.5.0 的源码构建目标使用 [SQLite 运行库](../../backend/security/sqlite-backport/README.md) `3.55.0-1+trip3`，包括 FTS3、FTS5、R-Tree、JSON、生成列及表访问的上游回补；实际安装版本及文件摘要以正式制品验收与发布清单为准。此次源码变更不要求迁移数据库。保留原项目名、配置引用、角色、卷、上传目录和数据集身份。已有数据请跳过首次初始化。保留原嵌入模型、维度与索引，避免无关的重建和外部调用。
+
+1. 先记录旧镜像摘要、启动状态、账号权限和未完成任务。暂停新请求，等在途写入结束后停下所有写入服务，按照[单机手册](single-host.md)在同一静止点备份两库、配置和挂载目录。隔离恢复时禁用真实通知与外部写入，核对行程版本、预约、附件、索引、待处理任务与用量账本。
+2. 按上文核对四个镜像与附件。先在恢复副本中使用相同的配置结构和隔离凭据验证升级。如果演练后日常环境恢复过写入，切换前须再次停写，核对新静止点并验证对应的备份和恢复。日常切换时保留原有编排。预构建用户将 `TRIP_VERSION` 更新到 `v0.5.0`，若用本地覆盖文件固定镜像，请同步替换四个镜像摘要。七服务部署另保留监控和告警接收器配置与卷。先核验本地镜像和编排选用的引用。沿用原 `docker compose` 项目名和全部 `-f` 参数，执行 `up -d --no-build --pull never --wait postgres backend`。确认两项就绪后，用相同参数执行 `up -d --no-build --pull never --wait agent frontend`。按原配置启动配套服务。逐项核对运行容器实际使用的镜像与已验证的镜像一致。`start` 只启动原有容器，无法切换镜像。
+3. 检查旧行程是否可读，在合成行程上执行单日改排。预览阶段原件保持不变，确认只写入一次。核对锁定项、范围外日期、任务与用量归属，重启后再核对持久数据并恢复原有启停状态。旧行程缺少营业或路线事实时，重新获取事实后再确认。
+4. 遇到异常先停写并保存故障现场。若已有新增写入，先保留新增记录。差异未核清前禁止覆盖恢复。切回原有整组镜像和配置，必要时成套恢复同一静止点的数据。回退时核验旧镜像并按第 2 步分批更新容器，跳过首次初始化，核对运行镜像、权限、数据与重启持久性。验证后恢复原有启停状态。回退将重新引入旧版原生库风险。校验通过前保留恢复材料，避免重发已提交的外部请求。
 
 ## v0.4.2 升级与回退
 
