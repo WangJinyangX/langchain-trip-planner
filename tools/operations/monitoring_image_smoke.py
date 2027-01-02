@@ -17,6 +17,9 @@ import time
 import uuid
 
 
+DEFAULT_RECEIVER_IMAGE = 'python:3.13.18-slim-trixie@sha256:8ecf205d1da0963036b80808e1d91b2a92c6eb305ecf9e663b5b4934e33d0f1f'
+
+
 def docker(*args, check=True):
     result = subprocess.run(['docker', *args], capture_output=True, text=True,
                             encoding='utf-8', errors='replace', timeout=90)
@@ -73,7 +76,8 @@ HTTPServer(('0.0.0.0',9080),Handler).serve_forever()
     try:
         # Require intended images to exist; this tool never silently selects a tag.
         evidence['image_id'] = json.loads(docker('image', 'inspect', '--format', '{{json .Id}}', image).stdout)
-        docker('image', 'inspect', receiver_image)
+        receiver_id = docker('image', 'inspect', '--format', '{{.Id}}', receiver_image).stdout.strip()
+        evidence.update(receiver_image=receiver_image, receiver_image_id=receiver_id)
         network_id = docker('network', 'create', '--internal', identity).stdout.strip()
         evidence['network'] = {'name': identity, 'id': network_id}
         network_created = True
@@ -81,7 +85,7 @@ HTTPServer(('0.0.0.0',9080),Handler).serve_forever()
                '--network-alias', 'receiver', '--read-only', '--tmpfs', '/tmp:rw,noexec,nosuid,size=16m',
                '--cap-drop', 'ALL', '--security-opt', 'no-new-privileges:true',
                '--mount', f'type=bind,source={script},target=/fixture.py,readonly',
-               '--entrypoint', 'python', receiver_image, '-u', '/fixture.py')
+               '--entrypoint', 'python', receiver_id, '-u', '/fixture.py')
         containers.append(receiver)
         evidence['containers'] = [{'name': receiver, 'id': receiver_result.stdout.strip(), 'business_data': False}]
         alertmanager_result = docker('run', '--detach', '--name', alertmanager, '--network', identity,
@@ -167,13 +171,14 @@ HTTPServer(('0.0.0.0',9080),Handler).serve_forever()
         (root / 'result.json').write_text(json.dumps(evidence, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
     if any(item['exit'] != 0 for item in evidence['cleanup']):
         raise RuntimeError('Fixture completed but exact-object cleanup failed; inspect retained evidence')
-    print(json.dumps({'status': evidence['status'], 'image_id': evidence['image_id'], 'evidence': str(root / 'result.json')}))
+    print(json.dumps({'status': evidence['status'], 'image_id': evidence['image_id'],
+                      'receiver_image_id': evidence['receiver_image_id'], 'evidence': str(root / 'result.json')}))
 
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--image', required=True)
-    parser.add_argument('--receiver-image', default='python:3.11-slim-trixie')
+    parser.add_argument('--receiver-image', default=DEFAULT_RECEIVER_IMAGE)
     parser.add_argument('--cleanup-owned-resources', action='store_true', help='CI ephemeral runner only; local default retains stopped UUID-owned containers and internal network')
     args = parser.parse_args()
     exercise(args.image, args.receiver_image, args.cleanup_owned_resources)

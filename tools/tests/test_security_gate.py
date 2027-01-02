@@ -207,6 +207,14 @@ class GateFailureTests(unittest.TestCase):
         build = next(line for line in runtime.splitlines() if 'run: docker build ' in line)
         self.assertIn('"$RUNTIME_BUILD_CONTEXT"', build)
 
+    def test_monitoring_fixture_uses_the_reviewed_python_base(self):
+        from tools.operations.monitoring_image_smoke import DEFAULT_RECEIVER_IMAGE
+
+        recipe = (gate.ROOT / 'backend/Dockerfile').read_text(encoding='utf-8')
+        base, = re.findall(r'^ARG PYTHON_BASE=(\S+)$', recipe, re.MULTILINE)
+        self.assertRegex(base, r'@sha256:[0-9a-f]{64}$')
+        self.assertEqual(DEFAULT_RECEIVER_IMAGE, base)
+
     def test_only_receiver_uses_its_fixed_vendor_policy_and_real_installed_runtime_probe(self):
         workflow = (gate.ROOT / '.github/workflows/security.yml').read_text(encoding='utf-8')
         runtime = workflow.split('  runtime-image-scan:\n', 1)[1].split('\n  dependency-scan:', 1)[0]

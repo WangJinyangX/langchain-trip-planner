@@ -8,7 +8,7 @@
 |---|---|
 | [tools/release/](../../tools/release/) | 按[镜像分发手册](container-distribution.md#维护发布)收集对应源码、补齐许可、封装候选和匿名验收 |
 | [single_host_inspection.py](../../tools/operations/single_host_inspection.py) | 只读检查主机容量，可指定 Compose 项目查看容器清单 |
-| [monitoring_image_smoke.py](../../tools/operations/monitoring_image_smoke.py) | 隔离验证告警镜像与接收端，安全工作流按本次创建的对象清理 |
+| [monitoring_image_smoke.py](../../tools/operations/monitoring_image_smoke.py) | 隔离验证告警镜像与接收端。默认接收端使用 Agent 的固定 Python 基础镜像，运行前需拉取该镜像，或用 `--receiver-image` 指定本地镜像。结果记录实际镜像 ID，安全工作流仅清理本次创建的对象。 |
 | [nginx_dns_smoke.py](../../tools/operations/nginx_dns_smoke.py) | 在隔离网络更换后端地址，检查前端代理和流式响应，结束后保留已停止的测试容器 |
 
 安全门禁、历史输入验证、共享镜像构建输入同步及 Windows 备份任务入口仍在 [tools/](../../tools/) 根目录。

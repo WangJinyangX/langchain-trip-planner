@@ -598,10 +598,21 @@ jobs:
           python backend/scripts/java_knowledge_smoke.py --output evidence/knowledge.json
           python backend/scripts/java_api_contract_smoke.py --output evidence/public-api.json
 
+      - name: Check both rule suites with the running edge Prometheus image
+        if: ${{ !cancelled() && steps.validation_start.outcome == 'success' }}
+        run: |
+          prometheus_container="$(docker compose -p trip-public-edge -f deploy/compose/validation/public-edge-validation.yml ps -q prometheus)"
+          if [ -z "$prometheus_container" ]; then
+            echo "Edge Prometheus is not running. Check the public edge setup step." >&2
+            exit 1
+          fi
+          prometheus_image="$(docker container inspect --format '{{.Image}}' "$prometheus_container")"
+          echo "Prometheus rule test image: $prometheus_image"
+          docker run --rm --pull never --network none --read-only --tmpfs /tmp:rw,noexec,nosuid,size=64m --entrypoint /bin/promtool -v "$PWD/deploy/monitoring:/rules:ro" -w /rules "$prometheus_image" test rules alerts.test.yml alerts.capacity.test.yml
+
       - name: Local notification failure and recovery
         if: ${{ !cancelled() && steps.validation_start.outcome == 'success' }}
         run: |
-          docker run --rm --entrypoint promtool -v "$PWD/deploy/monitoring:/rules:ro" -w /rules prom/prometheus:v3.15.1 test rules alerts.test.yml alerts.capacity.test.yml
           python backend/scripts/notification_smoke.py
           cp docs/evidence/notifications.json evidence/notifications.json
 
