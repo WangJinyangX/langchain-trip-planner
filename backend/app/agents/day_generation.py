@@ -7,7 +7,7 @@ from langchain_core.prompts import ChatPromptTemplate
 from langchain_core.messages import AIMessageChunk
 from openai import APIError, APITimeoutError
 import httpx
-from ..services.llm_service import get_llm
+from ..services.llm_service import get_llm, raise_for_outbound_rejection
 from ..core.trip_metrics import observe_daily_llm, observe_model_call, observe_model_first_token
 from ..models.schemas import TripRequest, DayPlan, DayPlanDraft
 from .prompts import DAY_PLANNER_SYSTEM_PROMPT
@@ -95,6 +95,7 @@ class DayGeneration(DayCompletion):
                 )
             except (APIError, httpx.HTTPError, TimeoutError) as exc:
                 remaining()
+                raise_for_outbound_rejection(exc)
                 invoke_seconds = time.perf_counter() - started_at
                 total_seconds = time.perf_counter() - day_started_at
                 error_type = type(exc).__name__

@@ -115,15 +115,16 @@ public class AgentClient {
                 http.send(request, HttpResponse.BodyHandlers.ofString());
             if (response.statusCode() == 422)
               throw new ApiException(422, "请求参数不符合能力接口契约", "INVALID_REQUEST");
-            if (response.statusCode() == 429) {
+            if (response.statusCode() == 429 || response.statusCode() == 409) {
               try {
                 String code = json.readTree(response.body()).path("code").asText("");
-                if (ApiException.isOutboundQuota(code))
-                  throw new ApiException(429, "外部调用额度已用完", code);
+                if (ApiException.isOutboundRejection(response.statusCode(), code))
+                  throw ApiException.planningFailure(code);
               } catch (tools.jackson.core.JacksonException ignored) {
-                // Only a recognized quota response is distinct from Agent capacity pressure.
+                // Unknown errors retain their original upstream failure mapping.
               }
-              throw new ApiException(503, "Agent 服务繁忙，请稍后重试", "AGENT_BUSY");
+              if (response.statusCode() == 429)
+                throw new ApiException(503, "Agent 服务繁忙，请稍后重试", "AGENT_BUSY");
             }
             if (response.statusCode() / 100 != 2) {
               if (response.statusCode() == 503) {

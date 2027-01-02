@@ -18,7 +18,7 @@ from mcp import ClientSession
 from mcp.client.streamable_http import streamable_http_client
 
 from .execution import cancellation_var, remaining
-from .call_budget import CallBudgetExceeded
+from .call_budget import OutboundRejected
 
 
 class AmapMCPError(RuntimeError):
@@ -155,7 +155,7 @@ class AmapMCPClient:
             future.cancel()
             remaining()
             raise TimeoutError("高德 MCP 工具调用超时") from None
-        except (AmapMCPError, CallBudgetExceeded):
+        except (AmapMCPError, OutboundRejected):
             raise
         except Exception:
             raise AmapMCPError(f"高德 MCP 工具调用失败：{name}") from None

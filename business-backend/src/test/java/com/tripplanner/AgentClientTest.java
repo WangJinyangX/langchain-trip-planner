@@ -14,13 +14,15 @@ import org.junit.jupiter.api.Test;
 import tools.jackson.databind.json.JsonMapper;
 
 class AgentClientTest {
-  @Test
-  void streamedPlanningQuotaDoesNotOpenTheSharedCircuit() throws Exception {
+  @org.junit.jupiter.params.ParameterizedTest
+  @org.junit.jupiter.params.provider.CsvSource({
+      "USER_OUTBOUND_QUOTA,429", "CAMPAIGN_SAMPLE_NOT_REGISTERED,409", "CAMPAIGN_WORKFLOW_EXHAUSTED,429"})
+  void streamedReservationRejectionDoesNotOpenTheSharedCircuit(String code, int status) throws Exception {
     var server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
     var calls = new AtomicInteger();
     server.createContext("/internal/v1/executions", exchange -> {
       String event = calls.incrementAndGet() <= 6
-          ? "event: error\ndata: {\"code\":\"USER_OUTBOUND_QUOTA\"}\n\n" : "event: result\ndata: {}\n\n";
+          ? "event: error\ndata: {\"code\":\"" + code + "\"}\n\n" : "event: result\ndata: {}\n\n";
       byte[] bytes = event.getBytes(StandardCharsets.UTF_8);
       exchange.sendResponseHeaders(200, bytes.length);
       exchange.getResponseBody().write(bytes);
@@ -35,8 +37,8 @@ class AgentClientTest {
       };
       for (int i = 0; i < 6; i++) {
         var error = assertThrows(ApiException.class, () -> client.generate(Map.of(), Duration.ofSeconds(3), handle));
-        assertEquals(429, error.status);
-        assertEquals("USER_OUTBOUND_QUOTA", error.code);
+        assertEquals(status, error.status);
+        assertEquals(code, error.code);
       }
       client.generate(Map.of(), Duration.ofSeconds(3), handle);
       assertEquals(7, calls.get());
@@ -47,15 +49,17 @@ class AgentClientTest {
   }
 
   @org.junit.jupiter.params.ParameterizedTest
-  @org.junit.jupiter.params.provider.ValueSource(strings = {"USER_OUTBOUND_QUOTA", "OUTBOUND_BUDGET_EXHAUSTED", "CAMPAIGN_BUDGET_EXHAUSTED"})
-  void quotaRejectionStays429AndDoesNotBlockOtherUsers(String code) throws Exception {
+  @org.junit.jupiter.params.provider.CsvSource({
+      "USER_OUTBOUND_QUOTA,429", "OUTBOUND_BUDGET_EXHAUSTED,429", "CAMPAIGN_BUDGET_EXHAUSTED,429",
+      "CAMPAIGN_WORKFLOW_EXHAUSTED,429", "CAMPAIGN_ID_MISMATCH,409"})
+  void reservationRejectionDoesNotBlockOtherUsers(String code, int status) throws Exception {
     var server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
     var calls = new AtomicInteger();
     server.createContext("/internal/v1/capabilities/poi-search", exchange -> {
       boolean rejected = calls.incrementAndGet() <= 6;
       byte[] body = (rejected ? new JsonMapper().writeValueAsString(Map.of("code", code)) : "{}")
           .getBytes(StandardCharsets.UTF_8);
-      exchange.sendResponseHeaders(rejected ? 429 : 200, body.length);
+      exchange.sendResponseHeaders(rejected ? status : 200, body.length);
       exchange.getResponseBody().write(body);
       exchange.close();
     });
@@ -64,7 +68,7 @@ class AgentClientTest {
       var client = new AgentClient("http://127.0.0.1:" + server.getAddress().getPort(), "test-key", new JsonMapper());
       for (int i = 0; i < 6; i++) {
         var error = assertThrows(ApiException.class, () -> client.get("/capabilities/poi-search", Map.of()));
-        assertEquals(429, error.status);
+        assertEquals(status, error.status);
         assertEquals(code, error.code);
       }
       assertNotNull(client.get("/capabilities/poi-search", Map.of()));
@@ -98,6 +102,30 @@ class AgentClientTest {
       assertEquals(Map.of("keywords","故宫 & 天坛","city","北京","citylimit","false"),observed.get());
     } finally {server.stop(0);}
   }
+  @org.junit.jupiter.params.ParameterizedTest
+  @org.junit.jupiter.params.provider.CsvSource({
+      "409,CAMPAIGN_WORKFLOW_EXHAUSTED,AGENT_UNAVAILABLE", "409,VERSION_CONFLICT,AGENT_UNAVAILABLE",
+      "409,malformed,AGENT_UNAVAILABLE", "429,CAMPAIGN_SAMPLE_NOT_REGISTERED,AGENT_BUSY"})
+  void unrecognizedRejectionsKeepUpstreamMapping(int status, String code, String expected) throws Exception {
+    var server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
+    server.createContext("/internal/v1/capabilities/poi-search", exchange -> {
+      byte[] body = ("malformed".equals(code) ? code : new JsonMapper().writeValueAsString(Map.of("code", code)))
+          .getBytes(StandardCharsets.UTF_8);
+      exchange.sendResponseHeaders(status, body.length);
+      exchange.getResponseBody().write(body);
+      exchange.close();
+    });
+    server.start();
+    try {
+      var client = new AgentClient("http://127.0.0.1:" + server.getAddress().getPort(), "test-key", new JsonMapper());
+      var error = assertThrows(ApiException.class, () -> client.get("/capabilities/poi-search", Map.of()));
+      assertEquals(503, error.status);
+      assertEquals(expected, error.code);
+    } finally {
+      server.stop(0);
+    }
+  }
+
   @Test
   void agentCapacityRejectionDoesNotOpenTheDependencyCircuit() throws Exception {
     var server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);

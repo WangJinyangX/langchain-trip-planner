@@ -6,6 +6,7 @@ from typing import List, Optional
 from langchain_core.documents import Document
 from ...core.rag_metrics import observe_rag_operation
 from .indexing import serialized
+from ..call_budget import OutboundRejected
 from ...storage.contracts import IndexFamily, IndexFilter
 
 logger = logging.getLogger(__name__)
@@ -123,6 +124,8 @@ class HybridSearch:
             try:
                 with observe_rag_operation("query_embedding"):
                     query_embedding = self._embedding.embed_query(query)
+            except OutboundRejected:
+                raise
             except Exception as exc:
                 logger.warning("查询向量生成失败，降级到关键词检索: %s", type(exc).__name__)
                 from ..execution import note_rag_degradation
@@ -143,6 +146,8 @@ class HybridSearch:
                 with observe_rag_operation("history_vector_search"):
                     docs = self._nearest_documents(history_ref, query_embedding, IndexFilter(user_id=user_id), 2)
                 results.extend(f"[我的历史行程] {doc.page_content}" for doc in self._visible_documents(docs, user_id))
+        except OutboundRejected:
+            raise
         except Exception as e:
             logger.warning(f"⚠️  RAG 检索失败: {e}")
             from ..execution import note_rag_degradation

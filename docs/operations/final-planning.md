@@ -64,7 +64,9 @@ Java 持久化任务、当前执行、期限、阶段快照和调用预留。Pyt
 
 最终选中的路线若因预算耗尽尚未查询，任务明确保留为待恢复，不以普通未核验结果结束。检索提示先合入草稿再持久化，使恢复时路线输入哈希保持一致。已发送失败仍不自动重试，恢复不重置调用账本，也不为旧事实续期。
 
-Java 高德请求（含照片）及 Python 模型／Embedding／地图调用均先向 Java 预留，SDK 重试也受覆盖。`OUTBOUND_LEDGER_REQUIRED=true` 用于部署；账本不可用时停止付费调用。日常文本／嵌入／地图默认上限为1000／5000／10000，可在 Java 运行环境分别设置 `OUTBOUND_DAILY_TEXT_LIMIT`、`OUTBOUND_DAILY_EMBEDDING_LIMIT`、`OUTBOUND_DAILY_AMAP_LIMIT`（UTC自然日）。任务及其恢复后代共享祖先任务额度，上限还随天数有界增长。单次真实验收使用固定 `FINAL_ACCEPTANCE_RUN_ID`，服务端上限固定12／40／400，独立于日常额度；失败发送不退回。禁止换编号绕开验收上限，禁止清理运行账本。
+Java 高德请求（含照片）及 Python 模型、嵌入、地图调用均先向 Java 预留，SDK 重试也受覆盖。部署时设置 `OUTBOUND_LEDGER_REQUIRED=true`，账本不可用时停止付费调用。日常文本、嵌入、地图默认上限分别为 1,000、5,000、10,000 次，可在 Java 运行环境分别设置 `OUTBOUND_DAILY_TEXT_LIMIT`、`OUTBOUND_DAILY_EMBEDDING_LIMIT`、`OUTBOUND_DAILY_AMAP_LIMIT`（UTC 自然日）。任务及其恢复后代共享祖先任务额度，上限还随天数有界增长。
+
+固定验收批次以 Java 实际采用的 `FINAL_RUN_ID` 为准，未设置时使用 `FINAL_ACCEPTANCE_RUN_ID`。文本、嵌入、地图和 Token 预留上限分别为 12 次、40 次、120 次和 800,000 Token。配置或持久额度更低时取较低值。原计划与改排预览的任务指纹分别登记。未登记、工作流槽位用尽或额度不足时，按[内部契约](../../contracts/README.md)返回相应错误并终止任务，不生成缺少新事实的成功预览。预扣被拒时没有向供应商发出该请求，已发送后失败的调用不退还额度。不得更换编号绕开上限或清理账本。
 
 `outbound_budget_counters` 可按 scope、kind 查看已预留计数；`outbound_reservations` 中 unknown 表示已预留但不确认响应是否落库。查询时只输出汇总，不公开凭据、任务正文或私有账号。
 

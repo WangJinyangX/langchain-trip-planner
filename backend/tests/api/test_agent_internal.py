@@ -164,12 +164,16 @@ def test_duplicate_execution_never_calls_planner_twice(client, monkeypatch):
     assert validation_routes == [route_planner]
 
 
-@pytest.mark.parametrize("code", ["OUTBOUND_BUDGET_EXHAUSTED", "CAMPAIGN_BUDGET_EXHAUSTED", "USER_OUTBOUND_QUOTA"])
-def test_execution_forwards_existing_budget_code_without_result(client, monkeypatch, code):
+@pytest.mark.parametrize("code", ["OUTBOUND_BUDGET_EXHAUSTED", "CAMPAIGN_BUDGET_EXHAUSTED",
+                                  "CAMPAIGN_WORKFLOW_EXHAUSTED", "USER_OUTBOUND_QUOTA",
+                                  "CAMPAIGN_SAMPLE_NOT_REGISTERED"])
+def test_execution_forwards_reservation_rejection_without_result(client, monkeypatch, code):
     from types import SimpleNamespace
     from app.agents import trip_planner_agent
-    from app.services.call_budget import CallBudgetExceeded
+    from app.services.call_budget import CallBudgetExceeded, OutboundRejected
     def stopped(*args, **kwargs):
+        if code == "CAMPAIGN_SAMPLE_NOT_REGISTERED":
+            raise OutboundRejected("Unregistered sample", status_code=409, code=code)
         raise CallBudgetExceeded("External call budget exhausted", code=code)
     monkeypatch.setattr(trip_planner_agent, "get_trip_planner_agent", lambda: SimpleNamespace(plan_trip=stopped))
     response = client.post("/internal/v1/executions", headers={"X-Service-Key":"internal-test-key-01234567890123456789"}, json={
