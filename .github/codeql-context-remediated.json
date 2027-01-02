@@ -4,16 +4,16 @@
   "expected_entry_count": 11,
   "classification": "not_affected_context",
   "scope": "11 existing Java findings with matching source locations and 44 matching semantic flows.",
-  "reviewed_business_revision": "2ff94f5f7c00da9f205e83846155189223808c0b",
-  "original_sarif_revision": "2ff94f5f7c00da9f205e83846155189223808c0b",
-  "original_workflow_run": 53306029739,
+  "reviewed_business_revision": "6116ce1f6303d980bbfc23a075be3b671d0853ca",
+  "original_sarif_revision": "6116ce1f6303d980bbfc23a075be3b671d0853ca",
+  "original_workflow_run": 53320436220,
   "analysis_origin": "GitHub CodeQL security-extended",
   "flow_hash_algorithm": "sarif-semantic-flow-v1",
-  "review_record": "docs/evidence/security-v0.5.0/codeql-meal-entry-review.json",
-  "review_record_sha256": "59a6a95bf8aba7afc3d89924bde530dd13d8b35994460b004dc96e8400043399",
+  "review_record": "docs/evidence/security-v0.5.0/codeql-withdrawn-review.json",
+  "review_record_sha256": "32d60f3e0ce50a4a5e89ebb5a8f1a19b4d15270f3549405b37d00101afb0bb5b",
   "business_tree_bindings": {
     "backend": "d75ddcb440ce1a81a373c8364fd09f27b4eb36cd",
-    "business-backend": "8c2446febffa3acdd7573a363c8aa1f56150043d",
+    "business-backend": "083a4257410ca3f6a605d453adf8a4f9fc7a4ceb",
     "contracts": "035ee64b8de3a5d757d15faedc320864ae7fee84",
     "deploy": "df5a7a584759136bf6150c756f4270779864aa13",
     "frontend": "4579360042eb3faef5963d8edf4c4a0ba08b8818"
@@ -288,8 +288,8 @@
     "backend/tests/agents/test_planner_error_boundaries.py": "84aa6b18772c2e31b846f85c9d112dba161fc818c692d751edb5f81743739578",
     "backend/tests/planning/test_trip_revision.py": "52fc017b6025c78f9b43c4fe097adc5c384d5af10107a7cc1143337a5005b8a1",
     "backend/tests/agents/test_assistant_intent.py": "d764f0a7197e4e13664dd0bc221322b4cda50dad56177c79321474239e385cd2",
-    "business-backend/src/main/java/com/tripplanner/domain/AssistantClarificationService.java": "0dbdf920e1bfcac97ea2d872e992088d4fe93c33c11c0e409be847c3956a50b7",
-    "business-backend/src/test/java/com/tripplanner/domain/AssistantClarificationServiceTest.java": "d812db84d9b193ef8e6824f9430b55aea49eabfdd47978b90ea0a821e31a732a",
+    "business-backend/src/main/java/com/tripplanner/domain/AssistantClarificationService.java": "4729bcb4a0c60cc0fbc54e69ff52d3e1a44c73a17c4711b739ccc53b3b9b1114",
+    "business-backend/src/test/java/com/tripplanner/domain/AssistantClarificationServiceTest.java": "c5468f26705890905c82283abf0ca78c5bf436ebe8783f55ebb2fcc8afabc08d",
     "business-backend/.mvn/wrapper/maven-wrapper.properties": "56ea99a1a70d73ecc0f81f68a4d0915cebdcab4106af348be0e8f0aeaa3873c4",
     "backend/security/dash-backport/build.sh": "3180d9d8083c8a5dfba595abb5e5b7df0669b3c6a73879f076393ea38e850399",
     "backend/security/native-backports/README.md": "c5935bd1c4ba46d653ec413bde0d5a7fba08d99e30e7d7122b439d2696bb7aa9",
@@ -326,7 +326,8 @@
     "business-backend/mvnw": "7e796a867ef60ce00ae459b7ff314e4b058a238d3524252c57e777aee0e7ffa0",
     "business-backend/mvnw.cmd": "ee6e82cb1fbdf3af6c01294160f92e899f71dadde6b7dc82b479fdbf045766a2",
     "frontend/e2e/collaborator-plan.spec.ts": "d30009b8c59bbe4c8f6ea04ea0d7676c5eff819d669b8a536aecd2e0a7934be6",
-    "frontend/src/views/TripInbox.vue": "1eae73d4f3f9a0477da08dfed66fc62e95603c31597fb4c889814795543be2da"
+    "frontend/src/views/TripInbox.vue": "1eae73d4f3f9a0477da08dfed66fc62e95603c31597fb4c889814795543be2da",
+    "business-backend/src/test/java/com/tripplanner/AssistantClarificationIntegrationTest.java": "816f9db194838bf832185c854c0c0ca4db9577e4d71ee414fcbcfd471caf816e"
   },
   "entries": [
     {

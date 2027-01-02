@@ -23,7 +23,7 @@ public class AssistantClarificationService {
   @org.springframework.beans.factory.annotation.Autowired private TaskMapper tasks;
   private static final Pattern DAY_REPLY=Pattern.compile(
       "(?:请|就)?(?:是|选|改成|改为|换到|换成|调整到)?第(?:[0-9]{1,2}|[一二三四五六七八九十]{1,3})天(?:吧|就好|就行)?");
-  private static final Set<String> CANCEL=Set.of("取消","算了","不改了","取消修改","不用调整了","取消调整");
+  private static final Set<String> CANCEL=Set.of("取消","算了","不改了","取消修改","不用调整了","取消调整","不要调整");
   public record Resolution(String content,JsonNode intent,String status,String reply,int revision,String taskId) {}
 
   public AssistantClarificationService(AssistantMapper mapper,JsonMapper json,
@@ -64,7 +64,9 @@ public class AssistantClarificationService {
       return new Resolution(previous.get("instruction").toString(),json.readTree(previous.get("intent_json").toString()),"ready","正在恢复提交",expected+1,"");
     }
     String compact=content.replaceAll("[\\s。！!，,]","");
-    if(CANCEL.contains(compact)) {
+    // Keep the question mark on its clause: “取消？” asks, “想吃素食？算了” withdraws.
+    String[] clauses=content.strip().split("[，,。！!；;\\r\\n]+|(?<=[？?])");
+    if(CANCEL.contains(compact)||(clauses.length>1&&CANCEL.contains(clauses[clauses.length-1].strip()))) {
       if(pending)change(uid,id,expected,"cancelled");
       return new Resolution(content,json.createObjectNode(),"cancelled","已取消这次调整，原行程未改变。",0,"");
     }

@@ -49,6 +49,24 @@ class AssistantClarificationServiceTest {
     var cancelled=service.resolve(1,"conversation",trip,"取消","second",text->{fail("cancel must not call classifier");return null;});
     assertEquals("cancelled",cancelled.status());assertEquals("cancelled",persisted.get().get("status"));
   }
+  @org.junit.jupiter.params.ParameterizedTest
+  @org.junit.jupiter.params.provider.ValueSource(strings={"第二天想吃素食，算了","第二天想吃素食。取消！","改成第二天；取消修改","想吃素食\n不改了",
+      "第二天想吃素食？算了。","第二天想吃素食? 取消","第二天想吃素食，不要调整"})
+  void withdrawalAtTheEndSkipsClassification(String message){
+    var result=service.resolve(1,"conversation",trip,message,"first",text->fail("withdrawn before classification"));
+    assertEquals("cancelled",result.status());
+    assertNull(persisted.get());
+  }
+  @org.junit.jupiter.params.ParameterizedTest
+  @org.junit.jupiter.params.provider.ValueSource(strings={"算了，第二天想吃素食","第二天预算怎么算了？","第二天怎么取消","改成第二天，取消吗？",
+      "第二天想吃素食，取消？","第二天想吃素食，取消?"})
+  void aQuestionOrNewInstructionStillReachesTheClassifier(String message){
+    var result=service.resolve(1,"conversation",trip,message,"first",text->{
+      assertEquals(message,text);
+      return json.createObjectNode().put("operation","read_only");
+    });
+    assertEquals("research",result.status());
+  }
   @Test void aCompleteInstructionWithADayReplacesThePendingRequest(){
     service.resolve(1,"conversation",trip,"换酒店","first",text->intent(true));
     String message="第2天只调整节奏，原酒店不变";
