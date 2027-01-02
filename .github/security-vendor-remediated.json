@@ -314,7 +314,8 @@
     "docs/evidence/security-v0.5.0/agent-perl-modules.md": "3bb5f0540fd1bf31370d3853a6fc33ff39334539ab7d7f4fbc9e1593d37cf89e",
     "docs/evidence/security-v0.5.0/agent-openssl-december.json": "0a7c8640ed979f8d41c0ee78a6888b7da7e1658decae46ca465e984712d4e764",
     "backend/security/sqlite-backport/december-31.patch": "86c3841878126cfa504d2c620b8690148c18be28c568c6535e6dbad5e8e93779",
-    "backend/security/openssl-backport/patches/0021-december-29.patch": "b6e75b85fb73e67a98885b567cb1cba4aed8b3822cb4311a65df5abe429fa50c"
+    "backend/security/openssl-backport/patches/0021-december-29.patch": "b6e75b85fb73e67a98885b567cb1cba4aed8b3822cb4311a65df5abe429fa50c",
+    "docs/evidence/security-v0.5.0/agent-gcc-cmse.json": "89701c1db1ae11d452370e1d419736776ca40808499276acaca504c67e0870b9"
   },
   "assessments": [
     {
@@ -6709,6 +6710,61 @@
         "/usr/lib/x86_64-linux-gnu/libsqlite3.so.3.55.0": "364c289b52e48ec25d52d49561585e38f65cfbf6671e0d57b6d1551722b2ef5b"
       },
       "artifact_delta_review": "backend/security/sqlite-backport/README.md"
+    },
+    {
+      "distribution": "debian",
+      "release": "13",
+      "artifact_type": "deb",
+      "artifact_versions": {
+        "gcc-14": "14.2.0-19",
+        "gcc-14-base": "14.2.0-19",
+        "libgcc-s1": "14.2.0-19",
+        "libstdc++6": "14.2.0-19+trip3"
+      },
+      "requires_dpkg": {
+        "gcc-14-base": "14.2.0-19",
+        "libgcc-s1": "14.2.0-19",
+        "libstdc++6": "14.2.0-19+trip3"
+      },
+      "requires_architecture": "amd64",
+      "requires_packages_absent": [
+        "gcc",
+        "gcc-14",
+        "gcc-14-x86-64-linux-gnu",
+        "gcc-arm-none-eabi",
+        "gcc-14-arm-linux-gnueabi",
+        "gcc-14-arm-linux-gnueabihf",
+        "gcc-arm-linux-gnueabi",
+        "gcc-arm-linux-gnueabihf"
+      ],
+      "absent_paths": [
+        "/usr/bin/gcc",
+        "/usr/bin/gcc-14",
+        "/usr/bin/x86_64-linux-gnu-gcc-14",
+        "/usr/bin/arm-none-eabi-gcc",
+        "/usr/bin/arm-linux-gnueabi-gcc",
+        "/usr/bin/arm-linux-gnueabihf-gcc",
+        "/usr/lib/gcc/x86_64-linux-gnu/14/cc1",
+        "/usr/lib/gcc/arm-none-eabi/14.2.1/cc1",
+        "/usr/lib/gcc-cross/arm-linux-gnueabi/14/cc1",
+        "/usr/lib/gcc-cross/arm-linux-gnueabihf/14/cc1"
+      ],
+      "ids": [
+        "CVE-2026-159686"
+      ],
+      "classification": "not_affected_build_configuration",
+      "reason": "GCC Arm CMSE code generation does not apply to the reviewed x86-64 runtime libraries or base metadata. Require the runtime files and reject installed compiler packages or drivers.",
+      "references": [
+        "https://www.cve.org/CVERecord?id=CVE-2026-159686",
+        "https://security-tracker.debian.org/tracker/CVE-2026-159686"
+      ],
+      "review_record": "docs/evidence/security-v0.5.0/agent-gcc-cmse.json",
+      "file_sha256": {
+        "/usr/lib/x86_64-linux-gnu/libgcc_s.so.1": "30c61ab012a4241bed033725a09b61f5fdd3bb7df95ee852d0b096520524c7af",
+        "/usr/lib/x86_64-linux-gnu/libstdc++.so.6.0.33": "9a97eeae362372ef6cb7a0d3a829dd29859e14efa5117cd4ef0c9d8e86ef80cc",
+        "/var/lib/dpkg/info/gcc-14-base:amd64.md5sums": "c5e0ca9bd308598e3cd36a9f8993c2e81f1771a00af7a9e914fdde7d306d53ba",
+        "/var/lib/dpkg/info/libgcc-s1:amd64.md5sums": "fb30b61e483f6708ac4dcde252199d6def7a5a51424fa7696ec58bc3bc0e6f50"
+      }
     }
   ],
   "documentation_binding_delta": {
