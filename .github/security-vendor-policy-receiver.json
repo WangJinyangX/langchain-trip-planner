@@ -22,7 +22,7 @@
     "docs/evidence/runtime-support-security-20261110/receiver-after-sqlite-removal-grype-summary.json": "b4d6bc9e95e119939d87c4d86263767d3321915654f37ee3cdcf23e9e1571171",
     "tools/image_policy.py": "66e485ed58c0ed2c44b3f2bb605f9928e01dda5b0eb1da1bcdd479e409c4a454",
     "tools/security_gate.py": "336fc296672be7b7e3db1bd63d6433efc09968b81ccc6bbb808d99cb9c428ef4",
-    ".github/workflows/security.yml": "82a3d4b3145755d1d1794af95ef188f3c92504b682587434f97604d1982c3a72",
+    ".github/workflows/security.yml": "6f773aae23b23bf330eb62640e90a935ae28851a2be8687b5c7503d139c6036f",
     "docs/evidence/runtime-support-security-20261110/gate-review/activation-review.json": "a8fa28a70b61872b9e0ca436c7f8537817fc062a216522e6fd172b42116b588a",
     "docs/evidence/runtime-support-security-20261110/gate-review/actual-receiver-contract.json": "03e28292eba59f7de2c9cee12f01bf62977cff877339f97d2603384744dd03d2",
     "docs/evidence/runtime-support-security-20261110/gate-review/debian-and-agent-regression.json": "4907c885a3d12750cc28fa88dce7b13f91f9e8f9dda20c55383c486816ed4c4d",

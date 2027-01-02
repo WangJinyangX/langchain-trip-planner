@@ -309,9 +309,9 @@ class PublicConsumerTests(unittest.TestCase):
         for forbidden in ('packages: write', 'GH_TOKEN', 'secrets.', 'container_release.py',
                           'needs:', 'push:', 'pull_request:', '--source "$GITHUB_SHA"'):
             self.assertNotIn(forbidden, workflow)
-        for pinned in ('actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803',
-                       'actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1',
-                       'actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f'):
+        for pinned in ('actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1',
+                       'actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0',
+                       'actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9'):
             self.assertIn(pinned, workflow)
         resolver = textwrap.dedent(workflow.split("          python - <<'PY'\n", 1)[1].split('\n          PY', 1)[0])
         with tempfile.TemporaryDirectory() as directory:
