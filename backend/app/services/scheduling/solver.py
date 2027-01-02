@@ -68,7 +68,12 @@ def _nodes(day, inputs, low, high, zone, unknown):
             if facts[0].get("closed"):
                 intervals=[]
             else:
-                intervals=[(max(low,meal_start,_minutes(w["start"])),min(high,meal_end,_minutes(w["end"]))-duration) for w in facts[0].get("windows",[])]
+                last_entry = _minutes(facts[0]["last_entry"]) if facts[0].get("last_entry") else high
+                intervals = [
+                    (max(low, meal_start, _minutes(w["start"])),
+                     min(last_entry, min(high, meal_end, _minutes(w["end"])) - duration))
+                    for w in facts[0].get("windows", [])
+                ]
         else:
             unknown.add(f"meal_opening_{'conflict' if len(facts)>1 else 'unverified'}:{meal.activity_id}")
         nodes.append(dict(activity_id=meal.activity_id, title=meal.name, kind="meal", duration=duration,
