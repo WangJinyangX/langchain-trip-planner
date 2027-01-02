@@ -16,8 +16,9 @@ import tools.jackson.databind.json.JsonMapper;
 class AgentClientTest {
   @org.junit.jupiter.params.ParameterizedTest
   @org.junit.jupiter.params.provider.CsvSource({
-      "USER_OUTBOUND_QUOTA,429", "CAMPAIGN_SAMPLE_NOT_REGISTERED,409", "CAMPAIGN_WORKFLOW_EXHAUSTED,429"})
-  void streamedReservationRejectionDoesNotOpenTheSharedCircuit(String code, int status) throws Exception {
+      "USER_OUTBOUND_QUOTA,429", "CAMPAIGN_SAMPLE_NOT_REGISTERED,409", "CAMPAIGN_WORKFLOW_EXHAUSTED,429",
+      "MEAL_UNAVAILABLE,409", "MEAL_CONSTRAINT_UNMET,409"})
+  void streamedPlanningRejectionDoesNotOpenTheSharedCircuit(String code, int status) throws Exception {
     var server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
     var calls = new AtomicInteger();
     server.createContext("/internal/v1/executions", exchange -> {
@@ -42,6 +43,10 @@ class AgentClientTest {
       }
       client.generate(Map.of(), Duration.ofSeconds(3), handle);
       assertEquals(7, calls.get());
+      if (code.startsWith("MEAL_")) {
+        assertFalse(ApiException.isOutboundRejection(409, code));
+        assertTrue(ApiException.taskFailureMessage(code).contains("调整要求"));
+      }
       assertEquals(503, ApiException.planningFailure("GENERATION_FAILED").status);
     } finally {
       server.stop(0);

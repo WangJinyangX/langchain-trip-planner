@@ -458,7 +458,7 @@ public class TaskService {
       // A process that lost scheduler ownership cannot update even terminal
       // task metadata. The controlled restart recovers its interrupted tasks.
       if (!workersEnabled || singleInstance.owned())
-        tasks.fail(id, execution, code, "规划未完成，请查看任务状态后重试");
+        tasks.fail(id, execution, code, ApiException.taskFailureMessage(code));
       metrics.recordTaskExecution("failed", System.nanoTime() - executionStarted);
       log.warn(
           "task_execution_failed task_id={} execution_id={} code={} type={} elapsed_ms={}",

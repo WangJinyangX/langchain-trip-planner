@@ -22,7 +22,17 @@ public class ApiException extends RuntimeException {
     };
   }
 
+  private static boolean isMealConflict(String code) {
+    return "MEAL_UNAVAILABLE".equals(code) || "MEAL_CONSTRAINT_UNMET".equals(code);
+  }
+
+  public static String taskFailureMessage(String code) {
+    return isMealConflict(code)
+        ? "无法保留指定餐次，请调整要求后再预览" : "规划未完成，请查看任务状态后重试";
+  }
+
   public static ApiException planningFailure(String code) {
+    if (isMealConflict(code)) return new ApiException(409, taskFailureMessage(code), code);
     if (isCampaignConflict(code)) return new ApiException(409, "验收批次拒绝本次调用", code);
     return isOutboundQuota(code) ? new ApiException(429, "外部调用额度已用完", code)
         : new ApiException(503, "规划未完成", code);
